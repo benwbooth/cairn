@@ -383,6 +383,18 @@ fn dispatch(cmd: &str, args: Value, qt: Qt, pending: Arc<AtomicBool>) -> Result<
             Ok(json!({ "nodes": nodes }))
         }
 
+        "open_snapshot_in_files" => {
+            let repo_id = args["repo_id"].as_str().ok_or_else(|| anyhow!("missing repo_id"))?;
+            let snap_id = args["snapshot_id"].as_str().ok_or_else(|| anyhow!("missing snapshot_id"))?;
+            let path = args["path"].as_str().unwrap_or("/");
+            let cfg = Config::load()?;
+            let repo = cfg.repo(repo_id).ok_or_else(|| anyhow!("Repository not found"))?;
+            let local = cairn_core::mount_browse::snapshot_dir_path(&cfg, repo, snap_id, path)?;
+            let local_s = local.to_string_lossy().into_owned();
+            desktop::open_file(&local_s);
+            Ok(json!({ "path": local_s }))
+        }
+
         "restore_snapshot" => {
             let repo_id = args["repo_id"].as_str().ok_or_else(|| anyhow!("missing repo_id"))?;
             let snap_id = args["snapshot_id"].as_str().ok_or_else(|| anyhow!("missing snapshot_id"))?;

@@ -202,6 +202,16 @@ Sheet {
                 onTextChanged: sh.rebuildRows()
             }
             PushButton {
+                visible: sh.mode === "restic"
+                text: "Open in Files"
+                tip: "Mount this snapshot read-only via FUSE and open it directly in Grove / your file manager"
+                onClicked: {
+                    const p = sh.rootNodes.length > 0 ? sh.rootNodes[0].path : "/"
+                    sh.win.toast.show("Opening mounted snapshot in Files…")
+                    sh.win.api("open_snapshot_in_files", { repo_id: sh.repoId, snapshot_id: sh.snapshotId, path: p }, () => {})
+                }
+            }
+            PushButton {
                 text: "Collapse All"
                 enabled: Object.keys(sh.expandedMap).length > 0
                 tip: "Collapse all expanded folders"

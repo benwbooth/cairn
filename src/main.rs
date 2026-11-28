@@ -91,6 +91,7 @@ fn main() {
         &QString::from("qrc:/qt/qml/Cairn/qml/Main.qml"),
         &QString::from(import),
     );
+    cairn_core::mount_browse::unmount_all();
     std::process::exit(code);
 }
 

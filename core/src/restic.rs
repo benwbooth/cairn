@@ -68,6 +68,14 @@ pub fn version(cfg: &Config) -> Option<String> {
         .map(|s| s.trim().to_string())
 }
 
+pub(crate) fn build_command(
+    cfg: &Config,
+    repo: &Repo,
+    password: &str,
+) -> Result<(Command, Option<hearth::HearthDriveEnv>)> {
+    base_command(cfg, repo, password)
+}
+
 fn base_command(
     cfg: &Config,
     repo: &Repo,
@@ -378,7 +386,9 @@ pub fn refresh_snapshots(cfg: &Config, repo: &Repo) -> Result<Vec<CachedSnapshot
     Ok(snaps)
 }
 
-/// List immediate children of `dir_path` inside a snapshot (for the interactive file browser).
+/// List immediate children of `dir_path` inside a snapshot (for the interactive tree browser).
+/// Uses a persistent read-only `restic mount` when FUSE is available (near-instant subfolder
+/// expansion after the first mount), falling back transparently to `restic ls --json --no-lock`.
 pub fn ls_snapshot(
     cfg: &Config,
     repo: &Repo,
@@ -387,6 +397,11 @@ pub fn ls_snapshot(
 ) -> Result<Vec<SnapshotNode>> {
     if std::env::var_os("CAIRN_DEMO").is_some() {
         return Ok(demo_ls_nodes(dir_path));
+    }
+    if crate::mount_browse::fuse_available() {
+        if let Ok(nodes) = crate::mount_browse::ls_mounted(cfg, repo, snapshot_id, dir_path) {
+            return Ok(nodes);
+        }
     }
     let pw = secrets::get_password(repo)?;
     let (mut cmd, _hearth_guard) = base_command(cfg, repo, &pw)?;

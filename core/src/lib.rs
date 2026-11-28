@@ -11,6 +11,7 @@ pub mod db;
 pub mod demo;
 pub mod hearth;
 pub mod live;
+pub mod mount_browse;
 pub mod notify;
 pub mod paths;
 pub mod rclone;
@@ -283,6 +284,7 @@ mod tests {
         assert_eq!(stats.snapshots_count, 1);
 
         restic::check_repo(&cfg, &repo, None, "manual").unwrap();
+        mount_browse::unmount_all();
     }
 
     #[test]
