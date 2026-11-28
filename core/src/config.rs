@@ -154,11 +154,14 @@ impl Default for Settings {
 pub struct Repo {
     pub id: String,
     pub name: String,
-    /// "rclone" | "local" | "sftp" | "rest" | "s3" | "b2" | "custom"
+    /// "hearth_google" | "rclone" | "local" | "sftp" | "rest" | "s3" | "b2" | "custom"
     pub kind: String,
+    /// When kind == "hearth_google", the Hearth Internet Accounts id & email.
+    pub hearth_account_id: String,
+    pub hearth_email: String,
     /// When kind == "rclone", the rclone remote name (from Hearth Cloud Drives).
     pub rclone_remote: String,
-    /// When kind == "rclone", the folder path inside the remote.
+    /// When kind == "rclone" or "hearth_google", the folder path inside the remote.
     pub rclone_path: String,
     /// Full restic repository URI (e.g. "rclone:gdrive:Backups/cairn" or "/mnt/backup/repo").
     pub uri: String,
@@ -185,6 +188,8 @@ impl Default for Repo {
             id: String::new(),
             name: String::new(),
             kind: "rclone".into(),
+            hearth_account_id: String::new(),
+            hearth_email: String::new(),
             rclone_remote: String::new(),
             rclone_path: "Backups/cairn".into(),
             uri: String::new(),
@@ -217,7 +222,17 @@ impl Repo {
         } else {
             self.id = slugify(&self.id);
         }
-        if self.kind == "rclone" && !self.rclone_remote.trim().is_empty() {
+        if self.kind == "hearth_google" && !self.hearth_account_id.trim().is_empty() {
+            let path = self.rclone_path.trim().trim_start_matches('/').to_string();
+            self.hearth_account_id = self.hearth_account_id.trim().to_string();
+            self.hearth_email = self.hearth_email.trim().to_string();
+            self.uri = if path.is_empty() {
+                format!("rclone:{}:", crate::hearth::VIRTUAL_REMOTE)
+            } else {
+                format!("rclone:{}:{path}", crate::hearth::VIRTUAL_REMOTE)
+            };
+            self.rclone_path = path;
+        } else if self.kind == "rclone" && !self.rclone_remote.trim().is_empty() {
             let remote = self.rclone_remote.trim().trim_end_matches(':').to_string();
             let path = self.rclone_path.trim().trim_start_matches('/').to_string();
             self.uri = if path.is_empty() {

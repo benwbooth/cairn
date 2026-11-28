@@ -310,6 +310,15 @@ pub fn list_remotes(override_bin: &str) -> RcloneOverview {
 
 /// Browse subdirectories at `<remote>:<path>` via `rclone lsf --dirs-only`.
 pub fn list_dirs(override_bin: &str, remote: &str, path: &str) -> Result<Vec<String>> {
+    list_dirs_with_env(override_bin, remote, path, &[])
+}
+
+pub fn list_dirs_with_env(
+    override_bin: &str,
+    remote: &str,
+    path: &str,
+    extra_env: &[(String, String)],
+) -> Result<Vec<String>> {
     let remote = remote.trim().trim_end_matches(':');
     let path = path.trim().trim_start_matches('/');
     let target = if path.is_empty() {
@@ -317,10 +326,13 @@ pub fn list_dirs(override_bin: &str, remote: &str, path: &str) -> Result<Vec<Str
     } else {
         format!("{remote}:{path}")
     };
-    let out = Command::new(binary(override_bin))
-        .args(["lsf", "--dirs-only", "--max-depth", "1", &target])
-        .stdin(Stdio::null())
-        .output()?;
+    let mut cmd = Command::new(binary(override_bin));
+    cmd.args(["lsf", "--dirs-only", "--max-depth", "1", &target])
+        .stdin(Stdio::null());
+    for (k, v) in extra_env {
+        cmd.env(k, v);
+    }
+    let out = cmd.output()?;
     if !out.status.success() {
         let err = String::from_utf8_lossy(&out.stderr);
         let msg = err
@@ -341,17 +353,30 @@ pub fn list_dirs(override_bin: &str, remote: &str, path: &str) -> Result<Vec<Str
 
 /// Quick reachability check on an rclone remote (`rclone about` or `rclone lsf`).
 pub fn test_remote(override_bin: &str, remote: &str) -> Result<String> {
+    test_remote_with_env(override_bin, remote, &[])
+}
+
+pub fn test_remote_with_env(
+    override_bin: &str,
+    remote: &str,
+    extra_env: &[(String, String)],
+) -> Result<String> {
     let remote = remote.trim().trim_end_matches(':');
     let target = format!("{remote}:");
-    let about = Command::new(binary(override_bin))
+    let mut about_cmd = Command::new(binary(override_bin));
+    about_cmd
         .args(["about", &target, "--json"])
-        .stdin(Stdio::null())
-        .output()?;
+        .stdin(Stdio::null());
+    for (k, v) in extra_env {
+        about_cmd.env(k, v);
+    }
+    let about = about_cmd.output()?;
     if about.status.success() {
         if let Ok(v) = serde_json::from_slice::<Value>(&about.stdout) {
-            if let (Some(used), Some(total)) =
-                (v.get("used").and_then(|x| x.as_u64()), v.get("total").and_then(|x| x.as_u64()))
-            {
+            if let (Some(used), Some(total)) = (
+                v.get("used").and_then(|x| x.as_u64()),
+                v.get("total").and_then(|x| x.as_u64()),
+            ) {
                 return Ok(format!(
                     "Connected ({} used of {})",
                     human_bytes(used),
@@ -364,10 +389,14 @@ pub fn test_remote(override_bin: &str, remote: &str) -> Result<String> {
         }
         return Ok("Connected".into());
     }
-    let lsf = Command::new(binary(override_bin))
+    let mut lsf_cmd = Command::new(binary(override_bin));
+    lsf_cmd
         .args(["lsf", "--dirs-only", "--max-depth", "1", &target])
-        .stdin(Stdio::null())
-        .output()?;
+        .stdin(Stdio::null());
+    for (k, v) in extra_env {
+        lsf_cmd.env(k, v);
+    }
+    let lsf = lsf_cmd.output()?;
     if lsf.status.success() {
         let n = String::from_utf8_lossy(&lsf.stdout)
             .lines()

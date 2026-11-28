@@ -55,8 +55,12 @@ Item {
             font.pixelSize: Theme.small
             color: Theme.fgTertiary
             text: {
-                const rc = (es.win.status.rclone || {}).remotes || []
-                if (rc.length > 0) return rc.length + " Hearth / rclone cloud drive" + (rc.length === 1 ? "" : "s") + " ready to use."
+                const ga = ((es.win.status.hearth_accounts || {}).google_accounts || []).length
+                const rc = ((es.win.status.rclone || {}).remotes || []).length
+                const parts = []
+                if (ga > 0) parts.push(ga + " Hearth Google Drive account" + (ga === 1 ? "" : "s"))
+                if (rc > 0) parts.push(rc + " rclone cloud drive" + (rc === 1 ? "" : "s"))
+                if (parts.length > 0) return parts.join(" and ") + " ready to use."
                 return "Step 1: Add a destination repository.  Step 2: Create a backup plan with a schedule."
             }
         }

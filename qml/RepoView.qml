@@ -51,14 +51,14 @@ Item {
                             GLabel {
                                 id: kLbl; anchors.centerIn: parent
                                 font.pixelSize: Theme.caption; font.weight: Font.DemiBold; color: Theme.accent
-                                text: rv.repo ? (rv.repo.kind === "rclone" ? "Hearth rclone" : rv.repo.kind.toUpperCase()) : ""
+                                text: rv.repo ? (rv.repo.kind === "hearth_google" ? "Hearth Google Drive" : rv.repo.kind === "rclone" ? "Hearth rclone" : rv.repo.kind.toUpperCase()) : ""
                             }
                         }
                     }
                     GLabel {
                         Layout.fillWidth: true
                         font.pixelSize: Theme.small; font.family: Theme.mono; color: Theme.fgSecondary
-                        text: rv.repo ? rv.repo.uri : ""
+                        text: rv.repo ? (rv.repo.kind === "hearth_google" ? ("Google Drive (" + rv.repo.hearth_email + "):" + (rv.repo.rclone_path || "")) : rv.repo.uri) : ""
                     }
                 }
                 PushButton {

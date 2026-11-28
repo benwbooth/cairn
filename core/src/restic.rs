@@ -5,7 +5,7 @@
 use crate::config::{Config, Hook, Plan, Repo};
 use crate::db::{CachedRepoStats, CachedSnapshot, Db, OperationFinish};
 use crate::live::{self, LiveOp};
-use crate::{notify, paths, rclone, secrets};
+use crate::{hearth, notify, paths, rclone, secrets};
 use anyhow::{anyhow, bail, Context, Result};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
@@ -68,12 +68,26 @@ pub fn version(cfg: &Config) -> Option<String> {
         .map(|s| s.trim().to_string())
 }
 
-fn base_command(cfg: &Config, repo: &Repo, password: &str) -> Command {
+fn base_command(
+    cfg: &Config,
+    repo: &Repo,
+    password: &str,
+) -> Result<(Command, Option<hearth::HearthDriveEnv>)> {
     let mut cmd = Command::new(binary(cfg));
     cmd.env("RESTIC_REPOSITORY", &repo.uri)
         .env("RESTIC_PASSWORD", password)
         .env("RESTIC_CACHE_DIR", paths::restic_cache_dir())
         .stdin(Stdio::null());
+
+    let hearth_env = if repo.kind == "hearth_google" {
+        let he = hearth::HearthDriveEnv::start(&repo.hearth_account_id)?;
+        for (k, v) in he.env_vars() {
+            cmd.env(k, v);
+        }
+        Some(he)
+    } else {
+        None
+    };
 
     // If user configured a custom rclone binary, prepend its dir to PATH
     if !cfg.settings.rclone_binary.trim().is_empty() {
@@ -93,14 +107,42 @@ fn base_command(cfg: &Config, repo: &Repo, password: &str) -> Command {
             cmd.arg(flag.trim());
         }
     }
-    cmd
+    Ok((cmd, hearth_env))
 }
 
-/// Test connectivity to a repository (and its rclone remote if applicable),
+/// Test connectivity to a repository (and its rclone / Hearth Google Drive remote),
 /// distinguishing existing initialized repo vs. ready-to-initialize vs. error.
 pub fn test_repo(cfg: &Config, repo: &Repo, password_override: Option<&str>) -> RepoTestResult {
     let mut remote_info = String::new();
-    if repo.kind == "rclone" && !repo.rclone_remote.is_empty() {
+    if repo.kind == "hearth_google" {
+        match hearth::HearthDriveEnv::start(&repo.hearth_account_id) {
+            Ok(he) => {
+                match rclone::test_remote_with_env(
+                    &cfg.settings.rclone_binary,
+                    hearth::VIRTUAL_REMOTE,
+                    he.env_vars(),
+                ) {
+                    Ok(info) => remote_info = info,
+                    Err(e) => {
+                        return RepoTestResult {
+                            ok: false,
+                            initialized: false,
+                            message: format!("Google Drive ({}) failed: {e}", repo.hearth_email),
+                            remote_info: String::new(),
+                        };
+                    }
+                }
+            }
+            Err(e) => {
+                return RepoTestResult {
+                    ok: false,
+                    initialized: false,
+                    message: format!("{e}"),
+                    remote_info: String::new(),
+                };
+            }
+        }
+    } else if repo.kind == "rclone" && !repo.rclone_remote.is_empty() {
         match rclone::test_remote(&cfg.settings.rclone_binary, &repo.rclone_remote) {
             Ok(info) => remote_info = info,
             Err(e) => {
@@ -129,10 +171,18 @@ pub fn test_repo(cfg: &Config, repo: &Repo, password_override: Option<&str>) -> 
         },
     };
 
-    let out = match base_command(cfg, repo, &pw)
-        .args(["cat", "config"])
-        .output()
-    {
+    let (mut cmd, _hearth_guard) = match base_command(cfg, repo, &pw) {
+        Ok(c) => c,
+        Err(e) => {
+            return RepoTestResult {
+                ok: false,
+                initialized: false,
+                message: format!("{e}"),
+                remote_info,
+            };
+        }
+    };
+    let out = match cmd.args(["cat", "config"]).output() {
         Ok(o) => o,
         Err(e) => {
             return RepoTestResult {
@@ -208,7 +258,8 @@ pub fn init_repo(cfg: &Config, repo: &Repo, password_override: Option<&str>) -> 
         }
     }
 
-    let out = base_command(cfg, repo, &pw)
+    let (mut cmd, _hearth_guard) = base_command(cfg, repo, &pw)?;
+    let out = cmd
         .args(["init", "--json"])
         .output()
         .context("running restic init")?;
@@ -261,7 +312,8 @@ pub fn refresh_snapshots(cfg: &Config, repo: &Repo) -> Result<Vec<CachedSnapshot
         return db.list_cached_snapshots(Some(&repo.id), None);
     }
     let pw = secrets::get_password(repo)?;
-    let out = base_command(cfg, repo, &pw)
+    let (mut cmd, _hearth_guard) = base_command(cfg, repo, &pw)?;
+    let out = cmd
         .args(["snapshots", "--json"])
         .output()
         .context("running restic snapshots")?;
@@ -337,7 +389,7 @@ pub fn ls_snapshot(
         return Ok(demo_ls_nodes(dir_path));
     }
     let pw = secrets::get_password(repo)?;
-    let mut cmd = base_command(cfg, repo, &pw);
+    let (mut cmd, _hearth_guard) = base_command(cfg, repo, &pw)?;
     cmd.args(["ls", "--json", snapshot_id]);
     let clean = dir_path.trim().trim_end_matches('/');
     if !clean.is_empty() && clean != "/" {
@@ -516,7 +568,7 @@ pub fn run_plan(
     }
 
     // 2. Build restic backup command
-    let mut cmd = base_command(cfg, repo, &pw);
+    let (mut cmd, _hearth_guard) = base_command(cfg, repo, &pw)?;
     cmd.arg("backup").arg("--json");
     if dry_run {
         cmd.arg("--dry-run");
@@ -812,7 +864,7 @@ pub fn restore_snapshot(
     };
     live::write_live(&live_state);
 
-    let mut cmd = base_command(cfg, repo, &pw);
+    let (mut cmd, _hearth_guard) = base_command(cfg, repo, &pw)?;
     cmd.args(["restore", snapshot_id, "--target", target_dir, "--json"]);
     for inc in includes {
         if !inc.trim().is_empty() {
@@ -919,7 +971,7 @@ pub fn forget_plan(cfg: &Config, repo: &Repo, plan: &Plan, trigger: &str) -> Res
     let pw = secrets::get_password(repo)?;
     let db = Db::open()?;
     let op_id = db.start_operation("forget", &repo.id, Some(&plan.id), None, trigger)?;
-    let mut cmd = base_command(cfg, repo, &pw);
+    let (mut cmd, _hearth_guard) = base_command(cfg, repo, &pw)?;
     cmd.args(["forget", "--json", "--tag", &plan.plan_tag()]);
     for a in &args {
         cmd.arg(a);
@@ -961,7 +1013,7 @@ pub fn forget_snapshot(cfg: &Config, repo: &Repo, snapshot_id: &str, prune: bool
     let pw = secrets::get_password(repo)?;
     let db = Db::open()?;
     let op_id = db.start_operation("forget", &repo.id, None, Some(snapshot_id), "manual")?;
-    let mut cmd = base_command(cfg, repo, &pw);
+    let (mut cmd, _hearth_guard) = base_command(cfg, repo, &pw)?;
     cmd.args(["forget", snapshot_id]);
     if prune {
         cmd.arg("--prune");
@@ -1033,7 +1085,8 @@ pub fn stats_repo(cfg: &Config, repo: &Repo) -> Result<CachedRepoStats> {
             .ok_or_else(|| anyhow!("No demo stats"));
     }
     let pw = secrets::get_password(repo)?;
-    let raw_out = base_command(cfg, repo, &pw)
+    let (mut raw_cmd, _hearth_guard) = base_command(cfg, repo, &pw)?;
+    let raw_out = raw_cmd
         .args(["stats", "--mode", "raw-data", "--json"])
         .output()
         .context("running restic stats (raw-data)")?;
@@ -1042,7 +1095,8 @@ pub fn stats_repo(cfg: &Config, repo: &Repo) -> Result<CachedRepoStats> {
         bail!("{}", first_error(&stderr, "restic stats failed"));
     }
     let raw_v: Value = serde_json::from_slice(&raw_out.stdout).unwrap_or(json!({}));
-    let restore_out = base_command(cfg, repo, &pw)
+    let (mut restore_cmd, _hearth_guard2) = base_command(cfg, repo, &pw)?;
+    let restore_out = restore_cmd
         .args(["stats", "--mode", "restore-size", "--json"])
         .output()
         .ok();
@@ -1078,7 +1132,8 @@ pub fn raw_command(cfg: &Config, repo: &Repo, args: &[String]) -> Result<(i32, S
     let pw = secrets::get_password(repo)?;
     let db = Db::open()?;
     let op_id = db.start_operation("custom", &repo.id, None, None, "manual")?;
-    let out = base_command(cfg, repo, &pw)
+    let (mut cmd, _hearth_guard) = base_command(cfg, repo, &pw)?;
+    let out = cmd
         .args(args)
         .output()
         .context("running restic command")?;
@@ -1135,7 +1190,8 @@ fn run_simple_repo_op(
     };
     live::write_live(&live_state);
 
-    let child = base_command(cfg, repo, &pw)
+    let (mut cmd, _hearth_guard) = base_command(cfg, repo, &pw)?;
+    let child = cmd
         .args(args)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

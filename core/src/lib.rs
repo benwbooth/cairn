@@ -9,6 +9,7 @@ pub mod btrfs;
 pub mod config;
 pub mod db;
 pub mod demo;
+pub mod hearth;
 pub mod live;
 pub mod notify;
 pub mod paths;
@@ -107,6 +108,7 @@ pub fn full_state_json() -> Result<Value> {
         "timers": timers,
         "scheduler_backend": systemd::scheduler_backend_name(),
         "rclone": rclone_info,
+        "hearth_accounts": hearth::overview(),
         "restic_available": !restic_ver.is_empty(),
         "restic_version": restic_ver,
         "exclude_presets": exclude_presets,

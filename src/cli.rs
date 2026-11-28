@@ -3,7 +3,7 @@
 use anyhow::{anyhow, bail, Result};
 use cairn_core::config::{BtrfsPlan, Config, Plan, Repo, Schedule};
 use cairn_core::db::Db;
-use cairn_core::{btrfs, live, rclone, restic, secrets, systemd};
+use cairn_core::{btrfs, hearth, live, rclone, restic, secrets, systemd};
 use std::io::{self, Write};
 
 pub const COMMANDS: &[&str] = &[
@@ -34,7 +34,7 @@ USAGE:
   cairn                                      Open the Cairn Qt Quick window
   cairn status [--json]                      Overview of repos, plans, active runs & timers
   cairn repos                                List configured repositories
-  cairn repo add --name N (--rclone R[:P] | --uri U) [--password PW | --password-file F] [--init]
+  cairn repo add --name N (--google EMAIL[:P] | --rclone R[:P] | --uri U) [--password PW | --password-file F] [--init]
   cairn repo test|init|stats|remove <id>     Manage a repository
   cairn plans                                List backup plans
   cairn plan add --name N --repo R --path P [--path P...] [--schedule daily|hourly|weekly|monthly|manual] [--time HH:MM]
@@ -206,7 +206,21 @@ fn cmd_repo(args: &[String]) -> Result<()> {
                 name,
                 ..Default::default()
             };
-            if let Some(rc) = flag_val(rest, "--rclone") {
+            if let Some(gg) = flag_val(rest, "--google") {
+                let mut parts = gg.splitn(2, ':');
+                let target = parts.next().unwrap_or("").trim();
+                let path = parts.next().unwrap_or("Backups/cairn").to_string();
+                let ov = hearth::overview();
+                let acc = ov
+                    .google_accounts
+                    .into_iter()
+                    .find(|a| a.id == target || a.email.eq_ignore_ascii_case(target))
+                    .ok_or_else(|| anyhow!("No Hearth Google account matching '{target}' found."))?;
+                repo.kind = "hearth_google".into();
+                repo.hearth_account_id = acc.id;
+                repo.hearth_email = acc.email;
+                repo.rclone_path = path;
+            } else if let Some(rc) = flag_val(rest, "--rclone") {
                 repo.kind = "rclone".into();
                 let mut parts = rc.splitn(2, ':');
                 repo.rclone_remote = parts.next().unwrap_or("").to_string();

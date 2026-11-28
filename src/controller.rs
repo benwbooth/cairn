@@ -6,7 +6,7 @@ use crate::desktop;
 use anyhow::{anyhow, bail, Result};
 use cairn_core::config::{BtrfsPlan, Config, Plan, Repo, Settings};
 use cairn_core::db::Db;
-use cairn_core::{btrfs, live, paths, rclone, restic, secrets, systemd};
+use cairn_core::{btrfs, hearth, live, paths, rclone, restic, secrets, systemd};
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
 use serde_json::{json, Value};
@@ -201,6 +201,26 @@ fn dispatch(cmd: &str, args: Value, qt: Qt, pending: Arc<AtomicBool>) -> Result<
             let path = args["path"].as_str().unwrap_or("");
             let dirs = rclone::list_dirs(&cfg.settings.rclone_binary, remote, path)?;
             Ok(json!({ "dirs": dirs }))
+        }
+
+        "hearth_google_ls" => {
+            let cfg = Config::load()?;
+            let acc_id = args["account_id"].as_str().unwrap_or("");
+            let path = args["path"].as_str().unwrap_or("");
+            let he = hearth::HearthDriveEnv::start(acc_id)?;
+            let dirs = rclone::list_dirs_with_env(
+                &cfg.settings.rclone_binary,
+                hearth::VIRTUAL_REMOTE,
+                path,
+                he.env_vars(),
+            )?;
+            Ok(json!({ "dirs": dirs }))
+        }
+
+        "hearth_google_signin" => {
+            let acc_id = args["account_id"].as_str().unwrap_or("");
+            hearth::sign_in_again(acc_id)?;
+            Ok(json!({ "started": true }))
         }
 
         "rclone_test" => {

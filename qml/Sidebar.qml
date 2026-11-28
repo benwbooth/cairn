@@ -218,7 +218,7 @@ Rectangle {
                     required property var modelData
                     readonly property var r: modelData.repo
                     label: r.name
-                    icon: r.kind === "rclone" ? "folder-cloud|network-server" : r.kind === "local" ? "drive-harddisk|folder" : "network-server|folder-remote"
+                    icon: r.kind === "hearth_google" ? "folder-gdrive|folder-cloud" : r.kind === "rclone" ? "folder-cloud|network-server" : r.kind === "local" ? "drive-harddisk|folder" : "network-server|folder-remote"
                     selected: sb.win.page === "repo" && sb.win.selectedId === r.id
                     tip: r.uri
                     onClicked: sb.win.go("repo", r.id)

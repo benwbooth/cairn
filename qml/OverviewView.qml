@@ -169,7 +169,7 @@ Item {
                     model: [
                         { label: "Total Stored", value: Theme.fmtBytes(ov.win.totalStoredBytes), sub: ov.win.totalSnapshots + " snapshots" },
                         { label: "Backup Plans", value: String(ov.win.plans.length), sub: ov.win.activeTimerCount + " scheduled" },
-                        { label: "Repositories", value: String(ov.win.repos.length), sub: ((ov.win.status.rclone || {}).remotes || []).length + " rclone drives" },
+                        { label: "Repositories", value: String(ov.win.repos.length), sub: (((ov.win.status.hearth_accounts || {}).google_accounts || []).length + ((ov.win.status.rclone || {}).remotes || []).length) + " cloud drives" },
                         { label: "Status", value: ov.win.recentErrorCount === 0 ? "Healthy" : ov.win.recentErrorCount + " Issue" + (ov.win.recentErrorCount === 1 ? "" : "s"), sub: ov.win.recentErrorCount === 0 ? "All recent backups OK" : "Check Activity log", good: ov.win.recentErrorCount === 0 }
                     ]
                     Rectangle {

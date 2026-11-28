@@ -13,6 +13,9 @@ Sheet {
     property string repoId: ""
     property int destTab: 0 // 0 Hearth rclone, 1 Local, 2 SFTP, 3 Other URI
     property string selectedRemote: ""
+    property string selectedSource: "rclone" // "hearth_google" | "rclone"
+    property string selectedHearthId: ""
+    property string selectedHearthEmail: ""
     property var remoteDirs: []
     property bool loadingDirs: false
     property bool showBrowser: false
@@ -27,26 +30,74 @@ Sheet {
 
     readonly property var rcloneInfo: (win && win.status && win.status.rclone) ? win.status.rclone : { available: false, remotes: [], hearth_available: false }
     readonly property var remotes: rcloneInfo.remotes || []
+    readonly property var hearthInfo: (win && win.status && win.status.hearth_accounts) ? win.status.hearth_accounts : { available: false, google_accounts: [] }
+    readonly property var googleAccounts: hearthInfo.google_accounts || []
+    // Unified list shown in the Hearth Cloud Drive picker: Hearth Internet Accounts (Google Drive) first, then rclone remotes!
+    readonly property var cloudChoices: {
+        const list = []
+        for (const g of googleAccounts) {
+            list.push({
+                source: "hearth_google",
+                id: g.id,
+                name: g.email || g.name,
+                title: "Google Drive (Hearth Account)",
+                summary: g.signed_out ? "Signed out — sign in again" : g.can_drive ? "Ready via Hearth Internet Accounts" : "Needs Drive permission",
+                icon: "folder-gdrive|folder-cloud",
+                signed_out: !!g.signed_out,
+                can_drive: !!g.can_drive
+            })
+        }
+        for (const r of remotes) {
+            list.push({
+                source: "rclone",
+                id: r.name,
+                name: r.name,
+                title: r.title,
+                summary: r.summary || "",
+                icon: r.icon || "folder-cloud",
+                signed_out: false,
+                can_drive: true
+            })
+        }
+        return list
+    }
 
     // While waiting for user to finish adding a drive in Hearth Settings, poll rclone config
     Timer {
         id: hearthPoll
         interval: 2500; repeat: true; running: false
-        onTriggered: sh.win.api("rclone_remotes", {}, r => {
-            if (r && r.remotes && r.remotes.length !== sh.remotes.length) {
-                sh.win.cn.refresh()
-                hearthPoll.stop()
-            }
-        }, () => {})
+        onTriggered: sh.win.cn.refresh()
     }
     onClosed: hearthPoll.stop()
+
+    function selectCloudChoice(item, autoName) {
+        selectedSource = item.source
+        if (item.source === "hearth_google") {
+            selectedHearthId = item.id
+            selectedHearthEmail = item.name
+            selectedRemote = ""
+            if (autoName && (!nameField.text || nameField.text.indexOf("(") >= 0))
+                nameField.text = "Google Drive (" + item.name + ")"
+        } else {
+            selectedRemote = item.name
+            selectedHearthId = ""
+            selectedHearthEmail = ""
+            if (autoName && (!nameField.text || nameField.text.indexOf("(") >= 0))
+                nameField.text = item.title + " (" + item.name + ")"
+        }
+        showBrowser = false; remoteDirs = []
+    }
 
     function openNew() {
         editing = false; repoId = ""; errorText = ""; testResult = null; testing = false; saving = false
         showBrowser = false; remoteDirs = []; showPassword = false
-        destTab = remotes.length > 0 ? 0 : 0
-        selectedRemote = remotes.length > 0 ? remotes[0].name : ""
-        nameField.text = selectedRemote ? (remotes[0].title + " (" + selectedRemote + ")") : ""
+        destTab = 0
+        nameField.text = ""
+        if (cloudChoices.length > 0) {
+            selectCloudChoice(cloudChoices[0], true)
+        } else {
+            selectedSource = "rclone"; selectedRemote = ""; selectedHearthId = ""; selectedHearthEmail = ""
+        }
         rclonePathField.text = "Backups/cairn"
         uriField.text = ""
         pwField.text = ""
@@ -65,8 +116,11 @@ Sheet {
     function openEdit(r) {
         editing = true; repoId = r.id; errorText = ""; testResult = null; testing = false; saving = false
         showBrowser = false; remoteDirs = []; showPassword = false
-        destTab = r.kind === "rclone" ? 0 : r.kind === "local" ? 1 : r.kind === "sftp" ? 2 : 3
+        destTab = (r.kind === "rclone" || r.kind === "hearth_google") ? 0 : r.kind === "local" ? 1 : r.kind === "sftp" ? 2 : 3
         nameField.text = r.name || ""
+        selectedSource = r.kind === "hearth_google" ? "hearth_google" : "rclone"
+        selectedHearthId = r.hearth_account_id || ""
+        selectedHearthEmail = r.hearth_email || ""
         selectedRemote = r.rclone_remote || ""
         rclonePathField.text = r.rclone_path || ""
         uriField.text = r.uri || ""
@@ -83,9 +137,14 @@ Sheet {
     }
 
     function buildRepoObj() {
-        const kind = destTab === 0 ? "rclone" : destTab === 1 ? "local" : destTab === 2 ? "sftp" : "custom"
+        const kind = destTab === 0 ? (selectedSource === "hearth_google" ? "hearth_google" : "rclone")
+                   : destTab === 1 ? "local"
+                   : destTab === 2 ? "sftp" : "custom"
         let uri = uriField.text.trim()
-        if (kind === "rclone") {
+        if (kind === "hearth_google") {
+            const p = rclonePathField.text.trim().replace(/^\/+/, "")
+            uri = selectedHearthId ? ("rclone:hearthgdrive:" + p) : ""
+        } else if (kind === "rclone") {
             const p = rclonePathField.text.trim().replace(/^\/+/, "")
             uri = selectedRemote ? ("rclone:" + selectedRemote + ":" + p) : ""
         } else if (kind === "sftp" && uri && !uri.startsWith("sftp:")) {
@@ -95,8 +154,10 @@ Sheet {
             id: editing ? repoId : "",
             name: nameField.text.trim(),
             kind: kind,
+            hearth_account_id: kind === "hearth_google" ? selectedHearthId : "",
+            hearth_email: kind === "hearth_google" ? selectedHearthEmail : "",
             rclone_remote: kind === "rclone" ? selectedRemote : "",
-            rclone_path: kind === "rclone" ? rclonePathField.text.trim() : "",
+            rclone_path: (kind === "rclone" || kind === "hearth_google") ? rclonePathField.text.trim() : "",
             uri: uri,
             password_source: pwSourceSeg.current === 1 ? "file" : "keyring",
             password_file: pwSourceSeg.current === 1 ? pwFileField.text.trim() : "",
@@ -107,6 +168,18 @@ Sheet {
     }
 
     function browseRemote(path) {
+        if (selectedSource === "hearth_google") {
+            if (!selectedHearthId) return
+            showBrowser = true; loadingDirs = true
+            sh.win.api("hearth_google_ls", { account_id: selectedHearthId, path: path || "" }, r => {
+                sh.loadingDirs = false
+                sh.remoteDirs = (r && r.dirs) ? r.dirs : []
+            }, err => {
+                sh.loadingDirs = false
+                sh.errorText = err
+            })
+            return
+        }
         if (!selectedRemote) return
         showBrowser = true
         loadingDirs = true
@@ -136,7 +209,7 @@ Sheet {
         errorText = ""
         const repo = buildRepoObj()
         if (!repo.name) { errorText = "Enter a repository name."; return }
-        if (!repo.uri) { errorText = destTab === 0 ? "Select an rclone cloud drive." : "Enter a repository destination."; return }
+        if (!repo.uri) { errorText = destTab === 0 ? "Select a Hearth Google Drive account or rclone cloud drive." : "Enter a repository destination."; return }
         if (!editing && repo.password_source === "keyring" && !pwField.text) {
             errorText = "Enter or generate a repository encryption password."; return
         }
@@ -190,7 +263,7 @@ Sheet {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    GLabel { Layout.fillWidth: true; text: "Cloud Drive (rclone remote)"; font.pixelSize: Theme.small; color: Theme.fgSecondary }
+                    GLabel { Layout.fillWidth: true; text: "Hearth Google Drive & Cloud Drives (rclone)"; font.pixelSize: Theme.small; color: Theme.fgSecondary }
                     GButton {
                         text: sh.rcloneInfo.hearth_available ? "Add Drive in Hearth…" : "Refresh"
                         iconName: sh.rcloneInfo.hearth_available ? "list-add" : "view-refresh"
@@ -205,22 +278,22 @@ Sheet {
                             }
                         }
                     }
-                    GButton { iconName: "view-refresh"; tip: "Reload rclone remotes"; onClicked: sh.win.cn.refresh() }
+                    GButton { iconName: "view-refresh"; tip: "Reload Hearth accounts and rclone remotes"; onClicked: sh.win.cn.refresh() }
                 }
 
                 Rectangle {
                     Layout.fillWidth: true
-                    implicitHeight: Math.min(148, Math.max(46, remCol.implicitHeight + 8))
+                    implicitHeight: Math.min(164, Math.max(46, remCol.implicitHeight + 8))
                     radius: Theme.radius
                     color: Theme.field
                     border.color: Theme.separator
                     clip: true
 
                     GLabel {
-                        visible: sh.remotes.length === 0
+                        visible: sh.cloudChoices.length === 0
                         anchors.centerIn: parent
                         color: Theme.fgSecondary; font.pixelSize: Theme.small
-                        text: sh.rcloneInfo.available ? "No rclone cloud drives set up yet. Click Add Drive in Hearth… above." : "rclone is not installed."
+                        text: sh.rcloneInfo.available ? "No Hearth Google accounts or rclone cloud drives yet. Click Add Drive in Hearth… above." : "rclone is not installed."
                     }
                     Flickable {
                         anchors.fill: parent; anchors.margins: 4
@@ -228,26 +301,29 @@ Sheet {
                         Column {
                             id: remCol; width: parent.width; spacing: 2
                             Repeater {
-                                model: sh.remotes
+                                model: sh.cloudChoices
                                 Rectangle {
                                     required property var modelData
-                                    readonly property bool sel: sh.selectedRemote === modelData.name
-                                    width: parent.width; height: 38; radius: Theme.radius
+                                    readonly property bool sel: modelData.source === "hearth_google"
+                                        ? (sh.selectedSource === "hearth_google" && sh.selectedHearthId === modelData.id)
+                                        : (sh.selectedSource === "rclone" && sh.selectedRemote === modelData.name)
+                                    width: parent.width; height: 40; radius: Theme.radius
                                     color: sel ? Theme.accent : rma.containsMouse ? Theme.hover : "transparent"
                                     RowLayout {
                                         anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 8
                                         GIcon { name: modelData.icon || "folder-cloud"; size: 18; tint: sel ? Theme.accentText : Theme.fgSecondary }
                                         GLabel { text: modelData.name; font.weight: Font.DemiBold; color: sel ? Theme.accentText : Theme.fg }
-                                        GLabel { Layout.fillWidth: true; font.pixelSize: Theme.small; color: sel ? Qt.rgba(1,1,1,0.8) : Theme.fgSecondary; text: modelData.title + (modelData.summary ? " · " + modelData.summary : "") }
+                                        GLabel { Layout.fillWidth: true; font.pixelSize: Theme.small; color: sel ? Qt.rgba(1,1,1,0.82) : Theme.fgSecondary; text: modelData.title + (modelData.summary ? " · " + modelData.summary : "") }
+                                        PushButton {
+                                            visible: modelData.source === "hearth_google" && (modelData.signed_out || !modelData.can_drive)
+                                            text: "Sign In"
+                                            tip: "Re-authenticate this Google account in Hearth Internet Accounts"
+                                            onClicked: sh.win.api("hearth_google_signin", { account_id: modelData.id }, () => { hearthPoll.start(); sh.win.toast.show("Finish signing in in your browser…") })
+                                        }
                                     }
                                     MouseArea {
                                         id: rma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            sh.selectedRemote = modelData.name
-                                            if (!sh.editing && (!nameField.text || nameField.text.indexOf("(") >= 0))
-                                                nameField.text = modelData.title + " (" + modelData.name + ")"
-                                            sh.showBrowser = false; sh.remoteDirs = []
-                                        }
+                                        onClicked: sh.selectCloudChoice(modelData, !sh.editing)
                                     }
                                 }
                             }
@@ -260,8 +336,8 @@ Sheet {
                     GField { id: rclonePathField; Layout.fillWidth: true; placeholderText: "Folder path on remote (e.g. Backups/cairn)" }
                     PushButton {
                         text: sh.loadingDirs ? "Loading…" : "Browse Folders"
-                        enabled: sh.selectedRemote !== "" && !sh.loadingDirs
-                        tip: "List existing folders on the selected rclone remote"
+                        enabled: ((sh.selectedSource === "hearth_google" && sh.selectedHearthId !== "") || (sh.selectedSource === "rclone" && sh.selectedRemote !== "")) && !sh.loadingDirs
+                        tip: "List existing folders on the selected drive"
                         onClicked: sh.browseRemote(rclonePathField.text)
                     }
                 }
