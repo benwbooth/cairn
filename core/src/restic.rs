@@ -314,7 +314,7 @@ pub fn refresh_snapshots(cfg: &Config, repo: &Repo) -> Result<Vec<CachedSnapshot
     let pw = secrets::get_password(repo)?;
     let (mut cmd, _hearth_guard) = base_command(cfg, repo, &pw)?;
     let out = cmd
-        .args(["snapshots", "--json"])
+        .args(["snapshots", "--json", "--no-lock"])
         .output()
         .context("running restic snapshots")?;
     if !out.status.success() {
@@ -390,11 +390,14 @@ pub fn ls_snapshot(
     }
     let pw = secrets::get_password(repo)?;
     let (mut cmd, _hearth_guard) = base_command(cfg, repo, &pw)?;
-    cmd.args(["ls", "--json", snapshot_id]);
+    cmd.args(["ls", "--json", "--no-lock", snapshot_id]);
     let clean = dir_path.trim().trim_end_matches('/');
-    if !clean.is_empty() && clean != "/" {
-        cmd.arg(clean);
-    }
+    let arg_dir = if clean.is_empty() || clean == "/" {
+        "/"
+    } else {
+        clean
+    };
+    cmd.arg(arg_dir);
     let out = cmd.output().context("running restic ls")?;
     if !out.status.success() {
         let stderr = String::from_utf8_lossy(&out.stderr);
@@ -1087,7 +1090,7 @@ pub fn stats_repo(cfg: &Config, repo: &Repo) -> Result<CachedRepoStats> {
     let pw = secrets::get_password(repo)?;
     let (mut raw_cmd, _hearth_guard) = base_command(cfg, repo, &pw)?;
     let raw_out = raw_cmd
-        .args(["stats", "--mode", "raw-data", "--json"])
+        .args(["stats", "--mode", "raw-data", "--json", "--no-lock"])
         .output()
         .context("running restic stats (raw-data)")?;
     if !raw_out.status.success() {
@@ -1097,7 +1100,7 @@ pub fn stats_repo(cfg: &Config, repo: &Repo) -> Result<CachedRepoStats> {
     let raw_v: Value = serde_json::from_slice(&raw_out.stdout).unwrap_or(json!({}));
     let (mut restore_cmd, _hearth_guard2) = base_command(cfg, repo, &pw)?;
     let restore_out = restore_cmd
-        .args(["stats", "--mode", "restore-size", "--json"])
+        .args(["stats", "--mode", "restore-size", "--json", "--no-lock"])
         .output()
         .ok();
     let restore_v: Value = restore_out

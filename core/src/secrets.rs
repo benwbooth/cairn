@@ -2,14 +2,32 @@
 //! - Linux: Hearth's Secret Service keyring (oo7) with 0600 local fallback
 //! - macOS: macOS Keychain via `/usr/bin/security` with 0600 local fallback
 //! - Windows: local restricted secret file fallback (or password-file / env)
+//!
+//! All keyring operations are serialized and cached in-process so concurrent
+//! background status refreshes and restic operations never race `oo7` D-Bus
+//! Secret Service handshakes.
 
 use crate::config::Repo;
 use crate::paths;
 use anyhow::{anyhow, bail, Context, Result};
+use parking_lot::Mutex;
+use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
+use std::sync::OnceLock;
 
 const SERVICE: &str = "cairn";
+
+static KEYRING_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+static PW_CACHE: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
+
+fn lock_keyring() -> parking_lot::MutexGuard<'static, ()> {
+    KEYRING_LOCK.get_or_init(|| Mutex::new(())).lock()
+}
+
+fn cache() -> &'static Mutex<HashMap<String, String>> {
+    PW_CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
 
 fn keyring_disabled() -> bool {
     std::env::var_os("CAIRN_NO_KEYRING").is_some()
@@ -52,8 +70,7 @@ fn delete_fallback(repo_id: &str) {
 }
 
 #[cfg(target_os = "linux")]
-fn keyring_store(repo_id: &str, label: &str, password: &str) -> Result<()> {
-    use std::collections::HashMap;
+fn keyring_store_once(repo_id: &str, label: &str, password: &str) -> Result<()> {
     futures_lite::future::block_on(async {
         let kr = oo7::Keyring::new().await?;
         let attrs = HashMap::from([("service", SERVICE), ("repo", repo_id)]);
@@ -70,8 +87,7 @@ fn keyring_store(repo_id: &str, label: &str, password: &str) -> Result<()> {
 }
 
 #[cfg(target_os = "linux")]
-fn keyring_get(repo_id: &str) -> Result<Option<String>> {
-    use std::collections::HashMap;
+fn keyring_get_once(repo_id: &str) -> Result<Option<String>> {
     futures_lite::future::block_on(async {
         let kr = oo7::Keyring::new().await?;
         let attrs = HashMap::from([("service", SERVICE), ("repo", repo_id)]);
@@ -87,8 +103,7 @@ fn keyring_get(repo_id: &str) -> Result<Option<String>> {
 }
 
 #[cfg(target_os = "linux")]
-fn keyring_delete(repo_id: &str) -> Result<()> {
-    use std::collections::HashMap;
+fn keyring_delete_once(repo_id: &str) -> Result<()> {
     futures_lite::future::block_on(async {
         let kr = oo7::Keyring::new().await?;
         let attrs = HashMap::from([("service", SERVICE), ("repo", repo_id)]);
@@ -99,7 +114,7 @@ fn keyring_delete(repo_id: &str) -> Result<()> {
 }
 
 #[cfg(target_os = "macos")]
-fn keyring_store(repo_id: &str, label: &str, password: &str) -> Result<()> {
+fn keyring_store_once(repo_id: &str, label: &str, password: &str) -> Result<()> {
     let st = std::process::Command::new("/usr/bin/security")
         .args([
             "add-generic-password",
@@ -121,7 +136,7 @@ fn keyring_store(repo_id: &str, label: &str, password: &str) -> Result<()> {
 }
 
 #[cfg(target_os = "macos")]
-fn keyring_get(repo_id: &str) -> Result<Option<String>> {
+fn keyring_get_once(repo_id: &str) -> Result<Option<String>> {
     let out = std::process::Command::new("/usr/bin/security")
         .args(["find-generic-password", "-s", SERVICE, "-a", repo_id, "-w"])
         .output()?;
@@ -135,7 +150,7 @@ fn keyring_get(repo_id: &str) -> Result<Option<String>> {
 }
 
 #[cfg(target_os = "macos")]
-fn keyring_delete(repo_id: &str) -> Result<()> {
+fn keyring_delete_once(repo_id: &str) -> Result<()> {
     let _ = std::process::Command::new("/usr/bin/security")
         .args(["delete-generic-password", "-s", SERVICE, "-a", repo_id])
         .status();
@@ -143,24 +158,46 @@ fn keyring_delete(repo_id: &str) -> Result<()> {
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-fn keyring_store(_repo_id: &str, _label: &str, _password: &str) -> Result<()> {
+fn keyring_store_once(_repo_id: &str, _label: &str, _password: &str) -> Result<()> {
     bail!("OS keyring unavailable on this platform")
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-fn keyring_get(_repo_id: &str) -> Result<Option<String>> {
+fn keyring_get_once(_repo_id: &str) -> Result<Option<String>> {
     Ok(None)
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-fn keyring_delete(_repo_id: &str) -> Result<()> {
+fn keyring_delete_once(_repo_id: &str) -> Result<()> {
     Ok(())
+}
+
+fn keyring_store(repo_id: &str, label: &str, password: &str) -> Result<()> {
+    let _g = lock_keyring();
+    keyring_store_once(repo_id, label, password)
+        .or_else(|_| keyring_store_once(repo_id, label, password))
+}
+
+fn keyring_get(repo_id: &str) -> Result<Option<String>> {
+    let _g = lock_keyring();
+    keyring_get_once(repo_id).or_else(|_| {
+        std::thread::sleep(std::time::Duration::from_millis(80));
+        keyring_get_once(repo_id)
+    })
+}
+
+fn keyring_delete(repo_id: &str) -> Result<()> {
+    let _g = lock_keyring();
+    keyring_delete_once(repo_id)
 }
 
 pub fn save_password(repo_id: &str, label: &str, password: &str) -> Result<()> {
     if password.is_empty() {
         bail!("Repository password cannot be empty.");
     }
+    cache()
+        .lock()
+        .insert(repo_id.to_string(), password.to_string());
     if !keyring_disabled() && keyring_store(repo_id, label, password).is_ok() {
         delete_fallback(repo_id);
         return Ok(());
@@ -191,15 +228,31 @@ pub fn get_password(repo: &Repo) -> Result<String> {
             })
             .map_err(|_| anyhow!("RESTIC_PASSWORD is not set for repository '{}'.", repo.name)),
         _ => {
+            if let Some(pw) = cache().lock().get(&repo.id).cloned() {
+                if !pw.is_empty() {
+                    return Ok(pw);
+                }
+            }
+            let mut kr_err: Option<anyhow::Error> = None;
             if !keyring_disabled() {
-                if let Ok(Some(pw)) = keyring_get(&repo.id) {
-                    if !pw.is_empty() {
+                match keyring_get(&repo.id) {
+                    Ok(Some(pw)) if !pw.is_empty() => {
+                        cache().lock().insert(repo.id.clone(), pw.clone());
                         return Ok(pw);
                     }
+                    Ok(_) => {}
+                    Err(e) => kr_err = Some(e),
                 }
             }
             if let Some(pw) = read_fallback(&repo.id) {
+                cache().lock().insert(repo.id.clone(), pw.clone());
                 return Ok(pw);
+            }
+            if let Some(e) = kr_err {
+                bail!(
+                    "Couldn't read password for '{}' from system keyring ({e}).",
+                    repo.name
+                );
             }
             bail!(
                 "No password stored for repository '{}'. Edit the repository to set its password.",
@@ -210,10 +263,20 @@ pub fn get_password(repo: &Repo) -> Result<String> {
 }
 
 pub fn has_password(repo: &Repo) -> bool {
-    get_password(repo).is_ok()
+    match repo.password_source.as_str() {
+        "file" => !repo.password_file.trim().is_empty() && PathBuf::from(&repo.password_file).exists(),
+        "env" => std::env::var_os("RESTIC_PASSWORD").is_some() || repo.env.contains_key("RESTIC_PASSWORD"),
+        _ => {
+            if cache().lock().contains_key(&repo.id) || read_fallback(&repo.id).is_some() {
+                return true;
+            }
+            get_password(repo).is_ok()
+        }
+    }
 }
 
 pub fn delete_password(repo_id: &str) {
+    cache().lock().remove(repo_id);
     if !keyring_disabled() {
         let _ = keyring_delete(repo_id);
     }
