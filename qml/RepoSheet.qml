@@ -430,6 +430,13 @@ Sheet {
                                 }
                             }
                         }
+                        GLabel {
+                            visible: !dirCol.looksLikeRestic && !sh.editing && initCheck.checked && sh.listedBasePath !== "" && sh.remoteDirs.length > 0
+                            width: parent.width
+                            wrapMode: Text.WordWrap; elide: Text.ElideNone
+                            font.pixelSize: Theme.caption; color: Theme.warn
+                            text: "Tip: Click into a subfolder above if your existing restic repo is inside it, or append a new folder name (e.g. /cairn) to initialize a separate repo."
+                        }
                     }
                 }
             }
