@@ -13,9 +13,13 @@ Item {
     function inspectTimer(t) {
         sv.inspectedTitle = t.unit
         sv.win.api("read_unit_file", { path: t.timer_file }, r1 => {
-            sv.win.api("read_unit_file", { path: t.service_file }, r2 => {
-                sv.inspectedUnitText = "# " + t.timer_file + "\n" + (r1.content || "") + "\n\n# " + t.service_file + "\n" + (r2.content || "")
-            })
+            if (t.service_file && t.service_file.length > 0) {
+                sv.win.api("read_unit_file", { path: t.service_file }, r2 => {
+                    sv.inspectedUnitText = "# " + t.timer_file + "\n" + (r1.content || "") + "\n\n# " + t.service_file + "\n" + (r2.content || "")
+                })
+            } else {
+                sv.inspectedUnitText = "# " + t.timer_file + "\n" + (r1.content || "")
+            }
         })
     }
 
@@ -42,13 +46,13 @@ Item {
                     GLabel { text: "Scheduled Timers"; font.pixelSize: Theme.large; font.weight: Font.DemiBold }
                     GLabel {
                         color: Theme.fgSecondary; font.pixelSize: Theme.small
-                        text: "Managed as native systemd --user timers in ~/.config/systemd/user — zero idle memory when Cairn is closed."
+                        text: "Managed natively by " + (sv.win.status.scheduler_backend || "systemd --user timers") + " — zero idle memory when Cairn is closed."
                     }
                 }
                 PushButton {
-                    text: "Sync Systemd Timers"
+                    text: "Sync Timers"
                     primary: true
-                    tip: Help.tip("Write unit files and reload/enable with systemctl --user", "synctimers")
+                    tip: Help.tip("Write and enable native OS backup timers", "synctimers")
                     onClicked: sv.win.syncTimers()
                 }
             }
@@ -110,8 +114,8 @@ Item {
                                 }
                                 PushButton {
                                     visible: modelData.enabled
-                                    text: "Inspect Unit"
-                                    tip: "View the generated systemd .timer and .service files"
+                                    text: "Inspect"
+                                    tip: "View the generated native timer definition"
                                     onClicked: sv.inspectTimer(modelData)
                                 }
                             }
@@ -133,8 +137,8 @@ Item {
                     anchors.fill: parent; anchors.margins: 12; spacing: 8
                     RowLayout {
                         Layout.fillWidth: true
-                        GLabel { Layout.fillWidth: true; text: "Generated systemd units — " + sv.inspectedTitle; font.weight: Font.DemiBold }
-                        GButton { text: "Copy"; iconName: "edit-copy"; tip: "Copy unit files to clipboard"; onClicked: { sv.win.cn.copyText(sv.inspectedUnitText); sv.win.toast.show("Copied systemd unit files") } }
+                        GLabel { Layout.fillWidth: true; text: "Generated timer definition — " + sv.inspectedTitle; font.weight: Font.DemiBold }
+                        GButton { text: "Copy"; iconName: "edit-copy"; tip: "Copy timer definition to clipboard"; onClicked: { sv.win.cn.copyText(sv.inspectedUnitText); sv.win.toast.show("Copied timer definition") } }
                         GButton { text: "Close"; onClicked: sv.inspectedUnitText = "" }
                     }
                     Rectangle {

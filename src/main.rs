@@ -1,13 +1,16 @@
 //! cairn: Restic & rclone backup manager with Hearth Qt Quick UI, CLI, and
 //! systemd --user timers.
 
+// Release builds on Windows open no console window next to the GUI.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 mod bridge;
-mod cli;
 mod controller;
 mod desktop;
 mod single;
 
 use bridge::ffi;
+use cairn_core::cli;
 use cxx_qt_lib::QString;
 
 fn main() {
@@ -73,12 +76,16 @@ fn main() {
     set_qt_env("QT_QUICK_CONTROLS_STYLE", "Basic");
     if let Some(p) = option_env!("CAIRN_QT_PLUGINS").filter(|p| std::path::Path::new(p).is_dir()) {
         let old = std::env::var("QT_PLUGIN_PATH").unwrap_or_default();
+        #[cfg(windows)]
+        const SEP: char = ';';
+        #[cfg(not(windows))]
+        const SEP: char = ':';
         set_qt_env(
             "QT_PLUGIN_PATH",
             if old.is_empty() {
                 p.to_string()
             } else {
-                format!("{p}:{old}")
+                format!("{p}{SEP}{old}")
             },
         );
     }

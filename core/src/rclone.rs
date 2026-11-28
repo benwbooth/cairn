@@ -32,7 +32,15 @@ pub fn binary(override_bin: &str) -> String {
     if !override_bin.trim().is_empty() {
         return override_bin.trim().to_string();
     }
-    std::env::var("CAIRN_RCLONE").unwrap_or_else(|_| "rclone".into())
+    if let Ok(p) = std::env::var("CAIRN_RCLONE") {
+        if !p.trim().is_empty() {
+            return p;
+        }
+    }
+    if let Some(bundled) = crate::paths::find_bundled_tool("rclone") {
+        return bundled.to_string_lossy().into_owned();
+    }
+    "rclone".into()
 }
 
 pub fn version(override_bin: &str) -> Option<String> {

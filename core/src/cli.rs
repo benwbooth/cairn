@@ -1,9 +1,9 @@
 //! Cairn command-line interface (used both interactively and by systemd --user timers).
 
 use anyhow::{anyhow, bail, Result};
-use cairn_core::config::{BtrfsPlan, Config, Plan, Repo, Schedule};
-use cairn_core::db::Db;
-use cairn_core::{btrfs, hearth, live, rclone, restic, secrets, systemd};
+use crate::config::{BtrfsPlan, Config, Plan, Repo, Schedule};
+use crate::db::Db;
+use crate::{btrfs, hearth, live, rclone, restic, secrets, systemd};
 use std::io::{self, Write};
 
 pub const COMMANDS: &[&str] = &[
@@ -115,7 +115,7 @@ fn flag_vals(args: &[String], flag: &str) -> Vec<String> {
 
 fn cmd_status(args: &[String]) -> Result<()> {
     if has_flag(args, "--json") {
-        let state = cairn_core::full_state_json()?;
+        let state = crate::full_state_json()?;
         println!("{}", serde_json::to_string_pretty(&state)?);
         return Ok(());
     }
@@ -584,7 +584,8 @@ fn cmd_timers(args: &[String]) -> Result<()> {
     if args.first().map(String::as_str) == Some("sync") {
         let rep = systemd::sync_timers(&cfg)?;
         println!(
-            "Synced systemd --user timers: {} enabled, {} removed.",
+            "Synced {}: {} enabled, {} removed.",
+            systemd::scheduler_backend_name(),
             rep.enabled.len(),
             rep.removed.len()
         );

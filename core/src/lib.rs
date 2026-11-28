@@ -6,6 +6,7 @@
 //! notifications, and `systemd --user` timers.
 
 pub mod btrfs;
+pub mod cli;
 pub mod config;
 pub mod db;
 pub mod demo;
@@ -191,16 +192,44 @@ mod tests {
         .unwrap();
 
         let rep = systemd::sync_timers(&cfg).unwrap();
-        assert!(rep.enabled.contains(&"cairn-plan-docs.timer".to_string()));
-        assert!(rep.enabled.contains(&"cairn-prune-local-test.timer".to_string()));
-        assert!(dir.path().join("systemd/cairn-plan-docs.timer").exists());
-        assert!(dir.path().join("systemd/cairn-plan-docs.service").exists());
+        #[cfg(target_os = "linux")]
+        {
+            assert!(rep.enabled.contains(&"cairn-plan-docs.timer".to_string()));
+            assert!(rep.enabled.contains(&"cairn-prune-local-test.timer".to_string()));
+            assert!(dir.path().join("systemd/cairn-plan-docs.timer").exists());
+            assert!(dir.path().join("systemd/cairn-plan-docs.service").exists());
+        }
+        #[cfg(target_os = "macos")]
+        {
+            assert!(rep.enabled.contains(&"io.github.benwbooth.cairn-plan-docs.plist".to_string()));
+            assert!(rep.enabled.contains(&"io.github.benwbooth.cairn-prune-local-test.plist".to_string()));
+            assert!(dir.path().join("systemd/io.github.benwbooth.cairn-plan-docs.plist").exists());
+        }
+        #[cfg(target_os = "windows")]
+        {
+            assert!(rep.enabled.contains(&"\\Cairn\\cairn-plan-docs".to_string()));
+            assert!(rep.enabled.contains(&"\\Cairn\\cairn-prune-local-test".to_string()));
+            assert!(dir.path().join("systemd/cairn-plan-docs.xml").exists());
+        }
 
         // Disabling removes obsolete units cleanly
         cfg.plans[0].schedule.enabled = false;
         let rep2 = systemd::sync_timers(&cfg).unwrap();
-        assert!(rep2.removed.contains(&"cairn-plan-docs.timer".to_string()));
-        assert!(!dir.path().join("systemd/cairn-plan-docs.timer").exists());
+        #[cfg(target_os = "linux")]
+        {
+            assert!(rep2.removed.contains(&"cairn-plan-docs.timer".to_string()));
+            assert!(!dir.path().join("systemd/cairn-plan-docs.timer").exists());
+        }
+        #[cfg(target_os = "macos")]
+        {
+            assert!(rep2.removed.contains(&"io.github.benwbooth.cairn-plan-docs.plist".to_string()));
+            assert!(!dir.path().join("systemd/io.github.benwbooth.cairn-plan-docs.plist").exists());
+        }
+        #[cfg(target_os = "windows")]
+        {
+            assert!(rep2.removed.contains(&"\\Cairn\\cairn-plan-docs".to_string()));
+            assert!(!dir.path().join("systemd/cairn-plan-docs.xml").exists());
+        }
     }
 
     #[test]
@@ -305,9 +334,16 @@ mod tests {
                 ..Default::default()
             })
             .unwrap();
-        let rep = systemd::sync_timers(&cfg).unwrap();
-        assert!(rep.enabled.contains(&"cairn-btrfs-home-snapshots.timer".to_string()));
-        assert!(dir.path().join("systemd/cairn-btrfs-home-snapshots.service").exists());
+        #[cfg(target_os = "linux")]
+        {
+            let rep = systemd::sync_timers(&cfg).unwrap();
+            assert!(rep.enabled.contains(&"cairn-btrfs-home-snapshots.timer".to_string()));
+            assert!(dir.path().join("systemd/cairn-btrfs-home-snapshots.service").exists());
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            let _ = &dir;
+        }
 
         let snaps = vec![
             btrfs::BtrfsSnapshot {

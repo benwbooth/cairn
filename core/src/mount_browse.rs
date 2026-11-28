@@ -90,7 +90,23 @@ pub fn fuse_available() -> bool {
                 .unwrap_or(false))
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "macos")]
+pub fn fuse_available() -> bool {
+    if std::env::var_os("CAIRN_NO_FUSE").is_some() {
+        return false;
+    }
+    [
+        "/Library/Filesystems/macfuse.fs",
+        "/Library/Filesystems/osxfuse.fs",
+        "/Library/Application Support/fuse-t",
+        "/usr/local/lib/libfuse-t.dylib",
+        "/opt/homebrew/lib/libfuse-t.dylib",
+    ]
+    .iter()
+    .any(|p| Path::new(p).exists())
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 pub fn fuse_available() -> bool {
     false
 }

@@ -50,11 +50,33 @@ pub fn binary(cfg: &Config) -> String {
     if !cfg.settings.restic_binary.trim().is_empty() {
         return cfg.settings.restic_binary.trim().to_string();
     }
-    std::env::var("CAIRN_RESTIC").unwrap_or_else(|_| "restic".into())
+    if let Ok(p) = std::env::var("CAIRN_RESTIC") {
+        if !p.trim().is_empty() {
+            return p;
+        }
+    }
+    if let Some(bundled) = paths::find_bundled_tool("restic") {
+        return bundled.to_string_lossy().into_owned();
+    }
+    "restic".into()
+}
+
+fn configure_background_cmd(cmd: &mut Command) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = cmd;
+    }
 }
 
 pub fn version(cfg: &Config) -> Option<String> {
-    let out = Command::new(binary(cfg))
+    let mut cmd = Command::new(binary(cfg));
+    configure_background_cmd(&mut cmd);
+    let out = cmd
         .arg("version")
         .stdin(Stdio::null())
         .output()
@@ -82,6 +104,7 @@ fn base_command(
     password: &str,
 ) -> Result<(Command, Option<hearth::HearthDriveEnv>)> {
     let mut cmd = Command::new(binary(cfg));
+    configure_background_cmd(&mut cmd);
     cmd.env("RESTIC_REPOSITORY", &repo.uri)
         .env("RESTIC_PASSWORD", password)
         .env("RESTIC_CACHE_DIR", paths::restic_cache_dir())
@@ -97,12 +120,19 @@ fn base_command(
         None
     };
 
-    // If user configured a custom rclone binary, prepend its dir to PATH
-    if !cfg.settings.rclone_binary.trim().is_empty() {
-        if let Some(dir) = Path::new(cfg.settings.rclone_binary.trim()).parent() {
-            let old = std::env::var("PATH").unwrap_or_default();
-            cmd.env("PATH", format!("{}:{old}", dir.display()));
-        }
+    // Ensure restic finds user-configured or bundled rclone even when launched
+    // from Finder / Start Menu / AppImage with a minimal PATH.
+    let rclone_bin = rclone::binary(&cfg.settings.rclone_binary);
+    if let Some(dir) = Path::new(&rclone_bin)
+        .parent()
+        .filter(|d| !d.as_os_str().is_empty())
+    {
+        let old = std::env::var("PATH").unwrap_or_default();
+        #[cfg(windows)]
+        const SEP: char = ';';
+        #[cfg(not(windows))]
+        const SEP: char = ':';
+        cmd.env("PATH", format!("{}{SEP}{old}", dir.display()));
     }
 
     for (k, v) in &repo.env {

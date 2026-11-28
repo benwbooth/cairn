@@ -30,6 +30,7 @@ zbus = { version = "5", default-features = false, features = ["blocking-api", "a
 
 [build-dependencies]
 cxx-qt-build = "0.10"
+embed-resource = "3"
 
 # One optimized, incremental profile for everything (as grove/canopy/latch).
 [profile.dev]

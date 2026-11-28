@@ -16,12 +16,16 @@ fn main() {
     println!("cargo::rerun-if-changed=qml");
     let qmake = std::env::var("QMAKE").unwrap_or_else(|_| "qmake6".into());
     let query = |var: &str| {
-        std::process::Command::new(&qmake)
-            .args(["-query", var])
-            .output()
-            .ok()
-            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-            .filter(|s| !s.is_empty())
+        let try_run = |bin: &str| {
+            std::process::Command::new(bin)
+                .args(["-query", var])
+                .output()
+                .ok()
+                .filter(|o| o.status.success())
+                .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+                .filter(|s| !s.is_empty())
+        };
+        try_run(&qmake).or_else(|| try_run("qmake"))
     };
     if let Some(qml) = query("QT_INSTALL_QML") {
         println!("cargo::rustc-env=CAIRN_QT_QML={qml}");
@@ -32,12 +36,13 @@ fn main() {
     check_text_rendering();
 
     // Every QML file in qml/ (Theme, Async and Help are singletons).
+    // Normalize backslashes on Windows so qrc:/qt/qml/Cairn/qml/Main.qml works.
     let mut files: Vec<String> = std::fs::read_dir("qml")
         .unwrap()
         .flatten()
         .map(|e| e.path())
         .filter(|p| p.extension().map(|x| x == "qml").unwrap_or(false))
-        .map(|p| p.to_string_lossy().into_owned())
+        .map(|p| p.to_string_lossy().replace('\\', "/"))
         .collect();
     files.sort();
     let singletons = ["Theme.qml", "Async.qml", "Help.qml"];
@@ -58,12 +63,33 @@ fn main() {
         match (query("QT_INSTALL_HEADERS"), query("QT_VERSION")) {
             (Some(h), Some(v)) => {
                 let h = std::path::PathBuf::from(h);
-                let gui = h.join("QtGui").join(&v);
-                let core = h.join("QtCore").join(&v);
-                vec![gui.join("QtGui"), gui, core.join("QtCore"), core]
+                let mut dirs = Vec::new();
+                for module in ["QtGui", "QtCore"] {
+                    let dir = h.join(module).join(&v);
+                    if dir.exists() {
+                        dirs.push(dir.join(module));
+                        dirs.push(dir);
+                    }
+                }
+                dirs
             }
             _ => Vec::new(),
         };
+
+    // Windows: embed the app icon inside cairn.exe (Explorer, taskbar, shortcuts).
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        let manifest = std::path::PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
+        let ico = manifest.join("packaging").join("icons").join("cairn.ico");
+        if ico.exists() {
+            let rc = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("cairn.rc");
+            let ico_s = ico.display().to_string().replace('\\', "\\\\");
+            std::fs::write(&rc, format!("1 ICON \"{ico_s}\"\n")).unwrap();
+            println!("cargo::rerun-if-changed=packaging/icons/cairn.ico");
+            embed_resource::compile(&rc, embed_resource::NONE)
+                .manifest_optional()
+                .unwrap();
+        }
+    }
 
     let builder = CxxQtBuilder::new_qml_module(QmlModule::new("Cairn").qml_files(qml_files))
         .crate_include_root(None)

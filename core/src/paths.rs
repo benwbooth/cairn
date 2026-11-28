@@ -138,7 +138,11 @@ pub fn systemd_user_dir() -> PathBuf {
     {
         return home_dir().join("Library/LaunchAgents");
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "windows")]
+    {
+        return state_dir().join("tasks");
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
         config_home().join("systemd/user")
     }
@@ -150,4 +154,26 @@ pub fn restic_cache_dir() -> PathBuf {
 
 pub fn hearth_settings_file() -> PathBuf {
     config_home().join("hearth/settings.json")
+}
+
+/// Locate a bundled helper binary (`restic`, `rclone`) shipped inside Cairn's
+/// package (next to `cairn` on Windows/macOS/Flatpak, or under
+/// `../libexec/cairn/` in AppImage).
+pub fn find_bundled_tool(name: &str) -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let bin_dir = exe.parent()?;
+    #[cfg(windows)]
+    let file = format!("{name}.exe");
+    #[cfg(not(windows))]
+    let file = name.to_string();
+
+    for candidate in [
+        bin_dir.join(&file),
+        bin_dir.join("..").join("libexec").join("cairn").join(&file),
+    ] {
+        if candidate.is_file() {
+            return Some(candidate);
+        }
+    }
+    None
 }

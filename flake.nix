@@ -60,10 +60,11 @@
             preBuild = ''
               export QMAKE=${qtEnv}/bin/qmake
             '';
-            buildPhase = persistentCargo "cairn" "--release -p cairn";
+            buildPhase = persistentCargo "cairn" "--release -p cairn -p cairn-core";
             installPhase = ''
               runHook preInstall
               install -Dm755 target/release/cairn $out/bin/cairn
+              install -Dm755 target/release/cairn-cli $out/bin/cairn-cli
               install -Dm644 icons/cairn.svg $out/share/icons/hicolor/scalable/apps/cairn.svg
               ${pkgs.gtk3}/bin/gtk-update-icon-cache -f -t $out/share/icons/hicolor
               install -Dm644 data/cairn.desktop $out/share/applications/cairn.desktop
@@ -76,6 +77,8 @@
                 --suffix PATH : ${pkgs.lib.makeBinPath [ pkgs.restic pkgs.rclone pkgs.btrfs-progs ]} \
                 --set-default CAIRN_FONT_DIR ${pkgs.inter}/share/fonts/truetype \
                 --suffix XDG_DATA_DIRS : ${whitesurIcons}/share
+              wrapProgram $out/bin/cairn-cli \
+                --suffix PATH : ${pkgs.lib.makeBinPath [ pkgs.restic pkgs.rclone pkgs.btrfs-progs ]}
             '';
             meta = {
               description = "Restic, Hearth rclone, and Btrfs backup manager (Rust + Qt Quick)";

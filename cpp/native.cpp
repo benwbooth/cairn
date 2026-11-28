@@ -20,6 +20,21 @@
 
 namespace {
 
+QString findCairnSvg()
+{
+    const QString bin = QCoreApplication::applicationDirPath();
+    const QStringList candidates {
+        bin + QStringLiteral("/../share/icons/hicolor/scalable/apps/cairn.svg"),
+        bin + QStringLiteral("/../share/icons/hicolor/scalable/apps/io.github.benwbooth.Cairn.svg"),
+        bin + QStringLiteral("/../Resources/cairn.svg"),
+        bin + QStringLiteral("/cairn.svg"),
+        bin + QStringLiteral("/../../icons/cairn.svg"),
+    };
+    for (const QString& p : candidates)
+        if (QFile::exists(p)) return p;
+    return QString();
+}
+
 // image://icon/<name>[|fallback...]?tint=rrggbb : a freedesktop theme icon,
 // drawn at exactly the size asked, optionally recoloured.
 class IconProvider : public QQuickImageProvider {
@@ -40,10 +55,8 @@ public:
         QIcon icon;
         for (const QString& n : QUrl::fromPercentEncoding(key.toUtf8()).split(QLatin1Char('|'), Qt::SkipEmptyParts)) {
             if (n == QLatin1String("cairn")) {
-                const QString installed = QCoreApplication::applicationDirPath() + QStringLiteral("/../share/icons/hicolor/scalable/apps/cairn.svg");
-                const QString dev = QCoreApplication::applicationDirPath() + QStringLiteral("/../../icons/cairn.svg");
-                if (QFile::exists(installed)) { icon = QIcon(installed); break; }
-                if (QFile::exists(dev)) { icon = QIcon(dev); break; }
+                const QString own = findCairnSvg();
+                if (!own.isEmpty()) { icon = QIcon(own); break; }
             }
             if (QIcon::hasThemeIcon(n)) { icon = QIcon::fromTheme(n); break; }
         }
@@ -84,9 +97,12 @@ void cairn_create_app()
     QGuiApplication::setApplicationDisplayName(QStringLiteral("Cairn"));
     QGuiApplication::setApplicationVersion(QStringLiteral(CAIRN_VERSION));
     QGuiApplication::setOrganizationName(QStringLiteral("cairn"));
-    QGuiApplication::setDesktopFileName(QStringLiteral("cairn"));
-    const QString own = QCoreApplication::applicationDirPath() + QStringLiteral("/../share/icons/hicolor/scalable/apps/cairn.svg");
-    QGuiApplication::setWindowIcon(QFile::exists(own) ? QIcon(own) : QIcon::fromTheme(QStringLiteral("cairn"), QIcon::fromTheme(QStringLiteral("drive-harddisk"))));
+    QGuiApplication::setDesktopFileName(
+        QFile::exists(QStringLiteral("/.flatpak-info"))
+            ? QStringLiteral("io.github.benwbooth.Cairn")
+            : QStringLiteral("cairn"));
+    const QString own = findCairnSvg();
+    QGuiApplication::setWindowIcon(!own.isEmpty() ? QIcon(own) : QIcon::fromTheme(QStringLiteral("cairn"), QIcon::fromTheme(QStringLiteral("drive-harddisk"))));
     const QString fontDir = QString::fromLocal8Bit(qgetenv("CAIRN_FONT_DIR"));
     if (!fontDir.isEmpty()) {
         const QFileInfoList files = QDir(fontDir).entryInfoList({ QStringLiteral("Inter*.tt*") }, QDir::Files);

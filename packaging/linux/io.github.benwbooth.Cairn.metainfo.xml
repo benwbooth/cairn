@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.benwbooth.Cairn</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Cairn</name>
+  <summary>Encrypted restic, rclone, and Btrfs backup &amp; snapshot manager</summary>
+  <developer id="io.github.benwbooth">
+    <name>Ben Booth</name>
+  </developer>
+  <description>
+    <p>
+      Cairn is a fast, native desktop backup and snapshot manager built in Rust
+      and Qt Quick. It pairs encrypted, deduplicated restic backups and rclone
+      cloud remotes (including Hearth Internet Accounts Google Drive) with
+      instant FUSE snapshot browsing on Linux, scheduled systemd user timers,
+      and native Btrfs subvolume snapshots.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.benwbooth.Cairn.desktop</launchable>
+  <url type="homepage">https://github.com/benwbooth/cairn</url>
+  <url type="bugtracker">https://github.com/benwbooth/cairn/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/benwbooth/cairn/main/docs/screenshots/overview-dark.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <provides>
+    <binary>cairn</binary>
+  </provides>
+</component>

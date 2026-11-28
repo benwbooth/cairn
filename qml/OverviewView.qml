@@ -48,7 +48,7 @@ Item {
                             const r = ov.win.repos.length
                             const p = ov.win.plans.length
                             const t = ov.win.activeTimerCount
-                            return r + " repositor" + (r === 1 ? "y" : "ies") + "  ·  " + p + " plan" + (p === 1 ? "" : "s") + "  ·  " + t + " scheduled systemd timer" + (t === 1 ? "" : "s")
+                            return r + " repositor" + (r === 1 ? "y" : "ies") + "  ·  " + p + " plan" + (p === 1 ? "" : "s") + "  ·  " + t + " scheduled timer" + (t === 1 ? "" : "s")
                         }
                     }
                 }

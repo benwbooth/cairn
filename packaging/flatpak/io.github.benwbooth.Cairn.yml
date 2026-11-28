@@ -1,0 +1,46 @@
+# Flatpak manifest. .github/workflows/release.yml replaces @KDE@ with the
+# newest KDE 6 runtime branch on Flathub.
+id: io.github.benwbooth.Cairn
+runtime: org.kde.Platform
+runtime-version: '@KDE@'
+sdk: org.kde.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: cairn
+appstream-compose: false
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Back up and restore folders anywhere on the system
+  - --filesystem=host
+  # Keyring, notifications, Hearth Internet Accounts, and file manager reveal
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=io.github.benwbooth.Accounts
+  - --talk-name=org.freedesktop.FileManager1
+  - --talk-name=org.freedesktop.Flatpak
+modules:
+  - name: cairn
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/rust-stable/bin
+      build-args:
+        - --share=network
+      env:
+        CARGO_HOME: /run/build/cairn/cargo-home
+    build-commands:
+      - sh packaging/flatpak/build.sh
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - target
+          - result
+          - .qt-env
+          - .flatpak-builder
+          - flatpak-build
+          - flatpak-repo
+          - dist
