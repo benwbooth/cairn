@@ -80,7 +80,7 @@ Sheet {
             sh.close()
             sh.win.toast.show(
                 "Restored into " + dest,
-                [{ label: "Show in Files", run: () => sh.win.cn.showInFiles(dest) }]
+                [{ text: "Show in Files", run: () => sh.win.cn.showInFiles(dest) }]
             )
         }, err => {
             sh.restoring = false

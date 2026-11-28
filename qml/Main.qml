@@ -440,7 +440,13 @@ ApplicationWindow {
     SettingsSheet { id: settingsSheet; win: win }
     HelpWindow { id: helpWindow }
     ConfirmSheet { id: confirm }
-    Toast { id: toast }
+    Toast {
+        id: toast
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 20
+        z: 500
+    }
 
     // ---- Headless screenshot & UI test automation (`--screenshot FILE`, `CAIRN_TEST=...`) ----
     readonly property string shotPath: cairn.env("CAIRN_SCREENSHOT")

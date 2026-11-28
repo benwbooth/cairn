@@ -1317,9 +1317,42 @@ fn combine_logs(stdout: &str, stderr: &str) -> String {
 }
 
 fn first_error(stderr: &str, fallback: &str) -> String {
-    stderr
-        .lines()
-        .find(|l| !l.trim().is_empty())
-        .map(|l| l.trim().to_string())
+    let mut best_json: Option<String> = None;
+    let mut best_plain: Option<String> = None;
+    for raw in stderr.lines() {
+        let l = raw.trim();
+        if l.is_empty() {
+            continue;
+        }
+        if l.starts_with('{') {
+            if let Ok(v) = serde_json::from_str::<Value>(l) {
+                if let Some(msg) = v
+                    .get("message")
+                    .and_then(|m| m.as_str())
+                    .or_else(|| v.pointer("/error/message").and_then(|m| m.as_str()))
+                {
+                    let clean = msg
+                        .trim()
+                        .trim_start_matches("Fatal: ")
+                        .replace('\n', " ");
+                    if !clean.is_empty() {
+                        best_json = Some(clean);
+                        continue;
+                    }
+                }
+            }
+        }
+        if best_plain.is_none() {
+            best_plain = Some(l.to_string());
+        }
+    }
+    if let (Some(plain), Some(json_msg)) = (best_plain.as_deref(), best_json.as_deref()) {
+        // Keep rclone root-cause line when restic wraps it as a generic 500 error.
+        if plain.contains("ERROR") && json_msg.contains("500 Internal Server Error") {
+            return plain.to_string();
+        }
+    }
+    best_json
+        .or(best_plain)
         .unwrap_or_else(|| fallback.to_string())
 }
