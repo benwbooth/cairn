@@ -3,8 +3,11 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
 // Interactive collapsible/expandable Snapshot Tree Browser & Restore sheet.
-// Works identically for Restic snapshots (lazy on-demand `restic ls --no-lock`)
-// and Btrfs snapshots (instant local CoW reflink restore).
+// - Lazy on-demand subfolder loading via persistent read-only FUSE `restic mount`
+//   (with automatic fallback to `restic ls --no-lock`) and instant Btrfs browsing.
+// - Clicking a folder (or its checkbox) selects/deselects everything underneath it;
+//   click the ▸/▾ chevron or double-click a folder to expand/collapse.
+// - Shift+click selects a range of visible files and folders.
 Sheet {
     id: sh
     property var win
@@ -18,7 +21,8 @@ Sheet {
     property var expandedMap: ({})    // path -> true
     property var loadingMap: ({})     // path -> true
     property var flatRows: []         // flattened visible tree rows for ListView
-    property var selectedPaths: []
+    property var selectedPaths: []    // canonical selected paths (a folder covers all descendants)
+    property int lastAnchorIndex: -1  // anchor index in flatRows for Shift+click range selection
     property bool restoring: false
     property string errorText: ""
 
@@ -30,7 +34,7 @@ Sheet {
     function openRestic(repoId_, snap) {
         mode = "restic"; repoId = repoId_; btrfsPlanId = ""
         snapshotId = snap.snapshot_id; snapshotLabel = snap.short_id
-        selectedPaths = []; errorText = ""; restoring = false
+        selectedPaths = []; lastAnchorIndex = -1; errorText = ""; restoring = false
         childrenMap = ({}); expandedMap = ({}); loadingMap = ({}); flatRows = []
         filterField.text = ""
         targetField.text = ""
@@ -42,7 +46,6 @@ Sheet {
                 return { name: clean, path: clean, kind: "dir", size: 0, mtime: snap.time || "" }
             })
             open()
-            // Auto-expand the first snapshot root so its files & subfolders appear right away
             expandPath(rootNodes[0].path)
         } else {
             rootNodes = []
@@ -54,7 +57,7 @@ Sheet {
     function openBtrfs(bplan, snap) {
         mode = "btrfs"; repoId = ""; btrfsPlanId = bplan.id
         snapshotId = snap.name; snapshotLabel = snap.name
-        selectedPaths = []; errorText = ""; restoring = false
+        selectedPaths = []; lastAnchorIndex = -1; errorText = ""; restoring = false
         childrenMap = ({}); expandedMap = ({}); loadingMap = ({}); flatRows = []; rootNodes = []
         filterField.text = ""
         targetField.text = ""
@@ -93,6 +96,7 @@ Sheet {
 
     function collapseAll() {
         expandedMap = ({})
+        lastAnchorIndex = -1
         rebuildRows()
     }
 
@@ -124,7 +128,6 @@ Sheet {
                 const isExp = !!expandedMap[n.path]
                 const isLoad = !!loadingMap[n.path]
                 const match = !q || n.name.toLowerCase().indexOf(q) >= 0 || n.path.toLowerCase().indexOf(q) >= 0
-                // Keep expanded ancestor directories visible while filtering so matches have context
                 if (match || (isDir && isExp)) {
                     out.push({
                         rowType: "node",
@@ -161,9 +164,86 @@ Sheet {
         flatRows = out
     }
 
-    function toggleSelect(path) {
-        if (selectedPaths.indexOf(path) >= 0) selectedPaths = selectedPaths.filter(x => x !== path)
-        else { const n = selectedPaths.slice(); n.push(path); selectedPaths = n }
+    // ---- Recursive & range selection helpers ----
+    function isAncestor(anc, p) {
+        if (anc === "/") return p !== "/"
+        return p.startsWith(anc + "/")
+    }
+
+    // True if `path` itself OR any ancestor folder is selected.
+    function isEffectivelySelected(path) {
+        for (const p of selectedPaths) {
+            if (p === path || isAncestor(p, path)) return true
+        }
+        return false
+    }
+
+    // True if `path` is not itself selected, but has at least one selected descendant.
+    function isPartialSelected(path) {
+        if (isEffectivelySelected(path)) return false
+        for (const p of selectedPaths) {
+            if (isAncestor(path, p)) return true
+        }
+        return false
+    }
+
+    // Add `path` and remove any redundant descendants already covered by it.
+    function addSelectionTo(list, path) {
+        for (const p of list) {
+            if (p === path || isAncestor(p, path)) return list
+        }
+        const out = list.filter(p => !isAncestor(path, p))
+        out.push(path)
+        return out
+    }
+
+    // Remove `path` (and all descendants under it). If `path` was covered by an
+    // ancestor folder, split the ancestor into its loaded sibling paths minus `path`.
+    function removeSelectionFrom(list, path) {
+        const directOrUnder = list.filter(p => p !== path && !isAncestor(path, p))
+        // Check if an ancestor in `directOrUnder` still covers `path`
+        const anc = directOrUnder.find(p => isAncestor(p, path))
+        if (!anc) return directOrUnder
+
+        let out = directOrUnder.filter(p => p !== anc)
+        // Walk down from `anc` to `path`, adding sibling items along the chain
+        let cur = anc
+        const relParts = (anc === "/" ? path.slice(1) : path.slice(anc.length + 1)).split("/").filter(s => s.length > 0)
+        for (const seg of relParts) {
+            const nextCur = cur === "/" ? ("/" + seg) : (cur + "/" + seg)
+            const kids = childrenMap[cur] || []
+            for (const k of kids) {
+                if (k.path !== nextCur) out = addSelectionTo(out, k.path)
+            }
+            cur = nextCur
+        }
+        return out
+    }
+
+    function selectRange(fromIdx, toIdx) {
+        const lo = Math.max(0, Math.min(fromIdx, toIdx))
+        const hi = Math.min(flatRows.length - 1, Math.max(fromIdx, toIdx))
+        let next = selectedPaths.slice()
+        for (let i = lo; i <= hi; i++) {
+            const row = flatRows[i]
+            if (row && row.rowType === "node") {
+                next = addSelectionTo(next, row.path)
+            }
+        }
+        selectedPaths = next
+    }
+
+    function handleSelectClick(index, path, shiftHeld) {
+        if (shiftHeld && lastAnchorIndex >= 0 && lastAnchorIndex < flatRows.length) {
+            selectRange(lastAnchorIndex, index)
+            return
+        }
+        lastAnchorIndex = index
+        if (isEffectivelySelected(path)) {
+            selectedPaths = removeSelectionFrom(selectedPaths, path)
+        } else {
+            selectedPaths = addSelectionTo(selectedPaths, path)
+        }
     }
 
     function doRestore() {
@@ -191,7 +271,7 @@ Sheet {
         width: parent.width
         spacing: 10
 
-        // Top controls: filter + collapse all + loading + selection count
+        // Top controls: filter + Open in Files + Collapse All + loading + selection count
         RowLayout {
             Layout.fillWidth: true; spacing: 8
             GField {
@@ -227,7 +307,7 @@ Sheet {
                 visible: sh.selectedPaths.length > 0
                 text: "Clear"
                 tip: "Clear selection (restore entire snapshot)"
-                onClicked: sh.selectedPaths = []
+                onClicked: { sh.selectedPaths = []; sh.lastAnchorIndex = -1 }
             }
         }
 
@@ -254,10 +334,13 @@ Sheet {
                 ScrollBar.vertical: GScrollBar {}
                 KineticWheel { flickable: lv }
                 delegate: Item {
+                    id: rowItem
                     required property var modelData
+                    required property int index
                     readonly property bool isNode: modelData.rowType === "node"
                     readonly property bool isDir: isNode && modelData.kind === "dir"
-                    readonly property bool isSel: isNode && sh.selectedPaths.indexOf(modelData.path) >= 0
+                    readonly property bool isSel: isNode && sh.selectedPaths.length >= 0 && sh.isEffectivelySelected(modelData.path)
+                    readonly property bool isPart: isNode && sh.selectedPaths.length >= 0 && sh.isPartialSelected(modelData.path)
                     width: lv.width
                     height: isNode ? 30 : 26
 
@@ -272,7 +355,7 @@ Sheet {
                     Row {
                         visible: !isNode
                         anchors.verticalCenter: parent.verticalCenter
-                        x: 38 + (modelData.depth || 0) * 18
+                        x: 42 + (modelData.depth || 0) * 18
                         spacing: 6
                         BusyDots { visible: modelData.rowType === "loading"; running: visible; anchors.verticalCenter: parent.verticalCenter }
                         GLabel {
@@ -284,57 +367,101 @@ Sheet {
                     // Tree node row
                     RowLayout {
                         visible: isNode
-                        anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 10; spacing: 6
+                        anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 10; spacing: 4
 
-                        GCheck {
-                            checked: isSel
-                            tip: "Include this " + (isDir ? "folder" : "file") + " in restore"
-                            onToggled: sh.toggleSelect(modelData.path)
+                        // Tri-state checkbox (supports Shift+click range selection)
+                        Item {
+                            implicitWidth: 22; implicitHeight: 24
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: 16; height: 16; radius: 4
+                                color: (rowItem.isSel || rowItem.isPart) ? Theme.accent : Theme.window
+                                border.width: (rowItem.isSel || rowItem.isPart) ? 0 : 1
+                                border.color: Theme.separator
+                                GLabel {
+                                    anchors.centerIn: parent
+                                    text: rowItem.isSel ? "✓" : rowItem.isPart ? "−" : ""
+                                    color: "white"
+                                    font.pixelSize: 12
+                                    font.bold: true
+                                }
+                            }
+                            MouseArea {
+                                id: chkMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: mouse => sh.handleSelectClick(rowItem.index, modelData.path, (mouse.modifiers & Qt.ShiftModifier) !== 0)
+                            }
+                            GTip {
+                                visible: chkMa.containsMouse
+                                text: rowItem.isDir ? "Select this folder and everything inside it (Shift+click for range)" : "Select this file (Shift+click for range)"
+                            }
                         }
 
                         // Indentation spacer
                         Item { implicitWidth: (modelData.depth || 0) * 18; implicitHeight: 1 }
 
-                        // Disclosure chevron (▸ / ▾) for directories
+                        // Disclosure chevron (▸ / ▾) for expanding/collapsing folders
                         Item {
-                            implicitWidth: 16; implicitHeight: 20
+                            implicitWidth: 22; implicitHeight: 26
+                            Rectangle {
+                                visible: rowItem.isDir && chevMa.containsMouse
+                                anchors.centerIn: parent; width: 20; height: 20; radius: 4
+                                color: Theme.hover
+                            }
                             GLabel {
-                                visible: isDir
+                                visible: rowItem.isDir
                                 anchors.centerIn: parent
-                                font.pixelSize: Theme.small
+                                font.pixelSize: Theme.body
                                 color: Theme.fgSecondary
                                 text: modelData.loading ? "…" : (modelData.expanded ? "▾" : "▸")
                             }
+                            MouseArea {
+                                id: chevMa
+                                visible: rowItem.isDir
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: sh.toggleExpand(modelData.path)
+                            }
+                            GTip { visible: rowItem.isDir && chevMa.containsMouse; text: modelData.expanded ? "Collapse folder" : "Expand folder" }
                         }
 
-                        GIcon {
-                            name: Theme.glyph(isDir ? "folder" : "text-x-generic|document-new")
-                            size: 15
-                            tint: isDir ? Theme.accent : Theme.fgSecondary
-                        }
-                        GLabel {
+                        // Clickable label / metadata area: single-click selects (Shift+click range), double-click expands folder
+                        Item {
                             Layout.fillWidth: true
-                            text: isNode ? (modelData.name + (isDir && modelData.depth > 0 ? "/" : "")) : ""
-                            font.weight: isDir && (modelData.depth || 0) === 0 ? Font.DemiBold : Font.Normal
+                            implicitHeight: 28
+                            RowLayout {
+                                anchors.fill: parent; spacing: 6
+                                GIcon {
+                                    name: Theme.glyph(rowItem.isDir ? "folder" : "text-x-generic|document-new")
+                                    size: 15
+                                    tint: rowItem.isDir ? Theme.accent : Theme.fgSecondary
+                                }
+                                GLabel {
+                                    Layout.fillWidth: true
+                                    text: isNode ? (modelData.name + (rowItem.isDir && modelData.depth > 0 ? "/" : "")) : ""
+                                    font.weight: rowItem.isDir && (modelData.depth || 0) === 0 ? Font.DemiBold : Font.Normal
+                                }
+                                GLabel {
+                                    font.pixelSize: Theme.small; color: Theme.fgSecondary
+                                    text: isNode && !rowItem.isDir ? Theme.fmtBytes(modelData.size) : ""
+                                }
+                                GLabel {
+                                    font.pixelSize: Theme.small; color: Theme.fgTertiary
+                                    text: isNode ? Theme.fmtDateTime(modelData.mtime) : ""
+                                }
+                            }
+                            MouseArea {
+                                id: nma
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: mouse => sh.handleSelectClick(rowItem.index, modelData.path, (mouse.modifiers & Qt.ShiftModifier) !== 0)
+                                onDoubleClicked: { if (rowItem.isDir) sh.toggleExpand(modelData.path) }
+                            }
                         }
-                        GLabel {
-                            font.pixelSize: Theme.small; color: Theme.fgSecondary
-                            text: isNode && !isDir ? Theme.fmtBytes(modelData.size) : ""
-                        }
-                        GLabel {
-                            font.pixelSize: Theme.small; color: Theme.fgTertiary
-                            text: isNode ? Theme.fmtDateTime(modelData.mtime) : ""
-                        }
-                    }
-
-                    MouseArea {
-                        id: nma
-                        visible: isNode
-                        anchors.left: parent.left; anchors.leftMargin: 30
-                        anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom
-                        hoverEnabled: true
-                        cursorShape: isDir ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onClicked: { if (isDir) sh.toggleExpand(modelData.path) }
                     }
                 }
             }
@@ -358,8 +485,8 @@ Sheet {
             GLabel {
                 Layout.fillWidth: true; font.pixelSize: Theme.small; color: Theme.fgSecondary
                 text: sh.selectedPaths.length > 0
-                    ? ("Will restore " + sh.selectedPaths.length + " selected item(s)" + (sh.mode === "btrfs" ? " (instant CoW reflink)" : ""))
-                    : ("No items ticked — will restore the entire snapshot" + (sh.mode === "btrfs" ? " (instant CoW reflink)" : ""))
+                    ? ("Will restore " + sh.selectedPaths.length + " selected item(s) including any selected folder contents" + (sh.mode === "btrfs" ? " (instant CoW reflink)" : ""))
+                    : ("Click files/folders to select (Shift+click for ranges, ▸ to expand) — or restore all")
             }
             PushButton { text: "Close"; onClicked: sh.close() }
             PushButton {
