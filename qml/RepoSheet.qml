@@ -387,13 +387,35 @@ Sheet {
                         id: dirCol
                         visible: !sh.loadingDirs && sh.remoteDirs.length > 0
                         anchors.left: parent.left; anchors.right: parent.right; anchors.margins: 8; y: 8; spacing: 6
-                        GLabel {
-                            font.pixelSize: Theme.caption; color: Theme.fgSecondary
-                            text: sh.selectedNeedsBucket && !sh.listedBasePath
-                                ? "Existing buckets (click one to store backups in <bucket>/cairn):"
-                                : ("Folders in /" + sh.listedBasePath + ":")
+                        readonly property bool looksLikeRestic: sh.remoteDirs.indexOf("data") >= 0 && sh.remoteDirs.indexOf("keys") >= 0 && sh.remoteDirs.indexOf("snapshots") >= 0
+                        onLooksLikeResticChanged: if (looksLikeRestic && !sh.editing) initCheck.checked = false
+                        RowLayout {
+                            width: parent.width; spacing: 8
+                            GLabel {
+                                Layout.fillWidth: true
+                                font.pixelSize: Theme.caption
+                                font.weight: dirCol.looksLikeRestic ? Font.DemiBold : Font.Normal
+                                color: dirCol.looksLikeRestic ? Theme.good : Theme.fgSecondary
+                                text: dirCol.looksLikeRestic
+                                    ? ("Existing restic repository detected in /" + sh.listedBasePath + " — ready to import!")
+                                    : (sh.selectedNeedsBucket && !sh.listedBasePath
+                                        ? "Existing buckets (click one to pick it or browse inside):"
+                                        : ("Folders in /" + sh.listedBasePath + ":"))
+                            }
+                            GButton {
+                                visible: sh.listedBasePath !== ""
+                                text: "↑ Up"
+                                tip: "Go up one folder"
+                                onClicked: {
+                                    const idx = sh.listedBasePath.lastIndexOf("/")
+                                    const up = idx > 0 ? sh.listedBasePath.slice(0, idx) : ""
+                                    rclonePathField.text = up
+                                    sh.browseRemote(up)
+                                }
+                            }
                         }
                         Flow {
+                            visible: !dirCol.looksLikeRestic
                             width: parent.width; spacing: 6
                             Repeater {
                                 model: sh.remoteDirs
@@ -401,14 +423,9 @@ Sheet {
                                     required property string modelData
                                     text: modelData + "/"
                                     onClicked: {
-                                        if (sh.selectedNeedsBucket && !sh.listedBasePath) {
-                                            rclonePathField.text = modelData + "/cairn"
-                                            sh.browseRemote(modelData)
-                                        } else {
-                                            const base = sh.listedBasePath ? (sh.listedBasePath + "/" + modelData) : modelData
-                                            rclonePathField.text = base
-                                            sh.browseRemote(base)
-                                        }
+                                        const base = sh.listedBasePath ? (sh.listedBasePath + "/" + modelData) : modelData
+                                        rclonePathField.text = base
+                                        sh.browseRemote(base)
                                     }
                                 }
                             }

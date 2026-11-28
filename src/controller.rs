@@ -285,6 +285,17 @@ fn dispatch(cmd: &str, args: Value, qt: Qt, pending: Arc<AtomicBool>) -> Result<
             if cfg.settings.systemd_auto_sync {
                 let _ = systemd::sync_timers(&cfg);
             }
+            if !do_init {
+                // Imported existing repository: immediately fetch snapshots in the background.
+                let cfg_bg = cfg.clone();
+                let repo_bg = saved.clone();
+                let qt_bg = qt.clone();
+                let pend_bg = pending.clone();
+                std::thread::spawn(move || {
+                    let _ = restic::refresh_snapshots(&cfg_bg, &repo_bg);
+                    refresh_state(qt_bg, pend_bg, 50);
+                });
+            }
             refresh_state(qt, pending, 50);
             Ok(serde_json::to_value(saved)?)
         }
