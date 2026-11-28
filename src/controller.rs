@@ -198,23 +198,42 @@ fn dispatch(cmd: &str, args: Value, qt: Qt, pending: Arc<AtomicBool>) -> Result<
         "rclone_ls" => {
             let cfg = Config::load()?;
             let remote = args["remote"].as_str().unwrap_or("");
-            let path = args["path"].as_str().unwrap_or("");
-            let dirs = rclone::list_dirs(&cfg.settings.rclone_binary, remote, path)?;
-            Ok(json!({ "dirs": dirs }))
+            let path = args["path"].as_str().unwrap_or("").trim().trim_matches('/');
+            match rclone::list_dirs(&cfg.settings.rclone_binary, remote, path) {
+                Ok(dirs) => Ok(json!({ "dirs": dirs, "listed_path": path })),
+                Err(_) if !path.is_empty() => {
+                    // Path doesn't exist yet (e.g. new repo subfolder or unpicked bucket):
+                    // fall back to listing top-level folders/buckets so the user can pick one.
+                    let dirs = rclone::list_dirs(&cfg.settings.rclone_binary, remote, "")?;
+                    Ok(json!({ "dirs": dirs, "listed_path": "" }))
+                }
+                Err(e) => Err(e),
+            }
         }
 
         "hearth_google_ls" => {
             let cfg = Config::load()?;
             let acc_id = args["account_id"].as_str().unwrap_or("");
-            let path = args["path"].as_str().unwrap_or("");
+            let path = args["path"].as_str().unwrap_or("").trim().trim_matches('/');
             let he = hearth::HearthDriveEnv::start(acc_id)?;
-            let dirs = rclone::list_dirs_with_env(
+            match rclone::list_dirs_with_env(
                 &cfg.settings.rclone_binary,
                 hearth::VIRTUAL_REMOTE,
                 path,
                 he.env_vars(),
-            )?;
-            Ok(json!({ "dirs": dirs }))
+            ) {
+                Ok(dirs) => Ok(json!({ "dirs": dirs, "listed_path": path })),
+                Err(_) if !path.is_empty() => {
+                    let dirs = rclone::list_dirs_with_env(
+                        &cfg.settings.rclone_binary,
+                        hearth::VIRTUAL_REMOTE,
+                        "",
+                        he.env_vars(),
+                    )?;
+                    Ok(json!({ "dirs": dirs, "listed_path": "" }))
+                }
+                Err(e) => Err(e),
+            }
         }
 
         "hearth_google_signin" => {
@@ -248,16 +267,21 @@ fn dispatch(cmd: &str, args: Value, qt: Qt, pending: Arc<AtomicBool>) -> Result<
         "save_repo" => {
             let mut cfg = Config::load()?;
             let repo: Repo = serde_json::from_value(args["repo"].clone())?;
+            let was_existing = !repo.id.is_empty() && cfg.repo(&repo.id).is_some();
             let pw = args["password"].as_str().unwrap_or("").to_string();
             let do_init = args["init"].as_bool().unwrap_or(false);
             let saved = cfg.upsert_repo(repo)?;
-            if !pw.is_empty() && saved.password_source == "keyring" {
-                secrets::save_password(&saved.id, &saved.name, &pw)?;
-            }
-            cfg.save()?;
+            // Initialize before persisting new repos so a failed init (e.g. bad bucket name)
+            // never leaves a half-configured repo behind in config.json.
             if do_init {
                 restic::init_repo(&cfg, &saved, if pw.is_empty() { None } else { Some(&pw) })?;
             }
+            if !pw.is_empty() && saved.password_source == "keyring" {
+                secrets::save_password(&saved.id, &saved.name, &pw)?;
+            } else if !was_existing && saved.password_source == "keyring" && !secrets::has_password(&saved) {
+                bail!("Enter or generate a repository password.");
+            }
+            cfg.save()?;
             if cfg.settings.systemd_auto_sync {
                 let _ = systemd::sync_timers(&cfg);
             }

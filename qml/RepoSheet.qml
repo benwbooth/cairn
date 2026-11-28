@@ -16,7 +16,9 @@ Sheet {
     property string selectedSource: "rclone" // "hearth_google" | "rclone"
     property string selectedHearthId: ""
     property string selectedHearthEmail: ""
+    property bool selectedNeedsBucket: false
     property var remoteDirs: []
+    property string listedBasePath: ""
     property bool loadingDirs: false
     property bool showBrowser: false
     property bool testing: false
@@ -44,7 +46,8 @@ Sheet {
                 summary: g.signed_out ? "Signed out — sign in again" : g.can_drive ? "Ready via Hearth Internet Accounts" : "Needs Drive permission",
                 icon: "folder-gdrive|folder-cloud",
                 signed_out: !!g.signed_out,
-                can_drive: !!g.can_drive
+                can_drive: !!g.can_drive,
+                needs_bucket: false
             })
         }
         for (const r of remotes) {
@@ -56,7 +59,8 @@ Sheet {
                 summary: r.summary || "",
                 icon: r.icon || "folder-cloud",
                 signed_out: false,
-                can_drive: true
+                can_drive: true,
+                needs_bucket: !!r.needs_bucket
             })
         }
         return list
@@ -70,22 +74,36 @@ Sheet {
     }
     onClosed: hearthPoll.stop()
 
+    function autoNameFor(item) {
+        if (item.source === "hearth_google") return "Google Drive (" + item.name + ")"
+        if (!item.title || item.name.toLowerCase().indexOf(item.title.toLowerCase()) >= 0) return item.name
+        return item.title + " (" + item.name + ")"
+    }
+
     function selectCloudChoice(item, autoName) {
         selectedSource = item.source
+        selectedNeedsBucket = !!item.needs_bucket
+        errorText = ""; testResult = null
         if (item.source === "hearth_google") {
             selectedHearthId = item.id
             selectedHearthEmail = item.name
             selectedRemote = ""
-            if (autoName && (!nameField.text || nameField.text.indexOf("(") >= 0))
-                nameField.text = "Google Drive (" + item.name + ")"
         } else {
             selectedRemote = item.name
             selectedHearthId = ""
             selectedHearthEmail = ""
-            if (autoName && (!nameField.text || nameField.text.indexOf("(") >= 0))
-                nameField.text = item.title + " (" + item.name + ")"
         }
-        showBrowser = false; remoteDirs = []
+        if (autoName) nameField.text = autoNameFor(item)
+        showBrowser = false; remoteDirs = []; listedBasePath = ""
+        if (!editing) {
+            if (selectedNeedsBucket) {
+                rclonePathField.text = ""
+                // Immediately list existing buckets so user can click one instead of hitting duplicate_bucket_name
+                browseRemote("")
+            } else if (!rclonePathField.text.trim()) {
+                rclonePathField.text = "Backups/cairn"
+            }
+        }
     }
 
     function openNew() {
@@ -174,6 +192,7 @@ Sheet {
             sh.win.api("hearth_google_ls", { account_id: selectedHearthId, path: path || "" }, r => {
                 sh.loadingDirs = false
                 sh.remoteDirs = (r && r.dirs) ? r.dirs : []
+                sh.listedBasePath = (r && r.listed_path !== undefined) ? r.listed_path : ""
             }, err => {
                 sh.loadingDirs = false
                 sh.errorText = err
@@ -186,6 +205,7 @@ Sheet {
         sh.win.api("rclone_ls", { remote: selectedRemote, path: path || "" }, r => {
             sh.loadingDirs = false
             sh.remoteDirs = (r && r.dirs) ? r.dirs : []
+            sh.listedBasePath = (r && r.listed_path !== undefined) ? r.listed_path : ""
         }, err => {
             sh.loadingDirs = false
             sh.errorText = err
@@ -311,7 +331,7 @@ Sheet {
                                     color: sel ? Theme.accent : rma.containsMouse ? Theme.hover : "transparent"
                                     RowLayout {
                                         anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 8
-                                        GIcon { name: modelData.icon || "folder-cloud"; size: 18; tint: sel ? Theme.accentText : Theme.fgSecondary }
+                                        GIcon { name: Theme.glyph(modelData.icon || "folder-cloud"); size: 18; tint: sel ? Theme.accentText : Theme.fgSecondary }
                                         GLabel { text: modelData.name; font.weight: Font.DemiBold; color: sel ? Theme.accentText : Theme.fg }
                                         GLabel { Layout.fillWidth: true; font.pixelSize: Theme.small; color: sel ? Qt.rgba(1,1,1,0.82) : Theme.fgSecondary; text: modelData.title + (modelData.summary ? " · " + modelData.summary : "") }
                                         PushButton {
@@ -333,33 +353,63 @@ Sheet {
 
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
-                    GField { id: rclonePathField; Layout.fillWidth: true; placeholderText: "Folder path on remote (e.g. Backups/cairn)" }
+                    GField {
+                        id: rclonePathField; Layout.fillWidth: true
+                        placeholderText: sh.selectedNeedsBucket ? "your-bucket-name/cairn (pick an existing bucket below)" : "Folder path on remote (e.g. Backups/cairn)"
+                    }
                     PushButton {
-                        text: sh.loadingDirs ? "Loading…" : "Browse Folders"
+                        text: sh.loadingDirs ? "Loading…" : (sh.selectedNeedsBucket ? "List Buckets" : "Browse Folders")
                         enabled: ((sh.selectedSource === "hearth_google" && sh.selectedHearthId !== "") || (sh.selectedSource === "rclone" && sh.selectedRemote !== "")) && !sh.loadingDirs
-                        tip: "List existing folders on the selected drive"
+                        tip: sh.selectedNeedsBucket ? "List existing buckets & folders on this B2/S3 remote" : "List existing folders on the selected drive"
                         onClicked: sh.browseRemote(rclonePathField.text)
                     }
                 }
 
-                // Inline remote folder picker
+                // Inline remote bucket / folder picker
                 Rectangle {
                     visible: sh.showBrowser
                     Layout.fillWidth: true
-                    implicitHeight: Math.min(110, Math.max(36, dirFlow.implicitHeight + 16))
+                    implicitHeight: Math.min(120, Math.max(40, dirCol.implicitHeight + 16))
                     radius: Theme.radius; color: Theme.window; border.color: Theme.separator; clip: true
-                    GLabel { visible: !sh.loadingDirs && sh.remoteDirs.length === 0; anchors.centerIn: parent; font.pixelSize: Theme.small; color: Theme.fgSecondary; text: "No subfolders found (Cairn will create this folder on init)." }
-                    Flow {
-                        id: dirFlow; anchors.fill: parent; anchors.margins: 8; spacing: 6
-                        Repeater {
-                            model: sh.remoteDirs
-                            PushButton {
-                                required property string modelData
-                                text: modelData + "/"
-                                onClicked: {
-                                    const cur = rclonePathField.text.trim().replace(/\/+$/, "")
-                                    rclonePathField.text = cur ? (cur + "/" + modelData) : modelData
-                                    sh.browseRemote(rclonePathField.text)
+                    GLabel {
+                        visible: sh.loadingDirs
+                        anchors.centerIn: parent; font.pixelSize: Theme.small; color: Theme.fgSecondary
+                        text: sh.selectedNeedsBucket ? "Listing buckets…" : "Listing folders…"
+                    }
+                    GLabel {
+                        visible: !sh.loadingDirs && sh.remoteDirs.length === 0
+                        anchors.centerIn: parent; font.pixelSize: Theme.small; color: Theme.fgSecondary
+                        text: sh.selectedNeedsBucket && !sh.listedBasePath
+                            ? "No existing buckets found — enter a globally unique bucket name above (e.g. myname-cairn-backups)."
+                            : "No subfolders here yet (Cairn will create this folder on init)."
+                    }
+                    Column {
+                        id: dirCol
+                        visible: !sh.loadingDirs && sh.remoteDirs.length > 0
+                        anchors.left: parent.left; anchors.right: parent.right; anchors.margins: 8; y: 8; spacing: 6
+                        GLabel {
+                            font.pixelSize: Theme.caption; color: Theme.fgSecondary
+                            text: sh.selectedNeedsBucket && !sh.listedBasePath
+                                ? "Existing buckets (click one to store backups in <bucket>/cairn):"
+                                : ("Folders in /" + sh.listedBasePath + ":")
+                        }
+                        Flow {
+                            width: parent.width; spacing: 6
+                            Repeater {
+                                model: sh.remoteDirs
+                                PushButton {
+                                    required property string modelData
+                                    text: modelData + "/"
+                                    onClicked: {
+                                        if (sh.selectedNeedsBucket && !sh.listedBasePath) {
+                                            rclonePathField.text = modelData + "/cairn"
+                                            sh.browseRemote(modelData)
+                                        } else {
+                                            const base = sh.listedBasePath ? (sh.listedBasePath + "/" + modelData) : modelData
+                                            rclonePathField.text = base
+                                            sh.browseRemote(base)
+                                        }
+                                    }
                                 }
                             }
                         }

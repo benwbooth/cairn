@@ -17,6 +17,7 @@ pub struct RcloneRemote {
     pub title: String,
     pub summary: String,
     pub icon: String,
+    pub needs_bucket: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -208,6 +209,20 @@ fn friendly_title(rtype: &str, provider: Option<&str>) -> String {
     }
 }
 
+fn is_bucket_backend(rtype: &str) -> bool {
+    matches!(
+        rtype,
+        "b2" | "s3"
+            | "google cloud storage"
+            | "azureblob"
+            | "swift"
+            | "storj"
+            | "oracleobjectstorage"
+            | "qingstor"
+            | "oos"
+    )
+}
+
 fn icon_for_type(rtype: &str) -> String {
     match rtype {
         "drive" | "google photos" | "google cloud storage" => "folder-gdrive|folder-cloud".into(),
@@ -235,6 +250,7 @@ pub fn list_remotes(override_bin: &str) -> RcloneOverview {
                     title: "Backblaze B2".into(),
                     summary: "b2-eu-central".into(),
                     icon: icon_for_type("b2"),
+                    needs_bucket: true,
                 },
                 RcloneRemote {
                     name: "gdrive".into(),
@@ -242,6 +258,7 @@ pub fn list_remotes(override_bin: &str) -> RcloneOverview {
                     title: "Google Drive".into(),
                     summary: "drive".into(),
                     icon: icon_for_type("drive"),
+                    needs_bucket: false,
                 },
                 RcloneRemote {
                     name: "nas-sftp".into(),
@@ -249,6 +266,7 @@ pub fn list_remotes(override_bin: &str) -> RcloneOverview {
                     title: "SFTP / SSH".into(),
                     summary: "nas.local · ben".into(),
                     icon: icon_for_type("sftp"),
+                    needs_bucket: false,
                 },
             ],
         };
@@ -292,6 +310,7 @@ pub fn list_remotes(override_bin: &str) -> RcloneOverview {
                         name,
                         title: friendly_title(&rtype, provider),
                         icon: icon_for_type(&rtype),
+                        needs_bucket: is_bucket_backend(&rtype),
                         rtype,
                         summary: bits.join(" · "),
                     });
