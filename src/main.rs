@@ -25,6 +25,8 @@ fn main() {
         }
     }
 
+    let mut open_page = String::new();
+    let mut open_id = String::new();
     let mut i = 0;
     while i < args.len() {
         let next = args.get(i + 1).cloned().unwrap_or_default();
@@ -36,6 +38,20 @@ fn main() {
                 .into_owned()
         };
         match args[i].as_str() {
+            "--repo" => {
+                open_page = "repo".into();
+                open_id = next;
+                i += 1;
+            }
+            "--plan" => {
+                open_page = "plan".into();
+                open_id = next;
+                i += 1;
+            }
+            "--page" => {
+                open_page = next;
+                i += 1;
+            }
             "--screenshot" => {
                 std::env::set_var("CAIRN_SCREENSHOT", abs());
                 i += 1;
@@ -56,10 +72,21 @@ fn main() {
         i += 1;
     }
 
+    if !open_page.is_empty() {
+        std::env::set_var("CAIRN_OPEN_PAGE", &open_page);
+    }
+    if !open_id.is_empty() {
+        std::env::set_var("CAIRN_OPEN_ID", &open_id);
+    }
+
     // Single GUI window at a time; tests & screenshots always launch isolated.
     if std::env::var_os("CAIRN_SCREENSHOT").is_none() && std::env::var_os("CAIRN_TEST").is_none() {
         let token = std::env::var("XDG_ACTIVATION_TOKEN").unwrap_or_default();
-        let request = serde_json::json!({ "token": token });
+        let request = serde_json::json!({
+            "token": token,
+            "page": open_page,
+            "id": open_id,
+        });
         if !single::claim_or_forward(&request) {
             return;
         }

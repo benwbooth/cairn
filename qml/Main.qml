@@ -22,6 +22,9 @@ ApplicationWindow {
     Cairn {
         id: cairn
         onActivateRequested: json => {
+            let r = {}
+            try { r = JSON.parse(json) || {} } catch (e) {}
+            if (r.page && r.page !== "") win.go(r.page, r.id || "")
             if (win.visibility === Window.Minimized) win.showNormal()
             win.raise()
             win.requestActivate()
@@ -56,6 +59,8 @@ ApplicationWindow {
     Component.onCompleted: {
         try { Theme.hearth = JSON.parse(cairn.env("CAIRN_HEARTH") || "{}") || {} } catch (e) {}
         Theme.wheelDebug = cairn.env("CAIRN_WHEEL_DEBUG") !== ""
+        const initPage = cairn.env("CAIRN_OPEN_PAGE")
+        if (initPage !== "") win.go(initPage, cairn.env("CAIRN_OPEN_ID") || "")
         cairn.setIconTheme(Theme.dark)
         cairn.start()
         if (testing) testTimer.start()

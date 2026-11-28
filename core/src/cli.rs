@@ -350,11 +350,13 @@ fn cmd_plan(args: &[String]) -> Result<()> {
             }
             let preset = flag_val(rest, "--schedule").unwrap_or_else(|| "daily".into());
             let time = flag_val(rest, "--time").unwrap_or_else(|| "02:00".into());
+            let tags = flag_vals(rest, "--tag");
             let mut cfg = Config::load()?;
             let plan = cfg.upsert_plan(Plan {
                 name,
                 repo_id,
                 paths,
+                tags,
                 schedule: Schedule {
                     enabled: preset != "manual",
                     preset,
