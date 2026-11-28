@@ -1,0 +1,7 @@
+/target
+/.qt-env
+/result
+/result-*
+*.swp
+*.swo
+.DS_Store

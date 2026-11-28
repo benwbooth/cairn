@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Cairn
+GenericName=Backup Manager
+Comment=Encrypted restic, Hearth rclone, and Btrfs backups with scheduled timers
+Exec=cairn
+Icon=cairn
+Terminal=false
+Categories=Utility;System;Archiving;Qt;
+Keywords=backup;restic;rclone;btrfs;snapshots;restore;
+StartupWMClass=cairn

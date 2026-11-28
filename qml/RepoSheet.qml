@@ -1,0 +1,428 @@
+import QtQuick
+import QtQuick.Controls.Basic
+import QtQuick.Layouts
+
+// Guided Add / Edit Repository wizard:
+// First-class Hearth Cloud Drives (rclone) picker with remote folder browser,
+// plus Local, SFTP, and S3/B2/REST/Custom URIs, keyring password generator,
+// live Test Connection, and scheduled maintenance timers.
+Sheet {
+    id: sh
+    property var win
+    property bool editing: false
+    property string repoId: ""
+    property int destTab: 0 // 0 Hearth rclone, 1 Local, 2 SFTP, 3 Other URI
+    property string selectedRemote: ""
+    property var remoteDirs: []
+    property bool loadingDirs: false
+    property bool showBrowser: false
+    property bool testing: false
+    property bool saving: false
+    property var testResult: null
+    property string errorText: ""
+    property bool showPassword: false
+
+    title: editing ? "Edit Repository" : "Add Repository"
+    width: Math.min(parent ? parent.width - 40 : 680, Math.round(640 * Theme.pt))
+
+    readonly property var rcloneInfo: (win && win.status && win.status.rclone) ? win.status.rclone : { available: false, remotes: [], hearth_available: false }
+    readonly property var remotes: rcloneInfo.remotes || []
+
+    // While waiting for user to finish adding a drive in Hearth Settings, poll rclone config
+    Timer {
+        id: hearthPoll
+        interval: 2500; repeat: true; running: false
+        onTriggered: sh.win.api("rclone_remotes", {}, r => {
+            if (r && r.remotes && r.remotes.length !== sh.remotes.length) {
+                sh.win.cn.refresh()
+                hearthPoll.stop()
+            }
+        }, () => {})
+    }
+    onClosed: hearthPoll.stop()
+
+    function openNew() {
+        editing = false; repoId = ""; errorText = ""; testResult = null; testing = false; saving = false
+        showBrowser = false; remoteDirs = []; showPassword = false
+        destTab = remotes.length > 0 ? 0 : 0
+        selectedRemote = remotes.length > 0 ? remotes[0].name : ""
+        nameField.text = selectedRemote ? (remotes[0].title + " (" + selectedRemote + ")") : ""
+        rclonePathField.text = "Backups/cairn"
+        uriField.text = ""
+        pwField.text = ""
+        pwSourceSeg.current = 0
+        pwFileField.text = ""
+        initCheck.checked = true
+        pruneSwitch.checked = false
+        pruneCalField.text = "Sun *-*-* 03:30:00"
+        checkSwitch.checked = false
+        checkCalField.text = "Mon *-*-* 04:00:00"
+        checkSubField.text = "5%"
+        open()
+        nameField.forceActiveFocus()
+    }
+
+    function openEdit(r) {
+        editing = true; repoId = r.id; errorText = ""; testResult = null; testing = false; saving = false
+        showBrowser = false; remoteDirs = []; showPassword = false
+        destTab = r.kind === "rclone" ? 0 : r.kind === "local" ? 1 : r.kind === "sftp" ? 2 : 3
+        nameField.text = r.name || ""
+        selectedRemote = r.rclone_remote || ""
+        rclonePathField.text = r.rclone_path || ""
+        uriField.text = r.uri || ""
+        pwField.text = ""
+        pwSourceSeg.current = r.password_source === "file" ? 1 : 0
+        pwFileField.text = r.password_file || ""
+        initCheck.checked = false
+        pruneSwitch.checked = r.prune_policy ? r.prune_policy.enabled === true : false
+        pruneCalField.text = (r.prune_policy && r.prune_policy.calendar) ? r.prune_policy.calendar : "Sun *-*-* 03:30:00"
+        checkSwitch.checked = r.check_policy ? r.check_policy.enabled === true : false
+        checkCalField.text = (r.check_policy && r.check_policy.calendar) ? r.check_policy.calendar : "Mon *-*-* 04:00:00"
+        checkSubField.text = (r.check_policy && r.check_policy.read_data_subset) ? r.check_policy.read_data_subset : "5%"
+        open()
+    }
+
+    function buildRepoObj() {
+        const kind = destTab === 0 ? "rclone" : destTab === 1 ? "local" : destTab === 2 ? "sftp" : "custom"
+        let uri = uriField.text.trim()
+        if (kind === "rclone") {
+            const p = rclonePathField.text.trim().replace(/^\/+/, "")
+            uri = selectedRemote ? ("rclone:" + selectedRemote + ":" + p) : ""
+        } else if (kind === "sftp" && uri && !uri.startsWith("sftp:")) {
+            uri = "sftp:" + uri
+        }
+        return {
+            id: editing ? repoId : "",
+            name: nameField.text.trim(),
+            kind: kind,
+            rclone_remote: kind === "rclone" ? selectedRemote : "",
+            rclone_path: kind === "rclone" ? rclonePathField.text.trim() : "",
+            uri: uri,
+            password_source: pwSourceSeg.current === 1 ? "file" : "keyring",
+            password_file: pwSourceSeg.current === 1 ? pwFileField.text.trim() : "",
+            auto_unlock: true,
+            prune_policy: { enabled: pruneSwitch.checked, calendar: pruneCalField.text.trim() || "Sun *-*-* 03:30:00", max_unused: "5%" },
+            check_policy: { enabled: checkSwitch.checked, calendar: checkCalField.text.trim() || "Mon *-*-* 04:00:00", read_data_subset: checkSubField.text.trim() }
+        }
+    }
+
+    function browseRemote(path) {
+        if (!selectedRemote) return
+        showBrowser = true
+        loadingDirs = true
+        sh.win.api("rclone_ls", { remote: selectedRemote, path: path || "" }, r => {
+            sh.loadingDirs = false
+            sh.remoteDirs = (r && r.dirs) ? r.dirs : []
+        }, err => {
+            sh.loadingDirs = false
+            sh.errorText = err
+        })
+    }
+
+    function runTest() {
+        errorText = ""; testResult = null; testing = true
+        const repo = buildRepoObj()
+        sh.win.api("test_repo", { repo: repo, password: pwField.text }, r => {
+            sh.testing = false
+            sh.testResult = r
+            if (r && r.ok) initCheck.checked = !r.initialized
+        }, err => {
+            sh.testing = false
+            sh.errorText = err
+        })
+    }
+
+    function save() {
+        errorText = ""
+        const repo = buildRepoObj()
+        if (!repo.name) { errorText = "Enter a repository name."; return }
+        if (!repo.uri) { errorText = destTab === 0 ? "Select an rclone cloud drive." : "Enter a repository destination."; return }
+        if (!editing && repo.password_source === "keyring" && !pwField.text) {
+            errorText = "Enter or generate a repository encryption password."; return
+        }
+        saving = true
+        sh.win.api("save_repo", { repo: repo, password: pwField.text, init: initCheck.checked }, saved => {
+            sh.saving = false
+            sh.close()
+            sh.win.toast.show((sh.editing ? "Updated" : initCheck.checked ? "Initialized" : "Added") + " repository “" + saved.name + "”")
+            sh.win.go("repo", saved.id)
+        }, err => {
+            sh.saving = false
+            sh.errorText = err
+        })
+    }
+
+    Flickable {
+        id: sf
+        width: parent.width
+        height: Math.min(contentHeight, sh.parent ? sh.parent.height - 230 : 480)
+        contentWidth: width
+        contentHeight: form.implicitHeight + 6
+        clip: true
+        ScrollBar.vertical: GScrollBar {}
+        KineticWheel { flickable: sf }
+
+        ColumnLayout {
+            id: form
+            width: sf.width - 8
+            spacing: 10
+
+            Segmented {
+                Layout.fillWidth: true
+                current: sh.destTab
+                model: [
+                    { text: "Hearth Cloud Drive", tip: "Any cloud drive configured in Hearth / rclone (Google Drive, B2, S3, SFTP, OneDrive, Dropbox…)" },
+                    { text: "Local Disk", tip: "External USB drive, NAS mount, or local directory" },
+                    { text: "SFTP / SSH", tip: "Direct restic SFTP backend (sftp:user@host:/path)" },
+                    { text: "Other URI", tip: "S3, Backblaze B2, rest-server, or custom restic URI" }
+                ]
+                onPicked: i => { sh.destTab = i; sh.testResult = null; sh.errorText = "" }
+            }
+
+            GLabel { text: "Repository Name"; font.pixelSize: Theme.small; color: Theme.fgSecondary }
+            GField { id: nameField; Layout.fillWidth: true; placeholderText: "e.g. Backblaze B2, Home NAS, Google Drive" }
+
+            // ---- Tab 0: Hearth Cloud Drive (rclone) ----
+            ColumnLayout {
+                visible: sh.destTab === 0
+                Layout.fillWidth: true
+                spacing: 8
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    GLabel { Layout.fillWidth: true; text: "Cloud Drive (rclone remote)"; font.pixelSize: Theme.small; color: Theme.fgSecondary }
+                    GButton {
+                        text: sh.rcloneInfo.hearth_available ? "Add Drive in Hearth…" : "Refresh"
+                        iconName: sh.rcloneInfo.hearth_available ? "list-add" : "view-refresh"
+                        tip: sh.rcloneInfo.hearth_available ? "Opens Hearth Settings › Internet Accounts › Cloud Drives wizard" : "Re-read rclone remotes"
+                        onClicked: {
+                            if (sh.rcloneInfo.hearth_available) {
+                                sh.win.api("open_hearth_cloud_drives", { arg: "clouddrives:add" })
+                                hearthPoll.start()
+                                sh.win.toast.show("Add your cloud drive in Hearth Settings — it will appear here automatically.")
+                            } else {
+                                sh.win.cn.refresh()
+                            }
+                        }
+                    }
+                    GButton { iconName: "view-refresh"; tip: "Reload rclone remotes"; onClicked: sh.win.cn.refresh() }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: Math.min(148, Math.max(46, remCol.implicitHeight + 8))
+                    radius: Theme.radius
+                    color: Theme.field
+                    border.color: Theme.separator
+                    clip: true
+
+                    GLabel {
+                        visible: sh.remotes.length === 0
+                        anchors.centerIn: parent
+                        color: Theme.fgSecondary; font.pixelSize: Theme.small
+                        text: sh.rcloneInfo.available ? "No rclone cloud drives set up yet. Click Add Drive in Hearth… above." : "rclone is not installed."
+                    }
+                    Flickable {
+                        anchors.fill: parent; anchors.margins: 4
+                        contentHeight: remCol.implicitHeight; clip: true
+                        Column {
+                            id: remCol; width: parent.width; spacing: 2
+                            Repeater {
+                                model: sh.remotes
+                                Rectangle {
+                                    required property var modelData
+                                    readonly property bool sel: sh.selectedRemote === modelData.name
+                                    width: parent.width; height: 38; radius: Theme.radius
+                                    color: sel ? Theme.accent : rma.containsMouse ? Theme.hover : "transparent"
+                                    RowLayout {
+                                        anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 8
+                                        GIcon { name: modelData.icon || "folder-cloud"; size: 18; tint: sel ? Theme.accentText : Theme.fgSecondary }
+                                        GLabel { text: modelData.name; font.weight: Font.DemiBold; color: sel ? Theme.accentText : Theme.fg }
+                                        GLabel { Layout.fillWidth: true; font.pixelSize: Theme.small; color: sel ? Qt.rgba(1,1,1,0.8) : Theme.fgSecondary; text: modelData.title + (modelData.summary ? " · " + modelData.summary : "") }
+                                    }
+                                    MouseArea {
+                                        id: rma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            sh.selectedRemote = modelData.name
+                                            if (!sh.editing && (!nameField.text || nameField.text.indexOf("(") >= 0))
+                                                nameField.text = modelData.title + " (" + modelData.name + ")"
+                                            sh.showBrowser = false; sh.remoteDirs = []
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 8
+                    GField { id: rclonePathField; Layout.fillWidth: true; placeholderText: "Folder path on remote (e.g. Backups/cairn)" }
+                    PushButton {
+                        text: sh.loadingDirs ? "Loading…" : "Browse Folders"
+                        enabled: sh.selectedRemote !== "" && !sh.loadingDirs
+                        tip: "List existing folders on the selected rclone remote"
+                        onClicked: sh.browseRemote(rclonePathField.text)
+                    }
+                }
+
+                // Inline remote folder picker
+                Rectangle {
+                    visible: sh.showBrowser
+                    Layout.fillWidth: true
+                    implicitHeight: Math.min(110, Math.max(36, dirFlow.implicitHeight + 16))
+                    radius: Theme.radius; color: Theme.window; border.color: Theme.separator; clip: true
+                    GLabel { visible: !sh.loadingDirs && sh.remoteDirs.length === 0; anchors.centerIn: parent; font.pixelSize: Theme.small; color: Theme.fgSecondary; text: "No subfolders found (Cairn will create this folder on init)." }
+                    Flow {
+                        id: dirFlow; anchors.fill: parent; anchors.margins: 8; spacing: 6
+                        Repeater {
+                            model: sh.remoteDirs
+                            PushButton {
+                                required property string modelData
+                                text: modelData + "/"
+                                onClicked: {
+                                    const cur = rclonePathField.text.trim().replace(/\/+$/, "")
+                                    rclonePathField.text = cur ? (cur + "/" + modelData) : modelData
+                                    sh.browseRemote(rclonePathField.text)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---- Tabs 1-3: Local / SFTP / Custom URI ----
+            ColumnLayout {
+                visible: sh.destTab !== 0
+                Layout.fillWidth: true
+                spacing: 6
+                GLabel {
+                    font.pixelSize: Theme.small; color: Theme.fgSecondary
+                    text: sh.destTab === 1 ? "Local Repository Folder" : sh.destTab === 2 ? "SFTP Destination (user@host:/path/to/repo)" : "Restic Repository URI"
+                }
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 8
+                    GField {
+                        id: uriField
+                        Layout.fillWidth: true
+                        placeholderText: sh.destTab === 1 ? "/mnt/backup/cairn-repo" : sh.destTab === 2 ? "sftp:ben@nas.local:/backups/cairn" : "s3:https://... or rest:https://... or b2:bucket:path"
+                    }
+                    PushButton {
+                        visible: sh.destTab === 1
+                        text: "Choose Folder…"
+                        tip: "Browse for a local or mounted drive folder"
+                        onClicked: Async.call(sh.win.cn, k => sh.win.cn.chooseFolder(k, uriField.text), r => { if (r && r.folder) uriField.text = r.folder })
+                    }
+                }
+            }
+
+            Rectangle { Layout.fillWidth: true; height: 1; color: Theme.separator }
+
+            // ---- Encryption Password ----
+            RowLayout {
+                Layout.fillWidth: true
+                GLabel { Layout.fillWidth: true; text: "Repository Encryption Password"; font.pixelSize: Theme.small; color: Theme.fgSecondary }
+                Segmented {
+                    id: pwSourceSeg
+                    model: [
+                        { text: "System Keyring", tip: "Store password securely in Hearth / OS keyring" },
+                        { text: "Password File", tip: "Read password from a local file" }
+                    ]
+                    onPicked: i => pwSourceSeg.current = i
+                }
+            }
+
+            RowLayout {
+                visible: pwSourceSeg.current === 0
+                Layout.fillWidth: true; spacing: 8
+                GField {
+                    id: pwField
+                    Layout.fillWidth: true
+                    echoMode: sh.showPassword ? TextInput.Normal : TextInput.Password
+                    placeholderText: sh.editing ? "Leave blank to keep existing saved password" : "Enter or generate a strong encryption password"
+                }
+                GButton {
+                    iconName: sh.showPassword ? "view-hidden|password-show-off" : "view-visible|password-show-on"
+                    tip: sh.showPassword ? "Hide password" : "Show password"
+                    onClicked: sh.showPassword = !sh.showPassword
+                }
+                PushButton {
+                    text: "Generate"
+                    tip: "Generate a strong random restic repository password"
+                    onClicked: sh.win.api("generate_password", {}, r => { if (r && r.password) { pwField.text = r.password; sh.showPassword = true } })
+                }
+                GButton {
+                    iconName: "edit-copy"
+                    enabled: pwField.text !== ""
+                    tip: "Copy password (save a recovery copy in your password manager!)"
+                    onClicked: { sh.win.cn.copyText(pwField.text); sh.win.toast.show("Password copied — store a recovery copy safely!") }
+                }
+            }
+
+            GField {
+                visible: pwSourceSeg.current === 1
+                id: pwFileField
+                Layout.fillWidth: true
+                placeholderText: "/path/to/restic-password.txt"
+            }
+
+            // ---- Maintenance timers ----
+            Rectangle { Layout.fillWidth: true; height: 1; color: Theme.separator }
+            GLabel { text: "Automated Repository Maintenance (optional)"; font.pixelSize: Theme.small; color: Theme.fgSecondary }
+            RowLayout {
+                Layout.fillWidth: true; spacing: 10
+                GSwitch { id: pruneSwitch; tip: "Schedule automatic restic prune timer" }
+                GLabel { text: "Scheduled Prune"; width: 120 }
+                GField { id: pruneCalField; enabled: pruneSwitch.checked; Layout.fillWidth: true; placeholderText: "Sun *-*-* 03:30:00" }
+            }
+            RowLayout {
+                Layout.fillWidth: true; spacing: 10
+                GSwitch { id: checkSwitch; tip: "Schedule automatic restic integrity check timer" }
+                GLabel { text: "Scheduled Check"; width: 120 }
+                GField { id: checkCalField; enabled: checkSwitch.checked; Layout.fillWidth: true; placeholderText: "Mon *-*-* 04:00:00" }
+                GField { id: checkSubField; enabled: checkSwitch.checked; implicitWidth: 72; placeholderText: "5%" }
+            }
+
+            // ---- Test result & Init toggle ----
+            RowLayout {
+                Layout.fillWidth: true; spacing: 10
+                GCheck { id: initCheck; text: "Initialize restic repository if new"; tip: "Run `restic init` automatically when saving" }
+                Item { Layout.fillWidth: true }
+                PushButton {
+                    text: sh.testing ? "Testing…" : "Test Connection"
+                    enabled: !sh.testing
+                    tip: "Verify reachability and check whether a restic repo already exists here"
+                    onClicked: sh.runTest()
+                }
+            }
+
+            Rectangle {
+                visible: sh.testResult !== null
+                Layout.fillWidth: true
+                implicitHeight: trLbl.implicitHeight + 16
+                radius: Theme.radius
+                color: sh.testResult && sh.testResult.ok ? Qt.rgba(Theme.good.r, Theme.good.g, Theme.good.b, 0.14) : Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.14)
+                GLabel {
+                    id: trLbl; anchors.fill: parent; anchors.margins: 8; wrapMode: Text.WordWrap; elide: Text.ElideNone; font.pixelSize: Theme.small
+                    color: sh.testResult && sh.testResult.ok ? Theme.good : Theme.danger
+                    text: sh.testResult ? ((sh.testResult.remote_info ? sh.testResult.remote_info + " — " : "") + sh.testResult.message) : ""
+                }
+            }
+        }
+    }
+
+    GLabel { visible: sh.errorText !== ""; width: parent.width; wrapMode: Text.WordWrap; elide: Text.ElideNone; color: Theme.danger; text: sh.errorText }
+
+    Rectangle { width: parent.width; height: 1; color: Theme.separator }
+
+    RowLayout {
+        width: parent.width; spacing: 8
+        Item { Layout.fillWidth: true }
+        PushButton { text: "Cancel"; onClicked: sh.close() }
+        PushButton {
+            text: sh.saving ? "Saving…" : (sh.editing ? "Save Changes" : initCheck.checked ? "Save & Initialize" : "Save Repository")
+            primary: true; enabled: !sh.saving
+            onClicked: sh.save()
+        }
+    }
+}
