@@ -418,6 +418,31 @@ impl Db {
         Ok(())
     }
 
+    pub fn delete_operation(&self, op_id: i64) -> Result<usize> {
+        let n = self.conn.execute(
+            "DELETE FROM operations WHERE id = ?1 AND status != 'running'",
+            params![op_id],
+        )?;
+        Ok(n)
+    }
+
+    pub fn clear_errors(&self) -> Result<usize> {
+        let _ = self.reap_stale_running();
+        let n = self.conn.execute(
+            "DELETE FROM operations WHERE status IN ('error', 'warning', 'cancelled')",
+            [],
+        )?;
+        Ok(n)
+    }
+
+    pub fn clear_operations(&self) -> Result<usize> {
+        let _ = self.reap_stale_running();
+        let n = self
+            .conn
+            .execute("DELETE FROM operations WHERE status != 'running'", [])?;
+        Ok(n)
+    }
+
     /// Seed rich realistic demo history and snapshots when CAIRN_DEMO=1.
     pub fn seed_demo_if_empty(&self, repo_ids: &[&str], plan_ids: &[&str]) -> Result<()> {
         let count: i64 = self

@@ -38,7 +38,7 @@ Item {
             }
             GField {
                 id: searchBox
-                implicitWidth: 220
+                implicitWidth: 200
                 placeholderText: "Filter history…"
             }
             Segmented {
@@ -51,6 +51,23 @@ Item {
                     { text: "Issues", tip: "Errors and warnings" }
                 ]
                 onPicked: i => av.filterIdx = i
+            }
+            PushButton {
+                visible: av.win.operations.some(o => o.status === "error" || o.status === "warning" || o.status === "cancelled")
+                text: "Clear Errors"
+                tip: "Remove all failed, warning, and cancelled entries from activity history"
+                onClicked: av.win.clearErrors()
+            }
+            GButton {
+                visible: av.win.operations.length > 0
+                iconName: "edit-clear-history|edit-delete|user-trash"
+                tip: "Clear all finished activity history"
+                onClicked: av.win.confirmSheet(
+                    "Clear activity history?",
+                    "Removes all completed and failed operation logs from Cairn's history. Your backups and snapshots are untouched.",
+                    "Clear History",
+                    () => av.win.clearHistory()
+                )
             }
         }
 
@@ -119,6 +136,13 @@ Item {
                         }
                         GLabel { font.pixelSize: Theme.small; color: Theme.fgSecondary; text: Theme.fmtDuration(modelData.started_at, modelData.finished_at) }
                         GLabel { font.pixelSize: Theme.small; color: Theme.fgSecondary; text: Theme.fmtDateTime(modelData.started_at) }
+                        GButton {
+                            visible: modelData.status !== "running"
+                            iconName: "window-close|edit-delete"
+                            iconSize: 13
+                            tip: "Dismiss this entry from history"
+                            onClicked: av.win.deleteOperation(modelData.id)
+                        }
                     }
                 }
             }

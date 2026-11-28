@@ -74,6 +74,13 @@ Sheet {
 
         RowLayout {
             Layout.fillWidth: true; spacing: 8
+            PushButton {
+                visible: !!(sh.op && sh.op.status !== "running")
+                text: "Dismiss Entry"
+                destructive: true
+                tip: "Remove this entry from activity history"
+                onClicked: { const id = sh.op.id; sh.close(); sh.win.deleteOperation(id) }
+            }
             Item { Layout.fillWidth: true }
             PushButton { text: "Copy Log"; enabled: !!(sh.op && sh.op.log_text); onClicked: { sh.win.cn.copyText(sh.op.log_text); sh.win.toast.show("Log copied") } }
             PushButton { text: "Close"; primary: true; onClicked: sh.close() }

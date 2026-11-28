@@ -626,6 +626,17 @@ fn cmd_rclone(args: &[String]) -> Result<()> {
 }
 
 fn cmd_history(args: &[String]) -> Result<()> {
+    if args.first().map(String::as_str) == Some("clear") {
+        let db = Db::open()?;
+        if has_flag(args, "--errors") {
+            let n = db.clear_errors()?;
+            println!("Cleared {n} error/warning entries.");
+        } else {
+            let n = db.clear_operations()?;
+            println!("Cleared {n} history entries.");
+        }
+        return Ok(());
+    }
     let repo = flag_val(args, "--repo");
     let plan = flag_val(args, "--plan");
     let limit = flag_val(args, "--limit")

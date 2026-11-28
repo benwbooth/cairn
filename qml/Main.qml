@@ -106,6 +106,15 @@ ApplicationWindow {
     function cancelOp(opId) {
         api("cancel_op", { op_id: opId }, () => toast.show("Stopping operation #" + opId + "…"))
     }
+    function deleteOperation(opId) {
+        api("delete_operation", { op_id: opId }, () => toast.show("Removed activity entry"))
+    }
+    function clearErrors() {
+        api("clear_errors", {}, r => toast.show("Cleared " + (r.removed || 0) + " error" + ((r.removed || 0) === 1 ? "" : "s")))
+    }
+    function clearHistory() {
+        api("clear_operations", {}, r => toast.show("Cleared " + (r.removed || 0) + " history entr" + ((r.removed || 0) === 1 ? "y" : "ies")))
+    }
     function deleteRepo(id) {
         api("delete_repo", { id: id }, () => { toast.show("Repository removed"); if (page === "repo" && selectedId === id) go("overview") })
     }

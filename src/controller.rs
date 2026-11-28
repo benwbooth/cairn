@@ -469,6 +469,28 @@ fn dispatch(cmd: &str, args: Value, qt: Qt, pending: Arc<AtomicBool>) -> Result<
             Ok(serde_json::to_value(op)?)
         }
 
+        "delete_operation" => {
+            let id = args["op_id"].as_i64().ok_or_else(|| anyhow!("missing op_id"))?;
+            let db = Db::open()?;
+            let removed = db.delete_operation(id)?;
+            refresh_state(qt, pending, 50);
+            Ok(json!({ "removed": removed }))
+        }
+
+        "clear_errors" => {
+            let db = Db::open()?;
+            let removed = db.clear_errors()?;
+            refresh_state(qt, pending, 50);
+            Ok(json!({ "removed": removed }))
+        }
+
+        "clear_operations" => {
+            let db = Db::open()?;
+            let removed = db.clear_operations()?;
+            refresh_state(qt, pending, 50);
+            Ok(json!({ "removed": removed }))
+        }
+
         "sync_timers" => {
             let cfg = Config::load()?;
             let rep = systemd::sync_timers(&cfg)?;
