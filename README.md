@@ -54,7 +54,47 @@
 
 ## Installation
 
-All release binaries, installers, and `SHA256SUMS.txt` are published on the [GitHub Releases](https://github.com/benwbooth/cairn/releases/latest) page.
+All release artifacts and `SHA256SUMS.txt` are published on the [GitHub Releases](https://github.com/benwbooth/cairn/releases/latest) page. Every desktop package bundles **`restic`**, **`rclone`**, and **`cairn-cli`** — no extra tools required.
+
+| Platform | Recommended | Direct Downloads |
+| :--- | :--- | :--- |
+| **Linux (Flatpak)** | `flatpak install --user https://benwbooth.github.io/cairn/flatpak/cairn.flatpakref` | `Cairn-<ver>-x86_64.flatpak` |
+| **Linux (AppImage)** | Download & run `Cairn-<ver>-x86_64.AppImage` | `Cairn-<ver>-x86_64.AppImage` |
+| **Nix / NixOS** | `nix run github:benwbooth/cairn` | Flake (`github:benwbooth/cairn`) |
+| **macOS** | `brew install --cask benwbooth/tap/cairn` | `Cairn-<ver>-macos-{arm64,x86_64}.dmg` |
+| **Windows** | `Cairn-<ver>-windows-x64-setup.exe` | Installer `.exe` & `portable.zip` |
+| **Standalone CLI** | Static `cairn-cli` (zero Qt/libc deps; runs directly on NixOS) | `cairn-cli-<ver>-{linux,macos,windows}-*` |
+
+### Linux — Flatpak (Auto-Updating Repo or Offline Bundle)
+
+Install directly from Cairn's GitHub Pages Flatpak repository (includes automatic updates via `flatpak update`, plus bundled `restic`, `rclone`, and `cairn-cli`):
+
+```bash
+flatpak install --user https://benwbooth.github.io/cairn/flatpak/cairn.flatpakref
+flatpak run io.github.benwbooth.Cairn
+```
+
+Or add the remote first:
+
+```bash
+flatpak remote-add --user --if-not-exists cairn https://benwbooth.github.io/cairn/flatpak/cairn.flatpakrepo
+flatpak install --user cairn io.github.benwbooth.Cairn
+```
+
+For offline installation, download `Cairn-<version>-x86_64.flatpak` from [Releases](https://github.com/benwbooth/cairn/releases/latest) and run:
+
+```bash
+flatpak install --user ./Cairn-*-x86_64.flatpak
+```
+
+### Linux — AppImage
+
+Download `Cairn-<version>-x86_64.AppImage` from [Releases](https://github.com/benwbooth/cairn/releases/latest) (self-contained with Qt 6, `cairn-cli`, `restic`, and `rclone`):
+
+```bash
+chmod +x Cairn-*-x86_64.AppImage
+./Cairn-*-x86_64.AppImage
+```
 
 ### Nix / NixOS (Flake)
 
@@ -64,63 +104,91 @@ Run directly without installing:
 nix run github:benwbooth/cairn
 ```
 
-Or add Cairn to your `flake.nix`:
+Install into your user profile:
+
+```bash
+nix profile install github:benwbooth/cairn
+```
+
+Or add Cairn to your `flake.nix` (NixOS or Home Manager):
 
 ```nix
 {
   inputs.cairn.url = "github:benwbooth/cairn";
-  # Add inputs.cairn.packages.${system}.default to environment.systemPackages or home.packages
+
+  # Then add to environment.systemPackages or home.packages:
+  # inputs.cairn.packages.${pkgs.stdenv.hostPlatform.system}.default
 }
 ```
 
-The Nix package includes both `cairn` (GUI + CLI) and `cairn-cli`, wrapped with `restic`, `rclone`, and `btrfs-progs`.
+The Nix package installs both `cairn` (GUI + CLI) and `cairn-cli`, wrapped with `restic`, `rclone`, and `btrfs-progs`.
 
-### macOS (Homebrew Cask or DMG)
+### macOS — Homebrew Cask or DMG
 
-Install via Homebrew (Apple Silicon & Intel, bundles `cairn`, `cairn-cli`, `restic`, and `rclone`):
+Install via Homebrew (automatically selects Apple Silicon `arm64` or Intel `x86_64`, clears Gatekeeper quarantine, links `cairn` & `cairn-cli` onto `PATH`, and bundles `restic` & `rclone`):
 
 ```bash
 brew install --cask benwbooth/tap/cairn
 ```
 
-Or download `Cairn-<version>-macos-arm64.dmg` (Apple Silicon) or `Cairn-<version>-macos-x86_64.dmg` (Intel) from [Releases](https://github.com/benwbooth/cairn/releases/latest) and drag **Cairn.app** to **Applications**.
+To upgrade later:
 
-### Windows (Installer or Portable ZIP)
+```bash
+brew upgrade --cask cairn
+```
+
+**Manual `.dmg` install:** Download `Cairn-<version>-macos-arm64.dmg` (Apple Silicon) or `Cairn-<version>-macos-x86_64.dmg` (Intel) from [Releases](https://github.com/benwbooth/cairn/releases/latest) and drag **Cairn.app** to **Applications**. Because the bundle is ad-hoc signed rather than Apple-notarized, clear quarantine once after copying:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Cairn.app
+```
+
+> **Optional instant FUSE browsing on macOS:** If you have [macFUSE](https://macfuse.github.io/) or [FUSE-T](https://www.fuse-t.org/) installed (`brew install --cask macfuse` or `brew install macos-fuse-t/homebrew-cask/fuse-t`), Cairn automatically uses persistent read-only `restic mount` for instant snapshot tree browsing and **Open in Finder**; otherwise it falls back cleanly to `restic ls --no-lock`.
+
+### Windows — Installer (`.exe`) or Portable ZIP
 
 Download from [Releases](https://github.com/benwbooth/cairn/releases/latest):
 
-- **Installer**: `Cairn-<version>-windows-x64-setup.exe` (per-user install by default, no admin required)
-- **Portable**: `Cairn-<version>-windows-x64-portable.zip` (unzip and run `cairn.exe` or `cairn-cli.exe`)
+- **Installer**: `Cairn-<version>-windows-x64-setup.exe` — installs per-user by default (no administrator prompt required; option to install for all users). If Windows SmartScreen warns about an unsigned publisher, click **More info → Run anyway**.
+- **Portable**: `Cairn-<version>-windows-x64-portable.zip` — extract anywhere and run `cairn.exe` (GUI) or `cairn-cli.exe` (PowerShell / cmd).
 
-Both packages bundle Qt 6, the Visual C++ runtime, `cairn-cli.exe`, `restic.exe`, and `rclone.exe`.
-
-### Linux (AppImage or Flatpak)
-
-- **AppImage**: Download `Cairn-<version>-x86_64.AppImage`, make it executable, and run:
-  ```bash
-  chmod +x Cairn-*-x86_64.AppImage
-  ./Cairn-*-x86_64.AppImage
-  ```
-- **Flatpak (Repo — auto-updates)**:
-  ```bash
-  flatpak install --user https://benwbooth.github.io/cairn/flatpak/cairn.flatpakref
-  flatpak run io.github.benwbooth.Cairn
-  ```
-  Or download the offline `Cairn-<version>-x86_64.flatpak` bundle from [Releases](https://github.com/benwbooth/cairn/releases/latest) and run `flatpak install --user Cairn-*-x86_64.flatpak`.
+Both Windows packages are completely self-contained and bundle Qt 6, the Visual C++ runtime, `cairn-cli.exe`, `restic.exe`, and `rclone.exe`. Scheduled plans register natively in **Windows Task Scheduler** (`\Cairn\cairn-*`) with missed-backup catch-up (`StartWhenAvailable`).
 
 ### Standalone CLI (`cairn-cli`)
 
-Zero-Qt, zero-dependency binaries for headless servers, SSH sessions, NixOS, and scripts:
+Pure-Rust CLI with zero Qt dependencies — ideal for headless servers, SSH sessions, NixOS, containers, and automation. Linux builds are **100% statically linked (`musl`)**, so they run directly on **NixOS** and any Linux distribution with zero shared-library requirements:
 
 ```bash
-# Linux x86_64 (100% static musl binary — runs directly on NixOS and any distro)
+# Linux x86_64 (static musl — works directly on NixOS & any distro)
+VER=0.1.0
 curl -fsSL -o ~/.local/bin/cairn-cli \
-  https://github.com/benwbooth/cairn/releases/latest/download/cairn-cli-<version>-linux-x86_64
+  "https://github.com/benwbooth/cairn/releases/download/v${VER}/cairn-cli-${VER}-linux-x86_64"
 chmod +x ~/.local/bin/cairn-cli
-cairn-cli status
+cairn-cli --version
+
+# Linux aarch64 / ARM64 (static musl)
+curl -fsSL -o ~/.local/bin/cairn-cli \
+  "https://github.com/benwbooth/cairn/releases/download/v${VER}/cairn-cli-${VER}-linux-aarch64"
+chmod +x ~/.local/bin/cairn-cli
+
+# macOS (Apple Silicon: arm64, Intel: x86_64)
+curl -fsSL -o /usr/local/bin/cairn-cli \
+  "https://github.com/benwbooth/cairn/releases/download/v${VER}/cairn-cli-${VER}-macos-arm64"
+chmod +x /usr/local/bin/cairn-cli
 ```
 
-Also available for `linux-aarch64` (static musl), `macos-arm64`, `macos-x86_64`, and `windows-x64.exe`.
+```powershell
+# Windows x64 (PowerShell)
+$ver = "0.1.0"
+Invoke-WebRequest -Uri "https://github.com/benwbooth/cairn/releases/download/v$ver/cairn-cli-$ver-windows-x64.exe" -OutFile "$HOME\cairn-cli.exe"
+.\cairn-cli.exe status
+```
+
+To verify any download against `SHA256SUMS.txt`:
+
+```bash
+sha256sum -c --ignore-missing SHA256SUMS.txt
+```
 
 ---
 
