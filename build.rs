@@ -59,16 +59,25 @@ fn main() {
         .collect();
 
     // Qt's private QPA headers, for the global menu bar (GlobalMenuBar).
+    // (macOS's Qt keeps them inside QtGui.framework/Headers/<version>.)
     let qpa_headers: Vec<std::path::PathBuf> =
         match (query("QT_INSTALL_HEADERS"), query("QT_VERSION")) {
             (Some(h), Some(v)) => {
                 let h = std::path::PathBuf::from(h);
+                let libs = query("QT_INSTALL_LIBS").unwrap_or_default();
                 let mut dirs = Vec::new();
                 for module in ["QtGui", "QtCore"] {
-                    let dir = h.join(module).join(&v);
-                    if dir.exists() {
-                        dirs.push(dir.join(module));
-                        dirs.push(dir);
+                    for dir in [
+                        h.join(module).join(&v),
+                        std::path::Path::new(&libs)
+                            .join(format!("{module}.framework"))
+                            .join("Headers")
+                            .join(&v),
+                    ] {
+                        if dir.exists() {
+                            dirs.push(dir.join(module));
+                            dirs.push(dir);
+                        }
                     }
                 }
                 dirs

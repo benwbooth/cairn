@@ -114,8 +114,9 @@ jobs:
           out="dist/cairn-cli-$VERSION-linux-${{ matrix.arch }}"
           cp "target/${{ matrix.target }}/release/cairn-cli" "$out"
           chmod 755 "$out"
+          strip "$out" || true
           file "$out"
-          file "$out" | grep -qi "statically linked"
+          file "$out" | grep -qiE "statically linked|static-pie linked"
       - uses: actions/upload-artifact@v4
         with:
           name: cli-linux-${{ matrix.arch }}
@@ -472,6 +473,8 @@ jobs:
           ls -la dist
           (cd dist && sha256sum * > SHA256SUMS.txt)
           gh release upload "$TAG" dist/* --clobber
+          # pages.yml serves the Flatpak repo from flatpak-repo.tar.gz.
+          gh workflow run pages.yml --ref "${{ github.event.repository.default_branch }}" || true
       - name: Homebrew cask
         if: env.TAP_KEY != '' || env.TAP_TOKEN != ''
         run: |

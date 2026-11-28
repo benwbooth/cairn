@@ -101,11 +101,12 @@ Both packages bundle Qt 6, the Visual C++ runtime, `cairn-cli.exe`, `restic.exe`
   chmod +x Cairn-*-x86_64.AppImage
   ./Cairn-*-x86_64.AppImage
   ```
-- **Flatpak**: Download `Cairn-<version>-x86_64.flatpak` and install:
+- **Flatpak (Repo — auto-updates)**:
   ```bash
-  flatpak install --user Cairn-*-x86_64.flatpak
+  flatpak install --user https://benwbooth.github.io/cairn/flatpak/cairn.flatpakref
   flatpak run io.github.benwbooth.Cairn
   ```
+  Or download the offline `Cairn-<version>-x86_64.flatpak` bundle from [Releases](https://github.com/benwbooth/cairn/releases/latest) and run `flatpak install --user Cairn-*-x86_64.flatpak`.
 
 ### Standalone CLI (`cairn-cli`)
 
