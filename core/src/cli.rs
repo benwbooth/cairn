@@ -424,6 +424,15 @@ fn cmd_run(args: &[String]) -> Result<()> {
     }
     if as_json {
         println!("{}", serde_json::to_string_pretty(&outcome)?);
+    } else if dry_run {
+        println!(
+            "Dry run of plan '{}' finished [{}]: nothing saved ({} new, {} changed, {} would be added)",
+            plan.id,
+            outcome.status,
+            outcome.files_new,
+            outcome.files_changed,
+            rclone::human_bytes(outcome.bytes_added)
+        );
     } else {
         println!(
             "Plan '{}' finished [{}]: snapshot {} ({} new, {} changed, {} added)",

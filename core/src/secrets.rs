@@ -69,10 +69,27 @@ fn delete_fallback(repo_id: &str) {
     let _ = fs::remove_file(fallback_path(repo_id));
 }
 
+/// Open the keyring. `oo7::Keyring::new()` asks ashpd whether the app is
+/// sandboxed, and ashpd also answers yes when `GTK_USE_PORTAL=1` is set,
+/// which Hearth sets session-wide for GTK 3's portal file chooser. oo7 then
+/// opens the portal-backed file keyring instead of the Secret Service and
+/// fails with "Incorrect secret". Only a real Flatpak or Snap gets the
+/// portal path; everything else talks to the Secret Service directly.
+#[cfg(target_os = "linux")]
+async fn open_keyring() -> oo7::Result<oo7::Keyring> {
+    let really_sandboxed = std::path::Path::new("/.flatpak-info").exists()
+        || std::env::var_os("SNAP").is_some();
+    if really_sandboxed {
+        return oo7::Keyring::new().await;
+    }
+    let service = oo7::dbus::Service::new().await?;
+    Ok(oo7::Keyring::DBus(service.default_collection().await?))
+}
+
 #[cfg(target_os = "linux")]
 fn keyring_store_once(repo_id: &str, label: &str, password: &str) -> Result<()> {
     futures_lite::future::block_on(async {
-        let kr = oo7::Keyring::new().await?;
+        let kr = open_keyring().await?;
         let attrs = HashMap::from([("service", SERVICE), ("repo", repo_id)]);
         kr.create_item(
             &format!("Cairn repository: {label}"),
@@ -89,7 +106,7 @@ fn keyring_store_once(repo_id: &str, label: &str, password: &str) -> Result<()> 
 #[cfg(target_os = "linux")]
 fn keyring_get_once(repo_id: &str) -> Result<Option<String>> {
     futures_lite::future::block_on(async {
-        let kr = oo7::Keyring::new().await?;
+        let kr = open_keyring().await?;
         let attrs = HashMap::from([("service", SERVICE), ("repo", repo_id)]);
         let items = kr.search_items(&attrs).await?;
         if let Some(item) = items.first() {
@@ -105,7 +122,7 @@ fn keyring_get_once(repo_id: &str) -> Result<Option<String>> {
 #[cfg(target_os = "linux")]
 fn keyring_delete_once(repo_id: &str) -> Result<()> {
     futures_lite::future::block_on(async {
-        let kr = oo7::Keyring::new().await?;
+        let kr = open_keyring().await?;
         let attrs = HashMap::from([("service", SERVICE), ("repo", repo_id)]);
         kr.delete(&attrs).await?;
         Ok::<(), oo7::Error>(())

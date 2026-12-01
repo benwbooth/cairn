@@ -717,7 +717,13 @@ pub fn run_plan(
                     }
                 }
                 "summary" => {
-                    snapshot_id = v["snapshot_id"].as_str().map(str::to_string);
+                    // restic reports a snapshot id even with --dry-run, but
+                    // nothing was written, so there is no snapshot to show.
+                    snapshot_id = if dry_run {
+                        None
+                    } else {
+                        v["snapshot_id"].as_str().map(str::to_string)
+                    };
                     files_new = v["files_new"].as_u64().unwrap_or(0);
                     files_changed = v["files_changed"].as_u64().unwrap_or(0);
                     files_unmodified = v["files_unmodified"].as_u64().unwrap_or(0);
@@ -727,13 +733,22 @@ pub fn run_plan(
                     summary_json = line.clone();
                     push_log(
                         &mut log_lines,
-                        format!(
-                            "Snapshot {} saved: {} new, {} changed, {} added",
-                            snapshot_id.as_deref().unwrap_or("(dry-run)"),
-                            files_new,
-                            files_changed,
-                            rclone::human_bytes(bytes_added)
-                        ),
+                        if dry_run {
+                            format!(
+                                "Dry run, nothing saved: {} new, {} changed, {} would be added",
+                                files_new,
+                                files_changed,
+                                rclone::human_bytes(bytes_added)
+                            )
+                        } else {
+                            format!(
+                                "Snapshot {} saved: {} new, {} changed, {} added",
+                                snapshot_id.as_deref().unwrap_or("-"),
+                                files_new,
+                                files_changed,
+                                rclone::human_bytes(bytes_added)
+                            )
+                        },
                     );
                 }
                 "error" => {
