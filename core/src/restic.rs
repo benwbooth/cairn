@@ -615,7 +615,14 @@ pub fn run_plan(
         }
     }
 
-    // 2. Build restic backup command
+    // 2. Stale locks from a crashed run would make the backup fail.
+    if !dry_run {
+        if let Some(line) = unlock_stale(cfg, repo, &pw) {
+            push_log(&mut log_lines, line);
+        }
+    }
+
+    // 3. Build restic backup command
     let (mut cmd, _hearth_guard) = base_command(cfg, repo, &pw)?;
     cmd.arg("backup").arg("--json");
     if dry_run {
@@ -1110,6 +1117,28 @@ pub fn forget_snapshot(cfg: &Config, repo: &Repo, snapshot_id: &str, prune: bool
     }
 }
 
+/// Clear locks left behind by a crashed or killed run, when the repository
+/// asks for it (auto_unlock). Plain `restic unlock` only removes stale locks
+/// (no longer refreshed, or from a process here that has exited), never one
+/// held by a run in progress. Returns a line for the log when it did work.
+fn unlock_stale(cfg: &Config, repo: &Repo, password: &str) -> Option<String> {
+    if !repo.auto_unlock {
+        return None;
+    }
+    let (mut cmd, _hearth_guard) = base_command(cfg, repo, password).ok()?;
+    let out = cmd.arg("unlock").stdout(Stdio::piped()).stderr(Stdio::piped()).output().ok()?;
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let text = text.trim();
+    if !out.status.success() {
+        return Some(format!("Removing stale locks failed: {text}"));
+    }
+    (!text.is_empty() && text.contains("removed")).then(|| format!("Removed stale locks: {text}"))
+}
+
 pub fn prune_repo(cfg: &Config, repo: &Repo, trigger: &str) -> Result<i64> {
     let mut args = vec!["prune".to_string()];
     if !repo.prune_policy.max_unused.trim().is_empty() {
@@ -1253,6 +1282,12 @@ fn run_simple_repo_op(
     };
     live::write_live(&live_state);
 
+    let unlock_note = if kind == "prune" || kind == "check" {
+        unlock_stale(cfg, repo, &pw)
+    } else {
+        None
+    };
+
     let (mut cmd, _hearth_guard) = base_command(cfg, repo, &pw)?;
     let child = cmd
         .args(args)
@@ -1267,7 +1302,10 @@ fn run_simple_repo_op(
     let out = child.wait_with_output()?;
     let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
     let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
-    let combined = combine_logs(&stdout, &stderr);
+    let mut combined = combine_logs(&stdout, &stderr);
+    if let Some(note) = unlock_note {
+        combined = format!("{note}\n{combined}");
+    }
 
     if out.status.success() {
         db.finish_operation(&OperationFinish {

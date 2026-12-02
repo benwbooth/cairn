@@ -493,6 +493,15 @@ ApplicationWindow {
                 win.openNewRepo()
             } else if (step === "sheet=plan") {
                 win.openNewPlan()
+            } else if (step.startsWith("size=")) {
+                const wh = step.slice(5).split("x").map(n => parseInt(n))
+                if (wh.length === 2 && wh[0] > 0 && wh[1] > 0) { win.width = wh[0]; win.height = wh[1] }
+            } else if (step.startsWith("edit=repo:")) {
+                const r = win.repos.find(x => x.repo.id === step.slice(10))
+                if (r) repoSheet.openEdit(r.repo)
+            } else if (step.startsWith("edit=plan:")) {
+                const pl = win.plans.find(x => (x.plan ? x.plan.id : x.id) === step.slice(10))
+                if (pl) planSheet.openEdit(pl.plan ? pl.plan : pl)
             } else if (step === "sheet=btrfs") {
                 win.openNewBtrfs()
             } else if (step === "sheet=settings") {

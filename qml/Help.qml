@@ -54,6 +54,10 @@ QtObject {
             body: "Whenever you save a backup plan or repository maintenance schedule, Cairn writes standard unit files into ~/.config/systemd/user/ and enables them with systemctl --user:\n• cairn-plan-<id>.timer & .service — runs `cairn run --scheduled <id>` at idle I/O and low CPU priority.\n• cairn-prune-<repo>.timer & .service — reclaims unused space on your schedule.\n• cairn-check-<repo>.timer & .service — verifies repository integrity.\nWith Persistent catch-up enabled, if your computer was asleep or powered off during a scheduled window, systemd runs the missed backup shortly after you wake or log in."
         },
         {
+            title: "Repository maintenance: prune, check and locks",
+            body: "Edit a repository to schedule its maintenance:\n• Scheduled Prune removes data no snapshot needs any more (after a plan's retention has forgotten old snapshots). The percentage is how much unused space to allow before repacking: higher saves cloud traffic, lower saves space.\n• Scheduled Check verifies the repository; the percentage is how much of the backed-up data each check downloads and reads (a different part each time).\n• Remove stale locks clears locks left by a crashed run before each operation. Turn it off if another computer backs up to the same repository at the same time.\n• Extra restic flags apply to every command for that repository.\nA repository's password can come from the keyring or from a file (Password: File), for example one shared with another tool."
+        },
+        {
             title: "Browsing snapshots & restoring files",
             body: "Open any Repository or Plan and click Browse & Restore on any snapshot. You can navigate folders inside the snapshot, tick specific files or folders (or leave everything unticked to restore the whole snapshot), choose a destination folder, and restore without touching your current files."
         },

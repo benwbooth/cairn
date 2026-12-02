@@ -26,6 +26,9 @@ Sheet {
     property var testResult: null
     property string errorText: ""
     property bool showPassword: false
+    // Environment variables for restic (not shown in the form): kept as they
+    // are on save, which replaces the whole repository record.
+    property var keepEnv: ({})
 
     title: editing ? "Edit Repository" : "Add Repository"
     width: Math.min(parent ? parent.width - 40 : 680, Math.round(640 * Theme.pt))
@@ -127,6 +130,10 @@ Sheet {
         checkSwitch.checked = false
         checkCalField.text = "Mon *-*-* 04:00:00"
         checkSubField.text = "5%"
+        pruneUnusedField.text = "5%"
+        autoUnlockCheck.checked = true
+        repoFlagsField.text = ""
+        keepEnv = ({})
         open()
         nameField.forceActiveFocus()
     }
@@ -151,6 +158,10 @@ Sheet {
         checkSwitch.checked = r.check_policy ? r.check_policy.enabled === true : false
         checkCalField.text = (r.check_policy && r.check_policy.calendar) ? r.check_policy.calendar : "Mon *-*-* 04:00:00"
         checkSubField.text = (r.check_policy && r.check_policy.read_data_subset) ? r.check_policy.read_data_subset : "5%"
+        pruneUnusedField.text = (r.prune_policy && r.prune_policy.max_unused) ? r.prune_policy.max_unused : "5%"
+        autoUnlockCheck.checked = r.auto_unlock !== false
+        repoFlagsField.text = (r.flags || []).join(" ")
+        keepEnv = r.env || ({})
         open()
     }
 
@@ -179,8 +190,10 @@ Sheet {
             uri: uri,
             password_source: pwSourceSeg.current === 1 ? "file" : "keyring",
             password_file: pwSourceSeg.current === 1 ? pwFileField.text.trim() : "",
-            auto_unlock: true,
-            prune_policy: { enabled: pruneSwitch.checked, calendar: pruneCalField.text.trim() || "Sun *-*-* 03:30:00", max_unused: "5%" },
+            env: keepEnv,
+            flags: repoFlagsField.text.trim().split(/\s+/).filter(f => f.length > 0),
+            auto_unlock: autoUnlockCheck.checked,
+            prune_policy: { enabled: pruneSwitch.checked, calendar: pruneCalField.text.trim() || "Sun *-*-* 03:30:00", max_unused: pruneUnusedField.text.trim() || "5%" },
             check_policy: { enabled: checkSwitch.checked, calendar: checkCalField.text.trim() || "Mon *-*-* 04:00:00", read_data_subset: checkSubField.text.trim() }
         }
     }
@@ -523,14 +536,20 @@ Sheet {
                 Layout.fillWidth: true; spacing: 10
                 GSwitch { id: pruneSwitch; tip: "Schedule automatic restic prune timer" }
                 GLabel { text: "Scheduled Prune"; width: 120 }
-                GField { id: pruneCalField; enabled: pruneSwitch.checked; Layout.fillWidth: true; placeholderText: "Sun *-*-* 03:30:00" }
+                GField { id: pruneCalField; enabled: pruneSwitch.checked; Layout.fillWidth: true; placeholderText: "Sun *-*-* 03:30:00"; tip: "When to prune: a systemd OnCalendar time (e.g. Sun *-*-08..14 03:30:00 is the second Sunday of each month)" }
+                GField { id: pruneUnusedField; enabled: pruneSwitch.checked; implicitWidth: 72; placeholderText: "5%"; tip: "Prune repacks data only once more than this share of the repository is unused (restic --max-unused). Higher means fewer uploads and downloads, lower means less wasted space" }
             }
             RowLayout {
                 Layout.fillWidth: true; spacing: 10
                 GSwitch { id: checkSwitch; tip: "Schedule automatic restic integrity check timer" }
                 GLabel { text: "Scheduled Check"; width: 120 }
-                GField { id: checkCalField; enabled: checkSwitch.checked; Layout.fillWidth: true; placeholderText: "Mon *-*-* 04:00:00" }
-                GField { id: checkSubField; enabled: checkSwitch.checked; implicitWidth: 72; placeholderText: "5%" }
+                GField { id: checkCalField; enabled: checkSwitch.checked; Layout.fillWidth: true; placeholderText: "Mon *-*-* 04:00:00"; tip: "When to check: a systemd OnCalendar time (e.g. Mon *-*-01..07 04:00:00 is the first Monday of each month)" }
+                GField { id: checkSubField; enabled: checkSwitch.checked; implicitWidth: 72; placeholderText: "5%"; tip: "Share of the backed-up data to download and verify on each check (restic --read-data-subset). Each check reads a different part, so 5% monthly covers everything in about 20 months" }
+            }
+            RowLayout {
+                Layout.fillWidth: true; spacing: 10
+                GCheck { id: autoUnlockCheck; text: "Remove stale locks automatically"; tip: "Before each run, clear restic locks left by a crashed or killed run (restic unlock). Turn off if other computers write to this repository at the same time" }
+                GField { id: repoFlagsField; Layout.fillWidth: true; placeholderText: "Extra restic flags (e.g. --limit-upload 5000)"; tip: "Flags added to every restic command for this repository, separated by spaces" }
             }
 
             // ---- Test result & Init toggle ----

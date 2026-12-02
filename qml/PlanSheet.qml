@@ -12,6 +12,9 @@ Sheet {
     property string planId: ""
     property var pathsList: []
     property var excludesList: []
+    // Hooks other than before/after backup (none in the form): kept as they
+    // are on save, which replaces the whole plan.
+    property var extraHooks: []
     property string calPreview: ""
     property string errorText: ""
     property bool saving: false
@@ -60,6 +63,10 @@ Sheet {
         preHookField.text = ""
         postHookField.text = ""
         tagsField.text = ""
+        delayField.text = "300"
+        keepWithinField.text = ""
+        planFlagsField.text = ""
+        extraHooks = []
         open()
         nameField.forceActiveFocus()
     }
@@ -100,6 +107,10 @@ Sheet {
         preHookField.text = hPre ? hPre.command : ""
         postHookField.text = hPost ? hPost.command : ""
         tagsField.text = (p.tags || []).filter(t => !t.startsWith("cairn:plan:")).join(", ")
+        delayField.text = String(sc.randomized_delay_sec !== undefined ? sc.randomized_delay_sec : 300)
+        keepWithinField.text = rt.keep_within || ""
+        planFlagsField.text = (p.flags || []).join(" ")
+        extraHooks = hooks.filter(h => h.condition !== "before_backup" && h.condition !== "after_backup")
         open()
     }
 
@@ -156,7 +167,7 @@ Sheet {
                 interval_hours: parseInt(intervalField.text) || 4,
                 on_calendar: customCalField.text.trim(),
                 persistent: persistCheck.checked,
-                randomized_delay_sec: 300
+                randomized_delay_sec: (() => { const d = parseInt(delayField.text); return isNaN(d) || d < 0 ? 300 : d })()
             },
             retention: {
                 enabled: retSwitch.checked,
@@ -167,11 +178,11 @@ Sheet {
                 keep_weekly: optInt(keepWeeklyField.text),
                 keep_monthly: optInt(keepMonthlyField.text),
                 keep_yearly: optInt(keepYearlyField.text),
-                keep_within: null,
+                keep_within: keepWithinField.text.trim() || null,
                 prune_after_forget: pruneAfterCheck.checked
             },
-            hooks: hooks,
-            flags: []
+            hooks: hooks.concat(extraHooks),
+            flags: planFlagsField.text.trim().split(/\s+/).filter(f => f.length > 0)
         }
 
         sh.win.api("save_plan", { plan: plan }, r => {
@@ -288,11 +299,37 @@ Sheet {
                 GCheck { id: exCachesCheck; text: "Skip CACHEDIR.TAG"; tip: "Pass --exclude-caches to restic" }
                 GCheck { id: oneFsCheck; text: "One filesystem"; tip: "Do not cross mountpoints (--one-file-system)" }
             }
-            GLabel {
+            // Each exclusion is a chip with its own remove button (long
+            // patterns are shortened in the middle; the tooltip has it whole).
+            Flow {
+                id: exFlow
                 visible: sh.excludesList.length > 0
-                Layout.fillWidth: true; font.family: Theme.mono; font.pixelSize: Theme.caption; color: Theme.fgTertiary
-                wrapMode: Text.Wrap; elide: Text.ElideNone
-                text: sh.excludesList.join("   ")
+                Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 6
+                Repeater {
+                    model: sh.excludesList
+                    Rectangle {
+                        required property string modelData
+                        height: 24; width: Math.min(exRow.implicitWidth + 16, exFlow.width); radius: 12
+                        color: Theme.field; border.color: Theme.separator
+                        Row {
+                            id: exRow; anchors.centerIn: parent; spacing: 6
+                            GLabel {
+                                id: exText
+                                text: modelData; font.family: Theme.mono; font.pixelSize: Theme.caption; color: Theme.fgSecondary
+                                width: Math.min(implicitWidth, exFlow.width - 40); elide: Text.ElideMiddle
+                                anchors.verticalCenter: parent.verticalCenter
+                                GTip { text: modelData; visible: exHover.hovered && exText.truncated }
+                                HoverHandler { id: exHover }
+                            }
+                            GLabel {
+                                text: "×"; font.bold: true; color: Theme.fgSecondary; anchors.verticalCenter: parent.verticalCenter
+                                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: sh.excludesList = sh.excludesList.filter(x => x !== modelData) }
+                                GTip { text: "Stop excluding " + modelData; visible: exRemoveHover.hovered }
+                                HoverHandler { id: exRemoveHover }
+                            }
+                        }
+                    }
+                }
             }
 
             // Schedule
@@ -334,6 +371,14 @@ Sheet {
                     onClicked: sh.win.api("validate_calendar", { expr: customCalField.text }, r => sh.calPreview = "Next: " + (r.next || r.normalized), e => sh.calPreview = "Invalid: " + e)
                 }
             }
+            RowLayout {
+                visible: schedSwitch.checked
+                Layout.fillWidth: true; spacing: 8
+                Item { Layout.fillWidth: true }
+                GLabel { text: "Start up to"; color: Theme.fgSecondary }
+                GField { id: delayField; implicitWidth: 64; placeholderText: "300"; tip: "Start up to this many seconds after the scheduled time, at random, so plans scheduled together don't all start at once (RandomizedDelaySec). 0 starts exactly on time" }
+                GLabel { text: "seconds late, at random"; color: Theme.fgSecondary }
+            }
             GLabel { visible: sh.calPreview !== ""; font.pixelSize: Theme.small; color: Theme.fgSecondary; text: sh.calPreview }
 
             // Retention policy
@@ -354,6 +399,7 @@ Sheet {
                 ColumnLayout { Layout.fillWidth: true; spacing: 2; GLabel { text: "Weekly"; font.pixelSize: Theme.caption; color: Theme.fgSecondary } GField { id: keepWeeklyField; Layout.fillWidth: true } }
                 ColumnLayout { Layout.fillWidth: true; spacing: 2; GLabel { text: "Monthly"; font.pixelSize: Theme.caption; color: Theme.fgSecondary } GField { id: keepMonthlyField; Layout.fillWidth: true } }
                 ColumnLayout { Layout.fillWidth: true; spacing: 2; GLabel { text: "Yearly"; font.pixelSize: Theme.caption; color: Theme.fgSecondary } GField { id: keepYearlyField; Layout.fillWidth: true } }
+                ColumnLayout { Layout.fillWidth: true; spacing: 2; GLabel { text: "Within"; font.pixelSize: Theme.caption; color: Theme.fgSecondary } GField { id: keepWithinField; Layout.fillWidth: true; placeholderText: "e.g. 30d"; tip: "Also keep every snapshot newer than this, whatever the counts say (restic --keep-within: 30d, 6m, 1y2m)" } }
             }
 
             // Hooks & Tags
@@ -366,7 +412,12 @@ Sheet {
             RowLayout {
                 Layout.fillWidth: true; spacing: 8
                 GLabel { text: "Extra Tags"; font.pixelSize: Theme.small; color: Theme.fgSecondary }
-                GField { id: tagsField; Layout.fillWidth: true; placeholderText: "Comma-separated tags (optional)" }
+                GField { id: tagsField; Layout.fillWidth: true; placeholderText: "Comma-separated tags (optional)"; tip: "Extra restic tags for this plan's snapshots, separated by commas (Cairn adds its own plan tag)" }
+            }
+            RowLayout {
+                Layout.fillWidth: true; spacing: 8
+                GLabel { text: "Extra Flags"; font.pixelSize: Theme.small; color: Theme.fgSecondary }
+                GField { id: planFlagsField; Layout.fillWidth: true; placeholderText: "Extra restic backup flags (optional, e.g. --read-concurrency 4)"; tip: "Flags added to this plan's restic backup command, separated by spaces" }
             }
         }
     }
