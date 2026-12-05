@@ -13,7 +13,6 @@ use crate::paths;
 use anyhow::{bail, Result};
 use chrono::{Datelike, Duration, Local, NaiveTime, TimeZone, Timelike};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::PathBuf;
@@ -1160,7 +1159,7 @@ fn sync_timers_linux(cfg: &Config) -> Result<SyncReport> {
         if !desired.contains_key(&old) {
             let timer_name = format!("{old}.timer");
             if report.systemctl_used {
-                let _ = run_systemctl(&["disable", "--now", &timer_name]);
+                let _ = user_systemd(|m| { let _ = m.call_method("StopUnit", &(timer_name.as_str(), "replace")); m.call_method("DisableUnitFiles", &(vec![timer_name.as_str()], false)).map(|_| ()) });
             }
             let _ = fs::remove_file(dir.join(&timer_name));
             let _ = fs::remove_file(dir.join(format!("{old}.service")));
@@ -1176,12 +1175,16 @@ fn sync_timers_linux(cfg: &Config) -> Result<SyncReport> {
     }
 
     if report.systemctl_used {
-        if let Err(e) = run_systemctl(&["daemon-reload"]) {
+        if let Err(e) = user_systemd(|m| m.call_method("Reload", &()).map(|_| ())) {
             report.warnings.push(format!("systemctl daemon-reload: {e}"));
         } else {
             for base in desired.keys() {
                 let timer_name = format!("{base}.timer");
-                if let Err(e) = run_systemctl(&["enable", "--now", &timer_name]) {
+                if let Err(e) = user_systemd(|m| {
+                    m.call_method("EnableUnitFiles", &(vec![timer_name.as_str()], false, true))?;
+                    m.call_method("Reload", &())?;
+                    m.call_method("StartUnit", &(timer_name.as_str(), "replace")).map(|_| ())
+                }) {
                     report.warnings.push(format!("enable {timer_name}: {e}"));
                 }
             }
@@ -1191,18 +1194,12 @@ fn sync_timers_linux(cfg: &Config) -> Result<SyncReport> {
     Ok(report)
 }
 
+/// The user's systemd manager over D-Bus (no systemctl): runs `f` with it.
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-fn run_systemctl(args: &[&str]) -> Result<String> {
-    let out = Command::new("systemctl")
-        .arg("--user")
-        .args(args)
-        .stdin(Stdio::null())
-        .output()?;
-    if !out.status.success() {
-        let err = String::from_utf8_lossy(&out.stderr);
-        bail!("{}", err.trim());
-    }
-    Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+fn user_systemd(f: impl FnOnce(&zbus::blocking::Proxy) -> zbus::Result<()>) -> Result<()> {
+    let c = zbus::blocking::Connection::session()?;
+    let m = zbus::blocking::Proxy::new(&c, "org.freedesktop.systemd1", "/org/freedesktop/systemd1", "org.freedesktop.systemd1.Manager")?;
+    f(&m).map_err(|e| anyhow::anyhow!("{e}"))
 }
 
 // ============================================================================
@@ -1469,20 +1466,18 @@ fn parse_csv_line(line: &str) -> Vec<String> {
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
 fn query_linux_live_timers() -> BTreeMap<String, LiveTimerInfo> {
     let mut map = BTreeMap::new();
-    let Ok(out) = run_systemctl(&["list-timers", "--all", "--output=json", "cairn-*.timer"]) else {
-        return map;
-    };
-    let Ok(Value::Array(items)) = serde_json::from_str::<Value>(&out) else {
-        return map;
-    };
-    for item in items {
-        let Some(unit) = item.get("unit").and_then(|v| v.as_str()) else {
-            continue;
-        };
-        let base = unit.strip_suffix(".timer").unwrap_or(unit);
-        let next = format_usec(item.get("next").and_then(|v| v.as_u64()));
-        let last = format_usec(item.get("last").and_then(|v| v.as_u64()));
-        map.insert(base.to_string(), LiveTimerInfo { next, last });
+    // cairn-*.timer units and their next/last runs (Timer properties over
+    // D-Bus: what `systemctl list-timers --output=json` gave).
+    type Row = (String, String, String, String, String, String, zbus::zvariant::OwnedObjectPath, u32, String, zbus::zvariant::OwnedObjectPath);
+    let Ok(c) = zbus::blocking::Connection::session() else { return map };
+    let Ok(m) = zbus::blocking::Proxy::new(&c, "org.freedesktop.systemd1", "/org/freedesktop/systemd1", "org.freedesktop.systemd1.Manager") else { return map };
+    let rows: Vec<Row> = m.call("ListUnitsByPatterns", &(Vec::<&str>::new(), vec!["cairn-*.timer"])).unwrap_or_default();
+    for r in rows {
+        let Ok(t) = zbus::blocking::Proxy::new(&c, "org.freedesktop.systemd1", r.6.clone(), "org.freedesktop.systemd1.Timer") else { continue };
+        let next = t.get_property::<u64>("NextElapseUSecRealtime").ok();
+        let last = t.get_property::<u64>("LastTriggerUSec").ok();
+        let base = r.0.strip_suffix(".timer").unwrap_or(&r.0).to_string();
+        map.insert(base, LiveTimerInfo { next: format_usec(next), last: format_usec(last) });
     }
     map
 }

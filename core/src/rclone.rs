@@ -100,14 +100,8 @@ pub fn hearth_available() -> bool {
                 return true;
             }
         }
-        Command::new("which")
-            .arg("hearth-ipc")
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .map(|s| s.success())
-            .unwrap_or(false)
+        // On PATH (no `which`).
+        std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join("hearth-ipc").is_file()))
     }
 }
 
