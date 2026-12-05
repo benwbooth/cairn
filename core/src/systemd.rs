@@ -10,12 +10,15 @@
 
 use crate::config::{BtrfsPlan, Config, Plan, Repo, Schedule};
 use crate::paths;
-use anyhow::{bail, Result};
+use anyhow::Result;
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+use anyhow::bail;
 use chrono::{Datelike, Duration, Local, NaiveTime, TimeZone, Timelike};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::PathBuf;
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 use std::process::{Command, Stdio};
 
 pub fn scheduler_backend_name() -> &'static str {
@@ -810,51 +813,10 @@ fn run_launchctl(args: &[&str]) -> Result<String> {
     Ok(String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
-/// Validate a calendar expression (`systemd-analyze calendar` on Linux;
-/// portable parser + next-run calculation on macOS & Windows).
+/// Validate a calendar expression: (normalized form, next elapse), parsed
+/// in process (crate::calendar; no `systemd-analyze calendar`).
 pub fn validate_calendar(expr: &str) -> Result<(String, String)> {
-    let expr = expr.trim();
-    if expr.is_empty() {
-        bail!("Calendar expression cannot be empty.");
-    }
-    #[cfg(target_os = "linux")]
-    {
-        let out = Command::new("systemd-analyze")
-            .args(["calendar", expr])
-            .stdin(Stdio::null())
-            .output();
-        match out {
-            Ok(o) if o.status.success() => {
-                let text = String::from_utf8_lossy(&o.stdout);
-                let mut norm = expr.to_string();
-                let mut next = String::new();
-                for line in text.lines() {
-                    let l = line.trim();
-                    if let Some(rest) = l.strip_prefix("Normalized form:") {
-                        norm = rest.trim().to_string();
-                    } else if let Some(rest) = l.strip_prefix("Next elapse:") {
-                        next = rest.trim().to_string();
-                    } else if next.is_empty() {
-                        if let Some(rest) = l.strip_prefix("From now:") {
-                            next = rest.trim().to_string();
-                        }
-                    }
-                }
-                return Ok((norm, next));
-            }
-            Ok(o) => {
-                let err = String::from_utf8_lossy(&o.stderr);
-                let msg = err
-                    .lines()
-                    .next()
-                    .unwrap_or("Invalid systemd calendar expression");
-                bail!("{}", msg.trim())
-            }
-            Err(_) => {}
-        }
-    }
-    let trig = parse_calendar_expr(expr);
-    Ok((expr.to_string(), compute_next_run(&trig)))
+    crate::calendar::validate(expr).map_err(|e| anyhow::anyhow!(e))
 }
 
 // ============================================================================

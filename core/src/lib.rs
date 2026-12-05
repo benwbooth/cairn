@@ -6,6 +6,7 @@
 //! notifications, and `systemd --user` timers.
 
 pub mod btrfs;
+pub mod calendar;
 pub mod cli;
 pub mod config;
 pub mod db;
