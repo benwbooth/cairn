@@ -1,0 +1,38 @@
+## Auto-ported from cairn_cli.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Standalone, zero-Qt-dependency `cairn-cli` binary.
+## 
+## Shares the exact same command surface as `cairn <subcommand>` with zero
+## GUI/Qt runtime dependencies — suitable for static Linux musl builds (works
+## directly on NixOS and headless servers), macOS Terminal/LaunchAgents, and
+## Windows PowerShell/Task Scheduler.
+# use cairn_core::cli
+# rs:cairn_cli.rs:10
+def main -> i64
+  mut args = args.skip 1
+  _m0 = args.first |> map (fn (s) = s)
+  match _m0
+    None ->
+      print "${cli.USAGE}"
+    Some ->
+      print ("cairn-cli " + (env_macro "CARGO_PKG_VERSION") + "")
+    Some ->
+      mut cmd = _m0.unwrap
+      if cli.COMMANDS.contains cmd
+        match cli_run cmd args[rs_compat.range_from 1].to_vec
+          Err e ->
+            print "cairn: $e"
+            cairn_core_mount_browse_unmount_all
+            exit 1
+          _ -> 0
+        cairn_core_mount_browse_unmount_all
+    Some ->
+      mut other = _m0.unwrap
+      print "cairn: unknown command '$other'\n\n${cli.USAGE}"
+      exit 2
+

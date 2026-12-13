@@ -1,0 +1,791 @@
+## Direct 1-to-1 port of cairn/core/src/config.rs
+import fs
+import json
+import string
+import core_paths
+import core_util
+
+struct Retention
+  keep_last: i64 = 5
+  keep_hourly: i64 = 24
+  keep_daily: i64 = 14
+  keep_weekly: i64 = 8
+  keep_monthly: i64 = 12
+  keep_yearly: i64 = 3
+  keep_within: String = ""
+  prune_after_forget: bool = false
+
+struct Schedule
+  enabled: bool = true
+  preset: String = "daily"
+  time: String = "02:00"
+  weekday: String = "sun"
+  day_of_month: i64 = 1
+  interval_hours: i64 = 6
+  on_calendar: String = ""
+  persistent: bool = true
+  randomized_delay_sec: i64 = 300
+
+struct MaintenanceSchedule
+  enabled: bool = false
+  calendar: String = "Sun *-*-* 03:30:00"
+  max_unused: String = "5%"
+
+struct CheckSchedule
+  enabled: bool = false
+  calendar: String = "Mon *-*-* 04:00:00"
+  read_data_subset: String = "5%"
+
+struct Hook
+  phase: String = "pre_backup"
+  command: String = ""
+  on_error: String = "fail"
+
+struct Repo
+  id: String = ""
+  name: String = ""
+  kind: String = "rclone"
+  hearth_account_id: String = ""
+  hearth_email: String = ""
+  rclone_remote: String = ""
+  rclone_path: String = "Backups/cairn"
+  uri: String = ""
+  password_source: String = "keyring"
+  password_file: String = ""
+  flags: Array[String] = []
+  auto_unlock: bool = true
+  prune_policy: MaintenanceSchedule = MaintenanceSchedule {}
+  check_policy: CheckSchedule = CheckSchedule {}
+  created_at: String = ""
+
+struct Plan
+  id: String = ""
+  name: String = ""
+  repo_id: String = ""
+  paths: Array[String] = []
+  excludes: Array[String] = []
+  exclude_caches: bool = true
+  one_file_system: bool = false
+  tags: Array[String] = []
+  schedule: Schedule = Schedule {}
+  retention: Retention = Retention {}
+  hooks: Array[Hook] = []
+  created_at: String = ""
+
+struct BtrfsPlan
+  id: String = ""
+  name: String = ""
+  source_subvolume: String = "/home"
+  snapshot_dir: String = "/home/.snapshots"
+  read_only: bool = true
+  use_pkexec: bool = false
+  schedule: Schedule = Schedule { enabled: true, preset: "hourly", time: "00:00", randomized_delay_sec: 120 }
+  keep_last: i64 = 5
+  keep_hourly: i64 = 24
+  keep_daily: i64 = 7
+  keep_weekly: i64 = 4
+  keep_monthly: i64 = 6
+  created_at: String = ""
+
+struct Settings
+  appearance: String = "auto"
+  restic_binary: String = ""
+  rclone_binary: String = ""
+  notify_success: bool = false
+  notify_error: bool = true
+  systemd_auto_sync: bool = true
+
+struct CairnConfig
+  version: i64 = 1
+  repos: Array[Repo] = []
+  plans: Array[Plan] = []
+  btrfs_plans: Array[BtrfsPlan] = []
+  settings: Settings = Settings {}
+
+struct ExcludePreset
+  name: String
+  description: String
+  patterns: Array[String]
+
+def exclude_presets -> Array[ExcludePreset]
+  [
+    ExcludePreset { name: "Caches & temp files", description: "Browser/user caches, thumbnails, and temporary files", patterns: ["**/.cache/**", "**/Cache/**", "**/cache2/**", "**/*.tmp", "**/*~"] },
+    ExcludePreset { name: "Developer build artifacts", description: "Rust target/, Node node_modules/, Python __pycache__, build/", patterns: ["**/target/**", "**/node_modules/**", "**/__pycache__/**", "**/.venv/**", "**/dist/**", "**/.direnv/**"] },
+    ExcludePreset { name: "Trash & OS metadata", description: "Desktop Trash, .DS_Store, Thumbs.db", patterns: ["**/.local/share/Trash/**", "**/.Trash/**", "**/.DS_Store", "**/Thumbs.db"] },
+    ExcludePreset { name: "Containers & VM images", description: "Docker/Podman overlay, libvirt/QEMU disks, Steam games", patterns: ["**/.local/share/containers/**", "**/.local/share/Steam/**", "**/*.qcow2", "**/*.vmdk", "**/*.iso"] }
+  ]
+
+def _pad2 n:i64 -> String
+  if n < 10
+    return "0$n"
+  "$n"
+
+def _parse_hhmm s:String -> Array[i64]
+  parts = s.trim.split ":"
+  mut h: i64 = 2
+  mut m: i64 = 0
+  if parts.length >= 1 and not parts[0].is_empty
+    h = core_util.clamp_i64 (parts[0].to_i64 ?? 2) 0 23
+  if parts.length >= 2 and not parts[1].is_empty
+    m = core_util.clamp_i64 (parts[1].to_i64 ?? 0) 0 59
+  [h, m]
+
+def _norm_weekday s:String -> String
+  low = string.to_ascii_lower (s.trim)
+  if low.starts_with "mon"
+    return "Mon"
+  if low.starts_with "tue"
+    return "Tue"
+  if low.starts_with "wed"
+    return "Wed"
+  if low.starts_with "thu"
+    return "Thu"
+  if low.starts_with "fri"
+    return "Fri"
+  if low.starts_with "sat"
+    return "Sat"
+  "Sun"
+
+def to_on_calendar s:Schedule -> String
+  if (not s.enabled) or s.preset == "manual"
+    return ""
+  hm = _parse_hhmm s.time
+  hh = _pad2 hm[0]
+  mm = _pad2 hm[1]
+  if s.preset == "hourly"
+    return "hourly"
+  if s.preset == "daily"
+    return "*-*-* ${hh}:${mm}:00"
+  if s.preset == "weekly"
+    wd = _norm_weekday s.weekday
+    return "$wd *-*-* ${hh}:${mm}:00"
+  if s.preset == "monthly"
+    dom = _pad2 (core_util.clamp_i64 s.day_of_month 1 28)
+    return "*-*-${dom} ${hh}:${mm}:00"
+  if s.preset == "interval"
+    hrs = core_util.clamp_i64 s.interval_hours 1 24
+    if hrs == 1
+      return "hourly"
+    return "*-*-* 00/${hrs}:00:00"
+  if s.preset == "calendar"
+    return s.on_calendar.trim
+  ""
+
+def schedule_human_summary s:Schedule -> String
+  if (not s.enabled) or s.preset == "manual"
+    return "Manual only"
+  hm = _parse_hhmm s.time
+  tstr = "${_pad2 hm[0]}:${_pad2 hm[1]}"
+  if s.preset == "hourly"
+    return "Every hour"
+  if s.preset == "daily"
+    return "Daily at $tstr"
+  if s.preset == "weekly"
+    return "Weekly on ${_norm_weekday s.weekday} at $tstr"
+  if s.preset == "monthly"
+    return "Monthly (day ${core_util.clamp_i64 s.day_of_month 1 28}) at $tstr"
+  if s.preset == "interval"
+    return "Every ${core_util.clamp_i64 s.interval_hours 1 24}h"
+  if s.preset == "calendar"
+    if s.on_calendar.trim.is_empty
+      return "Custom schedule"
+    return s.on_calendar.trim
+  "Manual only"
+
+def retention_to_restic_args r:Retention -> Array[String]
+  mut args: Array[String] = []
+  if r.keep_last > 0
+    args.push "--keep-last"
+    args.push "${r.keep_last}"
+  if r.keep_hourly > 0
+    args.push "--keep-hourly"
+    args.push "${r.keep_hourly}"
+  if r.keep_daily > 0
+    args.push "--keep-daily"
+    args.push "${r.keep_daily}"
+  if r.keep_weekly > 0
+    args.push "--keep-weekly"
+    args.push "${r.keep_weekly}"
+  if r.keep_monthly > 0
+    args.push "--keep-monthly"
+    args.push "${r.keep_monthly}"
+  if r.keep_yearly > 0
+    args.push "--keep-yearly"
+    args.push "${r.keep_yearly}"
+  kw = r.keep_within.trim
+  if not kw.is_empty
+    args.push "--keep-within"
+    args.push kw
+  if r.prune_after_forget
+    args.push "--prune"
+  args
+
+def retention_human_summary r:Retention -> String
+  mut parts: Array[String] = []
+  if r.keep_last > 0
+    parts.push "${r.keep_last} last"
+  if r.keep_hourly > 0
+    parts.push "${r.keep_hourly} hourly"
+  if r.keep_daily > 0
+    parts.push "${r.keep_daily} daily"
+  if r.keep_weekly > 0
+    parts.push "${r.keep_weekly} weekly"
+  if r.keep_monthly > 0
+    parts.push "${r.keep_monthly} monthly"
+  if r.keep_yearly > 0
+    parts.push "${r.keep_yearly} yearly"
+  if not r.keep_within.trim.is_empty
+    parts.push "within ${r.keep_within.trim}"
+  if parts.is_empty
+    return "Keep all snapshots"
+  "Keep ${string.join parts ", "}"
+
+def btrfs_retention_summary bp:BtrfsPlan -> String
+  mut parts: Array[String] = []
+  if bp.keep_last > 0
+    parts.push "${bp.keep_last} last"
+  if bp.keep_hourly > 0
+    parts.push "${bp.keep_hourly} hourly"
+  if bp.keep_daily > 0
+    parts.push "${bp.keep_daily} daily"
+  if bp.keep_weekly > 0
+    parts.push "${bp.keep_weekly} weekly"
+  if bp.keep_monthly > 0
+    parts.push "${bp.keep_monthly} monthly"
+  if parts.is_empty
+    return "Keep all snapshots"
+  "Keep ${string.join parts ", "}"
+
+def normalize_repo r_in:Repo -> Repo
+  mut r = r_in
+  r.name = r.name.trim
+  if r.id.trim.is_empty
+    r.id = core_util.slugify r.name
+  else
+    r.id = core_util.slugify r.id
+  if r.kind == "hearth_google" and not r.hearth_account_id.trim.is_empty
+    p = string.strip_prefix (r.rclone_path.trim) "/"
+    r.hearth_account_id = r.hearth_account_id.trim
+    r.hearth_email = r.hearth_email.trim
+    if p.is_empty
+      r.uri = "rclone:hearth-gdrive:"
+    else
+      r.uri = "rclone:hearth-gdrive:$p"
+    r.rclone_path = p
+  elif r.kind == "rclone" and not r.rclone_remote.trim.is_empty
+    mut rem = r.rclone_remote.trim
+    while rem.ends_with ":"
+      rem = rem[0:(rem.length - 1)]
+    mut p = r.rclone_path.trim
+    while p.starts_with "/"
+      p = p[1:]
+    if p.is_empty
+      r.uri = "rclone:${rem}:"
+    else
+      r.uri = "rclone:${rem}:$p"
+    r.rclone_remote = rem
+    r.rclone_path = p
+  else
+    r.uri = r.uri.trim
+  if r.created_at.is_empty
+    r.created_at = core_util.fmt_iso_now
+  r
+
+def normalize_plan p_in:Plan -> Plan
+  mut p = p_in
+  p.name = p.name.trim
+  if p.id.trim.is_empty
+    p.id = core_util.slugify p.name
+  else
+    p.id = core_util.slugify p.id
+  mut clean_paths: Array[String] = []
+  for x in p.paths
+    t = x.trim
+    if not t.is_empty
+      clean_paths.push t
+  p.paths = clean_paths
+  mut clean_ex: Array[String] = []
+  for x in p.excludes
+    t = x.trim
+    if not t.is_empty
+      clean_ex.push t
+  p.excludes = clean_ex
+  if p.created_at.is_empty
+    p.created_at = core_util.fmt_iso_now
+  p
+
+def normalize_btrfs_plan b_in:BtrfsPlan -> BtrfsPlan
+  mut b = b_in
+  b.name = b.name.trim
+  if b.id.trim.is_empty
+    b.id = core_util.slugify b.name
+  else
+    b.id = core_util.slugify b.id
+  b.source_subvolume = b.source_subvolume.trim
+  b.snapshot_dir = b.snapshot_dir.trim
+  if b.created_at.is_empty
+    b.created_at = core_util.fmt_iso_now
+  b
+
+def _parse_maint raw:String -> MaintenanceSchedule
+  mut ms = MaintenanceSchedule {}
+  if raw.trim.is_empty
+    return ms
+  es = core_util.json_object_entries raw
+  if core_util.entry_has es "enabled"
+    ms.enabled = core_util.val_as_bool (core_util.entry_lookup es "enabled") false
+  if core_util.entry_has es "calendar"
+    ms.calendar = core_util.val_as_str (core_util.entry_lookup es "calendar") ms.calendar
+  if core_util.entry_has es "max_unused"
+    ms.max_unused = core_util.val_as_str (core_util.entry_lookup es "max_unused") ms.max_unused
+  ms
+
+def _parse_check raw:String -> CheckSchedule
+  mut cs = CheckSchedule {}
+  if raw.trim.is_empty
+    return cs
+  es = core_util.json_object_entries raw
+  if core_util.entry_has es "enabled"
+    cs.enabled = core_util.val_as_bool (core_util.entry_lookup es "enabled") false
+  if core_util.entry_has es "calendar"
+    cs.calendar = core_util.val_as_str (core_util.entry_lookup es "calendar") cs.calendar
+  if core_util.entry_has es "read_data_subset"
+    cs.read_data_subset = core_util.val_as_str (core_util.entry_lookup es "read_data_subset") cs.read_data_subset
+  cs
+
+def _parse_schedule raw:String def_preset:String -> Schedule
+  mut sc = Schedule { preset: def_preset }
+  if raw.trim.is_empty
+    return sc
+  es = core_util.json_object_entries raw
+  if core_util.entry_has es "enabled"
+    sc.enabled = core_util.val_as_bool (core_util.entry_lookup es "enabled") true
+  if core_util.entry_has es "preset"
+    sc.preset = core_util.val_as_str (core_util.entry_lookup es "preset") def_preset
+  if core_util.entry_has es "time"
+    sc.time = core_util.val_as_str (core_util.entry_lookup es "time") sc.time
+  if core_util.entry_has es "weekday"
+    sc.weekday = core_util.val_as_str (core_util.entry_lookup es "weekday") sc.weekday
+  if core_util.entry_has es "day_of_month"
+    sc.day_of_month = core_util.val_as_i64 (core_util.entry_lookup es "day_of_month") 1
+  if core_util.entry_has es "interval_hours"
+    sc.interval_hours = core_util.val_as_i64 (core_util.entry_lookup es "interval_hours") 6
+  if core_util.entry_has es "on_calendar"
+    sc.on_calendar = core_util.val_as_str (core_util.entry_lookup es "on_calendar") ""
+  if core_util.entry_has es "persistent"
+    sc.persistent = core_util.val_as_bool (core_util.entry_lookup es "persistent") true
+  if core_util.entry_has es "randomized_delay_sec"
+    sc.randomized_delay_sec = core_util.val_as_i64 (core_util.entry_lookup es "randomized_delay_sec") 300
+  sc
+
+def _parse_retention raw:String -> Retention
+  mut r = Retention {}
+  if raw.trim.is_empty
+    return r
+  es = core_util.json_object_entries raw
+  if core_util.entry_has es "keep_last"
+    r.keep_last = core_util.val_as_i64 (core_util.entry_lookup es "keep_last") 5
+  if core_util.entry_has es "keep_hourly"
+    r.keep_hourly = core_util.val_as_i64 (core_util.entry_lookup es "keep_hourly") 24
+  if core_util.entry_has es "keep_daily"
+    r.keep_daily = core_util.val_as_i64 (core_util.entry_lookup es "keep_daily") 14
+  if core_util.entry_has es "keep_weekly"
+    r.keep_weekly = core_util.val_as_i64 (core_util.entry_lookup es "keep_weekly") 8
+  if core_util.entry_has es "keep_monthly"
+    r.keep_monthly = core_util.val_as_i64 (core_util.entry_lookup es "keep_monthly") 12
+  if core_util.entry_has es "keep_yearly"
+    r.keep_yearly = core_util.val_as_i64 (core_util.entry_lookup es "keep_yearly") 3
+  if core_util.entry_has es "keep_within"
+    r.keep_within = core_util.val_as_str (core_util.entry_lookup es "keep_within") ""
+  if core_util.entry_has es "prune_after_forget"
+    r.prune_after_forget = core_util.val_as_bool (core_util.entry_lookup es "prune_after_forget") false
+  r
+
+def _parse_repo raw:String -> Repo
+  es = core_util.json_object_entries raw
+  mut r = Repo {}
+  r.id = core_util.val_as_str (core_util.entry_lookup es "id") ""
+  r.name = core_util.val_as_str (core_util.entry_lookup es "name") ""
+  r.kind = core_util.val_as_str (core_util.entry_lookup es "kind") ""
+  r.hearth_account_id = core_util.val_as_str (core_util.entry_lookup es "hearth_account_id") ""
+  r.hearth_email = core_util.val_as_str (core_util.entry_lookup es "hearth_email") ""
+  r.rclone_remote = core_util.val_as_str (core_util.entry_lookup es "rclone_remote") ""
+  r.rclone_path = core_util.val_as_str (core_util.entry_lookup es "rclone_path") "Backups/cairn"
+  r.uri = core_util.val_as_str (core_util.entry_lookup es "uri") ""
+  r.password_source = core_util.val_as_str (core_util.entry_lookup es "password_source") "keyring"
+  r.password_file = core_util.val_as_str (core_util.entry_lookup es "password_file") ""
+  if core_util.entry_has es "flags"
+    r.flags = core_util.json_array_strings (core_util.entry_lookup es "flags")
+  if core_util.entry_has es "auto_unlock"
+    r.auto_unlock = core_util.val_as_bool (core_util.entry_lookup es "auto_unlock") true
+  r.prune_policy = _parse_maint (core_util.entry_lookup es "prune_policy")
+  r.check_policy = _parse_check (core_util.entry_lookup es "check_policy")
+  r.created_at = core_util.val_as_str (core_util.entry_lookup es "created_at") ""
+  if r.kind.is_empty
+    if r.uri.starts_with "b2:"
+      r.kind = "b2"
+    elif r.uri.starts_with "s3:"
+      r.kind = "s3"
+    elif r.uri.starts_with "sftp:"
+      r.kind = "sftp"
+    elif r.uri.starts_with "rest:"
+      r.kind = "rest"
+    elif r.uri.starts_with "/" or r.uri.starts_with "."
+      r.kind = "local"
+    elif r.uri.starts_with "rclone:"
+      r.kind = "rclone"
+    else
+      r.kind = "rclone"
+  normalize_repo r
+
+def _parse_plan raw:String -> Plan
+  es = core_util.json_object_entries raw
+  mut p = Plan {}
+  p.id = core_util.val_as_str (core_util.entry_lookup es "id") ""
+  p.name = core_util.val_as_str (core_util.entry_lookup es "name") ""
+  p.repo_id = core_util.val_as_str (core_util.entry_lookup es "repo_id") ""
+  if core_util.entry_has es "paths"
+    p.paths = core_util.json_array_strings (core_util.entry_lookup es "paths")
+  if core_util.entry_has es "excludes"
+    p.excludes = core_util.json_array_strings (core_util.entry_lookup es "excludes")
+  if core_util.entry_has es "exclude_caches"
+    p.exclude_caches = core_util.val_as_bool (core_util.entry_lookup es "exclude_caches") true
+  if core_util.entry_has es "one_file_system"
+    p.one_file_system = core_util.val_as_bool (core_util.entry_lookup es "one_file_system") false
+  if core_util.entry_has es "tags"
+    p.tags = core_util.json_array_strings (core_util.entry_lookup es "tags")
+  p.schedule = _parse_schedule (core_util.entry_lookup es "schedule") "daily"
+  p.retention = _parse_retention (core_util.entry_lookup es "retention")
+  if core_util.entry_has es "hooks"
+    mut hs: Array[Hook] = []
+    for hraw in core_util.json_array_items (core_util.entry_lookup es "hooks")
+      hes = core_util.json_object_entries hraw
+      hs.push (Hook {
+        phase: core_util.val_as_str (core_util.entry_lookup hes "phase") "pre_backup",
+        command: core_util.val_as_str (core_util.entry_lookup hes "command") "",
+        on_error: core_util.val_as_str (core_util.entry_lookup hes "on_error") "fail"
+      })
+    p.hooks = hs
+  p.created_at = core_util.val_as_str (core_util.entry_lookup es "created_at") ""
+  normalize_plan p
+
+def _parse_btrfs raw:String -> BtrfsPlan
+  es = core_util.json_object_entries raw
+  mut b = BtrfsPlan {}
+  b.id = core_util.val_as_str (core_util.entry_lookup es "id") ""
+  b.name = core_util.val_as_str (core_util.entry_lookup es "name") ""
+  b.source_subvolume = core_util.val_as_str (core_util.entry_lookup es "source_subvolume") "/home"
+  b.snapshot_dir = core_util.val_as_str (core_util.entry_lookup es "snapshot_dir") "/home/.snapshots"
+  if core_util.entry_has es "read_only"
+    b.read_only = core_util.val_as_bool (core_util.entry_lookup es "read_only") true
+  if core_util.entry_has es "use_pkexec"
+    b.use_pkexec = core_util.val_as_bool (core_util.entry_lookup es "use_pkexec") false
+  b.schedule = _parse_schedule (core_util.entry_lookup es "schedule") "hourly"
+  if core_util.entry_has es "keep_last"
+    b.keep_last = core_util.val_as_i64 (core_util.entry_lookup es "keep_last") 5
+  if core_util.entry_has es "keep_hourly"
+    b.keep_hourly = core_util.val_as_i64 (core_util.entry_lookup es "keep_hourly") 24
+  if core_util.entry_has es "keep_daily"
+    b.keep_daily = core_util.val_as_i64 (core_util.entry_lookup es "keep_daily") 7
+  if core_util.entry_has es "keep_weekly"
+    b.keep_weekly = core_util.val_as_i64 (core_util.entry_lookup es "keep_weekly") 4
+  if core_util.entry_has es "keep_monthly"
+    b.keep_monthly = core_util.val_as_i64 (core_util.entry_lookup es "keep_monthly") 6
+  b.created_at = core_util.val_as_str (core_util.entry_lookup es "created_at") ""
+  normalize_btrfs_plan b
+
+def _parse_settings raw:String -> Settings
+  mut st = Settings {}
+  if raw.trim.is_empty
+    return st
+  es = core_util.json_object_entries raw
+  st.appearance = core_util.val_as_str (core_util.entry_lookup es "appearance") "auto"
+  st.restic_binary = core_util.val_as_str (core_util.entry_lookup es "restic_binary") ""
+  st.rclone_binary = core_util.val_as_str (core_util.entry_lookup es "rclone_binary") ""
+  if core_util.entry_has es "notify_success"
+    st.notify_success = core_util.val_as_bool (core_util.entry_lookup es "notify_success") false
+  if core_util.entry_has es "notify_error"
+    st.notify_error = core_util.val_as_bool (core_util.entry_lookup es "notify_error") true
+  if core_util.entry_has es "systemd_auto_sync"
+    st.systemd_auto_sync = core_util.val_as_bool (core_util.entry_lookup es "systemd_auto_sync") true
+  st
+
+def _encode_schedule s:Schedule -> String
+  json.obj [
+    json.kv_bool "enabled" s.enabled,
+    json.kv "preset" s.preset,
+    json.kv "time" s.time,
+    json.kv "weekday" s.weekday,
+    json.kv_int "day_of_month" s.day_of_month,
+    json.kv_int "interval_hours" s.interval_hours,
+    json.kv "on_calendar" s.on_calendar,
+    json.kv_bool "persistent" s.persistent,
+    json.kv_int "randomized_delay_sec" s.randomized_delay_sec
+  ]
+
+def _encode_retention r:Retention -> String
+  json.obj [
+    json.kv_int "keep_last" r.keep_last,
+    json.kv_int "keep_hourly" r.keep_hourly,
+    json.kv_int "keep_daily" r.keep_daily,
+    json.kv_int "keep_weekly" r.keep_weekly,
+    json.kv_int "keep_monthly" r.keep_monthly,
+    json.kv_int "keep_yearly" r.keep_yearly,
+    json.kv "keep_within" r.keep_within,
+    json.kv_bool "prune_after_forget" r.prune_after_forget
+  ]
+
+def _encode_repo r:Repo -> String
+  prune_j = json.obj [
+    json.kv_bool "enabled" r.prune_policy.enabled,
+    json.kv "calendar" r.prune_policy.calendar,
+    json.kv "max_unused" r.prune_policy.max_unused
+  ]
+  check_j = json.obj [
+    json.kv_bool "enabled" r.check_policy.enabled,
+    json.kv "calendar" r.check_policy.calendar,
+    json.kv "read_data_subset" r.check_policy.read_data_subset
+  ]
+  json.obj [
+    json.kv "id" r.id,
+    json.kv "name" r.name,
+    json.kv "kind" r.kind,
+    json.kv "hearth_account_id" r.hearth_account_id,
+    json.kv "hearth_email" r.hearth_email,
+    json.kv "rclone_remote" r.rclone_remote,
+    json.kv "rclone_path" r.rclone_path,
+    json.kv "uri" r.uri,
+    json.kv "password_source" r.password_source,
+    json.kv "password_file" r.password_file,
+    "${json.quote "flags"}:${core_util.json_str_arr r.flags}",
+    json.kv_bool "auto_unlock" r.auto_unlock,
+    "${json.quote "prune_policy"}:$prune_j",
+    "${json.quote "check_policy"}:$check_j",
+    json.kv "created_at" r.created_at
+  ]
+
+def _encode_plan p:Plan -> String
+  mut hooks_j: Array[String] = []
+  for h in p.hooks
+    hooks_j.push (json.obj [
+      json.kv "phase" h.phase,
+      json.kv "command" h.command,
+      json.kv "on_error" h.on_error
+    ])
+  json.obj [
+    json.kv "id" p.id,
+    json.kv "name" p.name,
+    json.kv "repo_id" p.repo_id,
+    "${json.quote "paths"}:${core_util.json_str_arr p.paths}",
+    "${json.quote "excludes"}:${core_util.json_str_arr p.excludes}",
+    json.kv_bool "exclude_caches" p.exclude_caches,
+    json.kv_bool "one_file_system" p.one_file_system,
+    "${json.quote "tags"}:${core_util.json_str_arr p.tags}",
+    "${json.quote "schedule"}:${_encode_schedule p.schedule}",
+    "${json.quote "retention"}:${_encode_retention p.retention}",
+    "${json.quote "hooks"}:${json.arr hooks_j}",
+    json.kv "created_at" p.created_at
+  ]
+
+def _encode_btrfs b:BtrfsPlan -> String
+  json.obj [
+    json.kv "id" b.id,
+    json.kv "name" b.name,
+    json.kv "source_subvolume" b.source_subvolume,
+    json.kv "snapshot_dir" b.snapshot_dir,
+    json.kv_bool "read_only" b.read_only,
+    json.kv_bool "use_pkexec" b.use_pkexec,
+    "${json.quote "schedule"}:${_encode_schedule b.schedule}",
+    json.kv_int "keep_last" b.keep_last,
+    json.kv_int "keep_hourly" b.keep_hourly,
+    json.kv_int "keep_daily" b.keep_daily,
+    json.kv_int "keep_weekly" b.keep_weekly,
+    json.kv_int "keep_monthly" b.keep_monthly,
+    json.kv "created_at" b.created_at
+  ]
+
+def encode_config cfg:CairnConfig -> String
+  mut rs: Array[String] = []
+  for r in cfg.repos
+    rs.push (_encode_repo r)
+  mut ps: Array[String] = []
+  for p in cfg.plans
+    ps.push (_encode_plan p)
+  mut bs: Array[String] = []
+  for b in cfg.btrfs_plans
+    bs.push (_encode_btrfs b)
+  st_j = json.obj [
+    json.kv "appearance" cfg.settings.appearance,
+    json.kv "restic_binary" cfg.settings.restic_binary,
+    json.kv "rclone_binary" cfg.settings.rclone_binary,
+    json.kv_bool "notify_success" cfg.settings.notify_success,
+    json.kv_bool "notify_error" cfg.settings.notify_error,
+    json.kv_bool "systemd_auto_sync" cfg.settings.systemd_auto_sync
+  ]
+  json.obj [
+    json.kv_int "version" cfg.version,
+    "${json.quote "repos"}:${json.arr rs}",
+    "${json.quote "plans"}:${json.arr ps}",
+    "${json.quote "btrfs_plans"}:${json.arr bs}",
+    "${json.quote "settings"}:$st_j"
+  ]
+
+def load_config -> CairnConfig
+  p = core_paths.cairn_config_path
+  if not (fs.path_exists p)
+    return CairnConfig {}
+  raw = (fs.read_text p) ?? ""
+  if raw.trim.is_empty
+    return CairnConfig {}
+  es = core_util.json_object_entries raw
+  mut cfg = CairnConfig {}
+  if core_util.entry_has es "version"
+    cfg.version = core_util.val_as_i64 (core_util.entry_lookup es "version") 1
+  mut repos: Array[Repo] = []
+  for item in core_util.json_array_items (core_util.entry_lookup es "repos")
+    r = _parse_repo item
+    if not r.name.is_empty or not r.id.is_empty
+      repos.push r
+  cfg.repos = repos
+  mut plans: Array[Plan] = []
+  for item in core_util.json_array_items (core_util.entry_lookup es "plans")
+    pl = _parse_plan item
+    if not pl.name.is_empty or not pl.id.is_empty
+      if pl.repo_id.is_empty and not repos.is_empty
+        mut pl2 = pl
+        pl2.repo_id = repos[0].id
+        plans.push pl2
+      else
+        plans.push pl
+  cfg.plans = plans
+  mut bplans: Array[BtrfsPlan] = []
+  for item in core_util.json_array_items (core_util.entry_lookup es "btrfs_plans")
+    bp = _parse_btrfs item
+    if not bp.name.is_empty or not bp.id.is_empty
+      bplans.push bp
+  cfg.btrfs_plans = bplans
+  cfg.settings = _parse_settings (core_util.entry_lookup es "settings")
+  cfg
+
+def save cfg:CairnConfig -> bool
+  p = core_paths.cairn_config_path
+  core_paths.ensure_parent p
+  tmp = "${p}.tmp"
+  body = "${encode_config cfg}\n"
+  w = fs.write_text tmp body
+  if w.is_err
+    return false
+  mv = fs.move_path tmp p
+  if mv.is_err
+    return false
+  true
+
+def find_repo cfg:CairnConfig id:String -> Option[Repo]
+  for r in cfg.repos
+    if r.id == id
+      return Some r
+  None
+
+def find_plan cfg:CairnConfig id:String -> Option[Plan]
+  for p in cfg.plans
+    if p.id == id
+      return Some p
+  None
+
+def find_btrfs_plan cfg:CairnConfig id:String -> Option[BtrfsPlan]
+  for b in cfg.btrfs_plans
+    if b.id == id
+      return Some b
+  None
+
+def upsert_repo inout cfg:CairnConfig r_in:Repo -> Repo
+  mut r = normalize_repo r_in
+  mut idx: i64 = -1
+  mut i: i64 = 0
+  while i < cfg.repos.length
+    if cfg.repos[i].id == r.id
+      idx = i
+      break
+    i += 1
+  if idx >= 0
+    cfg.repos.set idx r
+  else
+    cfg.repos.push r
+  r
+
+def remove_repo inout cfg:CairnConfig id:String -> bool
+  mut out: Array[Repo] = []
+  mut found = false
+  for r in cfg.repos
+    if r.id == id
+      found = true
+    else
+      out.push r
+  if not found
+    return false
+  cfg.repos = out
+  mut pout: Array[Plan] = []
+  for p in cfg.plans
+    if p.repo_id != id
+      pout.push p
+  cfg.plans = pout
+  true
+
+def upsert_plan inout cfg:CairnConfig p_in:Plan -> Plan
+  mut p = normalize_plan p_in
+  mut idx: i64 = -1
+  mut i: i64 = 0
+  while i < cfg.plans.length
+    if cfg.plans[i].id == p.id
+      idx = i
+      break
+    i += 1
+  if idx >= 0
+    cfg.plans.set idx p
+  else
+    cfg.plans.push p
+  p
+
+def remove_plan inout cfg:CairnConfig id:String -> bool
+  mut out: Array[Plan] = []
+  mut found = false
+  for p in cfg.plans
+    if p.id == id
+      found = true
+    else
+      out.push p
+  if not found
+    return false
+  cfg.plans = out
+  true
+
+def upsert_btrfs_plan inout cfg:CairnConfig b_in:BtrfsPlan -> BtrfsPlan
+  mut b = normalize_btrfs_plan b_in
+  mut idx: i64 = -1
+  mut i: i64 = 0
+  while i < cfg.btrfs_plans.length
+    if cfg.btrfs_plans[i].id == b.id
+      idx = i
+      break
+    i += 1
+  if idx >= 0
+    cfg.btrfs_plans.set idx b
+  else
+    cfg.btrfs_plans.push b
+  b
+
+def remove_btrfs_plan inout cfg:CairnConfig id:String -> bool
+  mut out: Array[BtrfsPlan] = []
+  mut found = false
+  for b in cfg.btrfs_plans
+    if b.id == id
+      found = true
+    else
+      out.push b
+  if not found
+    return false
+  cfg.btrfs_plans = out
+  true
+
+def cairn_load_config -> CairnConfig
+  load_config

@@ -1,0 +1,526 @@
+## Auto-ported from cli.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Cairn command-line interface (used both interactively and by systemd --user timers).
+# use anyhow::{anyhow,bail,Result}
+# use crate::config::{BtrfsPlan,Config,Plan,Repo,Schedule}
+# use crate::db::Db
+# use crate::{btrfs,hearth,live,rclone,restic,secrets,systemd}
+# use std::io::{self,Write}
+# rs:cli.rs:9
+def COMMANDS -> Array[String]
+  ["status", "repos", "repo", "plans", "plan", "btrfs", "run", "snapshots", "ls", "restore", "forget", "prune", "check", "unlock", "timers", "rclone", "history", "restic"]
+# rs:cli.rs:30
+def USAGE -> String
+  "\\ncairn — Restic & rclone backup manager for Hearth\n\nUSAGE:\n  cairn                                      Open the Cairn Qt Quick window\n  cairn status [--json]                      Overview of repos, plans, active runs & timers\n  cairn repos                                List configured repositories\n  cairn repo add --name N (--google EMAIL[:P] | --rclone R[:P] | --uri U) [--password PW | --password-file F] [--init]\n  cairn repo test|init|stats|remove <id>     Manage a repository\n  cairn plans                                List backup plans\n  cairn plan add --name N --repo R --path P [--path P...] [--schedule daily|hourly|weekly|monthly|manual] [--time HH:MM]\n  cairn plan remove <id>                     Remove a backup plan\n  cairn btrfs mounts                         List detected Btrfs subvolumes (Linux)\n  cairn btrfs plans                          List Btrfs snapshot plans\n  cairn btrfs add --name N --source SUBVOL --dest DIR [--schedule hourly|daily] [--pkexec]\n  cairn btrfs snap <plan-id> [--scheduled]   Take a Btrfs snapshot now & apply retention\n  cairn btrfs list <plan-id>                 List snapshots for a Btrfs plan\n  cairn btrfs restore <plan-id> <snap> --target <dir> [--path <rel>...]\n  cairn btrfs delete <plan-id> <snap>        Delete a Btrfs snapshot\n  cairn btrfs remove <plan-id>               Remove a Btrfs snapshot plan\n  cairn run <plan-id> [--scheduled] [--dry-run] [--json]\n                                             Run a backup plan now\n  cairn snapshots <repo-id> [--plan ID] [--json]\n                                             List snapshots in a repository\n  cairn ls <repo-id> <snapshot-id> [path]    Browse files inside a snapshot\n  cairn restore <repo-id> <snapshot-id> --target <dir> [--include <path>...]\n                                             Restore a snapshot or selected files\n  cairn forget <repo-id> [--plan ID | --snapshot ID] [--prune]\n                                             Apply retention policy or remove a snapshot\n  cairn prune <repo-id> [--scheduled]        Prune unused data in a repository\n  cairn check <repo-id> [--scheduled] [--read-data-subset 5%]\n                                             Check repository integrity\n  cairn unlock <repo-id>                     Remove stale locks from a repository\n  cairn timers [list|sync]                   Inspect or sync systemd --user timers\n  cairn rclone remotes                       List Hearth / rclone cloud drives\n  cairn history [--repo ID] [--plan ID] [--limit N]\n                                             Show recent operation history\n  cairn restic <repo-id> -- <args...>        Run any restic command with repo credentials\n\nOPTIONS:\n  -h, --help                                 Show this help\n  --version                                  Print version\n  --screenshot <file>                        (Tests) grab window screenshot and exit\n"
+# rs:cli.rs:74
+def run cmd:String args:Array[String] -> Result[i64]
+  _m0 = cmd
+  match _m0
+    "status" -> cmd_status args
+    "repos" -> cmd_repos
+    "repo" -> cmd_repo args
+    "plans" -> cmd_plans
+    "plan" -> cmd_plan args
+    "btrfs" -> cmd_btrfs args
+    "run" -> cmd_run args
+    "snapshots" -> cmd_snapshots args
+    "ls" -> cmd_ls args
+    "restore" -> cmd_restore args
+    "forget" -> cmd_forget args
+    "prune" -> cmd_prune args
+    "check" -> cmd_check args
+    "unlock" -> cmd_unlock args
+    "timers" -> cmd_timers args
+    "rclone" -> cmd_rclone args
+    "history" -> cmd_history args
+    "restic" -> cmd_restic args
+    _ -> bail_macro "unknown command '{cmd}'"
+
+# rs:cli.rs:98
+def has_flag args:Array[String] flag:String -> bool
+  args.any (fn (a) = a == flag)
+
+# rs:cli.rs:102
+def flag_val args:Array[String] flag:String -> Option[String]
+  ((args.windows 2).rs_compat.str_find (fn (w) = w[0] == flag)) |> map (fn (w) = w[1])
+
+# rs:cli.rs:108
+def flag_vals args:Array[String] flag:String -> Array[String]
+  ((args.windows 2) |> filter (fn (w) = w[0] == flag)) |> map (fn (w) = w[1])
+
+# rs:cli.rs:115
+def cmd_status args:Array[String] -> Result[i64]
+  if has_flag args "--json"
+    mut state = crate_full_state_json?
+    print "${serde_json_to_string_pretty state?}"
+    return Ok 
+  mut cfg = Config_load?
+  mut db = Db_open?
+  mut active = live_list_live
+  mut timers = systemd_list_timer_statuses cfg
+  print ("Cairn " + (env_macro "CARGO_PKG_VERSION") + "  (restic: " + ((restic_version cfg).unwrap_or_else (fn () = "not found")) + ", rclone: " + ((rclone_version cfg.settings.rclone_binary).unwrap_or_else (fn () = "not found")) + ")")
+  print ""
+  print "Repositories (${cfg.repos.length}):"
+  if cfg.repos.is_empty
+    print "  (none configured — run `cairn` or `cairn repo add`)"
+  else
+    for r in cfg.repos
+      mut st = db.get_repo_stats r.id?
+      mut size_s = (st |> map (fn (s) = "  [${rclone_human_bytes s.total_size} · ${s.snapshots_count} snapshots]")).unwrap_or_default
+      print "  ${r.id} ${r.kind} ${r.uri}$size_s"
+  print ""
+  print "Backup Plans (${cfg.plans.length}):"
+  if cfg.plans.is_empty
+    print "  (none configured)"
+  else
+    for p in cfg.plans
+      mut last = db.last_plan_backup p.id?
+      mut last_s = match_expr last
+      mut next_s = ((timers.rs_compat.str_find (fn (t) = ((t.kind == "plan") and (t.target_id == p.id)) and not t.next_run.is_empty)) |> map (fn (t) = ", next: ${t.next_run}")).unwrap_or_default
+      print "  ${p.id} -> ${p.repo_id} ${p.schedule.human_summary} ($last_s$next_s)"
+  if not active.is_empty
+    print ""
+    print "Active Operations (${active.length}):"
+    for op in active
+      print "  #${op.op_id} [${op.kind}] ${op.plan_id.as_deref ?? op.repo_id} ${op.percent_done * 100.0}% ${op.phase}"
+  Ok 
+
+# rs:cli.rs:188
+def cmd_repos -> Result[i64]
+  mut cfg = Config_load?
+  for r in cfg.repos
+    print "${r.id}\t${r.name}\t${r.kind}\t${r.uri}"
+  Ok 
+
+# rs:cli.rs:196
+def cmd_repo args:Array[String] -> Result[i64]
+  _opt1 = args.first |> map String_as_str
+  if _opt1.is_none
+    bail_macro "usage: cairn repo add|test|init|stats|remove ..."
+  mut sub = _opt1.unwrap
+  mut rest = args[rs_compat.range_from 1]
+  _m2 = sub
+  match _m2
+    "add" ->
+      mut name = (flag_val rest "--name").ok_or_else (fn () = anyhow_macro "--name is required")?
+      mut repo = Repo { name: name }
+      _if3 = flag_val rest "--google"
+      if _if3.is_some
+        mut gg = _if3.unwrap
+        mut parts = gg.splitn 2 ":"
+        mut target = (parts.next ?? "").trim
+        mut path = parts.next ?? "Backups/cairn"
+        mut ov = hearth_overview
+        mut acc = (ov.google_accounts.rs_compat.str_find (fn (a) = (a.id == target) or a.email.eq_ignore_ascii_case target)).ok_or_else (fn () = anyhow_macro "No Hearth Google account matching '{target}' found.")?
+        repo.kind = "hearth_google"
+        repo.hearth_account_id = acc.id
+        repo.hearth_email = acc.email
+        repo.rclone_path = path
+      else
+        _if4 = flag_val rest "--rclone"
+        if _if4.is_some
+          mut rc = _if4.unwrap
+          repo.kind = "rclone"
+          mut parts = rc.splitn 2 ":"
+          repo.rclone_remote = parts.next ?? ""
+          repo.rclone_path = parts.next ?? "Backups/cairn"
+        else
+          _if5 = flag_val rest "--uri"
+          if _if5.is_some
+            mut uri = _if5.unwrap
+            repo.kind = rs_compat.if_else (uri.starts_with "/" or uri.starts_with ".") "local" (rs_compat.if_else (uri.starts_with "sftp:") "sftp" (rs_compat.if_else (uri.starts_with "rest:") "rest" (rs_compat.if_else (uri.starts_with "s3:") "s3" (rs_compat.if_else (uri.starts_with "b2:") "b2" "custom"))))
+            repo.uri = uri
+          else
+            bail_macro "Provide --rclone <remote>:<path> or --uri <restic-uri>"
+      _if6 = flag_val rest "--password-file"
+      if _if6.is_some
+        mut pf = _if6.unwrap
+        repo.password_source = "file"
+        repo.password_file = pf
+      mut cfg = Config_load?
+      mut saved = cfg.upsert_repo repo?
+      _if7 = flag_val rest "--password"
+      if _if7.is_some
+        mut pw = _if7.unwrap
+        secrets_save_password saved.id saved.name pw?
+      elif saved.password_source == "keyring"
+        mut pw = secrets_generate_password
+        secrets_save_password saved.id saved.name pw?
+        print "Generated repository password (save a recovery copy!): $pw"
+      cfg.save?
+      if has_flag rest "--init"
+        restic_init_repo cfg saved None?
+        print "Initialized restic repository '${saved.id}'."
+      print "Saved repository '${saved.id}' (${saved.uri})."
+      Ok 
+    "test" ->
+      mut id = rest.first.ok_or_else (fn () = anyhow_macro "Specify repository id")?
+      mut cfg = Config_load?
+      mut repo = (cfg.repo id).ok_or_else (fn () = anyhow_macro "Repository '{id}' not found")?
+      mut r = restic_test_repo cfg repo None
+      if not r.remote_info.is_empty
+        print "Remote: ${r.remote_info}"
+      print "${r.message}"
+      if not r.ok
+        exit 1
+      Ok 
+    "init" ->
+      mut id = rest.first.ok_or_else (fn () = anyhow_macro "Specify repository id")?
+      mut cfg = Config_load?
+      mut repo = (cfg.repo id).ok_or_else (fn () = anyhow_macro "Repository '{id}' not found")?
+      restic_init_repo cfg repo None?
+      print "Repository '${repo.id}' initialized."
+      Ok 
+    "stats" ->
+      mut id = rest.first.ok_or_else (fn () = anyhow_macro "Specify repository id")?
+      mut cfg = Config_load?
+      mut repo = (cfg.repo id).ok_or_else (fn () = anyhow_macro "Repository '{id}' not found")?
+      mut st = restic_stats_repo cfg repo?
+      print "Repository '${repo.id}': ${rclone_human_bytes st.total_size} stored (${rclone_human_bytes st.raw_size} uncompressed across ${st.snapshots_count} snapshots, ${st.total_file_count} files)"
+      Ok 
+    "remove" ->
+      mut id = rest.first.ok_or_else (fn () = anyhow_macro "Specify repository id")?
+      mut cfg = Config_load?
+      cfg.remove_repo id?
+      cfg.save?
+      secrets_delete_password id
+      _if8 = Db_open
+      if _if8.is_some
+        mut db = _if8.unwrap
+        db.delete_repo_cache id
+      if cfg.settings.systemd_auto_sync
+        systemd_sync_timers cfg
+      print "Removed repository '$id' from Cairn (remote data untouched)."
+      Ok 
+    _ -> bail_macro "unknown repo subcommand '{sub}'"
+
+# rs:cli.rs:322
+def cmd_plans -> Result[i64]
+  mut cfg = Config_load?
+  for p in cfg.plans
+    print ("${p.id}\t${p.name}\t${p.repo_id}\t${p.schedule.human_summary}\t" + (p.paths.join ",") + "")
+  Ok 
+
+# rs:cli.rs:337
+def cmd_plan args:Array[String] -> Result[i64]
+  _opt9 = args.first |> map String_as_str
+  if _opt9.is_none
+    bail_macro "usage: cairn plan add|remove ..."
+  mut sub = _opt9.unwrap
+  mut rest = args[rs_compat.range_from 1]
+  _m10 = sub
+  match _m10
+    "add" ->
+      mut name = (flag_val rest "--name").ok_or_else (fn () = anyhow_macro "--name is required")?
+      mut repo_id = (flag_val rest "--repo").ok_or_else (fn () = anyhow_macro "--repo is required")?
+      mut paths = flag_vals rest "--path"
+      if paths.is_empty
+        bail_macro "Provide at least one --path <dir>"
+      mut preset = (flag_val rest "--schedule").unwrap_or_else (fn () = "daily")
+      mut time = (flag_val rest "--time").unwrap_or_else (fn () = "02:00")
+      mut tags = flag_vals rest "--tag"
+      mut cfg = Config_load?
+      mut plan = cfg.upsert_plan (Plan
+        name: name
+        repo_id: repo_id
+        paths: paths
+        tags: tags
+        schedule: (Schedule { enabled: (preset != "manual"), preset: preset, time: time }))?
+      cfg.save?
+      if cfg.settings.systemd_auto_sync
+        mut rep = systemd_sync_timers cfg?
+        if not rep.warnings.is_empty
+          print ("systemd warnings: " + (rep.warnings.join "; ") + "")
+      print "Saved backup plan '${plan.id}' (${plan.schedule.human_summary})."
+      Ok 
+    "remove" ->
+      mut id = rest.first.ok_or_else (fn () = anyhow_macro "Specify plan id")?
+      mut cfg = Config_load?
+      cfg.remove_plan id?
+      cfg.save?
+      if cfg.settings.systemd_auto_sync
+        systemd_sync_timers cfg
+      print "Removed backup plan '$id'."
+      Ok 
+    _ -> bail_macro "unknown plan subcommand '{sub}'"
+
+# rs:cli.rs:392
+def cmd_run args:Array[String] -> Result[i64]
+  mut scheduled = has_flag args "--scheduled"
+  mut dry_run = has_flag args "--dry-run"
+  mut as_json = has_flag args "--json"
+  mut plan_id = (args.rs_compat.str_find (fn (a) = not (a.starts_with "-"))).ok_or_else (fn () = anyhow_macro "usage: cairn run <plan-id> [--scheduled] [--dry-run]")?
+  mut cfg = Config_load?
+  mut plan = (cfg.plan plan_id).ok_or_else (fn () = anyhow_macro "Backup plan '{plan_id}' not found")?
+  mut trigger = rs_compat.if_else scheduled "scheduled" "cli"
+  mut cb = fn (op)
+    if not as_json and not scheduled
+      io_stderr += "\r${op.percent_done * 100.0}%  ${op.files_done}/${op.total_files} files  ${rclone_human_bytes op.bytes_done}  ${op.current_file}"
+      io_stderr.flush
+  mut outcome = restic_run_plan cfg plan trigger dry_run (Some cb)?
+  if not as_json and not scheduled
+    print ""
+  if as_json
+    print "${serde_json_to_string_pretty outcome?}"
+  elif dry_run
+    print "Dry run of plan '${plan.id}' finished [${outcome.status}]: nothing saved (${outcome.files_new} new, ${outcome.files_changed} changed, ${rclone_human_bytes outcome.bytes_added} would be added)"
+  else
+    print ("Plan '${plan.id}' finished [${outcome.status}]: snapshot " + (outcome.snapshot_id.as_deref ?? "-") + " (${outcome.files_new} new, ${outcome.files_changed} changed, ${rclone_human_bytes outcome.bytes_added} added)")
+  if outcome.status == "error"
+    bail_macro "{}" outcome.error
+  Ok 
+
+# rs:cli.rs:452
+def cmd_snapshots args:Array[String] -> Result[i64]
+  mut repo_id = (args.rs_compat.str_find (fn (a) = not (a.starts_with "-"))).ok_or_else (fn () = anyhow_macro "usage: cairn snapshots <repo-id> [--plan ID] [--json]")?
+  mut plan_filter = flag_val args "--plan"
+  mut cfg = Config_load?
+  mut repo = (cfg.repo repo_id).ok_or_else (fn () = anyhow_macro "Repository '{repo_id}' not found")?
+  mut snaps = restic_refresh_snapshots cfg repo?
+  _if11 = plan_filter
+  if _if11.is_some
+    mut pid = _if11.unwrap
+    snaps.retain (fn (s) = s.plan_id.as_deref == Some pid)
+  if has_flag args "--json"
+    print "${serde_json_to_string_pretty snaps?}"
+    return Ok 
+  for s in snaps
+    print ("${s.short_id}\t${s.time}\t" + (s.plan_id.as_deref ?? "-") + "\t" + (s.paths.join ", ") + "")
+  Ok 
+
+# rs:cli.rs:482
+def cmd_ls args:Array[String] -> Result[i64]
+  if args.length < 2
+    bail_macro "usage: cairn ls <repo-id> <snapshot-id> [path]"
+  mut cfg = Config_load?
+  mut repo = (cfg.repo args[0]).ok_or_else (fn () = anyhow_macro "Repository '{}' not found" args[0])?
+  mut dir = ((args.get 2) |> map String_as_str) ?? "/"
+  mut nodes = restic_ls_snapshot cfg repo args[1] dir?
+  for n in nodes
+    mut kind = rs_compat.if_else (n.kind == "dir") "DIR " "FILE"
+    print "$kind\t${rclone_human_bytes n.size}\t${n.path}"
+  Ok 
+
+# rs:cli.rs:499
+def cmd_restore args:Array[String] -> Result[i64]
+  if args.length < 2
+    bail_macro "usage: cairn restore <repo-id> <snapshot-id> --target <dir> [--include <path>...]"
+  mut target = (flag_val args "--target").ok_or_else (fn () = anyhow_macro "--target <dir> is required")?
+  mut includes = flag_vals args "--include"
+  mut cfg = Config_load?
+  mut repo = (cfg.repo args[0]).ok_or_else (fn () = anyhow_macro "Repository '{}' not found" args[0])?
+  restic_restore_snapshot cfg repo args[1] target includes "cli"?
+  print "Restored snapshot ${args[1]} to $target."
+  Ok 
+
+# rs:cli.rs:514
+def cmd_forget args:Array[String] -> Result[i64]
+  mut repo_id = (args.rs_compat.str_find (fn (a) = not (a.starts_with "-"))).ok_or_else (fn () = anyhow_macro "usage: cairn forget <repo-id> [--plan ID | --snapshot ID] [--prune]")?
+  mut cfg = Config_load?
+  mut repo = (cfg.repo repo_id).ok_or_else (fn () = anyhow_macro "Repository '{repo_id}' not found")?
+  mut prune = has_flag args "--prune"
+  _if12 = flag_val args "--snapshot"
+  if _if12.is_some
+    mut snap_id = _if12.unwrap
+    restic_forget_snapshot cfg repo snap_id prune?
+    print "Forgot snapshot $snap_id."
+  else
+    _if13 = flag_val args "--plan"
+    if _if13.is_some
+      mut plan_id = _if13.unwrap
+      mut plan = (cfg.plan plan_id).ok_or_else (fn () = anyhow_macro "Plan '{plan_id}' not found")?
+      if prune
+        plan.retention.prune_after_forget = true
+      restic_forget_plan cfg repo plan "cli"?
+      print "Applied retention policy for plan '$plan_id'."
+    else
+      bail_macro "Specify --plan <id> or --snapshot <id>"
+  Ok 
+
+# rs:cli.rs:543
+def cmd_prune args:Array[String] -> Result[i64]
+  mut scheduled = has_flag args "--scheduled"
+  mut repo_id = (args.rs_compat.str_find (fn (a) = not (a.starts_with "-"))).ok_or_else (fn () = anyhow_macro "usage: cairn prune <repo-id> [--scheduled]")?
+  mut cfg = Config_load?
+  mut repo = (cfg.repo repo_id).ok_or_else (fn () = anyhow_macro "Repository '{repo_id}' not found")?
+  restic_prune_repo cfg repo (rs_compat.if_else scheduled "scheduled" "cli")?
+  print "Pruned repository '${repo.id}'."
+  Ok 
+
+# rs:cli.rs:558
+def cmd_check args:Array[String] -> Result[i64]
+  mut scheduled = has_flag args "--scheduled"
+  mut subset = flag_val args "--read-data-subset"
+  mut repo_id = (args.rs_compat.str_find (fn (a) = not (a.starts_with "-"))).ok_or_else (fn () = anyhow_macro "usage: cairn check <repo-id> [--scheduled] [--read-data-subset 5%]")?
+  mut cfg = Config_load?
+  mut repo = (cfg.repo repo_id).ok_or_else (fn () = anyhow_macro "Repository '{repo_id}' not found")?
+  restic_check_repo cfg repo subset.as_deref (rs_compat.if_else scheduled "scheduled" "cli")?
+  print "Repository '${repo.id}' passed integrity check."
+  Ok 
+
+# rs:cli.rs:579
+def cmd_unlock args:Array[String] -> Result[i64]
+  mut repo_id = args.first.ok_or_else (fn () = anyhow_macro "usage: cairn unlock <repo-id>")?
+  mut cfg = Config_load?
+  mut repo = (cfg.repo repo_id).ok_or_else (fn () = anyhow_macro "Repository '{repo_id}' not found")?
+  restic_unlock_repo cfg repo "cli"?
+  print "Unlocked repository '${repo.id}'."
+  Ok 
+
+# rs:cli.rs:592
+def cmd_timers args:Array[String] -> Result[i64]
+  mut cfg = Config_load?
+  if args.first |> map String_as_str == Some "sync"
+    mut rep = systemd_sync_timers cfg?
+    print "Synced $systemd_scheduler_backend_name: ${rep.enabled.length} enabled, ${rep.removed.length} removed."
+    for w in rep.warnings
+      print "warning: $w"
+    return Ok 
+  mut timers = systemd_list_timer_statuses cfg
+  if timers.is_empty
+    print "No scheduled timers."
+    return Ok 
+  for t in timers
+    print ("${t.unit} " + (rs_compat.if_else t.active "active" (rs_compat.if_else t.enabled "enabled" "off")) + " ${t.summary} next: " + (rs_compat.if_else t.next_run.is_empty "-" t.next_run) + "")
+  Ok 
+
+# rs:cli.rs:624
+def cmd_rclone args:Array[String] -> Result[i64]
+  if (args.first |> map String_as_str != Some "remotes") and not args.is_empty
+    bail_macro "usage: cairn rclone remotes"
+  mut cfg = Config_load?
+  mut ov = rclone_list_remotes cfg.settings.rclone_binary
+  if not ov.available
+    bail_macro "rclone is not installed or not on PATH."
+  for r in ov.remotes
+    print "${r.name}\t${r.title}\t${r.summary}"
+  Ok 
+
+# rs:cli.rs:639
+def cmd_history args:Array[String] -> Result[i64]
+  if args.first |> map String_as_str == Some "clear"
+    mut db = Db_open?
+    if has_flag args "--errors"
+      mut n = db.clear_errors?
+      print "Cleared $n error/warning entries."
+    else
+      mut n = db.clear_operations?
+      print "Cleared $n history entries."
+    return Ok 
+  mut repo = flag_val args "--repo"
+  mut plan = flag_val args "--plan"
+  mut limit = ((flag_val args "--limit").and_then (fn (s) = s.parse.ok)) ?? 25
+  mut db = Db_open?
+  mut ops = db.list_operations repo.as_deref plan.as_deref limit?
+  for op in ops
+    mut dt = ((chrono_DateTime_from_timestamp_millis op.started_at) |> map (fn (d) = (d.with_timezone chrono.Local).format "%Y-%m-%d %H:%M")).unwrap_or_default
+    print ("#${op.id} $dt  ${op.kind} ${op.status} ${op.plan_id.as_deref ?? op.repo_id} " + (rs_compat.if_else (not op.error_message.is_empty) op.error_message (rs_compat.if_else (op.bytes_added > 0) "+${rclone_human_bytes op.bytes_added}" op.snapshot_id.unwrap_or_default)) + "")
+  Ok 
+
+# rs:cli.rs:681
+def cmd_restic args:Array[String] -> Result[i64]
+  mut repo_id = args.first.ok_or_else (fn () = anyhow_macro "usage: cairn restic <repo-id> -- <restic-args...>")?
+  mut cfg = Config_load?
+  mut repo = (cfg.repo repo_id).ok_or_else (fn () = anyhow_macro "Repository '{repo_id}' not found")?
+  mut rest: Array[String] = args[rs_compat.range_from 1].to_vec
+  if rest.first |> map String_as_str == Some "--"
+    rest.remove 0
+  _tup14 = restic_raw_command cfg repo rest?
+  mut code = _tup14[0]
+  mut output = _tup14[1]
+  if not output.is_empty
+    print "$output"
+  if code != 0
+    exit code
+  Ok 
+
+# rs:cli.rs:703
+def cmd_btrfs args:Array[String] -> Result[i64]
+  _opt15 = args.first |> map String_as_str
+  if _opt15.is_none
+    bail_macro "usage: cairn btrfs mounts|plans|add|snap|list|restore|delete|remove ..."
+  mut sub = _opt15.unwrap
+  mut rest = args[rs_compat.range_from 1]
+  _m16 = sub
+  match _m16
+    "mounts" ->
+      mut ov = btrfs_overview
+      if not ov.available
+        print "No mounted Btrfs filesystems detected (or btrfs-progs not installed)."
+        return Ok 
+      for m in ov.mounts
+        print "${m.mount_point}\t${m.subvol}\t${m.device}"
+      Ok 
+    "plans" ->
+      mut cfg = Config_load?
+      for p in cfg.btrfs_plans
+        print "${p.id}\t${p.name}\t${p.source_subvolume}\t${p.snapshot_dir}\t${p.schedule.human_summary}"
+      Ok 
+    "add" ->
+      mut name = (flag_val rest "--name").ok_or_else (fn () = anyhow_macro "--name is required")?
+      mut source = (flag_val rest "--source").ok_or_else (fn () = anyhow_macro "--source is required")?
+      mut dest = (flag_val rest "--dest").ok_or_else (fn () = anyhow_macro "--dest is required")?
+      mut preset = (flag_val rest "--schedule").unwrap_or_else (fn () = "hourly")
+      mut time = (flag_val rest "--time").unwrap_or_else (fn () = "00:00")
+      mut cfg = Config_load?
+      mut saved = cfg.upsert_btrfs_plan (BtrfsPlan
+        name: name
+        source_subvolume: source
+        snapshot_dir: dest
+        read_only: (not (has_flag rest "--writable"))
+        use_pkexec: (has_flag rest "--pkexec")
+        schedule: (Schedule { enabled: (preset != "manual"), preset: preset, time: time }))?
+      cfg.save?
+      if cfg.settings.systemd_auto_sync
+        systemd_sync_timers cfg
+      print "Saved Btrfs snapshot plan '${saved.id}' (${saved.schedule.human_summary})."
+      Ok 
+    "snap" ->
+      mut scheduled = has_flag rest "--scheduled"
+      mut id = (rest.rs_compat.str_find (fn (a) = not (a.starts_with "-"))).ok_or_else (fn () = anyhow_macro "usage: cairn btrfs snap <plan-id> [--scheduled]")?
+      mut cfg = Config_load?
+      mut plan = btrfs_find_plan cfg id?
+      mut snap = btrfs_take_snapshot cfg plan (rs_compat.if_else scheduled "scheduled" "cli")?
+      print "Created Btrfs snapshot '${snap.name}' at ${snap.path}."
+      Ok 
+    "list" ->
+      mut id = rest.first.ok_or_else (fn () = anyhow_macro "usage: cairn btrfs list <plan-id>")?
+      mut cfg = Config_load?
+      mut plan = btrfs_find_plan cfg id?
+      for s in btrfs_list_snapshots plan
+        print "${s.name}\t${s.created_at}\t${s.path}"
+      Ok 
+    "restore" ->
+      if rest.length < 2
+        bail_macro "usage: cairn btrfs restore <plan-id> <snapshot-name> --target <dir> [--path <rel>...]"
+      mut target = (flag_val rest "--target").ok_or_else (fn () = anyhow_macro "--target <dir> is required")?
+      mut paths = flag_vals rest "--path"
+      mut cfg = Config_load?
+      mut plan = btrfs_find_plan cfg rest[0]?
+      btrfs_restore_files plan rest[1] target paths?
+      print "Restored Btrfs snapshot '${rest[1]}' into $target."
+      Ok 
+    "delete" ->
+      if rest.length < 2
+        bail_macro "usage: cairn btrfs delete <plan-id> <snapshot-name>"
+      mut cfg = Config_load?
+      mut plan = btrfs_find_plan cfg rest[0]?
+      btrfs_delete_snapshot plan rest[1]?
+      print "Deleted Btrfs snapshot '${rest[1]}'."
+      Ok 
+    "remove" ->
+      mut id = rest.first.ok_or_else (fn () = anyhow_macro "usage: cairn btrfs remove <plan-id>")?
+      mut cfg = Config_load?
+      cfg.remove_btrfs_plan id?
+      cfg.save?
+      if cfg.settings.systemd_auto_sync
+        systemd_sync_timers cfg
+      print "Removed Btrfs snapshot plan '$id'."
+      Ok 
+    _ -> bail_macro "unknown btrfs subcommand '{sub}'"
+

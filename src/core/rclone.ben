@@ -1,0 +1,168 @@
+## Direct 1-to-1 port of cairn/core/src/rclone.rs & hearth.rs
+import env
+import fs
+import process
+import string
+import core_paths
+import core_util
+
+struct RcloneRemote
+  name: String
+  rtype: String
+  title: String
+  summary: String
+  icon: String
+  needs_bucket: bool
+
+struct RcloneOverview
+  available: bool
+  version: String
+  hearth_available: bool
+  remotes: Array[RcloneRemote]
+
+struct HearthGoogleAccount
+  id: String
+  email: String
+  name: String
+
+def rclone_binary override_bin:String -> String
+  if not override_bin.trim.is_empty
+    return override_bin.trim
+  ev = (env.get "CAIRN_RCLONE") ?? ""
+  if not ev.trim.is_empty
+    return ev.trim
+  w = process.which "rclone"
+  if not w.is_empty
+    return w
+  if fs.path_exists "/run/current-system/sw/bin/rclone"
+    return "/run/current-system/sw/bin/rclone"
+  "rclone"
+
+def rclone_version override_bin:String -> String
+  r = process.run_cmd (rclone_binary override_bin) ["version"]
+  if r.is_err
+    return ""
+  lines = (r ?? "").split "\n"
+  if lines.is_empty
+    return ""
+  lines[0].trim
+
+def hearth_available -> bool
+  dbus = (env.get "DBUS_SESSION_BUS_ADDRESS") ?? ""
+  if dbus == "disabled:"
+    return false
+  if not (process.which "hearth-ipc").is_empty
+    return true
+  r = process.run_cmd "gdbus" ["call", "--session", "--dest", "org.freedesktop.DBus", "--object-path", "/org/freedesktop/DBus", "--method", "org.freedesktop.DBus.NameHasOwner", "io.github.benwbooth.Accounts"]
+  if r.is_ok and ((r ?? "").contains "true")
+    return true
+  false
+
+def open_hearth_cloud_drives arg:String -> bool
+  if not (process.which "hearth-ipc").is_empty
+    r = process.run_cmd "hearth-ipc" ["call", "settings", "open", "accounts:$arg"]
+    if r.is_ok
+      return true
+  r2 = process.run_cmd "gdbus" ["call", "--session", "--dest", "io.github.benwbooth.Accounts", "--object-path", "/io/github/benwbooth/Accounts", "--method", "io.github.benwbooth.Accounts1.OpenSettings", arg]
+  r2.is_ok
+
+def _remote_title rtype:String -> String
+  match rtype
+    "drive" -> "Google Drive"
+    "onedrive" -> "OneDrive"
+    "dropbox" -> "Dropbox"
+    "b2" -> "Backblaze B2"
+    "s3" -> "Amazon S3"
+    "sftp" -> "SFTP"
+    "webdav" -> "WebDAV"
+    "box" -> "Box"
+    "pcloud" -> "pCloud"
+    "mega" -> "MEGA"
+    "iclouddrive" -> "iCloud Drive"
+    _ -> rtype
+
+def _needs_bucket rtype:String -> bool
+  rtype == "s3" or rtype == "b2" or rtype == "google cloud storage" or rtype == "swift"
+
+def list_remotes override_bin:String -> RcloneOverview
+  ver = rclone_version override_bin
+  avail = not ver.is_empty
+  mut remotes: Array[RcloneRemote] = []
+  if avail
+    r = process.run_cmd (rclone_binary override_bin) ["config", "dump"]
+    if r.is_ok
+      raw = (r ?? "").trim
+      for ent in core_util.json_object_entries raw
+        if ent.length < 2
+          continue
+        rname = ent[0]
+        fields = core_util.json_object_entries ent[1]
+        rtype = core_util.val_as_str (core_util.entry_lookup fields "type") "remote"
+        mut sum = rtype
+        for k in ["provider", "host", "user", "endpoint", "region", "account", "email"]
+          v = core_util.val_as_str (core_util.entry_lookup fields k) ""
+          if not v.is_empty
+            sum = v
+            break
+        mut ico = "folder-cloud|network-server"
+        if rtype == "drive"
+          ico = "folder-gdrive|folder-cloud"
+        remotes.push (RcloneRemote {
+          name: rname,
+          rtype: rtype,
+          title: _remote_title rtype,
+          summary: sum,
+          icon: ico,
+          needs_bucket: _needs_bucket rtype
+        })
+  RcloneOverview {
+    available: avail,
+    version: ver,
+    hearth_available: hearth_available,
+    remotes: remotes
+  }
+
+def list_dirs override_bin:String remote:String path:String -> Array[String] ! ProcessError
+  mut spec = "${remote}:"
+  clean = path.trim
+  if not clean.is_empty
+    spec = "${remote}:${clean}"
+  raw = process.run_cmd (rclone_binary override_bin) ["lsjson", "--dirs-only", spec] ?
+  mut dirs: Array[String] = []
+  for item in core_util.json_array_items raw
+    es = core_util.json_object_entries item
+    nm = core_util.val_as_str (core_util.entry_lookup es "Name") ""
+    if not nm.is_empty
+      dirs.push nm
+  dirs
+
+def test_remote override_bin:String remote:String -> String ! ProcessError
+  raw = process.run_cmd (rclone_binary override_bin) ["about", "${remote}:"]
+  if raw.is_ok
+    t = (raw ?? "").trim
+    if not t.is_empty
+      return t
+  _ = process.run_cmd (rclone_binary override_bin) ["lsd", "${remote}:"] ?
+  "Connected to ${remote}:"
+
+def list_hearth_google_accounts -> Array[HearthGoogleAccount]
+  mut out: Array[HearthGoogleAccount] = []
+  dir = core_paths.hearth_accounts_dir
+  if not (fs.path_exists dir)
+    return out
+  for f in fs.list_dir dir
+    if not (f.ends_with ".json")
+      continue
+    raw = (fs.read_text "$dir/$f") ?? ""
+    es = core_util.json_object_entries raw
+    prov = core_util.val_as_str (core_util.entry_lookup es "provider") ""
+    if prov == "google"
+      id = core_util.val_as_str (core_util.entry_lookup es "id") (f.replace ".json" "")
+      email = core_util.val_as_str (core_util.entry_lookup es "email") ""
+      name = core_util.val_as_str (core_util.entry_lookup es "name") email
+      if not id.is_empty
+        out.push (HearthGoogleAccount { id: id, email: email, name: name })
+  out
+
+def human_bytes b:i64 -> String
+  core_util.human_bytes b

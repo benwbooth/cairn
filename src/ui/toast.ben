@@ -1,0 +1,23 @@
+## Direct 1-to-1 port of cairn/qml/Toast.qml
+import ui
+import controller
+import ui_theme
+
+def qml_cairn_toast ctl:CairnController win_w:i64 win_h:i64 th:CairnTheme -> El
+  mut bg = ui.rgba 32 34 40 245
+  mut rim = th.glass_rim
+  mut fg = th.fg
+  if ctl.toast_err
+    bg = ui.rgba 78 24 24 245
+    rim = ui.rgba 255 69 58 140
+  tw: i64 = 460
+  tx = (win_w - tw) / 2
+  ty = win_h - 64
+  ui.Popup x=tx y=ty width=tw dismiss_action="toast:close" children=[
+    ui.Card pad=10 spacing=10 width=tw radius=16 bg=bg border=rim action="toast:close" children=[
+      ui.Row spacing=10 height=24 children=[
+        ui.Label text=ctl.toast_msg size=12 bold=true fg=fg height=20 flex=1,
+        ui.Button text="@icon:dialog-close-symbolic|edit-delete-symbolic" width=24 height=24 pad=5 radius=12 has_bg=true bg=(ui.rgba 255 255 255 20) has_fg=true fg=fg action="toast:close"
+      ]
+    ]
+  ]

@@ -1,0 +1,49 @@
+## Direct 1-to-1 port of cairn/qml/SnapshotBrowserSheet.qml
+import ui
+import controller
+import core_util
+import ui_theme
+import ui_modal
+
+def qml_cairn_snapshot_browser_sheet ctl:CairnController win_w:i64 win_h:i64 th:CairnTheme -> El
+  mut rows: Array[El] = []
+  mut i: i64 = 0
+  while i < ctl.browser_nodes.length and i < 10
+    nd = ctl.browser_nodes[i]
+    mut ico = "document-save|document-open-recent"
+    if nd.kind == "dir"
+      ico = "document-open-folder-symbolic|folder-sync"
+    mut bg = ui.rgba 0 0 0 0
+    mut has_bg = false
+    if ctl.browser_selected == nd.path
+      bg = ui.rgba 10 132 255 55
+      has_bg = true
+    rows.push (ui.Row spacing=8 pad=4 height=30 radius=6 has_bg=has_bg bg=bg action="browsenode:${nd.path}" children=[
+      ui.Icon name=ico width=16 height=16 fg=th.accent,
+      ui.Label text=nd.name size=12 bold=(nd.kind == "dir") fg=th.fg flex=1,
+      ui.Label text=(core_util.human_bytes nd.size) size=11 fg=th.fg_muted width=74 align=2
+    ])
+    i += 1
+
+  if rows.is_empty
+    rows.push (ui.Label text="No entries loaded (or snapshot is empty)." size=12 fg=th.fg_muted height=40 align=1)
+
+  mut short_snap = ctl.browser_snap_id
+  if short_snap.length > 8
+    short_snap = short_snap[0:8]
+
+  ui_modal.modal_sheet win_w win_h 620 th [
+    ui.Row spacing=8 height=28 children=[
+      ui.Label text="Browse & Restore  ·  $short_snap" size=17 bold=true fg=th.fg flex=1,
+      ui_modal.sheet_close_btn th
+    ],
+    ui.Label text="Path: ${ctl.browser_path}  (selected: ${ctl.browser_selected})" size=12 mono=true fg=th.fg_muted height=16,
+    ui.Group pad=10 spacing=4 radius=10 bg=th.bg border=th.card_border children=rows,
+    ui.Label text="Restore Target Directory" size=12 fg=th.fg_muted height=16,
+    ui.TextField text=ctl.browser_target placeholder="/tmp/cairn-restore" focused=(ctl.focused_field == "browser_target") width=580 action="focus:browser_target",
+    ui.Row spacing=8 height=34 children=[
+      ui.Spacer flex=1,
+      ui.Button text="Cancel" width=86 height=32 radius=16 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="sheet:close",
+      ui.Button text="Restore Selected" width=136 height=32 radius=16 primary=true action="browser:restore"
+    ]
+  ]

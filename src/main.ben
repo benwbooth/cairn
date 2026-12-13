@@ -1,0 +1,159 @@
+## Direct 1-to-1 port of cairn/src/main.rs
+## Pure BenLang: BenUI window, CLI subcommands, Hearth theme, and interactive event loop.
+import env
+import fs
+import string
+import ui
+import cli
+import controller
+import bridge
+import core_paths
+import core_mount_browse
+import ui_main_window
+
+def _detect_dark_theme ctl:CairnController -> bool
+  app = ctl.cfg.settings.appearance
+  if app == "light"
+    return false
+  if app == "dark"
+    return true
+  hp = core_paths.hearth_settings_file
+  if fs.path_exists hp
+    txt = (fs.read_text hp) ?? ""
+    if txt.contains "\"light\""
+      return false
+  true
+
+def main_run -> i64
+  args = cli_args
+  if args.length >= 2
+    first = args[1]
+    if cli.is_command first
+      return cli.run_cli first args[2:]
+
+  mut open_page = ""
+  mut open_id = ""
+  mut screenshot_arg = ""
+  mut ai: i64 = 1
+  while ai < args.length
+    a = args[ai]
+    if a == "--help" or a == "-h" or a == "help"
+      print cli.usage_text
+      return 0
+    elif a == "--version" or a == "-V" or a == "version"
+      print "cairn ${cli.VERSION}"
+      return 0
+    elif a == "--page"
+      if ai + 1 < args.length
+        open_page = args[ai + 1]
+        ai += 1
+    elif a == "--repo"
+      if ai + 1 < args.length
+        open_page = "repo"
+        open_id = args[ai + 1]
+        ai += 1
+    elif a == "--plan"
+      if ai + 1 < args.length
+        open_page = "plan"
+        open_id = args[ai + 1]
+        ai += 1
+    elif a == "--screenshot"
+      if ai + 1 < args.length
+        screenshot_arg = args[ai + 1]
+        ai += 1
+    else
+      print "cairn: unknown option $a\n\n${cli.usage_text}"
+      return 2
+    ai += 1
+
+  mut ctl = controller.cairn_controller_new
+  ctl.dark_theme = _detect_dark_theme ctl
+  if not open_page.is_empty
+    ctl.active_page = open_page
+    ctl.selected_id = open_id
+    controller.refresh_state ctl
+  open_sheet = (env.get "CAIRN_OPEN_SHEET") ?? ""
+  if not open_sheet.is_empty
+    if open_sheet == "repo"
+      bridge.cairn_bridge_dispatch ctl "action:add_repo"
+    elif open_sheet == "settings"
+      bridge.cairn_bridge_dispatch ctl "action:settings"
+    elif open_sheet == "menu"
+      ctl.show_app_menu = true
+
+  mut win_w: i64 = 1120
+  mut win_h: i64 = 740
+  mut scroll_y: i64 = (env.get "BENUI_SCROLL_Y" ?? "0").to_i64 ?? 0
+
+  if not screenshot_arg.is_empty
+    c = ui.canvas_new win_w win_h
+    ids = ui_main_window.qml_cairn_window ctl win_w win_h scroll_y
+    ui.render_tree_hovered c ids.tree ""
+    _ = ui.save_ppm c screenshot_arg
+    core_mount_browse.unmount_all
+    return 0
+
+  is_shot = not ((env.get "BENUI_SCREENSHOT") ?? "").is_empty
+
+  if ui.window_open_app "Cairn" "cairn" true
+    init_w = ui.window_width
+    init_h = ui.window_height
+    if init_w >= 640 and init_h >= 480
+      win_w = init_w
+      win_h = init_h
+    canvas = ui.canvas_new win_w win_h
+    mut dirty = true
+    mut hovered = ""
+    mut ids = ui_main_window.qml_cairn_window ctl win_w win_h scroll_y
+
+    while not ctl.should_quit
+      if dirty
+        ids = ui_main_window.qml_cairn_window ctl win_w win_h scroll_y
+        if ids.scroll_id >= 0 and ids.scroll_id < ids.tree.nodes.length
+          if ids.tree.nodes[ids.scroll_id].kind == "scroll"
+            scroll_y = ids.tree.nodes[ids.scroll_id].value
+        ui.render_tree_hovered canvas ids.tree hovered
+        _ = ui.window_present canvas
+        dirty = false
+
+      mut ev: i64 = -1
+      if is_shot
+        ev = ui.window_wait_event
+      else
+        ev = ui.window_wait_event_timeout 250
+
+      if ev < 0
+        if ev == -1
+          ctl.should_quit = true
+      elif ev == 1
+        act = ui.hit_test ids.tree ui.mouse_x ui.mouse_y
+        if not act.is_empty
+          bridge.cairn_bridge_dispatch ctl act
+          dirty = true
+      elif ev == 2
+        nw = ui.window_width
+        nh = ui.window_height
+        if nw >= 640 and nh >= 480
+          win_w = nw
+          win_h = nh
+          ui.canvas_resize canvas win_w win_h
+          dirty = true
+      elif ev == 3
+        scroll_y += ui.ui_scroll_dy
+        if scroll_y < 0
+          scroll_y = 0
+        dirty = true
+      elif ev == 4
+        bridge.cairn_bridge_key_input ctl ui.key_code ui.key_char
+        dirty = true
+      elif ev == 5
+        nhov = ui.hit_test ids.tree ui.mouse_x ui.mouse_y
+        if nhov != hovered
+          hovered = nhov
+          dirty = true
+    core_mount_browse.unmount_all
+  else
+    print "cairn-ben: ${ctl.cfg.repos.length} repo(s), ${ctl.cfg.plans.length} plan(s)"
+  0
+
+exit main_run

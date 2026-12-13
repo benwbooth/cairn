@@ -1,0 +1,519 @@
+## Auto-ported from RepoSheet.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls . Basic
+# qml_import QtQuick . Layouts
+# qml:RepoSheet.qml:9 (Sheet)
+ui.Sheet
+  id = sh
+  mut win: Any = None
+  mut editing: bool = false
+  mut repoId: String = ""
+  mut destTab: i64 = 0
+  mut selectedRemote: String = ""
+  mut selectedSource: String = "rclone"
+  mut selectedHearthId: String = ""
+  mut selectedHearthEmail: String = ""
+  mut selectedNeedsBucket: bool = false
+  mut remoteDirs: Any = []
+  mut listedBasePath: String = ""
+  mut loadingDirs: bool = false
+  mut showBrowser: bool = false
+  mut testing: bool = false
+  mut saving: bool = false
+  mut testResult: Any = null
+  mut errorText: String = ""
+  mut showPassword: bool = false
+  mut keepEnv: Any = ({ }
+  title = editing ? "Edit Repository" : "Add Repository"
+  width = Math.min(parent ? parent.width - 40 : 680, Math.round(640 * Theme.pt))
+  rcloneInfo: Any = (win and win.status and win.status.rclone) ? win.status.rclone : { available : false, remotes :[], hearth_available : false }
+  remotes: Any = rcloneInfo.remotes or[]
+  hearthInfo: Any = (win and win.status and win.status.hearth_accounts) ? win.status.hearth_accounts : { available : false, google_accounts :[] }
+  googleAccounts: Any = hearthInfo.google_accounts or[]
+  cloudChoices: Any = { const list =[] for(const g of googleAccounts) { list.push({ source : "hearth_google", id : g.id, name : g.email or g.name, title : "Google Drive (Hearth Account)", summary : g.signed_out ? "Signed out — sign in again" : g.can_drive ? "Ready via Hearth Internet Accounts" : "Needs Drive permission", icon : "folder-gdrive|folder-cloud", signed_out : !!g.signed_out, can_drive : !!g.can_drive, needs_bucket : false }) } for(const r of remotes) { list.push({ source : "rclone", id : r.name, name : r.name, title : r.title, summary : r.summary or "", icon : r.icon or "folder-cloud", signed_out : false, can_drive : true, needs_bucket : !!r.needs_bucket }) } return list }
+  # qml:RepoSheet.qml:73 (Timer)
+  ui.Timer
+    id = hearthPoll
+    interval = 2500
+    repeat = true
+    running = false
+    onTriggered = sh.win.cn.refresh()
+  onClosed = hearthPoll.stop()
+  # qml:RepoSheet.qml:80
+  def autoNameFor item:Any -> Any
+    { if(item.source == = "hearth_google") return "Google Drive (" + item.name + ")" if(!item.title or item.name.toLowerCase().indexOf(item.title.toLowerCase()) >= 0) return item.name return item.title + " (" + item.name + ")" }
+  # qml:RepoSheet.qml:86
+  def selectCloudChoice item:Any autoName:Any -> Any
+    { selectedSource = item.source selectedNeedsBucket = !!item.needs_bucket errorText = ""; testResult = null if(item.source == = "hearth_google") { selectedHearthId = item.id selectedHearthEmail = item.name selectedRemote = "" } else { selectedRemote = item.name selectedHearthId = "" selectedHearthEmail = "" } if(autoName) nameField.text = autoNameFor(item) showBrowser = false; remoteDirs =[]; listedBasePath = "" if(!editing) { if(selectedNeedsBucket) { rclonePathField.text = "" browseRemote("") } else if(!rclonePathField.text.trim()) { rclonePathField.text = "Backups/cairn" } } }
+  # qml:RepoSheet.qml:112
+  def openNew -> Any
+    { editing = false; repoId = ""; errorText = ""; testResult = null; testing = false; saving = false showBrowser = false; remoteDirs =[]; showPassword = false destTab = 0 nameField.text = "" if(cloudChoices.length > 0) { selectCloudChoice(cloudChoices[0], true) } else { selectedSource = "rclone"; selectedRemote = ""; selectedHearthId = ""; selectedHearthEmail = "" } rclonePathField.text = "Backups/cairn" uriField.text = "" pwField.text = "" pwSourceSeg.current = 0 pwFileField.text = "" initCheck.checked = true pruneSwitch.checked = false pruneCalField.text = "Sun *-*-* 03:30:00" checkSwitch.checked = false checkCalField.text = "Mon *-*-* 04:00:00" checkSubField.text = "5%" pruneUnusedField.text = "5%" autoUnlockCheck.checked = true repoFlagsField.text = "" keepEnv =({ }) open() nameField.forceActiveFocus() }
+  # qml:RepoSheet.qml:141
+  def openEdit r:Any -> Any
+    { editing = true; repoId = r.id; errorText = ""; testResult = null; testing = false; saving = false showBrowser = false; remoteDirs =[]; showPassword = false destTab =(r.kind == = "rclone" or r.kind == = "hearth_google") ? 0 : r.kind == = "local" ? 1 : r.kind == = "sftp" ? 2 : 3 nameField.text = r.name or "" selectedSource = r.kind == = "hearth_google" ? "hearth_google" : "rclone" selectedHearthId = r.hearth_account_id or "" selectedHearthEmail = r.hearth_email or "" selectedRemote = r.rclone_remote or "" rclonePathField.text = r.rclone_path or "" uriField.text = r.uri or "" pwField.text = "" pwSourceSeg.current = r.password_source == = "file" ? 1 : 0 pwFileField.text = r.password_file or "" initCheck.checked = false pruneSwitch.checked = r.prune_policy ? r.prune_policy.enabled == = true : false pruneCalField.text =(r.prune_policy and r.prune_policy.calendar) ? r.prune_policy.calendar : "Sun *-*-* 03:30:00" checkSwitch.checked = r.check_policy ? r.check_policy.enabled == = true : false checkCalField.text =(r.check_policy and r.check_policy.calendar) ? r.check_policy.calendar : "Mon *-*-* 04:00:00" checkSubField.text =(r.check_policy and r.check_policy.read_data_subset) ? r.check_policy.read_data_subset : "5%" pruneUnusedField.text =(r.prune_policy and r.prune_policy.max_unused) ? r.prune_policy.max_unused : "5%" autoUnlockCheck.checked = r.auto_unlock != = false repoFlagsField.text =(r.flags or[]).join(" ") keepEnv = r.env or({ }) open() }
+  # qml:RepoSheet.qml:168
+  def buildRepoObj -> Any
+    { const kind = destTab == = 0 ?(selectedSource == = "hearth_google" ? "hearth_google" : "rclone") : destTab == = 1 ? "local" : destTab == = 2 ? "sftp" : "custom" let uri = uriField.text.trim() if(kind == = "hearth_google") { const p = rclonePathField.text.trim().replace(/ ^ \ / + /, "") uri = selectedHearthId ?("rclone:hearthgdrive:" + p) : "" } else if(kind == = "rclone") { const p = rclonePathField.text.trim().replace(/ ^ \ / + /, "") uri = selectedRemote ?("rclone:" + selectedRemote + ":" + p) : "" } else if(kind == = "sftp" and uri and !uri.startsWith("sftp:")) { uri = "sftp:" + uri } return { id : editing ? repoId : "", name : nameField.text.trim(), kind : kind, hearth_account_id : kind == = "hearth_google" ? selectedHearthId : "", hearth_email : kind == = "hearth_google" ? selectedHearthEmail : "", rclone_remote : kind == = "rclone" ? selectedRemote : "", rclone_path :(kind == = "rclone" or kind == = "hearth_google") ? rclonePathField.text.trim() : "", uri : uri, password_source : pwSourceSeg.current == = 1 ? "file" : "keyring", password_file : pwSourceSeg.current == = 1 ? pwFileField.text.trim() : "", env : keepEnv, flags : repoFlagsField.text.trim().split(/ \ s + /).filter(f => f.length > 0), auto_unlock : autoUnlockCheck.checked, prune_policy : { enabled : pruneSwitch.checked, calendar : pruneCalField.text.trim() or "Sun *-*-* 03:30:00", max_unused : pruneUnusedField.text.trim() or "5%" }, check_policy : { enabled : checkSwitch.checked, calendar : checkCalField.text.trim() or "Mon *-*-* 04:00:00", read_data_subset : checkSubField.text.trim() } } }
+  # qml:RepoSheet.qml:201
+  def browseRemote path:Any -> Any
+    { if(selectedSource == = "hearth_google") { if(!selectedHearthId) return showBrowser = true; loadingDirs = true sh.win.api("hearth_google_ls", { account_id : selectedHearthId, path : path or "" }, r => { sh.loadingDirs = false sh.remoteDirs =(r and r.dirs) ? r.dirs :[] sh.listedBasePath =(r and r.listed_path != = undefined) ? r.listed_path : "" }, err => { sh.loadingDirs = false sh.errorText = err }) return } if(!selectedRemote) return showBrowser = true loadingDirs = true sh.win.api("rclone_ls", { remote : selectedRemote, path : path or "" }, r => { sh.loadingDirs = false sh.remoteDirs =(r and r.dirs) ? r.dirs :[] sh.listedBasePath =(r and r.listed_path != = undefined) ? r.listed_path : "" }, err => { sh.loadingDirs = false sh.errorText = err }) }
+  # qml:RepoSheet.qml:228
+  def runTest -> Any
+    { errorText = ""; testResult = null; testing = true const repo = buildRepoObj() sh.win.api("test_repo", { repo : repo, password : pwField.text }, r => { sh.testing = false sh.testResult = r if(r and r.ok) initCheck.checked = !r.initialized }, err => { sh.testing = false sh.errorText = err }) }
+  # qml:RepoSheet.qml:241
+  def save -> Any
+    { errorText = "" const repo = buildRepoObj() if(!repo.name) { errorText = "Enter a repository name."; return } if(!repo.uri) { errorText = destTab == = 0 ? "Select a Hearth Google Drive account or rclone cloud drive." : "Enter a repository destination."; return } if(!editing and repo.password_source == = "keyring" and !pwField.text) { errorText = "Enter or generate a repository encryption password."; return } saving = true sh.win.api("save_repo", { repo : repo, password : pwField.text, init : initCheck.checked }, saved => { sh.saving = false sh.close() sh.win.toast.show((sh.editing ? "Updated" : initCheck.checked ? "Initialized" : "Added") + " repository “" + saved.name + "”") sh.win.go("repo", saved.id) }, err => { sh.saving = false sh.errorText = err }) }
+  # qml:RepoSheet.qml:261 (Flickable)
+  ui.Scroll
+    id = sf
+    width = parent.width
+    height = Math.min(contentHeight, sh.parent ? sh.parent.height - 230 : 480)
+    contentWidth = width
+    contentHeight = form.implicitHeight + 6
+    clip = true
+    ScrollBar.vertical:
+      # qml:RepoSheet.qml:268 (GScrollBar)
+      ui.GScrollBar
+    # qml:RepoSheet.qml:269 (KineticWheel)
+    ui.KineticWheel
+      flickable = sf
+    # qml:RepoSheet.qml:271 (ColumnLayout)
+    ui.Column
+      id = form
+      width = sf.width - 8
+      spacing = 10
+      # qml:RepoSheet.qml:276 (Segmented)
+      ui.Segmented
+        Layout.fillWidth = true
+        current = sh.destTab
+        model = [{ text : "Hearth Cloud Drive", tip : "Any cloud drive configured in Hearth / rclone (Google Drive, B2, S3, SFTP, OneDrive, Dropbox…)" }
+        ,:
+          text = "Local Disk", tip : "External USB drive, NAS mount, or local directory"
+        ,:
+          text = "SFTP / SSH", tip : "Direct restic SFTP backend (sftp:user@host:/path)"
+        ,:
+          text = "Other URI", tip : "S3, Backblaze B2, rest-server, or custom restic URI"
+        onPicked = i => { sh.destTab = i; sh.testResult = null; sh.errorText = "" }
+      # qml:RepoSheet.qml:288 (GLabel)
+      ui.GLabel
+        text = "Repository Name"
+        font.pixelSize = Theme.small
+        color = Theme.fgSecondary
+      # qml:RepoSheet.qml:289 (GField)
+      ui.GField
+        id = nameField
+        Layout.fillWidth = true
+        placeholderText = "e.g. Backblaze B2, Home NAS, Google Drive"
+      # qml:RepoSheet.qml:292 (ColumnLayout)
+      ui.Column
+        visible = sh.destTab == = 0
+        Layout.fillWidth = true
+        spacing = 8
+        # qml:RepoSheet.qml:297 (RowLayout)
+        ui.Row
+          Layout.fillWidth = true
+          # qml:RepoSheet.qml:299 (GLabel)
+          ui.GLabel
+            Layout.fillWidth = true
+            text = "Hearth Google Drive & Cloud Drives (rclone)"
+            font.pixelSize = Theme.small
+            color = Theme.fgSecondary
+          # qml:RepoSheet.qml:300 (GButton)
+          ui.GButton
+            text = sh.rcloneInfo.hearth_available ? "Add Drive in Hearth…" : "Refresh"
+            iconName = sh.rcloneInfo.hearth_available ? "list-add" : "view-refresh"
+            tip = sh.rcloneInfo.hearth_available ? "Opens Hearth Settings › Internet Accounts › Cloud Drives wizard" : "Re-read rclone remotes"
+            onClicked = { if(sh.rcloneInfo.hearth_available) { sh.win.api("open_hearth_cloud_drives", { arg : "clouddrives:add" }) hearthPoll.start() sh.win.toast.show("Add your cloud drive in Hearth Settings — it will appear here automatically.") } else { sh.win.cn.refresh() } }
+          # qml:RepoSheet.qml:314 (GButton)
+          ui.GButton
+            iconName = "view-refresh"
+            tip = "Reload Hearth accounts and rclone remotes"
+            onClicked = sh.win.cn.refresh()
+        # qml:RepoSheet.qml:317 (Rectangle)
+        ui.Rect
+          Layout.fillWidth = true
+          implicitHeight = Math.min(164, Math.max(46, remCol.implicitHeight + 8))
+          radius = Theme.radius
+          color = Theme.field
+          border.color = Theme.separator
+          clip = true
+          # qml:RepoSheet.qml:325 (GLabel)
+          ui.GLabel
+            visible = sh.cloudChoices.length == = 0
+            anchors.centerIn = parent
+            color = Theme.fgSecondary
+            font.pixelSize = Theme.small
+            text = sh.rcloneInfo.available ? "No Hearth Google accounts or rclone cloud drives yet. Click Add Drive in Hearth… above." : "rclone is not installed."
+          # qml:RepoSheet.qml:331 (Flickable)
+          ui.Scroll
+            anchors.fill = parent
+            anchors.margins = 4
+            contentHeight = remCol.implicitHeight
+            clip = true
+            # qml:RepoSheet.qml:334 (Column)
+            ui.Column
+              id = remCol
+              width = parent.width
+              spacing = 2
+              # qml:RepoSheet.qml:336 (Repeater)
+              ui.List
+                model = sh.cloudChoices
+                # qml:RepoSheet.qml:338 (Rectangle)
+                ui.Rect
+                  mut modelData: Any = None
+                  sel: bool = modelData.source == = "hearth_google" ?(sh.selectedSource == = "hearth_google" and sh.selectedHearthId == = modelData.id) :(sh.selectedSource == = "rclone" and sh.selectedRemote == = modelData.name)
+                  width = parent.width
+                  height = 40
+                  radius = Theme.radius
+                  color = sel ? Theme.accent : rma.containsMouse ? Theme.hover : "transparent"
+                  # qml:RepoSheet.qml:345 (RowLayout)
+                  ui.Row
+                    anchors.fill = parent
+                    anchors.leftMargin = 10
+                    anchors.rightMargin = 10
+                    spacing = 8
+                    # qml:RepoSheet.qml:347 (GIcon)
+                    ui.GIcon
+                      name = Theme.glyph(modelData.icon or "folder-cloud")
+                      size = 18
+                      tint = sel ? Theme.accentText : Theme.fgSecondary
+                    # qml:RepoSheet.qml:348 (GLabel)
+                    ui.GLabel
+                      text = modelData.name
+                      font.weight = Font.DemiBold
+                      color = sel ? Theme.accentText : Theme.fg
+                    # qml:RepoSheet.qml:349 (GLabel)
+                    ui.GLabel
+                      Layout.fillWidth = true
+                      font.pixelSize = Theme.small
+                      color = sel ? Qt.rgba(1, 1, 1, 0.82) : Theme.fgSecondary
+                      text = modelData.title +(modelData.summary ? " · " + modelData.summary : "")
+                    # qml:RepoSheet.qml:350 (PushButton)
+                    ui.PushButton
+                      visible = modelData.source == = "hearth_google" and(modelData.signed_out or !modelData.can_drive)
+                      text = "Sign In"
+                      tip = "Re-authenticate this Google account in Hearth Internet Accounts"
+                      onClicked = sh.win.api("hearth_google_signin", { account_id : modelData.id }
+                      =>:
+                  # qml:RepoSheet.qml:357 (MouseArea)
+                  ui.MouseArea
+                    id = rma
+                    anchors.fill = parent
+                    hoverEnabled = true
+                    cursorShape = Qt.PointingHandCursor
+                    onClicked = sh.selectCloudChoice(modelData, !sh.editing)
+        # qml:RepoSheet.qml:367 (RowLayout)
+        ui.Row
+          Layout.fillWidth = true
+          spacing = 8
+          # qml:RepoSheet.qml:369 (GField)
+          ui.GField
+            id = rclonePathField
+            Layout.fillWidth = true
+            placeholderText = sh.selectedNeedsBucket ? "your-bucket-name/cairn (pick an existing bucket below)" : "Folder path on remote (e.g. Backups/cairn)"
+          # qml:RepoSheet.qml:373 (PushButton)
+          ui.PushButton
+            text = sh.loadingDirs ? "Loading…" :(sh.selectedNeedsBucket ? "List Buckets" : "Browse Folders")
+            enabled = ((sh.selectedSource == = "hearth_google" and sh.selectedHearthId != = "") or(sh.selectedSource == = "rclone" and sh.selectedRemote != = "")) and !sh.loadingDirs
+            tip = sh.selectedNeedsBucket ? "List existing buckets & folders on this B2/S3 remote" : "List existing folders on the selected drive"
+            onClicked = sh.browseRemote(rclonePathField.text)
+        # qml:RepoSheet.qml:382 (Rectangle)
+        ui.Rect
+          visible = sh.showBrowser
+          Layout.fillWidth = true
+          implicitHeight = Math.min(120, Math.max(40, dirCol.implicitHeight + 16))
+          radius = Theme.radius
+          color = Theme.window
+          border.color = Theme.separator
+          clip = true
+          # qml:RepoSheet.qml:387 (GLabel)
+          ui.GLabel
+            visible = sh.loadingDirs
+            anchors.centerIn = parent
+            font.pixelSize = Theme.small
+            color = Theme.fgSecondary
+            text = sh.selectedNeedsBucket ? "Listing buckets…" : "Listing folders…"
+          # qml:RepoSheet.qml:392 (GLabel)
+          ui.GLabel
+            visible = !sh.loadingDirs and sh.remoteDirs.length == = 0
+            anchors.centerIn = parent
+            font.pixelSize = Theme.small
+            color = Theme.fgSecondary
+            text = sh.selectedNeedsBucket and !sh.listedBasePath ?
+            No existing buckets found — enter a globally unique bucket name above (e.g. myname-cairn-backups). = "No subfolders here yet (Cairn will create this folder on init)."
+          # qml:RepoSheet.qml:399 (Column)
+          ui.Column
+            id = dirCol
+            visible = !sh.loadingDirs and sh.remoteDirs.length > 0
+            anchors.left = parent.left
+            anchors.right = parent.right
+            anchors.margins = 8
+            y = 8
+            spacing = 6
+            looksLikeRestic: bool = sh.remoteDirs.indexOf("data") >= 0 and sh.remoteDirs.indexOf("keys") >= 0 and sh.remoteDirs.indexOf("snapshots") >= 0
+            onLooksLikeResticChanged = if(looksLikeRestic and !sh.editing) initCheck.checked = false
+            # qml:RepoSheet.qml:405 (RowLayout)
+            ui.Row
+              width = parent.width
+              spacing = 8
+              # qml:RepoSheet.qml:407 (GLabel)
+              ui.GLabel
+                Layout.fillWidth = true
+                font.pixelSize = Theme.caption
+                font.weight = dirCol.looksLikeRestic ? Font.DemiBold : Font.Normal
+                color = dirCol.looksLikeRestic ? Theme.good : Theme.fgSecondary
+                text = dirCol.looksLikeRestic ?("Existing restic repository detected in /" + sh.listedBasePath + " — ready to import!") :(sh.selectedNeedsBucket and !sh.listedBasePath ? "Existing buckets (click one to pick it or browse inside):" :("Folders in /" + sh.listedBasePath + ":"))
+              # qml:RepoSheet.qml:418 (GButton)
+              ui.GButton
+                visible = sh.listedBasePath != = ""
+                text = "↑ Up"
+                tip = "Go up one folder"
+                onClicked = { const idx = sh.listedBasePath.lastIndexOf("/") const up = idx > 0 ? sh.listedBasePath.slice(0, idx) : "" rclonePathField.text = up sh.browseRemote(up) }
+            # qml:RepoSheet.qml:430 (Flow)
+            ui.Flow
+              visible = !dirCol.looksLikeRestic
+              width = parent.width
+              spacing = 6
+              # qml:RepoSheet.qml:433 (Repeater)
+              ui.List
+                model = sh.remoteDirs
+                # qml:RepoSheet.qml:435 (PushButton)
+                ui.PushButton
+                  mut modelData: String = None
+                  text = modelData + "/"
+                  onClicked = { const base = sh.listedBasePath ?(sh.listedBasePath + "/" + modelData) : modelData rclonePathField.text = base sh.browseRemote(base) }
+            # qml:RepoSheet.qml:446 (GLabel)
+            ui.GLabel
+              visible = !dirCol.looksLikeRestic and !sh.editing and initCheck.checked and sh.listedBasePath != = "" and sh.remoteDirs.length > 0
+              width = parent.width
+              wrapMode = Text.WordWrap
+              elide = Text.ElideNone
+              font.pixelSize = Theme.caption
+              color = Theme.warn
+              text = "Tip: Click into a subfolder above if your existing restic repo is inside it, or append a new folder name (e.g. /cairn) to initialize a separate repo."
+      # qml:RepoSheet.qml:458 (ColumnLayout)
+      ui.Column
+        visible = sh.destTab != = 0
+        Layout.fillWidth = true
+        spacing = 6
+        # qml:RepoSheet.qml:462 (GLabel)
+        ui.GLabel
+          font.pixelSize = Theme.small
+          color = Theme.fgSecondary
+          text = sh.destTab == = 1 ? "Local Repository Folder" : sh.destTab == = 2 ? "SFTP Destination (user@host:/path/to/repo)" : "Restic Repository URI"
+        # qml:RepoSheet.qml:466 (RowLayout)
+        ui.Row
+          Layout.fillWidth = true
+          spacing = 8
+          # qml:RepoSheet.qml:468 (GField)
+          ui.GField
+            id = uriField
+            Layout.fillWidth = true
+            placeholderText = sh.destTab == = 1 ? "/mnt/backup/cairn-repo" : sh.destTab == = 2 ? "sftp:ben@nas.local:/backups/cairn" : "s3:https://... or rest:https://... or b2:bucket:path"
+          # qml:RepoSheet.qml:473 (PushButton)
+          ui.PushButton
+            visible = sh.destTab == = 1
+            text = "Choose Folder…"
+            tip = "Browse for a local or mounted drive folder"
+            onClicked = Async.call(sh.win.cn, k => sh.win.cn.chooseFolder(k, uriField.text), r => { if(r and r.folder) uriField.text = r.folder }
+      # qml:RepoSheet.qml:482 (Rectangle)
+      ui.Rect
+        Layout.fillWidth = true
+        height = 1
+        color = Theme.separator
+      # qml:RepoSheet.qml:485 (RowLayout)
+      ui.Row
+        Layout.fillWidth = true
+        # qml:RepoSheet.qml:487 (GLabel)
+        ui.GLabel
+          Layout.fillWidth = true
+          text = "Repository Encryption Password"
+          font.pixelSize = Theme.small
+          color = Theme.fgSecondary
+        # qml:RepoSheet.qml:488 (Segmented)
+        ui.Segmented
+          id = pwSourceSeg
+          model = [{ text : "System Keyring", tip : "Store password securely in Hearth / OS keyring" }
+          ,:
+            text = "Password File", tip : "Read password from a local file"
+          onPicked = i => pwSourceSeg.current = i
+      # qml:RepoSheet.qml:498 (RowLayout)
+      ui.Row
+        visible = pwSourceSeg.current == = 0
+        Layout.fillWidth = true
+        spacing = 8
+        # qml:RepoSheet.qml:501 (GField)
+        ui.GField
+          id = pwField
+          Layout.fillWidth = true
+          echoMode = sh.showPassword ? TextInput.Normal : TextInput.Password
+          placeholderText = sh.editing ? "Leave blank to keep existing saved password" : "Enter or generate a strong encryption password"
+        # qml:RepoSheet.qml:507 (GButton)
+        ui.GButton
+          iconName = sh.showPassword ? "view-hidden|password-show-off" : "view-visible|password-show-on"
+          tip = sh.showPassword ? "Hide password" : "Show password"
+          onClicked = sh.showPassword = !sh.showPassword
+        # qml:RepoSheet.qml:512 (PushButton)
+        ui.PushButton
+          text = "Generate"
+          tip = "Generate a strong random restic repository password"
+          onClicked = sh.win.api("generate_password", { }
+          =>:
+      # qml:RepoSheet.qml:517 (GButton)
+      ui.GButton
+        iconName = "edit-copy"
+        enabled = pwField.text != = ""
+        tip = "Copy password (save a recovery copy in your password manager!)"
+        onClicked = { sh.win.cn.copyText(pwField.text); sh.win.toast.show("Password copied — store a recovery copy safely!") }
+    # qml:RepoSheet.qml:525 (GField)
+    ui.GField
+      visible = pwSourceSeg.current == = 1
+      id = pwFileField
+      Layout.fillWidth = true
+      placeholderText = "/path/to/restic-password.txt"
+    # qml:RepoSheet.qml:533 (Rectangle)
+    ui.Rect
+      Layout.fillWidth = true
+      height = 1
+      color = Theme.separator
+    # qml:RepoSheet.qml:534 (GLabel)
+    ui.GLabel
+      text = "Automated Repository Maintenance (optional)"
+      font.pixelSize = Theme.small
+      color = Theme.fgSecondary
+    # qml:RepoSheet.qml:535 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      spacing = 10
+      # qml:RepoSheet.qml:537 (GSwitch)
+      ui.GSwitch
+        id = pruneSwitch
+        tip = "Schedule automatic restic prune timer"
+      # qml:RepoSheet.qml:538 (GLabel)
+      ui.GLabel
+        text = "Scheduled Prune"
+        width = 120
+      # qml:RepoSheet.qml:539 (GField)
+      ui.GField
+        id = pruneCalField
+        enabled = pruneSwitch.checked
+        Layout.fillWidth = true
+        placeholderText = "Sun *-*-* 03:30:00"
+        tip = "When to prune: a systemd OnCalendar time (e.g. Sun *-*-08..14 03:30:00 is the second Sunday of each month)"
+      # qml:RepoSheet.qml:540 (GField)
+      ui.GField
+        id = pruneUnusedField
+        enabled = pruneSwitch.checked
+        implicitWidth = 72
+        placeholderText = "5%"
+        tip = "Prune repacks data only once more than this share of the repository is unused (restic --max-unused). Higher means fewer uploads and downloads, lower means less wasted space"
+    # qml:RepoSheet.qml:542 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      spacing = 10
+      # qml:RepoSheet.qml:544 (GSwitch)
+      ui.GSwitch
+        id = checkSwitch
+        tip = "Schedule automatic restic integrity check timer"
+      # qml:RepoSheet.qml:545 (GLabel)
+      ui.GLabel
+        text = "Scheduled Check"
+        width = 120
+      # qml:RepoSheet.qml:546 (GField)
+      ui.GField
+        id = checkCalField
+        enabled = checkSwitch.checked
+        Layout.fillWidth = true
+        placeholderText = "Mon *-*-* 04:00:00"
+        tip = "When to check: a systemd OnCalendar time (e.g. Mon *-*-01..07 04:00:00 is the first Monday of each month)"
+      # qml:RepoSheet.qml:547 (GField)
+      ui.GField
+        id = checkSubField
+        enabled = checkSwitch.checked
+        implicitWidth = 72
+        placeholderText = "5%"
+        tip = "Share of the backed-up data to download and verify on each check (restic --read-data-subset). Each check reads a different part, so 5% monthly covers everything in about 20 months"
+    # qml:RepoSheet.qml:549 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      spacing = 10
+      # qml:RepoSheet.qml:551 (GCheck)
+      ui.GCheck
+        id = autoUnlockCheck
+        text = "Remove stale locks automatically"
+        tip = "Before each run, clear restic locks left by a crashed or killed run (restic unlock). Turn off if other computers write to this repository at the same time"
+      # qml:RepoSheet.qml:552 (GField)
+      ui.GField
+        id = repoFlagsField
+        Layout.fillWidth = true
+        placeholderText = "Extra restic flags (e.g. --limit-upload 5000)"
+        tip = "Flags added to every restic command for this repository, separated by spaces"
+    # qml:RepoSheet.qml:556 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      spacing = 10
+      # qml:RepoSheet.qml:558 (GCheck)
+      ui.GCheck
+        id = initCheck
+        text = "Initialize restic repository if new"
+        tip = "Run `restic init` automatically when saving"
+      # qml:RepoSheet.qml:559 (Item)
+      ui.Box
+        Layout.fillWidth = true
+      # qml:RepoSheet.qml:560 (PushButton)
+      ui.PushButton
+        text = sh.testing ? "Testing…" : "Test Connection"
+        enabled = !sh.testing
+        tip = "Verify reachability and check whether a restic repo already exists here"
+        onClicked = sh.runTest()
+    # qml:RepoSheet.qml:568 (Rectangle)
+    ui.Rect
+      visible = sh.testResult != = null
+      Layout.fillWidth = true
+      implicitHeight = trLbl.implicitHeight + 16
+      radius = Theme.radius
+      color = sh.testResult and sh.testResult.ok ? Qt.rgba(Theme.good.r, Theme.good.g, Theme.good.b, 0.14) : Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.14)
+      # qml:RepoSheet.qml:574 (GLabel)
+      ui.GLabel
+        id = trLbl
+        anchors.fill = parent
+        anchors.margins = 8
+        wrapMode = Text.WordWrap
+        elide = Text.ElideNone
+        font.pixelSize = Theme.small
+        color = sh.testResult and sh.testResult.ok ? Theme.good : Theme.danger
+        text = sh.testResult ?((sh.testResult.remote_info ? sh.testResult.remote_info + " — " : "") + sh.testResult.message) : ""
+# qml:RepoSheet.qml:583 (GLabel)
+ui.GLabel
+  visible = sh.errorText != = ""
+  width = parent.width
+  wrapMode = Text.WordWrap
+  elide = Text.ElideNone
+  color = Theme.danger
+  text = sh.errorText
+# qml:RepoSheet.qml:585 (Rectangle)
+ui.Rect
+  width = parent.width
+  height = 1
+  color = Theme.separator
+# qml:RepoSheet.qml:587 (RowLayout)
+ui.Row
+  width = parent.width
+  spacing = 8
+  # qml:RepoSheet.qml:589 (Item)
+  ui.Box
+    Layout.fillWidth = true
+  # qml:RepoSheet.qml:590 (PushButton)
+  ui.PushButton
+    text = "Cancel"
+    onClicked = sh.close()
+  # qml:RepoSheet.qml:591 (PushButton)
+  ui.PushButton
+    text = sh.saving ? "Saving…" :(sh.editing ? "Save Changes" : initCheck.checked ? "Save & Initialize" : "Save Repository")
+    primary = true
+    enabled = !sh.saving
+    onClicked = sh.save()
+# qml:RepoSheet.qml:597 (})
+ui.}

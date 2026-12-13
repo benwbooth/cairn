@@ -1,0 +1,296 @@
+## Direct 1-to-1 port of cairn/core/src/systemd.rs
+## Manages systemd --user timers (~/.config/systemd/user/cairn-*.{service,timer}).
+import env
+import fs
+import process
+import string
+import core_paths
+import core_config
+import core_util
+
+struct TimerStatus
+  unit: String
+  kind: String
+  target_id: String
+  target_name: String
+  calendar: String
+  summary: String
+  enabled: bool
+  active: bool
+  next_run: String
+  last_run: String
+  persistent: bool
+  timer_file: String
+  service_file: String
+
+struct SyncReport
+  enabled: Array[String]
+  removed: Array[String]
+  systemctl_used: bool
+  warnings: Array[String]
+
+def scheduler_backend_name -> String
+  "systemd --user timers"
+
+def _scheduler_disabled -> bool
+  if not ((env.get "CAIRN_NO_SYSTEMCTL") ?? "").is_empty
+    return true
+  if not ((env.get "CAIRN_SYSTEMD_DIR") ?? "").is_empty
+    return true
+  dbus = (env.get "DBUS_SESSION_BUS_ADDRESS") ?? ""
+  dbus == "disabled:"
+
+def cairn_bin_path -> String
+  cb = (env.get "CAIRN_BIN") ?? ""
+  if not cb.trim.is_empty
+    return cb.trim
+  "cairn"
+
+def plan_unit_base plan_id:String -> String
+  "cairn-plan-$plan_id"
+
+def prune_unit_base repo_id:String -> String
+  "cairn-prune-$repo_id"
+
+def check_unit_base repo_id:String -> String
+  "cairn-check-$repo_id"
+
+def btrfs_unit_base plan_id:String -> String
+  "cairn-btrfs-$plan_id"
+
+def _service_unit desc:String exec_cmd:String -> String
+  path_env = (env.get "PATH") ?? "/run/current-system/sw/bin:/usr/local/bin:/usr/bin:/bin"
+  "[Unit]\nDescription=$desc\nAfter=network-online.target\n\n[Service]\nType=oneshot\nEnvironment=PATH=$path_env\nExecStart=$exec_cmd\n\n[Install]\nWantedBy=default.target\n"
+
+def _timer_unit desc:String calendar:String persistent:bool delay_sec:i64 -> String
+  mut p_str = "false"
+  if persistent
+    p_str = "true"
+  mut r_line = ""
+  if delay_sec > 0
+    r_line = "RandomizedDelaySec=${delay_sec}s\n"
+  "[Unit]\nDescription=$desc\n\n[Timer]\nOnCalendar=$calendar\nPersistent=$p_str\n${r_line}\n[Install]\nWantedBy=timers.target\n"
+
+def sync_timers cfg:CairnConfig -> SyncReport
+  dir = core_paths.systemd_user_dir
+  _ = fs.mkdir_p dir
+  mut desired_timers: Array[String] = []
+  mut enabled: Array[String] = []
+  mut removed: Array[String] = []
+  mut warnings: Array[String] = []
+  bin = cairn_bin_path
+
+  for p in cfg.plans
+    cal = core_config.to_on_calendar p.schedule
+    if cal.is_empty
+      continue
+    base = plan_unit_base p.id
+    tname = "${base}.timer"
+    sname = "${base}.service"
+    desired_timers.push tname
+    s_body = _service_unit "Cairn Backup: ${p.name}" "$bin run ${p.id} --scheduled"
+    t_body = _timer_unit "Cairn Backup Timer: ${p.name}" cal p.schedule.persistent p.schedule.randomized_delay_sec
+    _ = fs.write_text "$dir/$sname" s_body
+    _ = fs.write_text "$dir/$tname" t_body
+    enabled.push tname
+
+  for r in cfg.repos
+    if r.prune_policy.enabled and not r.prune_policy.calendar.trim.is_empty
+      base = prune_unit_base r.id
+      tname = "${base}.timer"
+      sname = "${base}.service"
+      desired_timers.push tname
+      s_body = _service_unit "Cairn Prune: ${r.name}" "$bin prune ${r.id} --scheduled"
+      t_body = _timer_unit "Cairn Prune Timer: ${r.name}" r.prune_policy.calendar true 300
+      _ = fs.write_text "$dir/$sname" s_body
+      _ = fs.write_text "$dir/$tname" t_body
+      enabled.push tname
+    if r.check_policy.enabled and not r.check_policy.calendar.trim.is_empty
+      base = check_unit_base r.id
+      tname = "${base}.timer"
+      sname = "${base}.service"
+      desired_timers.push tname
+      mut sub_arg = ""
+      if not r.check_policy.read_data_subset.trim.is_empty
+        sub_arg = " --read-data-subset ${r.check_policy.read_data_subset.trim}"
+      s_body = _service_unit "Cairn Check: ${r.name}" "$bin check ${r.id} --scheduled$sub_arg"
+      t_body = _timer_unit "Cairn Check Timer: ${r.name}" r.check_policy.calendar true 300
+      _ = fs.write_text "$dir/$sname" s_body
+      _ = fs.write_text "$dir/$tname" t_body
+      enabled.push tname
+
+  for bp in cfg.btrfs_plans
+    cal = core_config.to_on_calendar bp.schedule
+    if cal.is_empty
+      continue
+    base = btrfs_unit_base bp.id
+    tname = "${base}.timer"
+    sname = "${base}.service"
+    desired_timers.push tname
+    s_body = _service_unit "Cairn Btrfs Snapshot: ${bp.name}" "$bin btrfs snap ${bp.id} --scheduled"
+    t_body = _timer_unit "Cairn Btrfs Timer: ${bp.name}" cal bp.schedule.persistent bp.schedule.randomized_delay_sec
+    _ = fs.write_text "$dir/$sname" s_body
+    _ = fs.write_text "$dir/$tname" t_body
+    enabled.push tname
+
+  for fname in fs.list_dir dir
+    if (fname.starts_with "cairn-") and (fname.ends_with ".timer")
+      mut keep = false
+      for dt in desired_timers
+        if dt == fname
+          keep = true
+          break
+      if not keep
+        if not _scheduler_disabled
+          _ = process.run_cmd "systemctl" ["--user", "disable", "--now", fname]
+        _ = fs.remove_file "$dir/$fname"
+        sf = fname.replace ".timer" ".service"
+        if fs.path_exists "$dir/$sf"
+          _ = fs.remove_file "$dir/$sf"
+        removed.push fname
+
+  mut systemctl_used = false
+  if not _scheduler_disabled and not (process.which "systemctl").is_empty
+    r_rl = process.run_cmd "systemctl" ["--user", "daemon-reload"]
+    if r_rl.is_ok
+      systemctl_used = true
+      for tname in enabled
+        r_en = process.run_cmd "systemctl" ["--user", "enable", "--now", tname]
+        if r_en.is_err
+          warnings.push "Could not enable $tname"
+    else
+      warnings.push "systemctl --user daemon-reload unavailable"
+
+  SyncReport {
+    enabled: enabled,
+    removed: removed,
+    systemctl_used: systemctl_used,
+    warnings: warnings
+  }
+
+def _query_active_units -> Array[String]
+  mut out: Array[String] = []
+  if _scheduler_disabled or (process.which "systemctl").is_empty
+    return out
+  r = process.run_cmd "systemctl" ["--user", "list-timers", "--all", "--no-pager", "--plain"]
+  if r.is_ok
+    for ln in (r ?? "").split "\n"
+      if ln.contains "cairn-"
+        out.push ln
+  out
+
+def _unit_active_info lines:Array[String] unit:String -> Array[String]
+  for ln in lines
+    if ln.contains unit
+      parts = ln.split " "
+      ## Return ["1", next_run_hint]
+      return ["1", ""]
+  ["0", ""]
+
+def list_timer_statuses cfg:CairnConfig -> Array[TimerStatus]
+  mut out: Array[TimerStatus] = []
+  dir = core_paths.systemd_user_dir
+  active_lines = _query_active_units
+
+  for p in cfg.plans
+    base = plan_unit_base p.id
+    unit = "${base}.timer"
+    cal = core_config.to_on_calendar p.schedule
+    en = not cal.is_empty
+    tf = "$dir/$unit"
+    sf = "$dir/${base}.service"
+    mut act = false
+    if en and (fs.path_exists tf)
+      info = _unit_active_info active_lines unit
+      if info[0] == "1"
+        act = true
+    out.push (TimerStatus {
+      unit: unit,
+      kind: "plan",
+      target_id: p.id,
+      target_name: p.name,
+      calendar: cal,
+      summary: core_config.schedule_human_summary p.schedule,
+      enabled: en,
+      active: act,
+      next_run: "",
+      last_run: "",
+      persistent: p.schedule.persistent,
+      timer_file: tf,
+      service_file: sf
+    })
+
+  for r in cfg.repos
+    if r.prune_policy.enabled
+      base = prune_unit_base r.id
+      unit = "${base}.timer"
+      tf = "$dir/$unit"
+      sf = "$dir/${base}.service"
+      info = _unit_active_info active_lines unit
+      out.push (TimerStatus {
+        unit: unit,
+        kind: "prune",
+        target_id: r.id,
+        target_name: "${r.name} (Prune)",
+        calendar: r.prune_policy.calendar,
+        summary: "Prune (${r.prune_policy.max_unused} unused)",
+        enabled: true,
+        active: info[0] == "1",
+        next_run: "",
+        last_run: "",
+        persistent: true,
+        timer_file: tf,
+        service_file: sf
+      })
+    if r.check_policy.enabled
+      base = check_unit_base r.id
+      unit = "${base}.timer"
+      tf = "$dir/$unit"
+      sf = "$dir/${base}.service"
+      info = _unit_active_info active_lines unit
+      out.push (TimerStatus {
+        unit: unit,
+        kind: "check",
+        target_id: r.id,
+        target_name: "${r.name} (Check)",
+        calendar: r.check_policy.calendar,
+        summary: "Check (${r.check_policy.read_data_subset})",
+        enabled: true,
+        active: info[0] == "1",
+        next_run: "",
+        last_run: "",
+        persistent: true,
+        timer_file: tf,
+        service_file: sf
+      })
+
+  for bp in cfg.btrfs_plans
+    base = btrfs_unit_base bp.id
+    unit = "${base}.timer"
+    cal = core_config.to_on_calendar bp.schedule
+    en = not cal.is_empty
+    tf = "$dir/$unit"
+    sf = "$dir/${base}.service"
+    info = _unit_active_info active_lines unit
+    out.push (TimerStatus {
+      unit: unit,
+      kind: "btrfs",
+      target_id: bp.id,
+      target_name: "${bp.name} (Btrfs)",
+      calendar: cal,
+      summary: core_config.schedule_human_summary bp.schedule,
+      enabled: en,
+      active: en and info[0] == "1",
+      next_run: "",
+      last_run: "",
+      persistent: bp.schedule.persistent,
+      timer_file: tf,
+      service_file: sf
+    })
+
+  out
+
+def read_unit_file path:String -> String
+  if path.is_empty or not (fs.path_exists path)
+    return ""
+  (fs.read_text path) ?? ""

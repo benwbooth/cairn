@@ -1,0 +1,136 @@
+## Direct 1-to-1 port of cairn/qml/Main.qml
+## Routes active_page across overview, activity, schedules, plan, repo, btrfs,
+## plus AppMenu (Liquid Glass), modal Sheets, and Toast.
+import ui
+import controller
+import core_config
+import ui_theme
+import ui_sidebar
+import ui_overview_view
+import ui_activity_view
+import ui_schedules_view
+import ui_plan_view
+import ui_repo_view
+import ui_btrfs_view
+import ui_repo_sheet
+import ui_plan_sheet
+import ui_btrfs_sheet
+import ui_settings_sheet
+import ui_confirm_sheet
+import ui_op_log_sheet
+import ui_snapshot_browser_sheet
+import ui_console_sheet
+import ui_app_menu
+import ui_help_window
+import ui_toast
+
+struct CairnIds
+  tree: UiTree
+  scroll_id: i64
+
+def _page_title ctl:CairnController -> String
+  if ctl.active_page == "overview"
+    return "Overview"
+  if ctl.active_page == "activity"
+    return "Activity"
+  if ctl.active_page == "schedules"
+    return "Schedules"
+  if ctl.active_page == "plan"
+    po = core_config.find_plan ctl.cfg ctl.selected_id
+    if po.is_some
+      return po.unwrap.name
+    return "Backup Plan"
+  if ctl.active_page == "repo"
+    ro = core_config.find_repo ctl.cfg ctl.selected_id
+    if ro.is_some
+      return ro.unwrap.name
+    return "Repository"
+  if ctl.active_page == "btrfs"
+    bo = core_config.find_btrfs_plan ctl.cfg ctl.selected_id
+    if bo.is_some
+      return bo.unwrap.name
+    return "Btrfs Snapshots"
+  "Cairn"
+
+def qml_cairn_window ctl:CairnController win_w:i64 win_h:i64 scroll_y:i64 -> CairnIds
+  th = ui_theme.for_mode ctl.dark_theme
+  mut ui_th = ui.hearth_dark
+  if not ctl.dark_theme
+    ui_th = ui.hearth_light
+
+  mut hdr_kids: Array[El] = []
+  if not ctl.sidebar_open
+    hdr_kids.push (ui.Button text="@icon:sidebar" width=28 height=28 pad=4 radius=14 has_bg=true bg=(ui.rgba 0 0 0 0) has_fg=true fg=th.fg action="sidebar:toggle")
+  hdr_kids.push (ui.Label text=(_page_title ctl) size=15 bold=true fg=th.fg height=22 flex=1)
+  if not ctl.live_ops.is_empty
+    hdr_kids.push (ui.Button text="${ctl.live_ops.length} running" height=24 pad=10 radius=12 size=11 has_bg=true bg=(ui.rgba 10 132 255 42) has_fg=true fg=th.accent action="nav:overview")
+  hdr_kids.push (ui.Button text="@icon:refresh" width=28 height=28 pad=5 radius=14 has_bg=true bg=(ui.rgba 0 0 0 0) has_fg=true fg=th.fg action="action:refresh")
+  hdr_kids.push (ui.Button text="@icon:configure|preferences-system" width=28 height=28 pad=5 radius=14 has_bg=true bg=(ui.rgba 0 0 0 0) has_fg=true fg=th.fg action="action:settings")
+  hdr_kids.push (ui.Button text="@icon:menu" width=28 height=28 pad=5 radius=14 has_bg=true bg=(ui.rgba 0 0 0 0) has_fg=true fg=th.fg action="menu:toggle")
+  hdr_kids.push ui.ChromeButtons
+
+  mut body_el = ui_overview_view.qml_cairn_overview ctl scroll_y th
+  if ctl.active_page == "activity"
+    body_el = ui_activity_view.qml_cairn_activity ctl scroll_y th
+  elif ctl.active_page == "schedules"
+    body_el = ui_schedules_view.qml_cairn_schedules ctl scroll_y th
+  elif ctl.active_page == "plan"
+    body_el = ui_plan_view.qml_cairn_plan ctl scroll_y th
+  elif ctl.active_page == "repo"
+    body_el = ui_repo_view.qml_cairn_repo ctl scroll_y th
+  elif ctl.active_page == "btrfs"
+    body_el = ui_btrfs_view.qml_cairn_btrfs ctl scroll_y th
+
+  mut main_col = ui.Column spacing=0 pad=0 flex=1 has_bg=true bg=th.bg children=[
+    ui.Row spacing=6 pad=10 height=46 has_bg=true bg=th.bg action="window:drag" children=hdr_kids,
+    ui.Divider,
+    body_el
+  ]
+
+  mut split_kids: Array[El] = []
+  if ctl.sidebar_open
+    split_kids.push (ui_sidebar.qml_cairn_sidebar ctl th)
+    split_kids.push (ui.Row width=1 flex=0 has_bg=true bg=th.divider)
+  split_kids.push main_col
+
+  mut root_kids: Array[El] = [
+    ui.Row spacing=0 pad=0 flex=1 has_bg=true bg=th.bg children=split_kids
+  ]
+
+  if ctl.active_sheet == "repo"
+    root_kids.push (ui_repo_sheet.qml_cairn_repo_sheet ctl win_w win_h th)
+  elif ctl.active_sheet == "plan"
+    root_kids.push (ui_plan_sheet.qml_cairn_plan_sheet ctl win_w win_h th)
+  elif ctl.active_sheet == "btrfs"
+    root_kids.push (ui_btrfs_sheet.qml_cairn_btrfs_sheet ctl win_w win_h th)
+  elif ctl.active_sheet == "settings"
+    root_kids.push (ui_settings_sheet.qml_cairn_settings_sheet ctl win_w win_h th)
+  elif ctl.active_sheet == "confirm"
+    root_kids.push (ui_confirm_sheet.qml_cairn_confirm_sheet ctl win_w win_h th)
+  elif ctl.active_sheet == "oplog"
+    root_kids.push (ui_op_log_sheet.qml_cairn_op_log_sheet ctl win_w win_h th)
+  elif ctl.active_sheet == "browser"
+    root_kids.push (ui_snapshot_browser_sheet.qml_cairn_snapshot_browser_sheet ctl win_w win_h th)
+  elif ctl.active_sheet == "console"
+    root_kids.push (ui_console_sheet.qml_cairn_console_sheet ctl win_w win_h th)
+  elif ctl.active_sheet == "help"
+    root_kids.push (ui_help_window.qml_cairn_help_window ctl win_w win_h th)
+
+  if ctl.show_app_menu
+    root_kids.push (ui_app_menu.qml_cairn_app_menu ctl win_w th)
+
+  if not ctl.toast_msg.is_empty
+    root_kids.push (ui_toast.qml_cairn_toast ctl win_w win_h th)
+
+  root = ui.Column spacing=0 pad=0 flex=1 has_bg=true bg=th.bg children=root_kids
+  tree = ui.build_themed root ui_th win_w win_h
+
+  mut sid: i64 = 0
+  mut idx: i64 = 0
+  while idx < tree.nodes.length
+    if tree.nodes[idx].kind == "scroll"
+      sid = idx
+      break
+    idx += 1
+
+  CairnIds { tree: tree, scroll_id: sid }

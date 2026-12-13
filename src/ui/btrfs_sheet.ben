@@ -1,0 +1,45 @@
+## Direct 1-to-1 port of cairn/qml/BtrfsSheet.qml
+import ui
+import controller
+import ui_theme
+import ui_modal
+
+def _bs_pill label:String k:String cur:String th:CairnTheme -> El
+  mut bg = ui.rgb 54 55 59
+  mut fg = th.fg
+  if cur == k
+    bg = th.accent
+    fg = ui.rgb 255 255 255
+  ui.Button text=label height=26 pad=10 radius=13 size=12 bold=(cur == k) has_bg=true bg=bg has_fg=true fg=fg action="btrfsform:sched:$k"
+
+def qml_cairn_btrfs_sheet ctl:CairnController win_w:i64 win_h:i64 th:CairnTheme -> El
+  mut title = "New Btrfs Snapshot Plan"
+  if not ctl.btrfs_edit_id.is_empty
+    title = "Edit Btrfs Plan"
+
+  ui_modal.modal_sheet win_w win_h 500 th [
+    ui.Row spacing=8 height=28 children=[
+      ui.Label text=title size=17 bold=true fg=th.fg flex=1,
+      ui_modal.sheet_close_btn th
+    ],
+    ui.Label text="Plan Name" size=12 fg=th.fg_muted height=16,
+    ui.TextField text=ctl.btrfs_name placeholder="Home Snapshots" focused=(ctl.focused_field == "btrfs_name") width=460 action="focus:btrfs_name",
+    ui.Label text="Source Subvolume" size=12 fg=th.fg_muted height=16,
+    ui.TextField text=ctl.btrfs_source placeholder="/home" focused=(ctl.focused_field == "btrfs_source") width=460 action="focus:btrfs_source",
+    ui.Label text="Snapshot Directory" size=12 fg=th.fg_muted height=16,
+    ui.TextField text=ctl.btrfs_dest placeholder="/home/.snapshots" focused=(ctl.focused_field == "btrfs_dest") width=460 action="focus:btrfs_dest",
+    ui.Row spacing=8 height=28 children=[
+      _bs_pill "Hourly" "hourly" ctl.btrfs_sched th,
+      _bs_pill "Daily" "daily" ctl.btrfs_sched th,
+      _bs_pill "Manual" "manual" ctl.btrfs_sched th
+    ],
+    ui.Row spacing=14 height=24 children=[
+      ui.Checkbox label="Read-only snapshots (-r)" checked=ctl.btrfs_ro action="btrfsform:ro",
+      ui.Checkbox label="Use pkexec if needed" checked=ctl.btrfs_pkexec action="btrfsform:pkexec"
+    ],
+    ui.Row spacing=8 height=34 children=[
+      ui.Spacer flex=1,
+      ui.Button text="Cancel" width=86 height=32 radius=16 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="sheet:close",
+      ui.Button text="Save Btrfs Plan" width=136 height=32 radius=16 primary=true action="btrfsform:save"
+    ]
+  ]

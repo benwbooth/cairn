@@ -1,0 +1,222 @@
+## Direct 1-to-1 port of cairn/src/controller.rs
+import sqlite
+import string
+import core_btrfs
+import core_config
+import core_db
+import core_live
+import core_rclone
+import core_restic
+import core_systemd
+
+struct CairnController
+  cfg: CairnConfig
+  stats: CairnStats
+  operations: Array[OperationRecord]
+  timers: Array[TimerStatus]
+  rclone: RcloneOverview
+  btrfs_info: BtrfsOverview
+  live_ops: Array[LiveOp]
+  selected_snaps: Array[CachedSnapshot]
+  restic_available: bool
+  restic_ver: String
+  active_page: String
+  selected_id: String
+  sidebar_open: bool
+  should_quit: bool
+  dark_theme: bool
+  hovered_action: String
+  scroll_y: i64
+  activity_filter: i64
+  activity_search: String
+  repo_tab: i64
+  plan_tab: i64
+  inspected_unit_title: String
+  inspected_unit_text: String
+  active_sheet: String
+  show_app_menu: bool
+  app_menu_sub: String
+  focused_field: String
+  toast_msg: String
+  toast_err: bool
+  ## RepoSheet form state
+  repo_edit_id: String
+  repo_name: String
+  repo_kind: String
+  repo_rclone_remote: String
+  repo_rclone_path: String
+  repo_uri: String
+  repo_pw: String
+  repo_pw_file: String
+  repo_auto_unlock: bool
+  repo_prune_on: bool
+  repo_check_on: bool
+  ## PlanSheet form state
+  plan_edit_id: String
+  plan_name: String
+  plan_repo_id: String
+  plan_paths_csv: String
+  plan_excludes_csv: String
+  plan_sched_preset: String
+  plan_sched_time: String
+  plan_keep_daily: i64
+  plan_keep_weekly: i64
+  plan_prune_after: bool
+  ## BtrfsSheet form state
+  btrfs_edit_id: String
+  btrfs_name: String
+  btrfs_source: String
+  btrfs_dest: String
+  btrfs_sched: String
+  btrfs_ro: bool
+  btrfs_pkexec: bool
+  ## SettingsSheet form state
+  set_appearance: String
+  set_restic_bin: String
+  set_rclone_bin: String
+  set_notify_ok: bool
+  set_notify_err: bool
+  set_auto_sync: bool
+  ## OpLogSheet / BrowserSheet / ConsoleSheet / ConfirmSheet / HelpWindow
+  oplog_op: OperationRecord
+  browser_is_btrfs: bool
+  browser_repo_id: String
+  browser_snap_id: String
+  browser_path: String
+  browser_target: String
+  browser_selected: String
+  browser_nodes: Array[SnapshotNode]
+  console_repo_id: String
+  console_cmd: String
+  console_output: String
+  confirm_title: String
+  confirm_msg: String
+  confirm_ok: String
+  confirm_action: String
+  help_tab: i64
+
+def refresh_state inout ctl:CairnController -> ()
+  ctl.cfg = core_config.load_config
+  ctl.stats = core_db.cairn_load_stats
+  mut db = core_db.open_db
+  ctl.operations = core_db.list_operations db "" "" 100
+  mut snap_repo = ""
+  if ctl.active_page == "repo"
+    snap_repo = ctl.selected_id
+  elif ctl.active_page == "plan"
+    po = core_config.find_plan ctl.cfg ctl.selected_id
+    if po.is_some
+      snap_repo = po.unwrap.repo_id
+  elif not ctl.cfg.repos.is_empty
+    snap_repo = ctl.cfg.repos[0].id
+  if not snap_repo.is_empty
+    ctl.selected_snaps = core_db.list_cached_snapshots db snap_repo ""
+  else
+    ctl.selected_snaps = []
+  sqlite.close db
+  ctl.timers = core_systemd.list_timer_statuses ctl.cfg
+  ctl.rclone = core_rclone.list_remotes ctl.cfg.settings.rclone_binary
+  ctl.btrfs_info = core_btrfs.overview
+  ctl.live_ops = core_live.list_live
+  ctl.restic_ver = core_restic.restic_version ctl.cfg
+  ctl.restic_available = not ctl.restic_ver.is_empty
+
+def cairn_controller_new -> CairnController
+  cfg = core_config.load_config
+  stats = core_db.cairn_load_stats
+  mut db = core_db.open_db
+  ops = core_db.list_operations db "" "" 100
+  mut snaps: Array[CachedSnapshot] = []
+  if not cfg.repos.is_empty
+    snaps = core_db.list_cached_snapshots db cfg.repos[0].id ""
+  sqlite.close db
+  timers = core_systemd.list_timer_statuses cfg
+  rclone = core_rclone.list_remotes cfg.settings.rclone_binary
+  btrfs_info = core_btrfs.overview
+  live_ops = core_live.list_live
+  rver = core_restic.restic_version cfg
+  CairnController {
+    cfg: cfg,
+    stats: stats,
+    operations: ops,
+    timers: timers,
+    rclone: rclone,
+    btrfs_info: btrfs_info,
+    live_ops: live_ops,
+    selected_snaps: snaps,
+    restic_available: not rver.is_empty,
+    restic_ver: rver,
+    active_page: "overview",
+    selected_id: "",
+    sidebar_open: true,
+    should_quit: false,
+    dark_theme: true,
+    hovered_action: "",
+    scroll_y: 0,
+    activity_filter: 0,
+    activity_search: "",
+    repo_tab: 0,
+    plan_tab: 0,
+    inspected_unit_title: "",
+    inspected_unit_text: "",
+    active_sheet: "",
+    show_app_menu: false,
+    app_menu_sub: "",
+    focused_field: "",
+    toast_msg: "",
+    toast_err: false,
+    repo_edit_id: "",
+    repo_name: "",
+    repo_kind: "rclone",
+    repo_rclone_remote: "",
+    repo_rclone_path: "Backups/cairn",
+    repo_uri: "",
+    repo_pw: "",
+    repo_pw_file: "",
+    repo_auto_unlock: true,
+    repo_prune_on: false,
+    repo_check_on: false,
+    plan_edit_id: "",
+    plan_name: "",
+    plan_repo_id: "",
+    plan_paths_csv: "",
+    plan_excludes_csv: "**/.cache/**,**/node_modules/**",
+    plan_sched_preset: "daily",
+    plan_sched_time: "02:00",
+    plan_keep_daily: 14,
+    plan_keep_weekly: 8,
+    plan_prune_after: false,
+    btrfs_edit_id: "",
+    btrfs_name: "",
+    btrfs_source: "/home",
+    btrfs_dest: "/home/.snapshots",
+    btrfs_sched: "hourly",
+    btrfs_ro: true,
+    btrfs_pkexec: false,
+    set_appearance: cfg.settings.appearance,
+    set_restic_bin: cfg.settings.restic_binary,
+    set_rclone_bin: cfg.settings.rclone_binary,
+    set_notify_ok: cfg.settings.notify_success,
+    set_notify_err: cfg.settings.notify_error,
+    set_auto_sync: cfg.settings.systemd_auto_sync,
+    oplog_op: OperationRecord { id: 0, kind: "", repo_id: "" },
+    browser_is_btrfs: false,
+    browser_repo_id: "",
+    browser_snap_id: "",
+    browser_path: "/",
+    browser_target: "/tmp/cairn-restore",
+    browser_selected: "",
+    browser_nodes: [],
+    console_repo_id: "",
+    console_cmd: "snapshots",
+    console_output: "",
+    confirm_title: "",
+    confirm_msg: "",
+    confirm_ok: "Confirm",
+    confirm_action: "",
+    help_tab: 0
+  }
+
+def show_toast inout ctl:CairnController msg:String is_err:bool -> ()
+  ctl.toast_msg = msg
+  ctl.toast_err = is_err

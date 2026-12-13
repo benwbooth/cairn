@@ -1,0 +1,203 @@
+## Auto-ported from SchedulesView.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls . Basic
+# qml_import QtQuick . Layouts
+# qml:SchedulesView.qml:7 (Item)
+ui.Box
+  id = sv
+  mut win: Any = None
+  mut inspectedTitle: String = ""
+  mut inspectedUnitText: String = ""
+  # qml:SchedulesView.qml:13
+  def inspectTimer t:Any -> Any
+    { sv.inspectedTitle = t.unit sv.win.api("read_unit_file", { path : t.timer_file }, r1 => { if(t.service_file and t.service_file.length > 0) { sv.win.api("read_unit_file", { path : t.service_file }, r2 => { sv.inspectedUnitText = "# " + t.timer_file + "\n" +(r1.content or "") + "\n\n# " + t.service_file + "\n" +(r2.content or "") }) } else { sv.inspectedUnitText = "# " + t.timer_file + "\n" +(r1.content or "") } }) }
+  # qml:SchedulesView.qml:26 (Flickable)
+  ui.Scroll
+    id = flick
+    anchors.fill = parent
+    contentWidth = width
+    contentHeight = body.implicitHeight + 36
+    clip = true
+    ScrollBar.vertical:
+      # qml:SchedulesView.qml:32 (GScrollBar)
+      ui.GScrollBar
+    # qml:SchedulesView.qml:33 (KineticWheel)
+    ui.KineticWheel
+      flickable = flick
+    # qml:SchedulesView.qml:35 (ColumnLayout)
+    ui.Column
+      id = body
+      x = 24
+      y = 18
+      width = Math.max(320, flick.width - 48)
+      spacing = 16
+      # qml:SchedulesView.qml:41 (RowLayout)
+      ui.Row
+        Layout.fillWidth = true
+        spacing = 10
+        # qml:SchedulesView.qml:44 (ColumnLayout)
+        ui.Column
+          Layout.fillWidth = true
+          spacing = 2
+          # qml:SchedulesView.qml:46 (GLabel)
+          ui.GLabel
+            text = "Scheduled Timers"
+            font.pixelSize = Theme.large
+            font.weight = Font.DemiBold
+          # qml:SchedulesView.qml:47 (GLabel)
+          ui.GLabel
+            color = Theme.fgSecondary
+            font.pixelSize = Theme.small
+            text = "Managed natively by " +(sv.win.status.scheduler_backend or "systemd --user timers") + " — zero idle memory when Cairn is closed."
+        # qml:SchedulesView.qml:52 (PushButton)
+        ui.PushButton
+          text = "Sync Timers"
+          primary = true
+          tip = Help.tip("Write and enable native OS backup timers", "synctimers")
+          onClicked = sv.win.syncTimers()
+      # qml:SchedulesView.qml:60 (Rectangle)
+      ui.Rect
+        Layout.fillWidth = true
+        implicitHeight = tCol.implicitHeight + 8
+        radius = Theme.glassRadius
+        color = Theme.field
+        border.color = Theme.separator
+        # qml:SchedulesView.qml:67 (Column)
+        ui.Column
+          id = tCol
+          anchors.left = parent.left
+          anchors.right = parent.right
+          y = 4
+          # qml:SchedulesView.qml:70 (GLabel)
+          ui.GLabel
+            visible = sv.win.timers.length == = 0
+            width = parent.width
+            height = 56
+            horizontalAlignment = Text.AlignHCenter
+            verticalAlignment = Text.AlignVCenter
+            color = Theme.fgSecondary
+            text = "No scheduled backup plans or maintenance jobs yet."
+          # qml:SchedulesView.qml:77 (Repeater)
+          ui.List
+            model = sv.win.timers
+            # qml:SchedulesView.qml:79 (Item)
+            ui.Box
+              mut modelData: Any = None
+              mut index: i64 = None
+              width = parent.width
+              height = 64
+              # qml:SchedulesView.qml:83 (Rectangle)
+              ui.Rect
+                visible = index > 0
+                x = 12
+                width = parent.width - 24
+                height = 1
+                color = Theme.separator
+              # qml:SchedulesView.qml:84 (RowLayout)
+              ui.Row
+                anchors.fill = parent
+                anchors.leftMargin = 14
+                anchors.rightMargin = 14
+                spacing = 12
+                # qml:SchedulesView.qml:86 (Rectangle)
+                ui.Rect
+                  width = 10
+                  height = 10
+                  radius = 5
+                  color = modelData.active ? Theme.good : modelData.enabled ? Theme.warn : Theme.fgTertiary
+                # qml:SchedulesView.qml:90 (ColumnLayout)
+                ui.Column
+                  Layout.fillWidth = true
+                  spacing = 2
+                  # qml:SchedulesView.qml:92 (RowLayout)
+                  ui.Row
+                    spacing = 8
+                    # qml:SchedulesView.qml:94 (GLabel)
+                    ui.GLabel
+                      text = modelData.target_name
+                      font.weight = Font.DemiBold
+                    # qml:SchedulesView.qml:95 (GLabel)
+                    ui.GLabel
+                      text = modelData.unit
+                      font.family = Theme.mono
+                      font.pixelSize = Theme.small
+                      color = Theme.fgSecondary
+                  # qml:SchedulesView.qml:97 (GLabel)
+                  ui.GLabel
+                    Layout.fillWidth = true
+                    font.pixelSize = Theme.small
+                    color = Theme.fgSecondary
+                    text = modelData.summary +(modelData.calendar ?("  ·  OnCalendar=" + modelData.calendar) : "") +(modelData.next_run ?("  ·  Next: " + modelData.next_run) : "") +(modelData.last_run ?("  ·  Last: " + modelData.last_run) : "")
+                # qml:SchedulesView.qml:104 (Rectangle)
+                ui.Rect
+                  implicitHeight = 22
+                  implicitWidth = stLbl.implicitWidth + 16
+                  radius = 11
+                  color = modelData.active ? Qt.rgba(Theme.good.r, Theme.good.g, Theme.good.b, 0.16) : modelData.enabled ? Qt.rgba(Theme.warn.r, Theme.warn.g, Theme.warn.b, 0.16) : Theme.window
+                  # qml:SchedulesView.qml:109 (GLabel)
+                  ui.GLabel
+                    id = stLbl
+                    anchors.centerIn = parent
+                    font.pixelSize = Theme.caption
+                    font.weight = Font.DemiBold
+                    color = modelData.active ? Theme.good : modelData.enabled ? Theme.warn : Theme.fgSecondary
+                    text = modelData.active ? "Active" : modelData.enabled ? "Pending Sync" : "Manual"
+                # qml:SchedulesView.qml:115 (PushButton)
+                ui.PushButton
+                  visible = modelData.enabled
+                  text = "Inspect"
+                  tip = "View the generated native timer definition"
+                  onClicked = sv.inspectTimer(modelData)
+      # qml:SchedulesView.qml:128 (Rectangle)
+      ui.Rect
+        visible = sv.inspectedUnitText != = ""
+        Layout.fillWidth = true
+        implicitHeight = unitCol.implicitHeight + 24
+        radius = Theme.glassRadius
+        color = Theme.field
+        border.color = Theme.separator
+        # qml:SchedulesView.qml:135 (ColumnLayout)
+        ui.Column
+          id = unitCol
+          anchors.fill = parent
+          anchors.margins = 12
+          spacing = 8
+          # qml:SchedulesView.qml:138 (RowLayout)
+          ui.Row
+            Layout.fillWidth = true
+            # qml:SchedulesView.qml:140 (GLabel)
+            ui.GLabel
+              Layout.fillWidth = true
+              text = "Generated timer definition — " + sv.inspectedTitle
+              font.weight = Font.DemiBold
+            # qml:SchedulesView.qml:141 (GButton)
+            ui.GButton
+              text = "Copy"
+              iconName = "edit-copy"
+              tip = "Copy timer definition to clipboard"
+              onClicked = { sv.win.cn.copyText(sv.inspectedUnitText); sv.win.toast.show("Copied timer definition") }
+            # qml:SchedulesView.qml:142 (GButton)
+            ui.GButton
+              text = "Close"
+              onClicked = sv.inspectedUnitText = ""
+          # qml:SchedulesView.qml:144 (Rectangle)
+          ui.Rect
+            Layout.fillWidth = true
+            implicitHeight = unitEdit.implicitHeight + 16
+            radius = Theme.radius
+            color = Theme.window
+            border.color = Theme.separator
+            # qml:SchedulesView.qml:150 (TextEdit)
+            ui.TextEdit
+              id = unitEdit
+              anchors.fill = parent
+              anchors.margins = 8
+              readOnly = true
+              selectByMouse = true
+              font.family = Theme.mono
+              font.pixelSize = Theme.small
+              color = Theme.fg
+              renderType = Text.NativeRendering
+              text = sv.inspectedUnitText

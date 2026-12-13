@@ -1,0 +1,129 @@
+## Auto-ported from live.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import libc
+
+## Cross-platform live progress files so GUI, CLI, and scheduled runs share
+## real-time backup progress and cancellation.
+# use crate::paths
+# use anyhow::{bail,Result}
+# use serde::{Deserialize,Serialize}
+# use std::fs
+# use std::path::PathBuf
+# rs:live.rs:11
+struct LiveOp
+  op_id: i64
+  pid: i64
+  kind: String
+  repo_id: String
+  plan_id: Option[String]
+  trigger: String
+  phase: String
+  percent_done: f64
+  files_done: i64
+  total_files: i64
+  bytes_done: i64
+  total_bytes: i64
+  seconds_elapsed: i64
+  seconds_remaining: Option[i64]
+  current_file: String
+  updated_at: i64
+
+def LiveOp_default -> LiveOp
+  LiveOp
+    op_id: 0
+    pid: 0
+    kind: ""
+    repo_id: ""
+    plan_id: None
+    trigger: ""
+    phase: ""
+    percent_done: 0.0
+    files_done: 0
+    total_files: 0
+    bytes_done: 0
+    total_bytes: 0
+    seconds_elapsed: 0
+    seconds_remaining: None
+    current_file: ""
+    updated_at: 0
+
+# rs:live.rs:30
+def op_path op_id:i64 -> Path
+  paths_live_dir.join "op-$op_id.json"
+
+# rs:live.rs:34
+def write_live op:LiveOp -> i64
+  mut dir = paths_live_dir
+  if (fs_create_dir_all dir).is_none
+    return 0
+  mut path = op_path op.op_id
+  mut tmp = dir.join "op-${op.op_id}.json.tmp"
+  _if0 = serde_json_to_vec op
+  if _if0.is_some
+    mut data = _if0.unwrap
+    if (fs_write tmp data).is_some
+      fs_rename tmp path
+
+# rs:live.rs:48
+def remove_live op_id:i64 -> i64
+  fs_remove_file (op_path op_id)
+
+# rs:live.rs:52
+def pid_alive pid:i64 -> bool
+  if pid == 0
+    return false
+  if true
+    libc.kill pid 0 == 0
+  if true
+    (((rs_compat.default_new "tasklist").args ["/FI", "PID eq $pid", "/NH"]).output |> map (fn (o) = (String_from_utf8_lossy o.stdout).contains pid)) ?? false
+
+# rs:live.rs:70
+def list_live -> Array[LiveOp]
+  mut dir = paths_live_dir
+  _opt1 = fs_read_dir dir
+  if _opt1.is_none
+    return []
+  mut rd = _opt1.unwrap
+  mut out = []
+  for entry in rd.flatten
+    mut p = entry.path
+    if p.extension.and_then (fn (e) = e.to_str) != Some "json"
+      continue
+    _opt2 = fs_read_to_string p
+    if _opt2.is_none
+      continue
+    mut raw = _opt2.unwrap
+    _opt3 = serde_json_from_str raw
+    if _opt3.is_none
+      fs_remove_file p
+      continue
+    mut op = _opt3.unwrap
+    if pid_alive op.pid
+      out.push op
+    else
+      fs_remove_file p
+  out.sort_by_key (fn (o) = o.op_id)
+  out
+
+# rs:live.rs:98
+def cancel_op op_id:i64 -> Result[i64]
+  mut active = list_live
+  _opt4 = active.rs_compat.str_find (fn (o) = o.op_id == op_id)
+  if _opt4.is_none
+    bail_macro "Operation #{op_id} is no longer running."
+  mut op = _opt4.unwrap
+  if true
+    mut rc = libc.kill op.pid libc.SIGTERM
+    if rc != 0
+      bail_macro "Couldn't signal process {} for operation #{op_id}." op.pid
+    Ok 
+  if true
+    mut st = ((rs_compat.default_new "taskkill").args ["/PID", op.pid, "/T", "/F"]).status?
+    if not st.success
+      bail_macro "Couldn't stop process {} for operation #{op_id}." op.pid
+    Ok 
+

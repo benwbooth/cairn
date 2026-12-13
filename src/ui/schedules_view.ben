@@ -1,0 +1,72 @@
+## Direct 1-to-1 port of cairn/qml/SchedulesView.qml
+import ui
+import controller
+import core_systemd
+import ui_theme
+
+def qml_cairn_schedules ctl:CairnController scroll_y:i64 th:CairnTheme -> El
+  mut items: Array[El] = []
+
+  items.push (ui.Row spacing=10 height=48 children=[
+    ui.Column spacing=2 flex=1 children=[
+      ui.Label text="Scheduled Timers" size=22 bold=true fg=th.fg height=26,
+      ui.Label text="Managed natively by ${core_systemd.scheduler_backend_name} — zero idle memory when Cairn is closed." size=12 fg=th.fg_muted height=16
+    ],
+    ui.Button text="Sync Timers" width=116 height=32 radius=16 primary=true action="action:sync_timers"
+  ])
+
+  mut rows: Array[El] = []
+  for tm in ctl.timers
+    mut dot_c = th.fg_dim
+    mut pill_bg = th.bg
+    mut pill_fg = th.fg_muted
+    mut pill_txt = "Manual"
+    if tm.active
+      dot_c = th.green
+      pill_bg = ui.rgba 48 209 88 40
+      pill_fg = th.green
+      pill_txt = "Active"
+    elif tm.enabled
+      dot_c = th.warn
+      pill_bg = ui.rgba 255 159 10 40
+      pill_fg = th.warn
+      pill_txt = "Pending Sync"
+
+    mut meta = tm.summary
+    if not tm.calendar.is_empty
+      meta += "  ·  OnCalendar=${tm.calendar}"
+    if not tm.next_run.is_empty
+      meta += "  ·  Next: ${tm.next_run}"
+
+    mut r_kids: Array[El] = [
+      ui.Row spacing=0 pad=0 height=10 width=10 radius=5 has_bg=true bg=dot_c,
+      ui.Column spacing=2 flex=1 children=[
+        ui.Row spacing=8 height=20 children=[
+          ui.Label text=tm.target_name size=13 bold=true fg=th.fg height=18,
+          ui.Label text=tm.unit size=12 mono=true fg=th.fg_muted height=18
+        ],
+        ui.Label text=meta size=12 fg=th.fg_muted height=16
+      ],
+      ui.Button text=pill_txt height=22 pad=8 radius=11 size=11 enabled=false has_bg=true bg=pill_bg has_fg=true fg=pill_fg
+    ]
+    if tm.enabled
+      r_kids.push (ui.Button text="Inspect" width=78 height=28 radius=14 size=12 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="inspect_timer:${tm.unit}")
+    rows.push (ui.Row spacing=10 pad=4 height=52 children=r_kids)
+
+  if rows.is_empty
+    rows.push (ui.Label text="No scheduled backup plans or maintenance jobs yet." size=13 fg=th.fg_muted height=48 align=1)
+
+  items.push (ui.Group pad=12 spacing=6 radius=12 bg=th.card_bg border=th.card_border children=rows)
+
+  if not ctl.inspected_unit_text.is_empty
+    items.push (ui.Card pad=14 spacing=10 radius=12 bg=th.card_bg border=th.card_border children=[
+      ui.Row spacing=8 height=28 children=[
+        ui.Label text="Generated timer definition — ${ctl.inspected_unit_title}" size=13 bold=true fg=th.fg flex=1,
+        ui.Button text="Close" width=70 height=26 radius=13 size=12 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="inspect_timer_close"
+      ],
+      ui.Card pad=10 spacing=4 radius=8 bg=th.bg border=th.card_border children=[
+        ui.WrapLabel text=ctl.inspected_unit_text size=11 fg=th.fg
+      ]
+    ])
+
+  ui.Scroll scroll_y=scroll_y pad=24 spacing=16 flex=1 children=items

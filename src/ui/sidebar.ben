@@ -1,0 +1,145 @@
+## Direct 1-to-1 port of cairn/qml/Sidebar.qml
+import fs
+import ui
+import controller
+import core_config
+import ui_theme
+
+def _nav_row icon:String label:String active:bool dot_col:Color has_dot:bool badge:String alert:bool act:String th:CairnTheme -> El
+  mut bg = ui.rgba 0 0 0 0
+  mut has_bg = false
+  mut fg = th.fg
+  mut ico_fg = th.fg_muted
+  if active
+    bg = th.accent
+    has_bg = true
+    fg = ui.rgb 255 255 255
+    ico_fg = ui.rgb 255 255 255
+
+  mut kids: Array[El] = [
+    ui.Icon name=icon width=16 height=16 fg=ico_fg,
+    ui.Label text=label size=13 bold=active width=0 height=20 flex=1 fg=fg
+  ]
+  if has_dot
+    mut dc = dot_col
+    if active
+      dc = ui.rgb 255 255 255
+    kids.push (ui.Row spacing=0 pad=0 height=8 width=8 radius=4 has_bg=true bg=dc)
+  if not badge.is_empty
+    mut bbg = ui.rgb 66 68 74
+    mut bfg = ui.rgb 210 212 218
+    if alert
+      bbg = th.danger
+      bfg = ui.rgb 255 255 255
+    elif active
+      bbg = ui.rgba 255 255 255 64
+      bfg = ui.rgb 255 255 255
+    kids.push (ui.Button text=badge width=24 height=18 pad=4 radius=9 size=11 primary=false enabled=true has_bg=true bg=bbg has_fg=true fg=bfg action=act)
+  ui.Row spacing=8 pad=8 height=32 radius=8 has_bg=has_bg bg=bg action=act children=kids
+
+def _section_hdr title:String add_action:String th:CairnTheme -> El
+  mut kids: Array[El] = [
+    ui.Label text=title size=11 bold=true height=18 flex=1 fg=th.fg_muted
+  ]
+  if not add_action.is_empty
+    kids.push (ui.Button text="+" width=22 height=20 pad=2 radius=10 size=13 has_bg=true bg=(ui.rgba 0 0 0 0) has_fg=true fg=th.fg_muted action=add_action)
+  ui.Row spacing=4 pad=6 height=24 children=kids
+
+def _cairn_brand th:CairnTheme -> El
+  stone_light = ui.rgb 215 232 252
+  stone_mid = ui.rgb 165 204 245
+  brand_ico = ui.Column spacing=1 pad=3 width=22 height=22 has_bg=true bg=(ui.rgb 38 66 99) children=[
+    ui.Row spacing=0 pad=0 height=2 children=[
+      ui.Spacer flex=1,
+      ui.Row spacing=0 pad=0 height=2 width=6 radius=1 has_bg=true bg=stone_light,
+      ui.Spacer flex=1
+    ],
+    ui.Row spacing=0 pad=0 height=3 children=[
+      ui.Spacer flex=1,
+      ui.Row spacing=0 pad=0 height=3 width=10 radius=1 has_bg=true bg=stone_mid,
+      ui.Spacer flex=1
+    ],
+    ui.Row spacing=0 pad=0 height=3 children=[
+      ui.Spacer flex=1,
+      ui.Row spacing=0 pad=0 height=3 width=13 radius=1 has_bg=true bg=stone_light,
+      ui.Spacer flex=1
+    ],
+    ui.Row spacing=0 pad=0 height=4 children=[
+      ui.Spacer flex=1,
+      ui.Row spacing=0 pad=0 height=4 width=16 radius=2 has_bg=true bg=stone_mid,
+      ui.Spacer flex=1
+    ]
+  ]
+  ui.Row spacing=8 pad=12 height=46 children=[
+    brand_ico,
+    ui.Label text="Cairn" size=15 bold=true height=22 flex=1 fg=th.fg,
+    ui.Button text="@icon:sidebar" width=28 height=28 pad=4 radius=14 has_bg=true bg=(ui.rgba 0 0 0 0) has_fg=true fg=th.fg_muted action="sidebar:toggle"
+  ]
+
+def qml_cairn_sidebar ctl:CairnController th:CairnTheme -> El
+  mut active_timers: i64 = 0
+  for t in ctl.timers
+    if t.enabled
+      active_timers += 1
+  mut timer_badge = ""
+  if active_timers > 0
+    timer_badge = "$active_timers"
+
+  mut err_cnt: i64 = 0
+  mut ei: i64 = 0
+  while ei < ctl.operations.length and ei < 20
+    if ctl.operations[ei].status == "error"
+      err_cnt += 1
+    ei += 1
+  mut err_badge = ""
+  if err_cnt > 0
+    err_badge = "$err_cnt"
+
+  mut live_badge = ""
+  if not ctl.live_ops.is_empty
+    live_badge = "${ctl.live_ops.length}"
+
+  mut col_items: Array[El] = [
+    _cairn_brand th,
+    _section_hdr "Cairn" "" th,
+    _nav_row "go-home|view-dashboard|computer" "Overview" (ctl.active_page == "overview") th.green false live_badge false "nav:overview" th,
+    _nav_row "view-history|document-open-recent|appointment-soon" "Activity" (ctl.active_page == "activity") th.green false err_badge (err_cnt > 0) "nav:activity" th,
+    _nav_row "clock|preferences-system-time|appointment-soon" "Schedules" (ctl.active_page == "schedules") th.green false timer_badge false "nav:schedules" th,
+    ui.Row height=6,
+    _section_hdr "Backup Plans" "action:new_plan" th
+  ]
+
+  for pl in ctl.cfg.plans
+    mut dot = th.fg_dim
+    for op in ctl.operations
+      if op.plan_id == pl.id and op.kind == "backup"
+        dot = ui_theme.status_color th op.status
+        break
+    col_items.push (_nav_row "document-save|folder-sync|folder" pl.name (ctl.active_page == "plan" and ctl.selected_id == pl.id) dot true "" false "nav:plan:${pl.id}" th)
+
+  if ctl.cfg.plans.is_empty and not ctl.cfg.repos.is_empty
+    col_items.push (_nav_row "list-add" "Add Backup Plan…" false th.fg_dim false "" false "action:new_plan" th)
+
+  col_items.push (ui.Row height=6)
+  col_items.push (_section_hdr "Btrfs Snapshots" "action:new_btrfs" th)
+  for bp in ctl.cfg.btrfs_plans
+    col_items.push (_nav_row "drive-harddisk-symbolic|drive-harddisk" bp.name (ctl.active_page == "btrfs" and ctl.selected_id == bp.id) th.green false "" false "nav:btrfs:${bp.id}" th)
+  if ctl.cfg.btrfs_plans.is_empty
+    col_items.push (_nav_row "list-add" "Add Btrfs Plan…" false th.fg_dim false "" false "action:new_btrfs" th)
+
+  col_items.push (ui.Row height=6)
+  col_items.push (_section_hdr "Repositories" "action:add_repo" th)
+  for rp in ctl.cfg.repos
+    mut r_ico = "cloud-upload-symbolic|cloud-download-symbolic|drive-harddisk-symbolic"
+    if rp.kind == "local"
+      r_ico = "drive-harddisk-symbolic|drive-harddisk"
+    elif rp.kind == "hearth_google"
+      r_ico = "cloud-download-symbolic|cloud-upload-symbolic"
+    col_items.push (_nav_row r_ico rp.name (ctl.active_page == "repo" and ctl.selected_id == rp.id) th.green false "" false "nav:repo:${rp.id}" th)
+
+  if ctl.cfg.repos.is_empty
+    col_items.push (_nav_row "list-add" "Add Repository…" false th.fg_dim false "" false "action:add_repo" th)
+
+  col_items.push (ui.Spacer flex=1)
+
+  ui.Column spacing=2 pad=8 width=258 flex=0 has_bg=true bg=th.sidebar_bg children=col_items

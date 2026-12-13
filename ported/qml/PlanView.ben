@@ -1,0 +1,440 @@
+## Auto-ported from PlanView.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls . Basic
+# qml_import QtQuick . Layouts
+# qml:PlanView.qml:7 (Item)
+ui.Box
+  id = pv
+  mut win: Any = None
+  mut tab: i64 = 0
+  entry: Any = win.planEntry(win.selectedId)
+  plan: Any = entry ? entry.plan : null
+  liveOp: Any = plan ? win.liveForPlan(plan.id) : null
+  planSnaps: Any = { if(!plan) return[] const r = win.repoEntry(plan.repo_id) if(!r or !r.snapshots) return[] return r.snapshots.filter(s => s.plan_id == = plan.id or(s.tags or[]).indexOf("cairn:plan:" + plan.id) >= 0) }
+  planOps: Any = plan ? win.operations.filter(o => o.plan_id == = plan.id) :[]
+  # qml:PlanView.qml:23 (Flickable)
+  ui.Scroll
+    id = flick
+    anchors.fill = parent
+    visible = pv.plan != = null
+    contentWidth = width
+    contentHeight = body.implicitHeight + 36
+    clip = true
+    ScrollBar.vertical:
+      # qml:PlanView.qml:30 (GScrollBar)
+      ui.GScrollBar
+    # qml:PlanView.qml:31 (KineticWheel)
+    ui.KineticWheel
+      flickable = flick
+    # qml:PlanView.qml:33 (ColumnLayout)
+    ui.Column
+      id = body
+      x = 24
+      y = 18
+      width = Math.max(320, flick.width - 48)
+      spacing = 16
+      # qml:PlanView.qml:40 (RowLayout)
+      ui.Row
+        Layout.fillWidth = true
+        spacing = 8
+        # qml:PlanView.qml:43 (ColumnLayout)
+        ui.Column
+          Layout.fillWidth = true
+          spacing = 2
+          # qml:PlanView.qml:46 (GLabel)
+          ui.GLabel
+            text = pv.plan ? pv.plan.name : ""
+            font.pixelSize = Theme.large
+            font.weight = Font.DemiBold
+          # qml:PlanView.qml:51 (GLabel)
+          ui.GLabel
+            color = Theme.fgSecondary
+            font.pixelSize = Theme.small
+            text = pv.plan ?("Destination: " + pv.win.repoName(pv.plan.repo_id) + "  ·  " +(pv.entry.schedule_summary or "Manual")) : ""
+        # qml:PlanView.qml:57 (PushButton)
+        ui.PushButton
+          visible = !pv.liveOp
+          text = "Back Up Now"
+          primary = true
+          tip = Help.tip("Run this backup plan immediately", "backupnow")
+          onClicked = pv.win.runPlanNow(pv.plan.id, false)
+        # qml:PlanView.qml:64 (PushButton)
+        ui.PushButton
+          visible = !!pv.liveOp
+          text = "Cancel"
+          destructive = true
+          tip = "Stop the running backup"
+          onClicked = pv.win.cancelOp(pv.liveOp.op_id)
+        # qml:PlanView.qml:71 (PushButton)
+        ui.PushButton
+          text = "Dry Run"
+          enabled = !pv.liveOp
+          tip = "Simulate a backup without writing to the repository"
+          onClicked = pv.win.runPlanNow(pv.plan.id, true)
+        # qml:PlanView.qml:77 (PushButton)
+        ui.PushButton
+          text = "Edit…"
+          tip = "Edit folders, exclusions, systemd schedule, retention, and hooks"
+          onClicked = pv.win.openEditPlan(pv.plan)
+        # qml:PlanView.qml:82 (PushButton)
+        ui.PushButton
+          text = "Delete"
+          destructive = true
+          tip = "Delete this backup plan (existing snapshots stay in the repository)"
+          onClicked = pv.win.confirmSheet("Delete backup plan “" + pv.plan.name + "”?", "This removes the plan and its systemd timer. Existing snapshots in the repository are kept.", "Delete Plan",() => pv.win.deletePlan(pv.plan.id))
+      # qml:PlanView.qml:96 (Rectangle)
+      ui.Rect
+        visible = !!pv.liveOp
+        Layout.fillWidth = true
+        implicitHeight = liveCol.implicitHeight + 20
+        radius = Theme.glassRadius
+        color = Theme.field
+        border.color = Theme.accent
+        # qml:PlanView.qml:103 (ColumnLayout)
+        ui.Column
+          id = liveCol
+          anchors.fill = parent
+          anchors.margins = 10
+          spacing = 6
+          # qml:PlanView.qml:106 (RowLayout)
+          ui.Row
+            Layout.fillWidth = true
+            # qml:PlanView.qml:108 (BusyDots)
+            ui.BusyDots
+              running = true
+            # qml:PlanView.qml:109 (GLabel)
+            ui.GLabel
+              Layout.fillWidth = true
+              font.weight = Font.DemiBold
+              text = pv.liveOp ?(pv.liveOp.phase + "  " + Math.round((pv.liveOp.percent_done or 0) * 100) + "%") : ""
+            # qml:PlanView.qml:110 (GLabel)
+            ui.GLabel
+              font.pixelSize = Theme.small
+              color = Theme.fgSecondary
+              text = pv.liveOp ?(Theme.fmtBytes(pv.liveOp.bytes_done) + " / " + Theme.fmtBytes(pv.liveOp.total_bytes)) : ""
+          # qml:PlanView.qml:112 (Rectangle)
+          ui.Rect
+            Layout.fillWidth = true
+            height = 6
+            radius = 3
+            color = Theme.separator
+            # qml:PlanView.qml:114 (Rectangle)
+            ui.Rect
+              height = parent.height
+              radius = 3
+              color = Theme.accent
+              width = Math.max(6, parent.width * Math.min(1, Math.max(0, pv.liveOp ?(pv.liveOp.percent_done or 0) : 0)))
+          # qml:PlanView.qml:119 (GLabel)
+          ui.GLabel
+            Layout.fillWidth = true
+            font.pixelSize = Theme.small
+            color = Theme.fgSecondary
+            text = pv.liveOp ? pv.liveOp.current_file : ""
+      # qml:PlanView.qml:124 (RowLayout)
+      ui.Row
+        Layout.fillWidth = true
+        spacing = 12
+        # qml:PlanView.qml:127 (Rectangle)
+        ui.Rect
+          Layout.fillWidth = true
+          implicitHeight = 88
+          radius = Theme.glassRadius
+          color = Theme.field
+          border.color = Theme.separator
+          # qml:PlanView.qml:129 (ColumnLayout)
+          ui.Column
+            anchors.fill = parent
+            anchors.margins = 12
+            spacing = 3
+            # qml:PlanView.qml:131 (GLabel)
+            ui.GLabel
+              text = "Schedule (systemd timer)"
+              font.pixelSize = Theme.small
+              color = Theme.fgSecondary
+            # qml:PlanView.qml:132 (GLabel)
+            ui.GLabel
+              text = pv.entry ? pv.entry.schedule_summary : ""
+              font.weight = Font.DemiBold
+            # qml:PlanView.qml:133 (GLabel)
+            ui.GLabel
+              font.pixelSize = Theme.small
+              color = Theme.fgSecondary
+              text = (pv.entry and pv.entry.timer and pv.entry.timer.next_run) ?("Next run: " + pv.entry.timer.next_run) : "Timer not scheduled"
+        # qml:PlanView.qml:139 (Rectangle)
+        ui.Rect
+          Layout.fillWidth = true
+          implicitHeight = 88
+          radius = Theme.glassRadius
+          color = Theme.field
+          border.color = Theme.separator
+          # qml:PlanView.qml:141 (ColumnLayout)
+          ui.Column
+            anchors.fill = parent
+            anchors.margins = 12
+            spacing = 3
+            # qml:PlanView.qml:143 (RowLayout)
+            ui.Row
+              Layout.fillWidth = true
+              # qml:PlanView.qml:145 (GLabel)
+              ui.GLabel
+                Layout.fillWidth = true
+                text = "Retention Policy"
+                font.pixelSize = Theme.small
+                color = Theme.fgSecondary
+              # qml:PlanView.qml:146 (GButton)
+              ui.GButton
+                text = "Apply Now"
+                tip = "Run restic forget for this plan's retention policy now"
+                onClicked = pv.win.forgetPlanNow(pv.plan.id)
+            # qml:PlanView.qml:152 (GLabel)
+            ui.GLabel
+              Layout.fillWidth = true
+              text = pv.entry ? pv.entry.retention_summary : ""
+              font.weight = Font.DemiBold
+            # qml:PlanView.qml:153 (GLabel)
+            ui.GLabel
+              font.pixelSize = Theme.small
+              color = Theme.fgSecondary
+              text = pv.plan and pv.plan.retention.prune_after_forget ? "Prunes unused data after forget" : "Marks snapshots forgotten (prune runs on repo schedule)"
+      # qml:PlanView.qml:162 (Rectangle)
+      ui.Rect
+        Layout.fillWidth = true
+        implicitHeight = pathsCol.implicitHeight + 22
+        radius = Theme.glassRadius
+        color = Theme.field
+        border.color = Theme.separator
+        # qml:PlanView.qml:168 (ColumnLayout)
+        ui.Column
+          id = pathsCol
+          anchors.fill = parent
+          anchors.margins = 12
+          spacing = 6
+          # qml:PlanView.qml:171 (GLabel)
+          ui.GLabel
+            text = "Folders Backed Up"
+            font.pixelSize = Theme.small
+            color = Theme.fgSecondary
+          # qml:PlanView.qml:172 (Flow)
+          ui.Flow
+            Layout.fillWidth = true
+            spacing = 6
+            # qml:PlanView.qml:174 (Repeater)
+            ui.List
+              model = pv.plan ? pv.plan.paths :[]
+              # qml:PlanView.qml:176 (Rectangle)
+              ui.Rect
+                mut modelData: String = None
+                height = 24
+                width = pl.implicitWidth + 16
+                radius = 12
+                color = Theme.window
+                border.color = Theme.separator
+                # qml:PlanView.qml:180 (GLabel)
+                ui.GLabel
+                  id = pl
+                  anchors.centerIn = parent
+                  text = modelData
+                  font.pixelSize = Theme.small
+                  font.family = Theme.mono
+          # qml:PlanView.qml:184 (GLabel)
+          ui.GLabel
+            visible = pv.plan and pv.plan.excludes.length > 0
+            text = "Exclusions (" +(pv.plan ? pv.plan.excludes.length : 0) + ")" +(pv.plan and pv.plan.exclude_caches ? "  ·  skipping CACHEDIR.TAG folders" : "") font.pixelSize : Theme.small; color : Theme.fgSecondary
+          # qml:PlanView.qml:189 (GLabel)
+          ui.GLabel
+            visible = pv.plan and pv.plan.excludes.length > 0
+            Layout.fillWidth = true
+            font.pixelSize = Theme.caption
+            font.family = Theme.mono
+            color = Theme.fgTertiary
+            wrapMode = Text.Wrap
+            elide = Text.ElideNone
+            text = pv.plan ? pv.plan.excludes.join("   ") : ""
+      # qml:PlanView.qml:200 (RowLayout)
+      ui.Row
+        Layout.fillWidth = true
+        # qml:PlanView.qml:202 (Segmented)
+        ui.Segmented
+          current = pv.tab
+          model = [{ text : "Snapshots (" + pv.planSnaps.length + ")", tip : "Snapshots created by this backup plan" }
+          ,:
+            text = "History (" + pv.planOps.length + ")", tip : "Recent runs of this plan"
+          onPicked = i => pv.tab = i
+        # qml:PlanView.qml:210 (Item)
+        ui.Box
+          Layout.fillWidth = true
+        # qml:PlanView.qml:211 (GButton)
+        ui.GButton
+          text = "Refresh Snapshots"
+          iconName = "view-refresh"
+          tip = "Query restic for the latest snapshot list"
+          onClicked = pv.win.refreshRepoSnapshots(pv.plan.repo_id)
+      # qml:PlanView.qml:220 (Rectangle)
+      ui.Rect
+        visible = pv.tab == = 0
+        Layout.fillWidth = true
+        implicitHeight = snapCol.implicitHeight + 8
+        radius = Theme.glassRadius
+        color = Theme.field
+        border.color = Theme.separator
+        # qml:PlanView.qml:227 (Column)
+        ui.Column
+          id = snapCol
+          anchors.left = parent.left
+          anchors.right = parent.right
+          y = 4
+          # qml:PlanView.qml:230 (GLabel)
+          ui.GLabel
+            visible = pv.planSnaps.length == = 0
+            width = parent.width
+            height = 52
+            horizontalAlignment = Text.AlignHCenter
+            verticalAlignment = Text.AlignVCenter
+            color = Theme.fgSecondary
+            text = "No snapshots yet for this plan. Click Back Up Now to create the first one."
+          # qml:PlanView.qml:237 (Repeater)
+          ui.List
+            model = pv.planSnaps
+            # qml:PlanView.qml:239 (Item)
+            ui.Box
+              mut modelData: Any = None
+              mut index: i64 = None
+              width = parent.width
+              height = 52
+              # qml:PlanView.qml:243 (Rectangle)
+              ui.Rect
+                visible = index > 0
+                x = 12
+                width = parent.width - 24
+                height = 1
+                color = Theme.separator
+              # qml:PlanView.qml:244 (RowLayout)
+              ui.Row
+                anchors.fill = parent
+                anchors.leftMargin = 14
+                anchors.rightMargin = 14
+                spacing = 10
+                # qml:PlanView.qml:246 (Rectangle)
+                ui.Rect
+                  implicitHeight = 22
+                  implicitWidth = sid.implicitWidth + 14
+                  radius = 5
+                  color = Theme.window
+                  border.color = Theme.separator
+                  # qml:PlanView.qml:249 (GLabel)
+                  ui.GLabel
+                    id = sid
+                    anchors.centerIn = parent
+                    text = modelData.short_id
+                    font.family = Theme.mono
+                    font.pixelSize = Theme.small
+                # qml:PlanView.qml:251 (ColumnLayout)
+                ui.Column
+                  Layout.fillWidth = true
+                  spacing = 1
+                  # qml:PlanView.qml:253 (GLabel)
+                  ui.GLabel
+                    text = Theme.fmtDateTime(modelData.time) + "  (" + Theme.fmtRelTime(modelData.time) + ")"; font.weight : Font.DemiBold
+                  # qml:PlanView.qml:254 (GLabel)
+                  ui.GLabel
+                    Layout.fillWidth = true
+                    font.pixelSize = Theme.small
+                    color = Theme.fgSecondary
+                    text = (modelData.hostname or "") +(modelData.total_files ?("  ·  " + modelData.total_files + " files  ·  " + Theme.fmtBytes(modelData.total_bytes)) : "")
+                # qml:PlanView.qml:259 (PushButton)
+                ui.PushButton
+                  text = "Browse & Restore…"
+                  tip = "Explore files in this snapshot and restore selected items or everything"
+                  onClicked = pv.win.openSnapshotBrowser(pv.plan.repo_id, modelData)
+                # qml:PlanView.qml:264 (GButton)
+                ui.GButton
+                  iconName = "edit-delete|user-trash"
+                  tip = "Forget (remove) this snapshot"
+                  onClicked = pv.win.confirmSheet("Forget snapshot " + modelData.short_id + "?", "This removes the snapshot from restic's index. Run Prune to reclaim disk space.", "Forget Snapshot",() => pv.win.forgetSnapshot(pv.plan.repo_id, modelData.snapshot_id, false))
+      # qml:PlanView.qml:281 (Rectangle)
+      ui.Rect
+        visible = pv.tab == = 1
+        Layout.fillWidth = true
+        implicitHeight = histCol.implicitHeight + 8
+        radius = Theme.glassRadius
+        color = Theme.field
+        border.color = Theme.separator
+        # qml:PlanView.qml:288 (Column)
+        ui.Column
+          id = histCol
+          anchors.left = parent.left
+          anchors.right = parent.right
+          y = 4
+          # qml:PlanView.qml:291 (GLabel)
+          ui.GLabel
+            visible = pv.planOps.length == = 0
+            width = parent.width
+            height = 48
+            horizontalAlignment = Text.AlignHCenter
+            verticalAlignment = Text.AlignVCenter
+            color = Theme.fgSecondary
+            text = "No runs recorded for this plan yet."
+          # qml:PlanView.qml:297 (Repeater)
+          ui.List
+            model = pv.planOps
+            # qml:PlanView.qml:299 (Item)
+            ui.Box
+              mut modelData: Any = None
+              mut index: i64 = None
+              width = parent.width
+              height = 44
+              # qml:PlanView.qml:303 (Rectangle)
+              ui.Rect
+                visible = index > 0
+                x = 12
+                width = parent.width - 24
+                height = 1
+                color = Theme.separator
+              # qml:PlanView.qml:304 (Rectangle)
+              ui.Rect
+                anchors.fill = parent
+                anchors.margins = 3
+                radius = Theme.radius
+                color = hma.containsMouse ? Theme.hover : "transparent"
+              # qml:PlanView.qml:305 (MouseArea)
+              ui.MouseArea
+                id = hma
+                anchors.fill = parent
+                hoverEnabled = true
+                cursorShape = Qt.PointingHandCursor
+                onClicked = pv.win.openOpLog(modelData)
+              # qml:PlanView.qml:306 (RowLayout)
+              ui.Row
+                anchors.fill = parent
+                anchors.leftMargin = 14
+                anchors.rightMargin = 14
+                spacing = 10
+                # qml:PlanView.qml:308 (Rectangle)
+                ui.Rect
+                  width = 8
+                  height = 8
+                  radius = 4
+                  color = Theme.statusColor(modelData.status)
+                # qml:PlanView.qml:309 (GLabel)
+                ui.GLabel
+                  width = 66
+                  font.weight = Font.DemiBold
+                  font.pixelSize = Theme.small
+                  text = modelData.kind
+                # qml:PlanView.qml:310 (GLabel)
+                ui.GLabel
+                  Layout.fillWidth = true
+                  text = modelData.error_message ? modelData.error_message :(modelData.files_new + " new, " + modelData.files_changed + " changed  ·  +" + Theme.fmtBytes(modelData.bytes_added))
+                  color = modelData.status == = "error" ? Theme.danger : Theme.fg
+                # qml:PlanView.qml:316 (GLabel)
+                ui.GLabel
+                  font.pixelSize = Theme.small
+                  color = Theme.fgSecondary
+                  text = Theme.fmtDuration(modelData.started_at, modelData.finished_at)
+                # qml:PlanView.qml:317 (GLabel)
+                ui.GLabel
+                  font.pixelSize = Theme.small
+                  color = Theme.fgSecondary
+                  text = Theme.fmtDateTime(modelData.started_at)

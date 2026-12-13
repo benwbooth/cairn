@@ -1,0 +1,481 @@
+## Direct 1-to-1 port of cairn/core/src/restic.rs
+## Real restic JSON execution engine: backup (--json), snapshots, ls, restore,
+## forget, prune, check, unlock, stats, test_repo, init_repo, and raw commands.
+import env
+import fs
+import process
+import sqlite
+import string
+import core_paths
+import core_util
+import core_config
+import core_db
+import core_live
+import core_rclone
+import core_secrets
+
+struct SnapshotNode
+  name: String
+  path: String
+  kind: String
+  size: i64
+  mtime: String
+
+struct RepoTestResult
+  ok: bool
+  initialized: bool
+  message: String
+  remote_info: String
+
+struct BackupOutcome
+  op_id: i64
+  status: String
+  snapshot_id: String = ""
+  files_new: i64 = 0
+  files_changed: i64 = 0
+  files_unmodified: i64 = 0
+  total_files: i64 = 0
+  bytes_added: i64 = 0
+  total_bytes: i64 = 0
+  error: String = ""
+
+def restic_binary cfg:CairnConfig -> String
+  if not cfg.settings.restic_binary.trim.is_empty
+    return cfg.settings.restic_binary.trim
+  ev = (env.get "CAIRN_RESTIC") ?? ""
+  if not ev.trim.is_empty
+    return ev.trim
+  w = process.which "restic"
+  if not w.is_empty
+    return w
+  if fs.path_exists "/run/current-system/sw/bin/restic"
+    return "/run/current-system/sw/bin/restic"
+  "restic"
+
+def restic_version cfg:CairnConfig -> String
+  r = process.run_cmd (restic_binary cfg) ["version"]
+  if r.is_err
+    return ""
+  lines = (r ?? "").split "\n"
+  if lines.is_empty
+    return ""
+  lines[0].trim
+
+def cairn_restic_available -> bool
+  not (restic_version (CairnConfig {})).is_empty
+
+def cairn_rclone_available -> bool
+  not (core_rclone.rclone_version "").is_empty
+
+def _run_restic_with_env cfg:CairnConfig repo:Repo pw:String args:Array[String] -> String ! ProcessError
+  mut full: Array[String] = []
+  rc = core_rclone.rclone_binary cfg.settings.rclone_binary
+  rc_dir = fs.parent_dir rc
+  old_path = (env.get "PATH") ?? "/usr/bin:/bin"
+  mut path_val = old_path
+  if not rc_dir.is_empty and not (old_path.contains rc_dir)
+    path_val = "${rc_dir}:${old_path}"
+  full.push "RESTIC_REPOSITORY=${repo.uri}"
+  full.push "RESTIC_PASSWORD=${pw}"
+  full.push "RESTIC_CACHE_DIR=${core_paths.restic_cache_dir}"
+  full.push "PATH=${path_val}"
+  full.push (restic_binary cfg)
+  for f in repo.flags
+    if not f.trim.is_empty
+      full.push f.trim
+  for a in args
+    full.push a
+  r = proc_exec "env" full
+  if r.is_err
+    fail "restic command failed"
+  r ?? ""
+
+def _require_pw repo:Repo pw_override:String -> String ! ProcessError
+  if not pw_override.trim.is_empty
+    return pw_override.trim
+  pw = core_secrets.get_password repo
+  if pw.is_empty
+    fail "Missing password for repository '${repo.name}'"
+  pw
+
+def test_repo cfg:CairnConfig repo:Repo pw_override:String -> RepoTestResult
+  mut remote_info = ""
+  if repo.kind == "rclone" and not repo.rclone_remote.is_empty
+    tr = core_rclone.test_remote cfg.settings.rclone_binary repo.rclone_remote
+    if tr.is_err
+      return RepoTestResult {
+        ok: false,
+        initialized: false,
+        message: "rclone remote '${repo.rclone_remote}' failed",
+        remote_info: ""
+      }
+    remote_info = (tr ?? "")
+  pw_res = _require_pw repo pw_override
+  if pw_res.is_err
+    return RepoTestResult {
+      ok: false,
+      initialized: false,
+      message: "Repository password is missing",
+      remote_info: remote_info
+    }
+  pw = pw_res ?? ""
+  res = _run_restic_with_env cfg repo pw ["cat", "config"]
+  if res.is_ok
+    return RepoTestResult {
+      ok: true,
+      initialized: true,
+      message: "Connected to initialized restic repository.",
+      remote_info: remote_info
+    }
+  RepoTestResult {
+    ok: false,
+    initialized: false,
+    message: "Repository not initialized or unreachable.",
+    remote_info: remote_info
+  }
+
+def init_repo cfg:CairnConfig repo:Repo pw_override:String -> () ! ProcessError
+  pw = _require_pw repo pw_override ?
+  mut db = core_db.open_db
+  op_id = core_db.start_operation db "init" repo.id "" "" "manual"
+  res = _run_restic_with_env cfg repo pw ["init"]
+  if res.is_ok
+    core_db.finish_operation db (OperationFinish { op_id: op_id, status: "success", log_text: "Initialized repository ${repo.uri}" })
+    sqlite.close db
+    return ()
+  core_db.finish_operation db (OperationFinish { op_id: op_id, status: "error", error_message: "restic init failed", log_text: "restic init failed", percent_done: 0 })
+  sqlite.close db
+  fail "restic init failed for '${repo.id}'"
+
+def _plan_id_from_tags tags:Array[String] -> String
+  for tg in tags
+    if tg.starts_with "cairn:plan:"
+      return tg[11:]
+  ""
+
+def refresh_snapshots cfg:CairnConfig repo:Repo -> Array[CachedSnapshot] ! ProcessError
+  pw = _require_pw repo "" ?
+  res = _run_restic_with_env cfg repo pw ["snapshots", "--json"]
+  if not res.is_ok
+    fail "restic snapshots failed for '${repo.id}'"
+  raw = (res ?? "[]").trim
+  mut snaps: Array[CachedSnapshot] = []
+  for item in core_util.json_array_items raw
+    es = core_util.json_object_entries item
+    sid = core_util.val_as_str (core_util.entry_lookup es "id") ""
+    sh = core_util.val_as_str (core_util.entry_lookup es "short_id") ""
+    tm = core_util.val_as_str (core_util.entry_lookup es "time") ""
+    hn = core_util.val_as_str (core_util.entry_lookup es "hostname") ""
+    un = core_util.val_as_str (core_util.entry_lookup es "username") ""
+    ps = core_util.json_array_strings (core_util.entry_lookup es "paths")
+    tgs = core_util.json_array_strings (core_util.entry_lookup es "tags")
+    pid = _plan_id_from_tags tgs
+    mut short_id_v = sh
+    if short_id_v.is_empty and sid.length >= 8
+      short_id_v = sid[0:8]
+    if not sid.is_empty
+      snaps.push (CachedSnapshot {
+        repo_id: repo.id,
+        snapshot_id: sid,
+        short_id: short_id_v,
+        time: tm,
+        hostname: hn,
+        username: un,
+        paths: ps,
+        tags: tgs,
+        plan_id: pid
+      })
+  mut db = core_db.open_db
+  core_db.replace_snapshots db repo.id snaps
+  sqlite.close db
+  snaps
+
+def stats_repo cfg:CairnConfig repo:Repo -> CachedRepoStats ! ProcessError
+  pw = _require_pw repo "" ?
+  r1 = _run_restic_with_env cfg repo pw ["stats", "--mode", "raw-data", "--json"]
+  if not r1.is_ok
+    fail "restic stats failed for '${repo.id}'"
+  e1 = core_util.json_object_entries (r1 ?? "{}")
+  total_size = core_util.val_as_i64 (core_util.entry_lookup e1 "total_size") 0
+  mut total_files = core_util.val_as_i64 (core_util.entry_lookup e1 "total_file_count") 0
+  mut snaps_cnt = core_util.val_as_i64 (core_util.entry_lookup e1 "snapshots_count") 0
+  mut raw_size: i64 = 0
+  r2 = _run_restic_with_env cfg repo pw ["stats", "--mode", "restore-size", "--json"]
+  if r2.is_ok
+    e2 = core_util.json_object_entries (r2 ?? "{}")
+    raw_size = core_util.val_as_i64 (core_util.entry_lookup e2 "total_size") 0
+    if total_files == 0
+      total_files = core_util.val_as_i64 (core_util.entry_lookup e2 "total_file_count") 0
+    if snaps_cnt == 0
+      snaps_cnt = core_util.val_as_i64 (core_util.entry_lookup e2 "snapshots_count") 0
+  st = CachedRepoStats {
+    repo_id: repo.id,
+    total_size: total_size,
+    total_file_count: total_files,
+    snapshots_count: snaps_cnt,
+    raw_size: raw_size,
+    updated_at: core_util.now_ms
+  }
+  mut db = core_db.open_db
+  core_db.upsert_repo_stats db st
+  sqlite.close db
+  st
+
+def ls_snapshot cfg:CairnConfig repo:Repo snap_id:String dir_path:String -> Array[SnapshotNode] ! ProcessError
+  pw = _require_pw repo "" ?
+  mut target_dir = dir_path.trim
+  if target_dir.is_empty
+    target_dir = "/"
+  res = _run_restic_with_env cfg repo pw ["ls", "--json", snap_id, target_dir]
+  if not res.is_ok
+    fail "restic ls failed for snapshot '$snap_id'"
+  mut out: Array[SnapshotNode] = []
+  for ln in (res ?? "").split "\n"
+    t = ln.trim
+    if t.is_empty or not (t.starts_with "{")
+      continue
+    es = core_util.json_object_entries t
+    st = core_util.val_as_str (core_util.entry_lookup es "struct_type") ""
+    if st == "node"
+      nm = core_util.val_as_str (core_util.entry_lookup es "name") ""
+      pth = core_util.val_as_str (core_util.entry_lookup es "path") ""
+      tp = core_util.val_as_str (core_util.entry_lookup es "type") "file"
+      sz = core_util.val_as_i64 (core_util.entry_lookup es "size") 0
+      mt = core_util.val_as_str (core_util.entry_lookup es "mtime") ""
+      if pth != target_dir and not nm.is_empty
+        out.push (SnapshotNode { name: nm, path: pth, kind: tp, size: sz, mtime: mt })
+  out
+
+def restore_snapshot cfg:CairnConfig repo:Repo snap_id:String target:String includes:Array[String] trigger:String -> () ! ProcessError
+  pw = _require_pw repo "" ?
+  _ = fs.mkdir_p target
+  mut db = core_db.open_db
+  op_id = core_db.start_operation db "restore" repo.id "" snap_id trigger
+  mut args: Array[String] = ["restore", snap_id, "--target", target]
+  for inc in includes
+    if not inc.trim.is_empty
+      args.push "--include"
+      args.push inc.trim
+  res = _run_restic_with_env cfg repo pw args
+  if res.is_ok
+    core_db.finish_operation db (OperationFinish { op_id: op_id, status: "success", snapshot_id: snap_id, log_text: res ?? "" })
+    sqlite.close db
+    return ()
+  err = "restic restore failed"
+  core_db.finish_operation db (OperationFinish { op_id: op_id, status: "error", snapshot_id: snap_id, error_message: err, log_text: err, percent_done: 0 })
+  sqlite.close db
+  fail err
+
+def forget_snapshot cfg:CairnConfig repo:Repo snap_id:String prune:bool -> () ! ProcessError
+  pw = _require_pw repo "" ?
+  mut db = core_db.open_db
+  op_id = core_db.start_operation db "forget" repo.id "" snap_id "manual"
+  mut args: Array[String] = ["forget", snap_id]
+  if prune
+    args.push "--prune"
+  res = _run_restic_with_env cfg repo pw args
+  if res.is_ok
+    core_db.finish_operation db (OperationFinish { op_id: op_id, status: "success", snapshot_id: snap_id, log_text: res ?? "" })
+    sqlite.close db
+    _ = refresh_snapshots cfg repo
+    return ()
+  err = "restic forget failed"
+  core_db.finish_operation db (OperationFinish { op_id: op_id, status: "error", snapshot_id: snap_id, error_message: err, log_text: err, percent_done: 0 })
+  sqlite.close db
+  fail err
+
+def forget_plan cfg:CairnConfig repo:Repo plan:Plan trigger:String -> () ! ProcessError
+  pw = _require_pw repo "" ?
+  mut db = core_db.open_db
+  op_id = core_db.start_operation db "forget" repo.id plan.id "" trigger
+  mut args: Array[String] = ["forget", "--tag", "cairn:plan:${plan.id}"]
+  for ra in core_config.retention_to_restic_args plan.retention
+    args.push ra
+  res = _run_restic_with_env cfg repo pw args
+  if res.is_ok
+    core_db.finish_operation db (OperationFinish { op_id: op_id, status: "success", log_text: res ?? "" })
+    sqlite.close db
+    _ = refresh_snapshots cfg repo
+    return ()
+  err = "restic forget failed"
+  core_db.finish_operation db (OperationFinish { op_id: op_id, status: "error", error_message: err, log_text: err, percent_done: 0 })
+  sqlite.close db
+  fail err
+
+def prune_repo cfg:CairnConfig repo:Repo trigger:String -> () ! ProcessError
+  pw = _require_pw repo "" ?
+  mut db = core_db.open_db
+  op_id = core_db.start_operation db "prune" repo.id "" "" trigger
+  mut args: Array[String] = ["prune"]
+  if not repo.prune_policy.max_unused.trim.is_empty
+    args.push "--max-unused"
+    args.push repo.prune_policy.max_unused.trim
+  res = _run_restic_with_env cfg repo pw args
+  if res.is_ok
+    core_db.finish_operation db (OperationFinish { op_id: op_id, status: "success", log_text: res ?? "" })
+    sqlite.close db
+    return ()
+  err = "restic prune failed"
+  core_db.finish_operation db (OperationFinish { op_id: op_id, status: "error", error_message: err, log_text: err, percent_done: 0 })
+  sqlite.close db
+  fail err
+
+def check_repo cfg:CairnConfig repo:Repo subset:String trigger:String -> () ! ProcessError
+  pw = _require_pw repo "" ?
+  mut db = core_db.open_db
+  op_id = core_db.start_operation db "check" repo.id "" "" trigger
+  mut args: Array[String] = ["check"]
+  if not subset.trim.is_empty
+    args.push "--read-data-subset"
+    args.push subset.trim
+  res = _run_restic_with_env cfg repo pw args
+  if res.is_ok
+    core_db.finish_operation db (OperationFinish { op_id: op_id, status: "success", log_text: res ?? "" })
+    sqlite.close db
+    return ()
+  err = "restic check failed"
+  core_db.finish_operation db (OperationFinish { op_id: op_id, status: "error", error_message: err, log_text: err, percent_done: 0 })
+  sqlite.close db
+  fail err
+
+def unlock_repo cfg:CairnConfig repo:Repo trigger:String -> () ! ProcessError
+  pw = _require_pw repo "" ?
+  mut db = core_db.open_db
+  op_id = core_db.start_operation db "unlock" repo.id "" "" trigger
+  res = _run_restic_with_env cfg repo pw ["unlock"]
+  if res.is_ok
+    core_db.finish_operation db (OperationFinish { op_id: op_id, status: "success", log_text: res ?? "" })
+    sqlite.close db
+    return ()
+  err = "restic unlock failed"
+  core_db.finish_operation db (OperationFinish { op_id: op_id, status: "error", error_message: err, log_text: err, percent_done: 0 })
+  sqlite.close db
+  fail err
+
+def raw_command cfg:CairnConfig repo:Repo rest:Array[String] -> Array[String] ! ProcessError
+  pw = _require_pw repo "" ?
+  mut db = core_db.open_db
+  op_id = core_db.start_operation db "custom" repo.id "" "" "cli"
+  res = _run_restic_with_env cfg repo pw rest
+  combined = (res ?? "").trim
+  mut code_s = "0"
+  mut st = "success"
+  if not res.is_ok
+    code_s = "1"
+    st = "error"
+  mut err_raw = ""
+  if not res.is_ok
+    err_raw = combined
+  core_db.finish_operation db (OperationFinish { op_id: op_id, status: st, log_text: combined, error_message: err_raw })
+  sqlite.close db
+  [code_s, combined]
+
+def run_plan cfg:CairnConfig plan:Plan trigger:String dry_run:bool -> BackupOutcome ! ProcessError
+  repo_opt = core_config.find_repo cfg plan.repo_id
+  if repo_opt.is_none
+    fail "Repository '${plan.repo_id}' not found"
+  repo = repo_opt.unwrap
+  pw = _require_pw repo "" ?
+  mut db = core_db.open_db
+  op_id = core_db.start_operation db "backup" repo.id plan.id "" trigger
+  core_live.write_live (LiveOp {
+    op_id: op_id,
+    kind: "backup",
+    repo_id: repo.id,
+    plan_id: plan.id,
+    trigger: trigger,
+    pid: core_live.current_pid,
+    started_at: core_util.now_ms,
+    phase: "Scanning files"
+  })
+
+  mut args: Array[String] = ["backup", "--json"]
+  if dry_run
+    args.push "--dry-run"
+  if plan.exclude_caches
+    args.push "--exclude-caches"
+  if plan.one_file_system
+    args.push "--one-file-system"
+  args.push "--tag"
+  args.push "cairn:plan:${plan.id}"
+  for tg in plan.tags
+    if not tg.trim.is_empty
+      args.push "--tag"
+      args.push tg.trim
+  for ex in plan.excludes
+    if not ex.trim.is_empty
+      args.push "--exclude"
+      args.push ex.trim
+  for p in plan.paths
+    args.push p
+
+  res = _run_restic_with_env cfg repo pw args
+  out_txt = res ?? ""
+  err_txt = ""
+
+  mut snap_id = ""
+  mut files_new: i64 = 0
+  mut files_changed: i64 = 0
+  mut files_unmod: i64 = 0
+  mut total_files: i64 = 0
+  mut bytes_added: i64 = 0
+  mut total_bytes: i64 = 0
+  mut summary_j = ""
+
+  for ln in out_txt.split "\n"
+    t = ln.trim
+    if not (t.starts_with "{")
+      continue
+    es = core_util.json_object_entries t
+    mt = core_util.val_as_str (core_util.entry_lookup es "message_type") ""
+    if mt == "summary"
+      summary_j = t
+      snap_id = core_util.val_as_str (core_util.entry_lookup es "snapshot_id") ""
+      files_new = core_util.val_as_i64 (core_util.entry_lookup es "files_new") 0
+      files_changed = core_util.val_as_i64 (core_util.entry_lookup es "files_changed") 0
+      files_unmod = core_util.val_as_i64 (core_util.entry_lookup es "files_unmodified") 0
+      total_files = core_util.val_as_i64 (core_util.entry_lookup es "total_files_processed") 0
+      bytes_added = core_util.val_as_i64 (core_util.entry_lookup es "data_added") 0
+      total_bytes = core_util.val_as_i64 (core_util.entry_lookup es "total_bytes_processed") 0
+
+  mut status = "success"
+  mut err_msg = ""
+  if not res.is_ok
+    status = "error"
+    err_msg = err_txt.trim
+    if err_msg.is_empty
+      err_msg = "restic backup failed"
+
+  mut pct_done: i64 = 0
+  if res.is_ok
+    pct_done = 100
+  core_db.finish_operation db (OperationFinish {
+    op_id: op_id,
+    status: status,
+    snapshot_id: snap_id,
+    files_new: files_new,
+    files_changed: files_changed,
+    files_unmodified: files_unmod,
+    total_files: total_files,
+    bytes_added: bytes_added,
+    total_bytes: total_bytes,
+    percent_done: pct_done,
+    summary_json: summary_j,
+    log_text: "${out_txt}\n${err_txt}".trim,
+    error_message: err_msg
+  })
+  sqlite.close db
+  if res.is_ok and not dry_run
+    _ = refresh_snapshots cfg repo
+  BackupOutcome {
+    op_id: op_id,
+    status: status,
+    snapshot_id: snap_id,
+    files_new: files_new,
+    files_changed: files_changed,
+    files_unmodified: files_unmod,
+    total_files: total_files,
+    bytes_added: bytes_added,
+    total_bytes: total_bytes,
+    error: err_msg
+  }

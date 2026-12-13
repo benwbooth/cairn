@@ -1,0 +1,332 @@
+## Pure-BenLang JSON parser, formatting, time, and slug helpers for cairn-ben.
+import ffi
+import json
+import string
+
+def now_secs -> i64
+  time_unix_secs
+
+def now_ms -> i64
+  time_unix_millis
+
+def _is_ws b:i64 -> bool
+  b == 32 or b == 9 or b == 10 or b == 13
+
+def _skip_ws raw:String start:i64 -> i64
+  n = raw.length
+  mut i = start
+  while i < n and (_is_ws (str_byte_at raw i))
+    i += 1
+  i
+
+def _scan_json_string raw:String start:i64 -> i64
+  n = raw.length
+  mut i = start + 1
+  while i < n
+    b = str_byte_at raw i
+    if b == 92
+      i += 2
+      continue
+    if b == 34
+      return i + 1
+    i += 1
+  n
+
+def unescape_json_string quoted:String -> String
+  if quoted.length < 2
+    return ""
+  n = quoted.length - 1
+  mut out = ""
+  mut i: i64 = 1
+  while i < n
+    b = str_byte_at quoted i
+    if b == 92 and i + 1 < n
+      i += 1
+      c = str_byte_at quoted i
+      if c == 110
+        out += "\n"
+      elif c == 114
+        out += "\r"
+      elif c == 116
+        out += "\t"
+      else
+        out += str_from_byte c
+    else
+      out += str_from_byte b
+    i += 1
+  out
+
+def _scan_json_value raw:String start:i64 -> i64
+  n = raw.length
+  if start >= n
+    return start
+  b = str_byte_at raw start
+  if b == 34
+    return _scan_json_string raw start
+  if b == 123 or b == 91
+    mut depth: i64 = 1
+    mut i = start + 1
+    while i < n and depth > 0
+      c = str_byte_at raw i
+      if c == 34
+        i = _scan_json_string raw i
+        continue
+      if c == 123 or c == 91
+        depth += 1
+      elif c == 125 or c == 93
+        depth -= 1
+      i += 1
+    return i
+  mut i = start
+  while i < n
+    c = str_byte_at raw i
+    if c == 44 or c == 125 or c == 93 or (_is_ws c)
+      break
+    i += 1
+  i
+
+def json_object_entries obj_raw:String -> Array[Array[String]]
+  mut entries: Array[Array[String]] = []
+  t = obj_raw.trim
+  if t.length < 2 or (str_byte_at t 0) != 123
+    return entries
+  n = t.length
+  mut i = _skip_ws t 1
+  while i < n
+    i = _skip_ws t i
+    if i >= n or (str_byte_at t i) == 125
+      break
+    if (str_byte_at t i) == 44
+      i += 1
+      continue
+    if (str_byte_at t i) != 34
+      break
+    k_end = _scan_json_string t i
+    key = unescape_json_string t[i:k_end]
+    i = _skip_ws t k_end
+    if i >= n or (str_byte_at t i) != 58
+      break
+    i = _skip_ws t (i + 1)
+    v_end = _scan_json_value t i
+    val = t[i:v_end]
+    entries.push [key, val]
+    i = v_end
+  entries
+
+def json_array_items arr_raw:String -> Array[String]
+  mut out: Array[String] = []
+  t = arr_raw.trim
+  if t.length < 2 or (str_byte_at t 0) != 91
+    return out
+  n = t.length
+  mut i = _skip_ws t 1
+  while i < n
+    i = _skip_ws t i
+    if i >= n or (str_byte_at t i) == 93
+      break
+    if (str_byte_at t i) == 44
+      i += 1
+      continue
+    v_end = _scan_json_value t i
+    if v_end <= i
+      break
+    out.push t[i:v_end]
+    i = v_end
+  out
+
+def json_array_strings arr_raw:String -> Array[String]
+  mut out: Array[String] = []
+  for item in json_array_items arr_raw
+    t = item.trim
+    if t.length >= 2 and (str_byte_at t 0) == 34
+      out.push (unescape_json_string t)
+  out
+
+def entry_lookup entries:Array[Array[String]] key:String -> String
+  for e in entries
+    if e.length >= 2 and e[0] == key
+      return e[1]
+  ""
+
+def entry_has entries:Array[Array[String]] key:String -> bool
+  for e in entries
+    if e.length >= 2 and e[0] == key
+      return true
+  false
+
+def val_as_str raw_val:String def_val:String -> String
+  t = raw_val.trim
+  if t.length >= 2 and (str_byte_at t 0) == 34
+    return unescape_json_string t
+  def_val
+
+def val_as_i64 raw_val:String def_val:i64 -> i64
+  t = raw_val.trim
+  if t.is_empty
+    return def_val
+  if t.contains "."
+    parts = t.split "."
+    return parts[0].to_i64 ?? def_val
+  t.to_i64 ?? def_val
+
+def val_as_pct_hundredths raw_val:String -> i64
+  ## Parses JSON float 0.0..1.0 as integer 0..100
+  t = raw_val.trim
+  if t.is_empty
+    return 0
+  if not (t.contains ".")
+    v = t.to_i64 ?? 0
+    if v <= 1
+      return v * 100
+    return v
+  parts = t.split "."
+  whole = parts[0].to_i64 ?? 0
+  if whole >= 1
+    return 100
+  mut frac_s = ""
+  if parts.length > 1
+    frac_s = parts[1]
+  if frac_s.length == 0
+    return 0
+  if frac_s.length == 1
+    return (frac_s.to_i64 ?? 0) * 10
+  frac_s[0:2].to_i64 ?? 0
+
+def val_as_bool raw_val:String def_val:bool -> bool
+  t = raw_val.trim
+  if t == "true"
+    return true
+  if t == "false"
+    return false
+  def_val
+
+def json_str_arr xs:Array[String] -> String
+  mut q: Array[String] = []
+  for x in xs
+    q.push (json.quote x)
+  json.arr q
+
+def slugify s:String -> String
+  low = string.to_ascii_lower s
+  mut out = ""
+  mut prev_dash = false
+  mut i: i64 = 0
+  while i < low.length
+    b = str_byte_at low i
+    is_an = (b >= 97 and b <= 122) or (b >= 48 and b <= 57)
+    if is_an
+      out += str_from_byte b
+      prev_dash = false
+    elif (not prev_dash) and (not out.is_empty)
+      out += "-"
+      prev_dash = true
+    i += 1
+  while out.ends_with "-"
+    out = out[0:(out.length - 1)]
+  if out.is_empty
+    return "item"
+  out
+
+def human_bytes b:i64 -> String
+  if b <= 0
+    return "0 B"
+  if b < 1024
+    return "${b} B"
+  mut v = b * 10
+  mut idx: i64 = 0
+  units = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"]
+  while v >= 10240 and idx < 5
+    v = v / 1024
+    idx += 1
+  if idx == 0
+    return "${b} B"
+  whole = v / 10
+  tenths = v % 10
+  "${whole}.${tenths} ${units[idx]}"
+
+def fmt_rel_ms ms:i64 -> String
+  if ms <= 0
+    return "Never"
+  diff = (now_ms - ms) / 1000
+  if diff < 0
+    return "Just now"
+  if diff < 60
+    return "Just now"
+  if diff < 3600
+    return "${diff / 60}m ago"
+  if diff < 86400
+    return "${diff / 3600}h ago"
+  if diff < 86400 * 14
+    return "${diff / 86400}d ago"
+  fmt_date_ms ms
+
+def fmt_date_ms ms:i64 -> String
+  if ms <= 0
+    return "—"
+  ts = ms / 1000
+  mut out = "${ts}"
+  unsafe
+    h = ffi.dlopen ""
+    fn_localtime_r = ffi.dlsym h "localtime_r"
+    fn_strftime = ffi.dlsym h "strftime"
+    if fn_localtime_r != 0 and fn_strftime != 0
+      tbox = ffi.alloc 8
+      tm_buf = ffi.alloc 128
+      str_buf = ffi.alloc 64
+      ffi.write_i64 tbox 0 ts
+      tm_ptr = ffi.call2 fn_localtime_r tbox tm_buf
+      if tm_ptr != 0
+        n = ffi.call4 fn_strftime str_buf 64 (ffi.cstr "%Y-%m-%d %H:%M") tm_ptr
+        if n > 0
+          out = (ffi.read_cstr str_buf).trim
+      ffi.free str_buf
+      ffi.free tm_buf
+      ffi.free tbox
+  out
+
+def fmt_utc_stamp ts:i64 fmt:String -> String
+  mut out = "${ts}"
+  unsafe
+    h = ffi.dlopen ""
+    fn_gmtime_r = ffi.dlsym h "gmtime_r"
+    fn_strftime = ffi.dlsym h "strftime"
+    if fn_gmtime_r != 0 and fn_strftime != 0
+      tbox = ffi.alloc 8
+      tm_buf = ffi.alloc 128
+      str_buf = ffi.alloc 64
+      ffi.write_i64 tbox 0 ts
+      tm_ptr = ffi.call2 fn_gmtime_r tbox tm_buf
+      if tm_ptr != 0
+        n = ffi.call4 fn_strftime str_buf 64 (ffi.cstr fmt) tm_ptr
+        if n > 0
+          out = (ffi.read_cstr str_buf).trim
+      ffi.free str_buf
+      ffi.free tm_buf
+      ffi.free tbox
+  out
+
+def fmt_iso_now -> String
+  fmt_utc_stamp now_secs "%Y-%m-%dT%H:%M:%SZ"
+
+def fmt_duration start_ms:i64 end_ms:i64 -> String
+  if start_ms <= 0 or end_ms <= 0 or end_ms < start_ms
+    return "—"
+  mut s = (end_ms - start_ms + 500) / 1000
+  if s < 1
+    s = 1
+  if s < 60
+    return "${s}s"
+  if s < 3600
+    return "${s / 60}m ${s % 60}s"
+  "${s / 3600}h ${(s % 3600) / 60}m"
+
+def shell_quote s:String -> String
+  rep = s.replace "'" "'\"'\"'"
+  "'$rep'"
+
+def clamp_i64 v:i64 lo:i64 hi:i64 -> i64
+  if v < lo
+    return lo
+  if v > hi
+    return hi
+  v

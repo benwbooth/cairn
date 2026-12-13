@@ -1,0 +1,209 @@
+## Direct 1-to-1 port of cairn/core/src/btrfs.rs
+import env
+import fs
+import process
+import sqlite
+import string
+import core_config
+import core_db
+import core_util
+
+struct BtrfsMount
+  device: String
+  mount_point: String
+  subvol: String
+
+struct BtrfsSnapshot
+  plan_id: String
+  name: String
+  path: String
+  created_at: String
+  read_only: bool
+
+struct BtrfsOverview
+  available: bool
+  version: String
+  mounts: Array[BtrfsMount]
+
+def btrfs_binary -> String
+  ov = (env.get "CAIRN_BTRFS") ?? ""
+  if not ov.trim.is_empty
+    return ov.trim
+  w = process.which "btrfs"
+  if not w.is_empty
+    return w
+  "btrfs"
+
+def btrfs_version -> String
+  r = process.run_cmd btrfs_binary ["--version"]
+  if r.is_err
+    return ""
+  lines = (r ?? "").split "\n"
+  if lines.is_empty
+    return ""
+  lines[0].trim
+
+def _unescape_mount s:String -> String
+  (((s.replace "\\040" " ").replace "\\011" "\t").replace "\\012" "\n").replace "\\134" "\\"
+
+def detect_mounts -> Array[BtrfsMount]
+  mut out: Array[BtrfsMount] = []
+  if not (fs.path_exists "/proc/mounts")
+    return out
+  raw = (fs.read_text "/proc/mounts") ?? ""
+  mut seen: Array[String] = []
+  for ln in raw.split "\n"
+    parts = ln.split " "
+    if parts.length < 4 or parts[2] != "btrfs"
+      continue
+    mp = _unescape_mount parts[1]
+    if mp.starts_with "/nix/store" or mp.starts_with "/run/"
+      continue
+    mut dup = false
+    for s in seen
+      if s == mp
+        dup = true
+        break
+    if dup
+      continue
+    seen.push mp
+    mut subvol = "/"
+    for opt in parts[3].split ","
+      if opt.starts_with "subvol="
+        subvol = opt[7:]
+        break
+    out.push (BtrfsMount {
+      device: parts[0],
+      mount_point: mp,
+      subvol: subvol
+    })
+  out
+
+def overview -> BtrfsOverview
+  ver = btrfs_version
+  mounts = detect_mounts
+  BtrfsOverview {
+    available: (not ver.is_empty) and (not mounts.is_empty),
+    version: ver,
+    mounts: mounts
+  }
+
+def _run_btrfs use_pkexec:bool args:Array[String] -> String ! ProcessError
+  if use_pkexec
+    mut pa: Array[String] = [btrfs_binary]
+    for a in args
+      pa.push a
+    return process.run_cmd "pkexec" pa
+  process.run_cmd btrfs_binary args
+
+def list_snapshots plan:BtrfsPlan -> Array[BtrfsSnapshot]
+  mut out: Array[BtrfsSnapshot] = []
+  dir = plan.snapshot_dir
+  if dir.is_empty or not (fs.path_exists dir)
+    return out
+  pfx = "${plan.id}-"
+  mut names: Array[String] = []
+  for nm in fs.list_dir dir
+    if nm.starts_with pfx
+      names.push nm
+  ## Reverse chronological order (timestamp suffix YYYYMMDD-HHMMSS)
+  mut i: i64 = 0
+  while i < names.length
+    mut j = i + 1
+    while j < names.length
+      if names[j] > names[i]
+        tmp = names[i]
+        names.set i names[j]
+        names.set j tmp
+      j += 1
+    i += 1
+  for nm in names
+    out.push (BtrfsSnapshot {
+      plan_id: plan.id,
+      name: nm,
+      path: "$dir/$nm",
+      created_at: nm,
+      read_only: plan.read_only
+    })
+  out
+
+def delete_snapshot plan:BtrfsPlan snap_name:String -> () ! ProcessError
+  sp = "${plan.snapshot_dir}/$snap_name"
+  _ = _run_btrfs plan.use_pkexec ["subvolume", "delete", sp] ?
+  ()
+
+def apply_retention plan:BtrfsPlan -> i64
+  snaps = list_snapshots plan
+  mut keep_n = plan.keep_last
+  if keep_n <= 0
+    keep_n = 5
+  mut removed: i64 = 0
+  mut i = keep_n
+  while i < snaps.length
+    r = delete_snapshot plan snaps[i].name
+    if r.is_ok
+      removed += 1
+    i += 1
+  removed
+
+def take_snapshot cfg:CairnConfig plan:BtrfsPlan trigger:String -> BtrfsSnapshot ! ProcessError
+  mut db = core_db.open_db
+  op_id = core_db.start_operation db "btrfs_snapshot" "btrfs:${plan.id}" plan.id "" trigger
+  stamp = core_util.fmt_utc_stamp core_util.now_secs "%Y%m%d-%H%M%S"
+  snap_name = "${plan.id}-$stamp"
+  dest = plan.snapshot_dir
+  if not (fs.path_exists dest)
+    if plan.use_pkexec
+      _ = process.run_cmd "pkexec" ["mkdir", "-p", dest]
+    else
+      _ = fs.mkdir_p dest
+  snap_path = "$dest/$snap_name"
+  mut args: Array[String] = ["subvolume", "snapshot"]
+  if plan.read_only
+    args.push "-r"
+  args.push plan.source_subvolume
+  args.push snap_path
+  res = _run_btrfs plan.use_pkexec args
+  if res.is_ok
+    pruned = apply_retention plan
+    mut log_txt = "Created Btrfs snapshot $snap_path"
+    if pruned > 0
+      log_txt += "\nRetention removed $pruned older snapshot(s)."
+    core_db.finish_operation db (OperationFinish {
+      op_id: op_id,
+      status: "success",
+      snapshot_id: snap_name,
+      log_text: log_txt
+    })
+    sqlite.close db
+    return BtrfsSnapshot {
+      plan_id: plan.id,
+      name: snap_name,
+      path: snap_path,
+      created_at: core_util.fmt_iso_now,
+      read_only: plan.read_only
+    }
+  err_msg = "btrfs snapshot failed"
+  core_db.finish_operation db (OperationFinish {
+    op_id: op_id,
+    status: "error",
+    error_message: err_msg,
+    log_text: err_msg,
+    percent_done: 0
+  })
+  sqlite.close db
+  fail err_msg
+
+def restore_files plan:BtrfsPlan snap_name:String target:String rel_paths:Array[String] -> () ! ProcessError
+  snap_root = "${plan.snapshot_dir}/$snap_name"
+  _ = fs.mkdir_p target
+  if rel_paths.is_empty
+    _ = process.run_cmd "cp" ["-a", "--reflink=auto", "${snap_root}/.", target] ?
+    return ()
+  for rp in rel_paths
+    clean = string.strip_prefix (rp.trim) "/"
+    src = "$snap_root/$clean"
+    dst = "$target/$clean"
+    _ = fs.mkdir_p (fs.parent_dir dst)
+    _ = process.run_cmd "cp" ["-a", "--reflink=auto", src, dst] ?
+  ()

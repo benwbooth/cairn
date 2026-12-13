@@ -1,0 +1,46 @@
+## Direct 1-to-1 port of cairn/qml/AppMenu.qml (Hearth/Arbor Liquid Glass menu)
+import ui
+import controller
+import ui_theme
+
+def _mitem label:String act:String checked:bool th:CairnTheme -> El
+  mut chk = ""
+  if checked
+    chk = "✓"
+  ui.Row spacing=6 pad=8 height=28 radius=7 action=act children=[
+    ui.Label text=chk size=12 bold=true fg=th.accent width=14 height=20,
+    ui.Label text=label size=12 fg=th.fg height=20 flex=1
+  ]
+
+def qml_cairn_app_menu ctl:CairnController win_w:i64 th:CairnTheme -> El
+  mw: i64 = 236
+  mx = win_w - mw - 14
+  my: i64 = 50
+  mut glass_bg = ui.rgba 30 32 38 244
+  if not th.dark
+    glass_bg = ui.rgba 246 246 250 244
+
+  mut kids: Array[El] = [
+    _mitem "Add Repository…" "action:add_repo" false th,
+    _mitem "New Backup Plan…" "action:new_plan" false th,
+    _mitem "New Btrfs Plan…" "action:new_btrfs" false th,
+    ui.Divider,
+    _mitem "Refresh Status" "action:refresh" false th,
+    _mitem "Sync Timers" "action:sync_timers" false th,
+    ui.Divider,
+    _mitem "Overview" "nav:overview" (ctl.active_page == "overview") th,
+    _mitem "Activity" "nav:activity" (ctl.active_page == "activity") th,
+    _mitem "Schedules" "nav:schedules" (ctl.active_page == "schedules") th,
+    _mitem "Show Sidebar" "sidebar:toggle" ctl.sidebar_open th,
+    ui.Divider,
+    _mitem "Settings…" "action:settings" false th,
+    _mitem "Cairn Help" "action:help" false th,
+    _mitem "Keyboard Shortcuts" "action:shortcuts" false th,
+    _mitem "About Cairn" "action:about" false th,
+    ui.Divider,
+    _mitem "Quit Cairn" "window:close" false th
+  ]
+
+  ui.Popup x=mx y=my width=mw dismiss_action="menu:close" children=[
+    ui.Card pad=6 spacing=2 width=mw radius=12 bg=glass_bg border=th.glass_rim action="focus:keep" children=kids
+  ]

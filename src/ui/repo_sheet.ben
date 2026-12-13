@@ -1,0 +1,61 @@
+## Direct 1-to-1 port of cairn/qml/RepoSheet.qml
+import ui
+import controller
+import ui_theme
+import ui_modal
+
+def _kind_pill label:String k:String cur:String th:CairnTheme -> El
+  mut bg = ui.rgb 54 55 59
+  mut fg = th.fg
+  if cur == k
+    bg = th.accent
+    fg = ui.rgb 255 255 255
+  ui.Button text=label height=26 pad=12 radius=13 size=12 bold=(cur == k) has_bg=true bg=bg has_fg=true fg=fg action="repoform:kind:$k"
+
+def qml_cairn_repo_sheet ctl:CairnController win_w:i64 win_h:i64 th:CairnTheme -> El
+  mut title = "Add Repository"
+  if not ctl.repo_edit_id.is_empty
+    title = "Edit Repository"
+
+  mut kids: Array[El] = [
+    ui.Row spacing=8 height=28 children=[
+      ui.Label text=title size=17 bold=true fg=th.fg flex=1,
+      ui_modal.sheet_close_btn th
+    ],
+    ui.Label text="Name" size=12 fg=th.fg_muted height=16,
+    ui.TextField text=ctl.repo_name placeholder="Backblaze B2 / Home NAS" focused=(ctl.focused_field == "repo_name") width=480 action="focus:repo_name",
+    ui.Label text="Backend" size=12 fg=th.fg_muted height=16,
+    ui.Row spacing=8 height=28 children=[
+      _kind_pill "rclone" "rclone" ctl.repo_kind th,
+      _kind_pill "Local" "local" ctl.repo_kind th,
+      _kind_pill "S3" "s3" ctl.repo_kind th,
+      _kind_pill "Backblaze B2" "b2" ctl.repo_kind th
+    ]
+  ]
+
+  if ctl.repo_kind == "rclone"
+    kids.push (ui.Label text="rclone Remote" size=12 fg=th.fg_muted height=16)
+    kids.push (ui.TextField text=ctl.repo_rclone_remote placeholder="remote-name" focused=(ctl.focused_field == "repo_rclone_remote") width=480 action="focus:repo_rclone_remote")
+    kids.push (ui.Label text="Folder Path inside Remote" size=12 fg=th.fg_muted height=16)
+    kids.push (ui.TextField text=ctl.repo_rclone_path placeholder="Backups/cairn" focused=(ctl.focused_field == "repo_rclone_path") width=480 action="focus:repo_rclone_path")
+  else
+    kids.push (ui.Label text="Repository URI" size=12 fg=th.fg_muted height=16)
+    kids.push (ui.TextField text=ctl.repo_uri placeholder="/mnt/backup/cairn or b2:bucket" focused=(ctl.focused_field == "repo_uri") width=480 action="focus:repo_uri")
+
+  kids.push (ui.Label text="Repository Password (or Password File)" size=12 fg=th.fg_muted height=16)
+  kids.push (ui.Row spacing=8 height=30 children=[
+    ui.TextField text=ctl.repo_pw placeholder="Generated or existing passphrase" focused=(ctl.focused_field == "repo_pw") width=376 action="focus:repo_pw",
+    ui.Button text="Generate" width=96 height=30 radius=15 size=12 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="repoform:genpw"
+  ])
+  kids.push (ui.Row spacing=14 height=24 children=[
+    ui.Checkbox label="Auto-unlock stale locks" checked=ctl.repo_auto_unlock action="repoform:auto_unlock",
+    ui.Checkbox label="Weekly Prune" checked=ctl.repo_prune_on action="repoform:prune_on",
+    ui.Checkbox label="Weekly Check" checked=ctl.repo_check_on action="repoform:check_on"
+  ])
+  kids.push (ui.Row spacing=8 height=34 children=[
+    ui.Spacer flex=1,
+    ui.Button text="Cancel" width=86 height=32 radius=16 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="sheet:close",
+    ui.Button text="Save Repository" width=136 height=32 radius=16 primary=true action="repoform:save"
+  ])
+
+  ui_modal.modal_sheet win_w win_h 520 th kids

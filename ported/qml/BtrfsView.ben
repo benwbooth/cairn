@@ -1,0 +1,234 @@
+## Auto-ported from BtrfsView.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls . Basic
+# qml_import QtQuick . Layouts
+# qml:BtrfsView.qml:7 (Item)
+ui.Box
+  id = bv
+  mut win: Any = None
+  entry: Any = win.btrfsEntry(win.selectedId)
+  plan: Any = entry ? entry.plan : null
+  snaps: Any = entry ?(entry.snapshots or[]) :[]
+  # qml:BtrfsView.qml:15 (Flickable)
+  ui.Scroll
+    id = flick
+    anchors.fill = parent
+    visible = bv.plan != = null
+    contentWidth = width
+    contentHeight = body.implicitHeight + 36
+    clip = true
+    ScrollBar.vertical:
+      # qml:BtrfsView.qml:22 (GScrollBar)
+      ui.GScrollBar
+    # qml:BtrfsView.qml:23 (KineticWheel)
+    ui.KineticWheel
+      flickable = flick
+    # qml:BtrfsView.qml:25 (ColumnLayout)
+    ui.Column
+      id = body
+      x = 24
+      y = 18
+      width = Math.max(320, flick.width - 48)
+      spacing = 16
+      # qml:BtrfsView.qml:32 (RowLayout)
+      ui.Row
+        Layout.fillWidth = true
+        spacing = 8
+        # qml:BtrfsView.qml:35 (ColumnLayout)
+        ui.Column
+          Layout.fillWidth = true
+          spacing = 2
+          # qml:BtrfsView.qml:37 (RowLayout)
+          ui.Row
+            spacing = 8
+            # qml:BtrfsView.qml:39 (GLabel)
+            ui.GLabel
+              text = bv.plan ? bv.plan.name : ""
+              font.pixelSize = Theme.large
+              font.weight = Font.DemiBold
+            # qml:BtrfsView.qml:40 (Rectangle)
+            ui.Rect
+              implicitHeight = 22
+              implicitWidth = bTag.implicitWidth + 14
+              radius = 11
+              color = Qt.rgba(Theme.good.r, Theme.good.g, Theme.good.b, 0.16)
+              # qml:BtrfsView.qml:43 (GLabel)
+              ui.GLabel
+                id = bTag
+                anchors.centerIn = parent
+                font.pixelSize = Theme.caption
+                font.weight = Font.DemiBold
+                color = Theme.good
+                text = bv.plan and bv.plan.read_only ? "Btrfs · Read-Only" : "Btrfs · Writable"
+          # qml:BtrfsView.qml:46 (GLabel)
+          ui.GLabel
+            Layout.fillWidth = true
+            font.pixelSize = Theme.small
+            font.family = Theme.mono
+            color = Theme.fgSecondary
+            text = bv.plan ?(bv.plan.source_subvolume + "  →  " + bv.plan.snapshot_dir) : ""
+        # qml:BtrfsView.qml:51 (PushButton)
+        ui.PushButton
+          text = "Snapshot Now"
+          primary = true
+          tip = "Take an instant Btrfs snapshot of this subvolume now"
+          onClicked = bv.win.btrfsSnapNow(bv.plan.id)
+        # qml:BtrfsView.qml:57 (PushButton)
+        ui.PushButton
+          text = "Apply Retention"
+          tip = "Prune older snapshots according to this plan's retention rules"
+          onClicked = bv.win.btrfsRetentionNow(bv.plan.id)
+        # qml:BtrfsView.qml:62 (PushButton)
+        ui.PushButton
+          text = "Edit…"
+          tip = "Edit subvolume, snapshot folder, schedule, and retention"
+          onClicked = bv.win.openEditBtrfs(bv.plan)
+        # qml:BtrfsView.qml:67 (PushButton)
+        ui.PushButton
+          text = "Delete"
+          destructive = true
+          tip = "Remove this Btrfs snapshot plan and its systemd timer (existing snapshots on disk are kept)"
+          onClicked = bv.win.confirmSheet("Delete Btrfs plan “" + bv.plan.name + "”?", "Removes the plan and its systemd timer. Existing snapshots on disk are NOT deleted.", "Delete Plan",() => bv.win.deleteBtrfsPlan(bv.plan.id))
+      # qml:BtrfsView.qml:81 (RowLayout)
+      ui.Row
+        Layout.fillWidth = true
+        spacing = 12
+        # qml:BtrfsView.qml:84 (Rectangle)
+        ui.Rect
+          Layout.fillWidth = true
+          implicitHeight = 82
+          radius = Theme.glassRadius
+          color = Theme.field
+          border.color = Theme.separator
+          # qml:BtrfsView.qml:86 (ColumnLayout)
+          ui.Column
+            anchors.fill = parent
+            anchors.margins = 12
+            spacing = 3
+            # qml:BtrfsView.qml:88 (GLabel)
+            ui.GLabel
+              text = "Schedule (systemd timer)"
+              font.pixelSize = Theme.small
+              color = Theme.fgSecondary
+            # qml:BtrfsView.qml:89 (GLabel)
+            ui.GLabel
+              text = bv.entry ? bv.entry.schedule_summary : ""
+              font.weight = Font.DemiBold
+            # qml:BtrfsView.qml:90 (GLabel)
+            ui.GLabel
+              font.pixelSize = Theme.small
+              color = Theme.fgSecondary
+              text = (bv.entry and bv.entry.timer and bv.entry.timer.next_run) ?("Next snapshot: " + bv.entry.timer.next_run) : "Timer not scheduled"
+        # qml:BtrfsView.qml:96 (Rectangle)
+        ui.Rect
+          Layout.fillWidth = true
+          implicitHeight = 82
+          radius = Theme.glassRadius
+          color = Theme.field
+          border.color = Theme.separator
+          # qml:BtrfsView.qml:98 (ColumnLayout)
+          ui.Column
+            anchors.fill = parent
+            anchors.margins = 12
+            spacing = 3
+            # qml:BtrfsView.qml:100 (GLabel)
+            ui.GLabel
+              text = "Retention Policy"
+              font.pixelSize = Theme.small
+              color = Theme.fgSecondary
+            # qml:BtrfsView.qml:101 (GLabel)
+            ui.GLabel
+              Layout.fillWidth = true
+              text = bv.entry ? bv.entry.retention_summary : ""
+              font.weight = Font.DemiBold
+            # qml:BtrfsView.qml:102 (GLabel)
+            ui.GLabel
+              font.pixelSize = Theme.small
+              color = Theme.fgSecondary
+              text = bv.snaps.length + " local snapshot" +(bv.snaps.length == = 1 ? "" : "s") + " on disk"
+      # qml:BtrfsView.qml:108 (GLabel)
+      ui.GLabel
+        text = "Local Btrfs Snapshots"
+        font.pixelSize = Theme.title
+        font.weight = Font.DemiBold
+      # qml:BtrfsView.qml:109 (Rectangle)
+      ui.Rect
+        Layout.fillWidth = true
+        implicitHeight = snapCol.implicitHeight + 8
+        radius = Theme.glassRadius
+        color = Theme.field
+        border.color = Theme.separator
+        # qml:BtrfsView.qml:115 (Column)
+        ui.Column
+          id = snapCol
+          anchors.left = parent.left
+          anchors.right = parent.right
+          y = 4
+          # qml:BtrfsView.qml:118 (GLabel)
+          ui.GLabel
+            visible = bv.snaps.length == = 0
+            width = parent.width
+            height = 54
+            horizontalAlignment = Text.AlignHCenter
+            verticalAlignment = Text.AlignVCenter
+            color = Theme.fgSecondary
+            text = "No snapshots found in " +(bv.plan ? bv.plan.snapshot_dir : "") + ". Click Snapshot Now to create one."
+          # qml:BtrfsView.qml:125 (Repeater)
+          ui.List
+            model = bv.snaps
+            # qml:BtrfsView.qml:127 (Item)
+            ui.Box
+              mut modelData: Any = None
+              mut index: i64 = None
+              width = parent.width
+              height = 54
+              # qml:BtrfsView.qml:131 (Rectangle)
+              ui.Rect
+                visible = index > 0
+                x = 12
+                width = parent.width - 24
+                height = 1
+                color = Theme.separator
+              # qml:BtrfsView.qml:132 (RowLayout)
+              ui.Row
+                anchors.fill = parent
+                anchors.leftMargin = 14
+                anchors.rightMargin = 14
+                spacing = 10
+                # qml:BtrfsView.qml:134 (GIcon)
+                ui.GIcon
+                  name = "drive-harddisk|folder"
+                  size = 18
+                  tint = Theme.accent
+                # qml:BtrfsView.qml:135 (ColumnLayout)
+                ui.Column
+                  Layout.fillWidth = true
+                  spacing = 1
+                  # qml:BtrfsView.qml:137 (GLabel)
+                  ui.GLabel
+                    text = modelData.name
+                    font.weight = Font.DemiBold
+                    font.family = Theme.mono
+                  # qml:BtrfsView.qml:138 (GLabel)
+                  ui.GLabel
+                    Layout.fillWidth = true
+                    font.pixelSize = Theme.small
+                    color = Theme.fgSecondary
+                    text = Theme.fmtDateTime(modelData.created_at) + "  (" + Theme.fmtRelTime(modelData.created_at) + ")  ·  " + modelData.path
+                # qml:BtrfsView.qml:143 (PushButton)
+                ui.PushButton
+                  text = "Open in Files"
+                  tip = "Open this snapshot folder directly in Grove / your file manager"
+                  onClicked = bv.win.cn.showInFiles(modelData.path)
+                # qml:BtrfsView.qml:148 (PushButton)
+                ui.PushButton
+                  text = "Browse & Restore…"
+                  tip = "Pick files or folders to restore instantly using Copy-on-Write reflink"
+                  onClicked = bv.win.openBtrfsBrowser(bv.plan, modelData)
+                # qml:BtrfsView.qml:153 (GButton)
+                ui.GButton
+                  iconName = "edit-delete|user-trash"
+                  tip = "Delete this Btrfs snapshot subvolume"
+                  onClicked = bv.win.confirmSheet("Delete Btrfs snapshot “" + modelData.name + "”?", "Runs `btrfs subvolume delete` on " + modelData.path + ".", "Delete Snapshot",() => bv.win.btrfsDeleteSnapshot(bv.plan.id, modelData.name))

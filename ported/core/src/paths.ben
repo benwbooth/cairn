@@ -1,0 +1,149 @@
+## Auto-ported from paths.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import libc
+
+## Cross-platform application directories for Cairn (XDG on Linux,
+## Library on macOS, AppData on Windows), with `CAIRN_*` overrides for tests.
+# use std::path::PathBuf
+# rs:paths.rs:6
+def home_dir -> Path
+  (((var_os "HOME").or_else (fn () = var_os "USERPROFILE")) |> map Path).unwrap_or_else temp_dir
+
+# rs:paths.rs:13
+def config_home -> Path
+  if true
+    _if0 = (var_os "XDG_CONFIG_HOME") |> filter (fn (v) = not v.is_empty)
+    if _if0.is_some
+      mut p = _if0.unwrap
+      return Path p
+    return home_dir.join "Library/Application Support"
+  if true
+    _if1 = (var_os "APPDATA") |> filter (fn (v) = not v.is_empty)
+    if _if1.is_some
+      mut p = _if1.unwrap
+      return Path p
+    return home_dir.join "AppData/Roaming"
+  if true
+    (((var_os "XDG_CONFIG_HOME") |> filter (fn (v) = not v.is_empty)) |> map Path).unwrap_or_else (fn () = home_dir.join ".config")
+
+# rs:paths.rs:37
+def state_home -> Path
+  if true
+    _if2 = (var_os "XDG_STATE_HOME") |> filter (fn (v) = not v.is_empty)
+    if _if2.is_some
+      mut p = _if2.unwrap
+      return Path p
+    return home_dir.join "Library/Application Support"
+  if true
+    _if3 = (var_os "LOCALAPPDATA") |> filter (fn (v) = not v.is_empty)
+    if _if3.is_some
+      mut p = _if3.unwrap
+      return Path p
+    return home_dir.join "AppData/Local"
+  if true
+    (((var_os "XDG_STATE_HOME") |> filter (fn (v) = not v.is_empty)) |> map Path).unwrap_or_else (fn () = home_dir.join ".local/state")
+
+# rs:paths.rs:61
+def cache_home -> Path
+  if true
+    _if4 = (var_os "XDG_CACHE_HOME") |> filter (fn (v) = not v.is_empty)
+    if _if4.is_some
+      mut p = _if4.unwrap
+      return Path p
+    return home_dir.join "Library/Caches"
+  if true
+    _if5 = (var_os "LOCALAPPDATA") |> filter (fn (v) = not v.is_empty)
+    if _if5.is_some
+      mut p = _if5.unwrap
+      return (Path p).join "Cache"
+    return temp_dir.join "cairn-cache"
+  if true
+    (((var_os "XDG_CACHE_HOME") |> filter (fn (v) = not v.is_empty)) |> map Path).unwrap_or_else (fn () = home_dir.join ".cache")
+
+# rs:paths.rs:85
+def runtime_dir -> Path
+  _if6 = (var_os "CAIRN_RUNTIME_DIR") |> filter (fn (v) = not v.is_empty)
+  if _if6.is_some
+    mut p = _if6.unwrap
+    return Path p
+  _if7 = (var_os "XDG_RUNTIME_DIR") |> filter (fn (v) = not v.is_empty)
+  if _if7.is_some
+    mut p = _if7.unwrap
+    return (Path p).join "cairn"
+  if true
+    mut uid = libc.geteuid
+    temp_dir.join "cairn-$uid"
+  if true
+    temp_dir.join "cairn"
+
+# rs:paths.rs:103
+def config_dir -> Path
+  _if8 = (var_os "CAIRN_CONFIG_DIR") |> filter (fn (v) = not v.is_empty)
+  if _if8.is_some
+    mut p = _if8.unwrap
+    return Path p
+  config_home.join "cairn"
+
+# rs:paths.rs:110
+def state_dir -> Path
+  _if9 = (var_os "CAIRN_STATE_DIR") |> filter (fn (v) = not v.is_empty)
+  if _if9.is_some
+    mut p = _if9.unwrap
+    return Path p
+  state_home.join "cairn"
+
+# rs:paths.rs:117
+def config_file -> Path
+  config_dir.join "config.json"
+
+# rs:paths.rs:121
+def db_file -> Path
+  state_dir.join "cairn.db"
+
+# rs:paths.rs:125
+def secrets_dir -> Path
+  state_dir.join "secrets"
+
+# rs:paths.rs:129
+def live_dir -> Path
+  runtime_dir.join "live"
+
+# rs:paths.rs:133
+def systemd_user_dir -> Path
+  _if10 = (var_os "CAIRN_SYSTEMD_DIR") |> filter (fn (v) = not v.is_empty)
+  if _if10.is_some
+    mut p = _if10.unwrap
+    return Path p
+  if true
+    return home_dir.join "Library/LaunchAgents"
+  if true
+    return state_dir.join "tasks"
+  if true
+    config_home.join "systemd/user"
+
+# rs:paths.rs:151
+def restic_cache_dir -> Path
+  cache_home.join "restic"
+
+# rs:paths.rs:155
+def hearth_settings_file -> Path
+  config_home.join "hearth/settings.json"
+
+## Locate a bundled helper binary (`restic`, `rclone`) shipped inside Cairn's
+## package (next to `cairn` on Windows/macOS/Flatpak, or under
+## `../libexec/cairn/` in AppImage).
+# rs:paths.rs:162
+def find_bundled_tool name:String -> Option[Path]
+  mut exe = current_exe.ok?
+  mut bin_dir = exe.parent?
+  mut file = "$name.exe"
+  mut file = name
+  for candidate in [bin_dir.join file, (((bin_dir.join "..").join "libexec").join "cairn").join file]
+    if candidate.is_file
+      return Some candidate
+  None
+

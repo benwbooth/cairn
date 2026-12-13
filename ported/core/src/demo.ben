@@ -1,0 +1,102 @@
+## Auto-ported from demo.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Demo dataset seeded when `CAIRN_DEMO=1` is set (for headless UI tests
+## and screenshots without touching real backups or cloud drives).
+# use crate::config::{BtrfsPlan,CheckSchedule,Config,MaintenanceSchedule,Plan,Repo,RetentionPolicy,Schedule}
+# use crate::db::Db
+# use crate::secrets
+# use anyhow::Result
+# rs:demo.rs:9
+def ensure_demo_setup -> Result[Config]
+  mut cfg = Config_load?
+  if not cfg.repos.is_empty
+    return Ok cfg
+  mut r1 = Repo
+    id: "b2-home"
+    name: "Backblaze B2"
+    kind: "rclone"
+    rclone_remote: "b2-backups"
+    rclone_path: "cairn/workstation"
+    uri: "rclone:b2-backups:cairn/workstation"
+    prune_policy: (MaintenanceSchedule { enabled: true, calendar: "Sun *-*-* 03:30:00", max_unused: "5%" })
+    check_policy: (CheckSchedule { enabled: true, calendar: "Mon *-*-* 04:00:00", read_data_subset: "5%" })
+  r1.normalize
+  mut r2 = Repo
+    id: "nas-photos"
+    name: "Home NAS"
+    kind: "rclone"
+    rclone_remote: "nas-sftp"
+    rclone_path: "backups/photos"
+    uri: "rclone:nas-sftp:backups/photos"
+  r2.normalize
+  mut p1 = Plan
+    id: "documents-code"
+    name: "Documents & Code"
+    repo_id: r1.id
+    paths: ["/home/ben/Documents", "/home/ben/src"]
+    schedule: (Schedule
+    enabled: true
+    preset: "daily"
+    time: "02:00"
+    persistent: true
+    randomized_delay_sec: 300)
+    retention: (RetentionPolicy
+    enabled: true
+    mode: "time_bucketed"
+    keep_last: (Some 5)
+    keep_hourly: (Some 12)
+    keep_daily: (Some 14)
+    keep_weekly: (Some 8)
+    keep_monthly: (Some 12)
+    keep_yearly: (Some 2)
+    keep_within: None
+    prune_after_forget: false)
+    tags: ["workstation"]
+  p1.normalize
+  mut p2 = Plan
+    id: "photo-library"
+    name: "Photo Library"
+    repo_id: r2.id
+    paths: ["/home/ben/Pictures"]
+    schedule: (Schedule
+    enabled: true
+    preset: "weekly"
+    weekday: "Sun"
+    time: "03:00"
+    persistent: true
+    randomized_delay_sec: 600)
+    tags: ["photos"]
+  p2.normalize
+  mut bp1 = BtrfsPlan
+    id: "home-hourly"
+    name: "Home Snapshots"
+    source_subvolume: "/home"
+    snapshot_dir: "/home/.snapshots"
+    read_only: true
+    use_pkexec: false
+    schedule: (Schedule
+    enabled: true
+    preset: "hourly"
+    persistent: true
+    randomized_delay_sec: 120)
+    keep_last: 5
+    keep_hourly: 24
+    keep_daily: 7
+    keep_weekly: 4
+    keep_monthly: 6
+  bp1.normalize
+  cfg.repos = [r1, r2]
+  cfg.plans = [p1, p2]
+  cfg.btrfs_plans = [bp1]
+  cfg.save?
+  secrets_save_password r1.id r1.name "demo-password-1"
+  secrets_save_password r2.id r2.name "demo-password-2"
+  mut db = Db_open?
+  db.seed_demo_if_empty [r1.id, r2.id] [p1.id, p2.id]?
+  Ok cfg
+

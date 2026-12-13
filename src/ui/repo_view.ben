@@ -1,0 +1,140 @@
+## Direct 1-to-1 port of cairn/qml/RepoView.qml
+import sqlite
+import string
+import ui
+import controller
+import core_config
+import core_db
+import core_util
+import ui_theme
+
+def _seg_tab label:String idx:i64 active:bool th:CairnTheme -> El
+  mut bg = ui.rgba 0 0 0 0
+  mut fg = th.fg_muted
+  if active
+    bg = th.accent
+    fg = ui.rgb 255 255 255
+  ui.Button text=label height=28 pad=12 radius=14 size=12 bold=active has_bg=true bg=bg has_fg=true fg=fg action="repotab:$idx"
+
+def qml_cairn_repo ctl:CairnController scroll_y:i64 th:CairnTheme -> El
+  ro = core_config.find_repo ctl.cfg ctl.selected_id
+  if ro.is_none
+    return ui.Scroll scroll_y=scroll_y pad=24 spacing=14 flex=1 children=[
+      ui.Label text="Select a repository from the sidebar." size=14 fg=th.fg_muted height=28
+    ]
+  rp = ro.unwrap
+  mut db = core_db.open_db
+  st_opt = core_db.get_repo_stats db rp.id
+  sqlite.close db
+  mut stored_s = "—"
+  mut stored_sub = "Click Recalculate Stats"
+  mut raw_s = "—"
+  mut raw_sub = "Restore footprint"
+  mut files_sub = "Cached snapshot count"
+  if st_opt.is_some
+    st = st_opt.unwrap
+    stored_s = core_util.human_bytes st.total_size
+    stored_sub = "Updated ${core_util.fmt_rel_ms st.updated_at}"
+    if st.raw_size > 0
+      raw_s = core_util.human_bytes st.raw_size
+      if st.total_size > 0
+        ratio10 = (st.raw_size * 10) / st.total_size
+        raw_sub = "${ratio10 / 10}.${ratio10 % 10}× dedup / compress"
+    files_sub = "${st.total_file_count} total files"
+
+  mut maint_val = "Manual"
+  if rp.prune_policy.enabled or rp.check_policy.enabled
+    maint_val = "Scheduled"
+  mut p_st = "Prune off"
+  if rp.prune_policy.enabled
+    p_st = "Prune ON"
+  mut c_st = "Check off"
+  if rp.check_policy.enabled
+    c_st = "Check ON"
+
+  mut ops: Array[OperationRecord] = []
+  for op in ctl.operations
+    if op.repo_id == rp.id
+      ops.push op
+
+  mut items: Array[El] = [
+    ui.Row spacing=8 height=48 children=[
+      ui.Column spacing=2 flex=1 children=[
+        ui.Row spacing=8 height=26 children=[
+          ui.Label text=rp.name size=22 bold=true fg=th.fg height=26,
+          ui.Button text=(string.to_ascii_lower rp.kind) height=22 pad=8 radius=11 size=11 enabled=false has_bg=true bg=(ui.rgba 10 132 255 40) has_fg=true fg=th.accent
+        ],
+        ui.Label text=rp.uri size=12 mono=true fg=th.fg_muted height=16
+      ],
+      ui.Button text="Refresh" width=84 height=32 radius=16 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="repo_op:refresh:${rp.id}",
+      ui.Button text="Console…" width=102 height=32 radius=16 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="console:${rp.id}",
+      ui.Button text="Edit…" width=76 height=32 radius=16 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="action:edit_repo:${rp.id}",
+      ui.Button text="Delete" width=76 height=32 radius=16 has_bg=true bg=(ui.rgba 255 69 58 45) has_fg=true fg=th.danger action="del_repo_ask:${rp.id}"
+    ],
+    ui.Flow spacing=8 children=[
+      ui.Button text="Check Integrity" height=30 pad=12 radius=15 size=12 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="repo_op:check:${rp.id}",
+      ui.Button text="Prune Unused Data" height=30 pad=12 radius=15 size=12 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="repo_op:prune:${rp.id}",
+      ui.Button text="Recalculate Stats" height=30 pad=12 radius=15 size=12 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="repo_op:stats:${rp.id}",
+      ui.Button text="Unlock" height=30 pad=12 radius=15 size=12 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="repo_op:unlock:${rp.id}",
+      ui.Button text="New Plan for Repo…" height=30 pad=14 radius=15 size=12 primary=true action="action:new_plan_repo:${rp.id}"
+    ],
+    ui.Row spacing=12 height=82 children=[
+      ui.Card pad=12 spacing=3 height=82 flex=1 radius=12 bg=th.card_bg border=th.card_border children=[
+        ui.Label text="Stored (Deduplicated)" size=11 fg=th.fg_muted height=16,
+        ui.Label text=stored_s size=18 bold=true fg=th.fg height=22,
+        ui.Label text=stored_sub size=11 fg=th.fg_dim height=14
+      ],
+      ui.Card pad=12 spacing=3 height=82 flex=1 radius=12 bg=th.card_bg border=th.card_border children=[
+        ui.Label text="Uncompressed Size" size=11 fg=th.fg_muted height=16,
+        ui.Label text=raw_s size=18 bold=true fg=th.fg height=22,
+        ui.Label text=raw_sub size=11 fg=th.fg_dim height=14
+      ],
+      ui.Card pad=12 spacing=3 height=82 flex=1 radius=12 bg=th.card_bg border=th.card_border children=[
+        ui.Label text="Snapshots" size=11 fg=th.fg_muted height=16,
+        ui.Label text="${ctl.selected_snaps.length}" size=18 bold=true fg=th.fg height=22,
+        ui.Label text=files_sub size=11 fg=th.fg_dim height=14
+      ],
+      ui.Card pad=12 spacing=3 height=82 flex=1 radius=12 bg=th.card_bg border=th.card_border children=[
+        ui.Label text="Maintenance Timers" size=11 fg=th.fg_muted height=16,
+        ui.Label text=maint_val size=18 bold=true fg=th.fg height=22,
+        ui.Label text="$p_st  ·  $c_st" size=11 fg=th.fg_dim height=14
+      ]
+    ],
+    ui.Row spacing=4 height=32 children=[
+      ui.Row spacing=2 pad=2 height=32 radius=16 has_bg=true bg=th.card_bg children=[
+        _seg_tab "Snapshots (${ctl.selected_snaps.length})" 0 (ctl.repo_tab == 0) th,
+        _seg_tab "History (${ops.length})" 1 (ctl.repo_tab == 1) th
+      ],
+      ui.Spacer flex=1
+    ]
+  ]
+
+  if ctl.repo_tab == 0
+    mut srows: Array[El] = []
+    for sn in ctl.selected_snaps
+      srows.push (ui.Row spacing=10 pad=4 height=44 children=[
+        ui.Label text=sn.short_id size=13 bold=true mono=true fg=th.accent width=84 height=20,
+        ui.Column spacing=2 flex=1 children=[
+          ui.Label text=sn.time size=12 bold=true fg=th.fg height=18,
+          ui.Label text=(string.join sn.paths ", ") size=11 fg=th.fg_muted height=16
+        ],
+        ui.Button text="Browse & Restore…" width=140 height=28 radius=14 size=12 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="browse:${rp.id}:${sn.snapshot_id}"
+      ])
+    if srows.is_empty
+      srows.push (ui.Label text="No cached snapshots yet. Click Refresh or run a backup plan." size=13 fg=th.fg_muted height=44 align=1)
+    items.push (ui.Group pad=12 spacing=6 radius=12 bg=th.card_bg border=th.card_border children=srows)
+  else
+    mut orows: Array[El] = []
+    for op in ops
+      dot_c = ui_theme.status_color th op.status
+      orows.push (ui.Row spacing=10 pad=4 height=38 action="oplog:${op.id}" children=[
+        ui.Row spacing=0 pad=0 height=8 width=8 radius=4 has_bg=true bg=dot_c,
+        ui.Label text="${op.kind} (${op.status})" size=13 bold=true fg=th.fg width=150 height=20,
+        ui.Label text="${op.plan_id}  ${op.error_message}" size=12 fg=th.fg_muted flex=1,
+        ui.Label text=(core_util.fmt_rel_ms op.started_at) size=12 fg=th.fg_muted width=80 align=2
+      ])
+    if orows.is_empty
+      orows.push (ui.Label text="No operations recorded on this repository yet." size=13 fg=th.fg_muted height=44 align=1)
+    items.push (ui.Group pad=12 spacing=6 radius=12 bg=th.card_bg border=th.card_border children=orows)
+
+  ui.Scroll scroll_y=scroll_y pad=24 spacing=14 flex=1 children=items

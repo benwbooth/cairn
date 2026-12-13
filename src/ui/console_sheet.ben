@@ -1,0 +1,30 @@
+## Direct 1-to-1 port of cairn/qml/ConsoleSheet.qml
+import ui
+import controller
+import ui_theme
+import ui_modal
+
+def qml_cairn_console_sheet ctl:CairnController win_w:i64 win_h:i64 th:CairnTheme -> El
+  mut out_txt = ctl.console_output
+  if out_txt.is_empty
+    out_txt = "Enter restic arguments (e.g. snapshots, stats, check --read-data-subset=5%) and click Run."
+  if out_txt.length > 900
+    out_txt = out_txt[0:900] + "…"
+
+  ui_modal.modal_sheet win_w win_h 600 th [
+    ui.Row spacing=8 height=28 children=[
+      ui.Label text="Restic Console  ·  ${ctl.console_repo_id}" size=17 bold=true fg=th.fg flex=1,
+      ui_modal.sheet_close_btn th
+    ],
+    ui.Row spacing=8 height=32 children=[
+      ui.TextField text=ctl.console_cmd placeholder="snapshots" focused=(ctl.focused_field == "console_cmd") width=468 action="focus:console_cmd",
+      ui.Button text="Run" width=82 height=30 radius=15 primary=true action="console:run"
+    ],
+    ui.Card pad=12 spacing=4 radius=10 bg=th.bg border=th.card_border children=[
+      ui.WrapLabel text=out_txt size=11 fg=th.fg
+    ],
+    ui.Row spacing=8 height=34 children=[
+      ui.Spacer flex=1,
+      ui.Button text="Close" width=86 height=32 radius=16 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="sheet:close"
+    ]
+  ]

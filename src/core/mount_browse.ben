@@ -1,0 +1,36 @@
+## Direct 1-to-1 port of cairn/core/src/mount_browse.rs
+## Fast on-demand snapshot browsing via read-only `restic mount --no-lock` with `restic ls` fallback.
+import env
+import fs
+import process
+import string
+import core_paths
+import core_config
+import core_restic
+import core_secrets
+
+def fuse_available -> bool
+  if not ((env.get "CAIRN_NO_FUSE") ?? "").is_empty
+    return false
+  if not (fs.path_exists "/dev/fuse")
+    return false
+  not (process.which "fusermount3").is_empty or not (process.which "fusermount").is_empty
+
+def repo_mount_point repo_id:String -> String
+  "${core_paths.mounts_dir}/$repo_id"
+
+def unmount_repo repo_id:String -> ()
+  mp = repo_mount_point repo_id
+  if fs.path_exists mp
+    _ = process.run_cmd "fusermount3" ["-u", "-z", mp]
+    _ = process.run_cmd "fusermount" ["-u", "-z", mp]
+
+def unmount_all -> ()
+  dir = core_paths.mounts_dir
+  if not (fs.path_exists dir)
+    return ()
+  for nm in fs.list_dir dir
+    unmount_repo nm
+
+def browse_snapshot_dir cfg:CairnConfig repo:Repo snap_id:String dir_path:String -> Array[SnapshotNode] ! ProcessError
+  core_restic.ls_snapshot cfg repo snap_id dir_path

@@ -1,0 +1,121 @@
+## Direct 1-to-1 port of cairn/qml/PlanView.qml
+import string
+import ui
+import controller
+import core_config
+import core_util
+import ui_theme
+
+def _seg_tab label:String idx:i64 active:bool th:CairnTheme -> El
+  mut bg = ui.rgba 0 0 0 0
+  mut fg = th.fg_muted
+  if active
+    bg = th.accent
+    fg = ui.rgb 255 255 255
+  ui.Button text=label height=28 pad=12 radius=14 size=12 bold=active has_bg=true bg=bg has_fg=true fg=fg action="plantab:$idx"
+
+def qml_cairn_plan ctl:CairnController scroll_y:i64 th:CairnTheme -> El
+  po = core_config.find_plan ctl.cfg ctl.selected_id
+  if po.is_none
+    return ui.Scroll scroll_y=scroll_y pad=24 spacing=14 flex=1 children=[
+      ui.Label text="Select a backup plan from the sidebar." size=14 fg=th.fg_muted height=28
+    ]
+  pl = po.unwrap
+  mut rname = pl.repo_id
+  ro = core_config.find_repo ctl.cfg pl.repo_id
+  if ro.is_some
+    rname = ro.unwrap.name
+
+  sched_sum = core_config.schedule_human_summary pl.schedule
+  ret_sum = core_config.retention_human_summary pl.retention
+  mut prune_note = "Marks snapshots forgotten (prune runs on repo schedule)"
+  if pl.retention.prune_after_forget
+    prune_note = "Prunes unused data immediately after forget"
+
+  mut path_pills: Array[El] = []
+  for p in pl.paths
+    path_pills.push (ui.Button text=p height=24 pad=10 radius=12 size=12 enabled=false has_bg=true bg=th.bg has_fg=true fg=th.fg)
+  if path_pills.is_empty
+    path_pills.push (ui.Label text="No folders configured" size=12 fg=th.fg_muted)
+
+  mut snaps: Array[CachedSnapshot] = []
+  for s in ctl.selected_snaps
+    if s.plan_id == pl.id
+      snaps.push s
+  if snaps.is_empty
+    snaps = ctl.selected_snaps
+
+  mut ops: Array[OperationRecord] = []
+  for op in ctl.operations
+    if op.plan_id == pl.id
+      ops.push op
+
+  mut items: Array[El] = [
+    ui.Row spacing=8 height=48 children=[
+      ui.Column spacing=2 flex=1 children=[
+        ui.Label text=pl.name size=22 bold=true fg=th.fg height=26,
+        ui.Label text="Destination: $rname  ·  $sched_sum" size=12 fg=th.fg_muted height=16
+      ],
+      ui.Button text="Back Up Now" width=116 height=32 radius=16 primary=true action="backup:${pl.id}",
+      ui.Button text="Dry Run" width=84 height=32 radius=16 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="dryrun:${pl.id}",
+      ui.Button text="Edit…" width=74 height=32 radius=16 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="action:edit_plan:${pl.id}",
+      ui.Button text="Delete" width=74 height=32 radius=16 has_bg=true bg=(ui.rgba 255 69 58 45) has_fg=true fg=th.danger action="del_plan_ask:${pl.id}"
+    ],
+    ui.Row spacing=12 height=92 children=[
+      ui.Card pad=14 spacing=4 height=92 flex=1 radius=12 bg=th.card_bg border=th.card_border children=[
+        ui.Label text="Schedule (systemd timer)" size=12 fg=th.fg_muted height=16,
+        ui.Label text=sched_sum size=14 bold=true fg=th.fg height=20,
+        ui.Label text="OnCalendar: ${core_config.to_on_calendar pl.schedule}" size=11 mono=true fg=th.fg_dim height=16
+      ],
+      ui.Card pad=14 spacing=4 height=92 flex=1 radius=12 bg=th.card_bg border=th.card_border children=[
+        ui.Row spacing=8 height=24 children=[
+          ui.Label text="Retention Policy" size=12 fg=th.fg_muted flex=1,
+          ui.Button text="Apply Now" width=98 height=24 radius=12 size=11 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="forget_plan:${pl.id}"
+        ],
+        ui.Label text=ret_sum size=14 bold=true fg=th.fg height=20,
+        ui.Label text=prune_note size=11 fg=th.fg_dim height=16
+      ]
+    ],
+    ui.Card pad=14 spacing=8 radius=12 bg=th.card_bg border=th.card_border children=[
+      ui.Label text="Folders Backed Up (${pl.paths.length})" size=12 fg=th.fg_muted height=16,
+      ui.Flow spacing=6 children=path_pills,
+      ui.Label text="Exclusions: ${pl.excludes.length} pattern(s)" size=11 fg=th.fg_dim height=16
+    ],
+    ui.Row spacing=4 height=32 children=[
+      ui.Row spacing=2 pad=2 height=32 radius=16 has_bg=true bg=th.card_bg children=[
+        _seg_tab "Snapshots (${snaps.length})" 0 (ctl.plan_tab == 0) th,
+        _seg_tab "History (${ops.length})" 1 (ctl.plan_tab == 1) th
+      ],
+      ui.Spacer flex=1
+    ]
+  ]
+
+  if ctl.plan_tab == 0
+    mut srows: Array[El] = []
+    for sn in snaps
+      srows.push (ui.Row spacing=10 pad=4 height=44 children=[
+        ui.Label text=sn.short_id size=13 bold=true mono=true fg=th.accent width=84 height=20,
+        ui.Column spacing=2 flex=1 children=[
+          ui.Label text=sn.time size=12 bold=true fg=th.fg height=18,
+          ui.Label text=(string.join sn.paths ", ") size=11 fg=th.fg_muted height=16
+        ],
+        ui.Button text="Browse & Restore…" width=140 height=28 radius=14 size=12 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="browse:${pl.repo_id}:${sn.snapshot_id}"
+      ])
+    if srows.is_empty
+      srows.push (ui.Label text="No cached snapshots for this plan yet. Run Back Up Now or refresh repo." size=13 fg=th.fg_muted height=44 align=1)
+    items.push (ui.Group pad=12 spacing=6 radius=12 bg=th.card_bg border=th.card_border children=srows)
+  else
+    mut orows: Array[El] = []
+    for op in ops
+      dot_c = ui_theme.status_color th op.status
+      orows.push (ui.Row spacing=10 pad=4 height=38 action="oplog:${op.id}" children=[
+        ui.Row spacing=0 pad=0 height=8 width=8 radius=4 has_bg=true bg=dot_c,
+        ui.Label text="${op.kind} (${op.status})" size=13 bold=true fg=th.fg width=150 height=20,
+        ui.Label text="+${core_util.human_bytes op.bytes_added}  ·  ${op.files_new} new" size=12 fg=th.fg_muted flex=1,
+        ui.Label text=(core_util.fmt_rel_ms op.started_at) size=12 fg=th.fg_muted width=80 align=2
+      ])
+    if orows.is_empty
+      orows.push (ui.Label text="No operations recorded for this plan yet." size=13 fg=th.fg_muted height=44 align=1)
+    items.push (ui.Group pad=12 spacing=6 radius=12 bg=th.card_bg border=th.card_border children=orows)
+
+  ui.Scroll scroll_y=scroll_y pad=24 spacing=14 flex=1 children=items

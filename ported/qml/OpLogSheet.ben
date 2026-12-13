@@ -1,0 +1,132 @@
+## Auto-ported from OpLogSheet.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls . Basic
+# qml_import QtQuick . Layouts
+# qml:OpLogSheet.qml:6 (Sheet)
+ui.Sheet
+  id = sh
+  mut win: Any = None
+  mut op: Any = null
+  title = op ?(op.kind.charAt(0).toUpperCase() + op.kind.slice(1) + " #" + op.id + " — " + op.status) : "Operation Details"
+  width = Math.min(parent ? parent.width - 40 : 660, Math.round(620 * Theme.pt))
+  # qml:OpLogSheet.qml:14
+  def openFor record:Any -> Any
+    { op = record open() }
+  # qml:OpLogSheet.qml:19 (ColumnLayout)
+  ui.Column
+    width = parent.width
+    spacing = 10
+    # qml:OpLogSheet.qml:23 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      spacing = 12
+      # qml:OpLogSheet.qml:25 (Rectangle)
+      ui.Rect
+        width = 10
+        height = 10
+        radius = 5
+        color = sh.op ? Theme.statusColor(sh.op.status) : Theme.fgTertiary
+      # qml:OpLogSheet.qml:26 (GLabel)
+      ui.GLabel
+        Layout.fillWidth = true
+        font.weight = Font.DemiBold
+        text = sh.op ?((sh.op.plan_id ? sh.win.planName(sh.op.plan_id) : sh.win.repoName(sh.op.repo_id)) + "  ·  " + sh.op.trigger) : ""
+      # qml:OpLogSheet.qml:30 (GLabel)
+      ui.GLabel
+        font.pixelSize = Theme.small
+        color = Theme.fgSecondary
+        text = sh.op ?(Theme.fmtDateTime(sh.op.started_at) + " (" + Theme.fmtDuration(sh.op.started_at, sh.op.finished_at) + ")") : ""
+    # qml:OpLogSheet.qml:33 (RowLayout)
+    ui.Row
+      visible = sh.op and sh.op.kind == = "backup"
+      Layout.fillWidth = true
+      spacing = 12
+      # qml:OpLogSheet.qml:36 (GLabel)
+      ui.GLabel
+        font.pixelSize = Theme.small
+        color = Theme.fgSecondary
+        text = sh.op ?("New: " + sh.op.files_new + "  ·  Changed: " + sh.op.files_changed + "  ·  Unmodified: " + sh.op.files_unmodified) : ""
+      # qml:OpLogSheet.qml:37 (Item)
+      ui.Box
+        Layout.fillWidth = true
+      # qml:OpLogSheet.qml:38 (GLabel)
+      ui.GLabel
+        font.pixelSize = Theme.small
+        font.weight = Font.DemiBold
+        text = sh.op ?("Added: " + Theme.fmtBytes(sh.op.bytes_added) +(sh.op.snapshot_id ? "  ·  " + sh.op.snapshot_id.slice(0, 8) : "")) : ""
+    # qml:OpLogSheet.qml:41 (Rectangle)
+    ui.Rect
+      visible = sh.op and sh.op.error_message != = ""
+      Layout.fillWidth = true
+      implicitHeight = errLbl.implicitHeight + 16
+      radius = Theme.radius
+      color = Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.14)
+      # qml:OpLogSheet.qml:47 (GLabel)
+      ui.GLabel
+        id = errLbl
+        anchors.fill = parent
+        anchors.margins = 8
+        wrapMode = Text.WordWrap
+        elide = Text.ElideNone
+        color = Theme.danger
+        text = sh.op ? sh.op.error_message : ""
+    # qml:OpLogSheet.qml:50 (Rectangle)
+    ui.Rect
+      Layout.fillWidth = true
+      implicitHeight = 260
+      radius = Theme.radius
+      color = Theme.window
+      border.color = Theme.separator
+      clip = true
+      # qml:OpLogSheet.qml:58 (Flickable)
+      ui.Scroll
+        id = lf
+        anchors.fill = parent
+        anchors.margins = 8
+        contentWidth = width
+        contentHeight = logEdit.implicitHeight
+        clip = true
+        ScrollBar.vertical:
+          # qml:OpLogSheet.qml:62 (GScrollBar)
+          ui.GScrollBar
+        # qml:OpLogSheet.qml:63 (KineticWheel)
+        ui.KineticWheel
+          flickable = lf
+        # qml:OpLogSheet.qml:64 (TextEdit)
+        ui.TextEdit
+          id = logEdit
+          width = lf.width
+          readOnly = true
+          selectByMouse = true
+          wrapMode = TextEdit.Wrap
+          font.family = Theme.mono
+          font.pixelSize = Theme.small
+          color = Theme.fg
+          renderType = Text.NativeRendering
+          text = (sh.op and sh.op.log_text) ? sh.op.log_text : "(No output captured)"
+    # qml:OpLogSheet.qml:75 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      spacing = 8
+      # qml:OpLogSheet.qml:77 (PushButton)
+      ui.PushButton
+        visible = !!(sh.op and sh.op.status != = "running")
+        text = "Dismiss Entry"
+        destructive = true
+        tip = "Remove this entry from activity history"
+        onClicked = { const id = sh.op.id; sh.close(); sh.win.deleteOperation(id) }
+      # qml:OpLogSheet.qml:84 (Item)
+      ui.Box
+        Layout.fillWidth = true
+      # qml:OpLogSheet.qml:85 (PushButton)
+      ui.PushButton
+        text = "Copy Log"
+        enabled = !!(sh.op and sh.op.log_text)
+        onClicked = { sh.win.cn.copyText(sh.op.log_text); sh.win.toast.show("Log copied") }
+      # qml:OpLogSheet.qml:86 (PushButton)
+      ui.PushButton
+        text = "Close"
+        primary = true
+        onClicked = sh.close()

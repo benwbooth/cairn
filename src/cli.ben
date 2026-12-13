@@ -1,0 +1,831 @@
+## Direct 1-to-1 port of cairn/core/src/cli.rs
+import env
+import fs
+import json
+import process
+import sqlite
+import string
+import core_btrfs
+import core_config
+import core_db
+import core_live
+import core_paths
+import core_rclone
+import core_restic
+import core_secrets
+import core_systemd
+import core_util
+
+def VERSION -> String = "0.1.0"
+
+def is_command cmd:String -> bool
+  for c in [
+    "status", "repos", "repo", "plans", "plan", "btrfs", "run",
+    "snapshots", "ls", "restore", "forget", "prune", "check",
+    "unlock", "timers", "rclone", "history", "restic"
+  ]
+    if c == cmd
+      return true
+  false
+
+def usage_text -> String
+  "cairn — Restic & rclone backup manager for Hearth\n\nUSAGE:\n  cairn                                      Open the Cairn GUI window\n  cairn status [--json]                      Overview of repos, plans, active runs & timers\n  cairn repos                                List configured repositories\n  cairn repo add --name N (--rclone R[:P] | --uri U) [--password PW | --password-file F] [--init]\n  cairn repo test|init|stats|remove <id>     Manage a repository\n  cairn plans                                List backup plans\n  cairn plan add --name N --repo R --path P [--path P...] [--schedule daily|hourly|weekly|monthly|manual] [--time HH:MM]\n  cairn plan remove <id>                     Remove a backup plan\n  cairn btrfs mounts                         List detected Btrfs subvolumes (Linux)\n  cairn btrfs plans                          List Btrfs snapshot plans\n  cairn btrfs add --name N --source SUBVOL --dest DIR [--schedule hourly|daily] [--pkexec]\n  cairn btrfs snap <plan-id> [--scheduled]   Take a Btrfs snapshot now & apply retention\n  cairn btrfs list <plan-id>                 List snapshots for a Btrfs plan\n  cairn btrfs restore <plan-id> <snap> --target <dir> [--path <rel>...]\n  cairn btrfs delete <plan-id> <snap>        Delete a Btrfs snapshot\n  cairn btrfs remove <plan-id>               Remove a Btrfs snapshot plan\n  cairn run <plan-id> [--scheduled] [--dry-run] [--json]\n                                             Run a backup plan now\n  cairn snapshots <repo-id> [--plan ID] [--json]\n                                             List snapshots in a repository\n  cairn ls <repo-id> <snapshot-id> [path]    Browse files inside a snapshot\n  cairn restore <repo-id> <snapshot-id> --target <dir> [--include <path>...]\n                                             Restore a snapshot or selected files\n  cairn forget <repo-id> [--plan ID | --snapshot ID] [--prune]\n                                             Apply retention policy or remove a snapshot\n  cairn prune <repo-id> [--scheduled]        Prune unused data in a repository\n  cairn check <repo-id> [--scheduled] [--read-data-subset 5%]\n                                             Check repository integrity\n  cairn unlock <repo-id>                     Remove stale locks from a repository\n  cairn timers [list|sync]                   Inspect or sync systemd --user timers\n  cairn rclone remotes                       List Hearth / rclone cloud drives\n  cairn history [--repo ID] [--plan ID] [--limit N]\n                                             Show recent operation history\n  cairn restic <repo-id> -- <args...>        Run any restic command with repo credentials\n\nOPTIONS:\n  -h, --help                                 Show this help\n  --version                                  Print version\n  --screenshot <file>                        (Tests) grab window screenshot and exit"
+
+def _has_flag args:Array[String] flag:String -> bool
+  for a in args
+    if a == flag
+      return true
+  false
+
+def _flag_val args:Array[String] flag:String -> String
+  mut i: i64 = 0
+  while i + 1 < args.length
+    if args[i] == flag
+      return args[i + 1]
+    i += 1
+  ""
+
+def _flag_vals args:Array[String] flag:String -> Array[String]
+  mut out: Array[String] = []
+  mut i: i64 = 0
+  while i + 1 < args.length
+    if args[i] == flag
+      out.push args[i + 1]
+    i += 1
+  out
+
+def _first_pos args:Array[String] -> String
+  for a in args
+    if not (a.starts_with "-")
+      return a
+  ""
+
+def _pos_args args:Array[String] -> Array[String]
+  mut out: Array[String] = []
+  mut i: i64 = 0
+  while i < args.length
+    a = args[i]
+    if a == "--target" or a == "--plan" or a == "--repo" or a == "--limit" or a == "--snapshot" or a == "--read-data-subset" or a == "--name" or a == "--uri" or a == "--rclone" or a == "--password" or a == "--password-file" or a == "--path" or a == "--schedule" or a == "--time" or a == "--tag" or a == "--include" or a == "--source" or a == "--dest"
+      i += 2
+      continue
+    if not (a.starts_with "-")
+      out.push a
+    i += 1
+  out
+
+def _cmd_status args:Array[String] -> i64
+  cfg = core_config.load_config
+  mut db = core_db.open_db
+  active = core_live.list_live
+  timers = core_systemd.list_timer_statuses cfg
+  rver = core_restic.restic_version cfg
+  rc = core_rclone.list_remotes cfg.settings.rclone_binary
+  if _has_flag args "--json"
+    mut repos_j: Array[String] = []
+    for r in cfg.repos
+      st = core_db.get_repo_stats db r.id
+      snaps = core_db.list_cached_snapshots db r.id ""
+      mut size_b: i64 = 0
+      if st.is_some
+        size_b = st.unwrap.total_size
+      repos_j.push (json.obj [
+        json.kv "id" r.id,
+        json.kv "name" r.name,
+        json.kv "kind" r.kind,
+        json.kv "uri" r.uri,
+        json.kv_bool "has_password" (core_secrets.has_password r),
+        json.kv_int "total_size" size_b,
+        json.kv_int "snapshots_count" snaps.length
+      ])
+    mut plans_j: Array[String] = []
+    for p in cfg.plans
+      plans_j.push (json.obj [
+        json.kv "id" p.id,
+        json.kv "name" p.name,
+        json.kv "repo_id" p.repo_id,
+        json.kv "schedule_summary" (core_config.schedule_human_summary p.schedule),
+        json.kv "retention_summary" (core_config.retention_human_summary p.retention)
+      ])
+    mut timers_j: Array[String] = []
+    for t in timers
+      timers_j.push (json.obj [
+        json.kv "unit" t.unit,
+        json.kv "kind" t.kind,
+        json.kv "target_id" t.target_id,
+        json.kv "calendar" t.calendar,
+        json.kv_bool "enabled" t.enabled,
+        json.kv_bool "active" t.active
+      ])
+    mut ops_j: Array[String] = []
+    for op in core_db.list_operations db "" "" 50
+      ops_j.push (json.obj [
+        json.kv_int "id" op.id,
+        json.kv "kind" op.kind,
+        json.kv "repo_id" op.repo_id,
+        json.kv "plan_id" op.plan_id,
+        json.kv "status" op.status,
+        json.kv_int "started_at" op.started_at
+      ])
+    sqlite.close db
+    out_j = json.obj [
+      json.kv "version" VERSION,
+      json.kv_bool "restic_available" (not rver.is_empty),
+      json.kv "restic_version" rver,
+      "${json.quote "repos"}:${json.arr repos_j}",
+      "${json.quote "plans"}:${json.arr plans_j}",
+      "${json.quote "timers"}:${json.arr timers_j}",
+      "${json.quote "operations"}:${json.arr ops_j}",
+      json.kv "scheduler_backend" core_systemd.scheduler_backend_name
+    ]
+    print out_j
+    return 0
+
+  mut r_disp = rver
+  if r_disp.is_empty
+    r_disp = "not found"
+  mut rc_disp = rc.version
+  if rc_disp.is_empty
+    rc_disp = "not found"
+  print "Cairn ${VERSION}  (restic: ${r_disp}, rclone: ${rc_disp})"
+  print ""
+  print "Repositories (${cfg.repos.length}):"
+  if cfg.repos.is_empty
+    print "  (none configured — run `cairn` or `cairn repo add`)"
+  else
+    for r in cfg.repos
+      st = core_db.get_repo_stats db r.id
+      mut extra = ""
+      if st.is_some
+        s = st.unwrap
+        extra = "  [${core_util.human_bytes s.total_size} · ${s.snapshots_count} snapshots]"
+      print "  ${r.id}\t${r.kind}\t${r.uri}${extra}"
+  print ""
+  print "Backup Plans (${cfg.plans.length}):"
+  if cfg.plans.is_empty
+    print "  (none configured)"
+  else
+    for p in cfg.plans
+      last = core_db.last_plan_backup db p.id
+      mut last_s = "never run"
+      if last.is_some
+        last_s = "last: ${last.unwrap.status}"
+      print "  ${p.id}\t-> ${p.repo_id}\t${core_config.schedule_human_summary p.schedule} (${last_s})"
+  if not active.is_empty
+    print ""
+    print "Active Operations (${active.length}):"
+    for op in active
+      print "  #${op.op_id} [${op.kind}] ${op.repo_id} ${op.percent_done}% ${op.phase}"
+  sqlite.close db
+  0
+
+def _cmd_repos -> i64
+  cfg = core_config.load_config
+  for r in cfg.repos
+    print "${r.id}\t${r.name}\t${r.kind}\t${r.uri}"
+  0
+
+def _cmd_repo args:Array[String] -> i64
+  if args.is_empty
+    print "usage: cairn repo add|test|init|stats|remove ..."
+    return 1
+  sub = args[0]
+  rest = args[1:]
+  if sub == "add"
+    nm = _flag_val rest "--name"
+    if nm.is_empty
+      print "cairn: --name is required"
+      return 1
+    mut repo = Repo { name: nm }
+    rc = _flag_val rest "--rclone"
+    uri = _flag_val rest "--uri"
+    if not rc.is_empty
+      repo.kind = "rclone"
+      parts = rc.split ":"
+      repo.rclone_remote = parts[0]
+      if parts.length > 1
+        repo.rclone_path = parts[1]
+    elif not uri.is_empty
+      repo.uri = uri
+      if uri.starts_with "/" or uri.starts_with "."
+        repo.kind = "local"
+      elif uri.starts_with "sftp:"
+        repo.kind = "sftp"
+      elif uri.starts_with "rest:"
+        repo.kind = "rest"
+      elif uri.starts_with "s3:"
+        repo.kind = "s3"
+      elif uri.starts_with "b2:"
+        repo.kind = "b2"
+      else
+        repo.kind = "custom"
+    else
+      print "cairn: provide --rclone <remote>:<path> or --uri <restic-uri>"
+      return 1
+    pf = _flag_val rest "--password-file"
+    if not pf.is_empty
+      repo.password_source = "file"
+      repo.password_file = pf
+    mut cfg = core_config.load_config
+    saved = core_config.upsert_repo cfg repo
+    pw = _flag_val rest "--password"
+    if not pw.is_empty
+      _ = core_secrets.save_password saved.id saved.name pw
+    elif saved.password_source == "keyring"
+      gpw = core_secrets.generate_password
+      _ = core_secrets.save_password saved.id saved.name gpw
+      print "Generated repository password: $gpw"
+    _ = core_config.save cfg
+    if _has_flag rest "--init"
+      r = core_restic.init_repo cfg saved ""
+      if r.is_err
+        print "cairn: init failed for '${saved.id}'"
+        return 1
+      print "Initialized restic repository '${saved.id}'."
+    print "Saved repository '${saved.id}' (${saved.uri})."
+    return 0
+  if sub == "test"
+    id = _first_pos rest
+    if id.is_empty
+      print "cairn: specify repository id"
+      return 1
+    cfg = core_config.load_config
+    ro = core_config.find_repo cfg id
+    if ro.is_none
+      print "cairn: repository '$id' not found"
+      return 1
+    tr = core_restic.test_repo cfg ro.unwrap ""
+    if not tr.remote_info.is_empty
+      print "Remote: ${tr.remote_info}"
+    print tr.message
+    if not tr.ok
+      return 1
+    return 0
+  if sub == "init"
+    id = _first_pos rest
+    if id.is_empty
+      print "cairn: specify repository id"
+      return 1
+    cfg = core_config.load_config
+    ro = core_config.find_repo cfg id
+    if ro.is_none
+      print "cairn: repository '$id' not found"
+      return 1
+    r = core_restic.init_repo cfg ro.unwrap ""
+    if r.is_err
+      print "cairn: init failed"
+      return 1
+    print "Repository '$id' initialized."
+    return 0
+  if sub == "stats"
+    id = _first_pos rest
+    if id.is_empty
+      print "cairn: specify repository id"
+      return 1
+    cfg = core_config.load_config
+    ro = core_config.find_repo cfg id
+    if ro.is_none
+      print "cairn: repository '$id' not found"
+      return 1
+    st = core_restic.stats_repo cfg ro.unwrap
+    if st.is_err
+      print "cairn: stats failed"
+      return 1
+    s = st.unwrap
+    print "Repository '$id': ${core_util.human_bytes s.total_size} stored (${core_util.human_bytes s.raw_size} uncompressed across ${s.snapshots_count} snapshots, ${s.total_file_count} files)"
+    return 0
+  if sub == "remove"
+    id = _first_pos rest
+    if id.is_empty
+      print "cairn: specify repository id"
+      return 1
+    mut cfg = core_config.load_config
+    if not (core_config.remove_repo cfg id)
+      print "cairn: repository '$id' not found"
+      return 1
+    _ = core_config.save cfg
+    core_secrets.delete_password id
+    mut db = core_db.open_db
+    core_db.delete_repo_cache db id
+    sqlite.close db
+    if cfg.settings.systemd_auto_sync
+      _ = core_systemd.sync_timers cfg
+    print "Removed repository '$id' from Cairn (remote data untouched)."
+    return 0
+  print "cairn: unknown repo subcommand '$sub'"
+  1
+
+def _cmd_plans -> i64
+  cfg = core_config.load_config
+  for p in cfg.plans
+    print "${p.id}\t${p.name}\t${p.repo_id}\t${core_config.schedule_human_summary p.schedule}\t${string.join p.paths ","}"
+  0
+
+def _cmd_plan args:Array[String] -> i64
+  if args.is_empty
+    print "usage: cairn plan add|remove ..."
+    return 1
+  sub = args[0]
+  rest = args[1:]
+  if sub == "add"
+    nm = _flag_val rest "--name"
+    rid = _flag_val rest "--repo"
+    ps = _flag_vals rest "--path"
+    if nm.is_empty or rid.is_empty or ps.is_empty
+      print "cairn: --name, --repo, and at least one --path are required"
+      return 1
+    mut preset = _flag_val rest "--schedule"
+    if preset.is_empty
+      preset = "daily"
+    mut tm = _flag_val rest "--time"
+    if tm.is_empty
+      tm = "02:00"
+    tags = _flag_vals rest "--tag"
+    mut cfg = core_config.load_config
+    plan = core_config.upsert_plan cfg (Plan {
+      name: nm,
+      repo_id: rid,
+      paths: ps,
+      tags: tags,
+      schedule: Schedule { enabled: preset != "manual", preset: preset, time: tm }
+    })
+    _ = core_config.save cfg
+    if cfg.settings.systemd_auto_sync
+      _ = core_systemd.sync_timers cfg
+    print "Saved backup plan '${plan.id}' (${core_config.schedule_human_summary plan.schedule})."
+    return 0
+  if sub == "remove"
+    id = _first_pos rest
+    if id.is_empty
+      print "cairn: specify plan id"
+      return 1
+    mut cfg = core_config.load_config
+    if not (core_config.remove_plan cfg id)
+      print "cairn: plan '$id' not found"
+      return 1
+    _ = core_config.save cfg
+    if cfg.settings.systemd_auto_sync
+      _ = core_systemd.sync_timers cfg
+    print "Removed backup plan '$id'."
+    return 0
+  print "cairn: unknown plan subcommand '$sub'"
+  1
+
+def _cmd_run args:Array[String] -> i64
+  scheduled = _has_flag args "--scheduled"
+  dry_run = _has_flag args "--dry-run"
+  as_json = _has_flag args "--json"
+  pid = _first_pos args
+  if pid.is_empty
+    print "usage: cairn run <plan-id> [--scheduled] [--dry-run] [--json]"
+    return 1
+  cfg = core_config.load_config
+  po = core_config.find_plan cfg pid
+  if po.is_none
+    print "cairn: backup plan '$pid' not found"
+    return 1
+  mut trig = "cli"
+  if scheduled
+    trig = "scheduled"
+  res = core_restic.run_plan cfg po.unwrap trig dry_run
+  if res.is_err
+    print "cairn: run failed"
+    return 1
+  out = res.unwrap
+  if as_json
+    print (json.obj [
+      json.kv_int "op_id" out.op_id,
+      json.kv "status" out.status,
+      json.kv "snapshot_id" out.snapshot_id,
+      json.kv_int "files_new" out.files_new,
+      json.kv_int "files_changed" out.files_changed,
+      json.kv_int "bytes_added" out.bytes_added
+    ])
+  elif dry_run
+    print "Dry run of plan '${pid}' finished [${out.status}]: ${out.files_new} new, ${out.files_changed} changed, ${core_util.human_bytes out.bytes_added}"
+  else
+    print "Plan '${pid}' finished [${out.status}]: snapshot ${out.snapshot_id} (${out.files_new} new, ${out.files_changed} changed, ${core_util.human_bytes out.bytes_added} added)"
+  if out.status == "error"
+    return 1
+  0
+
+def _cmd_snapshots args:Array[String] -> i64
+  rid = _first_pos args
+  if rid.is_empty
+    print "usage: cairn snapshots <repo-id> [--plan ID] [--json]"
+    return 1
+  pfilt = _flag_val args "--plan"
+  cfg = core_config.load_config
+  ro = core_config.find_repo cfg rid
+  if ro.is_none
+    print "cairn: repository '$rid' not found"
+    return 1
+  sr = core_restic.refresh_snapshots cfg ro.unwrap
+  if sr.is_err
+    print "cairn: snapshots failed"
+    return 1
+  snaps = sr.unwrap
+  if _has_flag args "--json"
+    mut arr: Array[String] = []
+    for s in snaps
+      if pfilt.is_empty or s.plan_id == pfilt
+        arr.push (json.obj [
+          json.kv "snapshot_id" s.snapshot_id,
+          json.kv "short_id" s.short_id,
+          json.kv "time" s.time,
+          json.kv "plan_id" s.plan_id
+        ])
+    print (json.arr arr)
+    return 0
+  for s in snaps
+    if pfilt.is_empty or s.plan_id == pfilt
+      mut pid_s = s.plan_id
+      if pid_s.is_empty
+        pid_s = "-"
+      print "${s.short_id}\t${s.time}\t${pid_s}\t${string.join s.paths ", "}"
+  0
+
+def _cmd_ls args:Array[String] -> i64
+  pos = _pos_args args
+  if pos.length < 2
+    print "usage: cairn ls <repo-id> <snapshot-id> [path]"
+    return 1
+  cfg = core_config.load_config
+  ro = core_config.find_repo cfg pos[0]
+  if ro.is_none
+    print "cairn: repository '${pos[0]}' not found"
+    return 1
+  mut dir = "/"
+  if pos.length >= 3
+    dir = pos[2]
+  nr = core_restic.ls_snapshot cfg ro.unwrap pos[1] dir
+  if nr.is_err
+    print "cairn: ls failed"
+    return 1
+  for n in nr.unwrap
+    mut k = "FILE"
+    if n.kind == "dir"
+      k = "DIR "
+    print "$k\t${core_util.human_bytes n.size}\t${n.path}"
+  0
+
+def _cmd_restore args:Array[String] -> i64
+  pos = _pos_args args
+  target = _flag_val args "--target"
+  if pos.length < 2 or target.is_empty
+    print "usage: cairn restore <repo-id> <snapshot-id> --target <dir> [--include <path>...]"
+    return 1
+  cfg = core_config.load_config
+  ro = core_config.find_repo cfg pos[0]
+  if ro.is_none
+    print "cairn: repository '${pos[0]}' not found"
+    return 1
+  incs = _flag_vals args "--include"
+  r = core_restic.restore_snapshot cfg ro.unwrap pos[1] target incs "cli"
+  if r.is_err
+    print "cairn: restore failed"
+    return 1
+  print "Restored snapshot ${pos[1]} to $target."
+  0
+
+def _cmd_forget args:Array[String] -> i64
+  rid = _first_pos args
+  if rid.is_empty
+    print "usage: cairn forget <repo-id> [--plan ID | --snapshot ID] [--prune]"
+    return 1
+  cfg = core_config.load_config
+  ro = core_config.find_repo cfg rid
+  if ro.is_none
+    print "cairn: repository '$rid' not found"
+    return 1
+  prune = _has_flag args "--prune"
+  sid = _flag_val args "--snapshot"
+  pid = _flag_val args "--plan"
+  if not sid.is_empty
+    r = core_restic.forget_snapshot cfg ro.unwrap sid prune
+    if r.is_err
+      print "cairn: forget failed"
+      return 1
+    print "Forgot snapshot $sid."
+    return 0
+  if not pid.is_empty
+    po = core_config.find_plan cfg pid
+    if po.is_none
+      print "cairn: plan '$pid' not found"
+      return 1
+    mut pl = po.unwrap
+    if prune
+      pl.retention.prune_after_forget = true
+    r = core_restic.forget_plan cfg ro.unwrap pl "cli"
+    if r.is_err
+      print "cairn: forget failed"
+      return 1
+    print "Applied retention policy for plan '$pid'."
+    return 0
+  print "cairn: specify --plan <id> or --snapshot <id>"
+  1
+
+def _cmd_prune args:Array[String] -> i64
+  rid = _first_pos args
+  if rid.is_empty
+    print "usage: cairn prune <repo-id> [--scheduled]"
+    return 1
+  cfg = core_config.load_config
+  ro = core_config.find_repo cfg rid
+  if ro.is_none
+    print "cairn: repository '$rid' not found"
+    return 1
+  mut trig = "cli"
+  if _has_flag args "--scheduled"
+    trig = "scheduled"
+  r = core_restic.prune_repo cfg ro.unwrap trig
+  if r.is_err
+    print "cairn: prune failed"
+    return 1
+  print "Pruned repository '$rid'."
+  0
+
+def _cmd_check args:Array[String] -> i64
+  rid = _first_pos args
+  if rid.is_empty
+    print "usage: cairn check <repo-id> [--scheduled] [--read-data-subset 5%]"
+    return 1
+  cfg = core_config.load_config
+  ro = core_config.find_repo cfg rid
+  if ro.is_none
+    print "cairn: repository '$rid' not found"
+    return 1
+  mut trig = "cli"
+  if _has_flag args "--scheduled"
+    trig = "scheduled"
+  sub = _flag_val args "--read-data-subset"
+  r = core_restic.check_repo cfg ro.unwrap sub trig
+  if r.is_err
+    print "cairn: check failed"
+    return 1
+  print "Repository '$rid' passed integrity check."
+  0
+
+def _cmd_unlock args:Array[String] -> i64
+  rid = _first_pos args
+  if rid.is_empty
+    print "usage: cairn unlock <repo-id>"
+    return 1
+  cfg = core_config.load_config
+  ro = core_config.find_repo cfg rid
+  if ro.is_none
+    print "cairn: repository '$rid' not found"
+    return 1
+  r = core_restic.unlock_repo cfg ro.unwrap "cli"
+  if r.is_err
+    print "cairn: unlock failed"
+    return 1
+  print "Unlocked repository '$rid'."
+  0
+
+def _cmd_timers args:Array[String] -> i64
+  cfg = core_config.load_config
+  if not args.is_empty and args[0] == "sync"
+    rep = core_systemd.sync_timers cfg
+    print "Synced ${core_systemd.scheduler_backend_name}: ${rep.enabled.length} enabled, ${rep.removed.length} removed."
+    for w in rep.warnings
+      print "warning: $w"
+    return 0
+  timers = core_systemd.list_timer_statuses cfg
+  if timers.is_empty
+    print "No scheduled timers."
+    return 0
+  for t in timers
+    mut st = "off"
+    if t.active
+      st = "active"
+    elif t.enabled
+      st = "enabled"
+    print "${t.unit}\t$st\t${t.summary}\t${t.calendar}"
+  0
+
+def _cmd_rclone args:Array[String] -> i64
+  if not args.is_empty and args[0] != "remotes"
+    print "usage: cairn rclone remotes"
+    return 1
+  cfg = core_config.load_config
+  ov = core_rclone.list_remotes cfg.settings.rclone_binary
+  if not ov.available
+    print "rclone is not installed or not on PATH."
+    return 1
+  for r in ov.remotes
+    print "${r.name}\t${r.title}\t${r.summary}"
+  0
+
+def _cmd_history args:Array[String] -> i64
+  mut db = core_db.open_db
+  if not args.is_empty and args[0] == "clear"
+    if _has_flag args "--errors"
+      n = core_db.clear_errors db
+      sqlite.close db
+      print "Cleared $n error/warning entries."
+      return 0
+    n = core_db.clear_operations db
+    sqlite.close db
+    print "Cleared $n history entries."
+    return 0
+  repo = _flag_val args "--repo"
+  plan = _flag_val args "--plan"
+  lim_s = _flag_val args "--limit"
+  mut lim: i64 = 25
+  if not lim_s.is_empty
+    lim = lim_s.to_i64 ?? 25
+  ops = core_db.list_operations db repo plan lim
+  sqlite.close db
+  if ops.is_empty
+    print "No operation history."
+    return 0
+  for op in ops
+    dt = core_util.fmt_date_ms op.started_at
+    mut tgt = op.repo_id
+    if not op.plan_id.is_empty
+      tgt = op.plan_id
+    mut info = op.snapshot_id
+    if not op.error_message.is_empty
+      info = op.error_message
+    elif op.bytes_added > 0
+      info = "+${core_util.human_bytes op.bytes_added}"
+    print "#${op.id}\t$dt\t${op.kind}\t${op.status}\t$tgt\t$info"
+  0
+
+def _cmd_restic args:Array[String] -> i64
+  if args.is_empty
+    print "usage: cairn restic <repo-id> -- <restic-args...>"
+    return 1
+  rid = args[0]
+  cfg = core_config.load_config
+  ro = core_config.find_repo cfg rid
+  if ro.is_none
+    print "cairn: repository '$rid' not found"
+    return 1
+  mut rest = args[1:]
+  if not rest.is_empty and rest[0] == "--"
+    rest = rest[1:]
+  res = core_restic.raw_command cfg ro.unwrap rest
+  if res.is_err
+    print "cairn: restic command failed"
+    return 1
+  pair = res.unwrap
+  if not pair[1].is_empty
+    print pair[1]
+  if pair[0] != "0"
+    return 1
+  0
+
+def _cmd_btrfs args:Array[String] -> i64
+  if args.is_empty
+    print "usage: cairn btrfs mounts|plans|add|snap|list|restore|delete|remove ..."
+    return 1
+  sub = args[0]
+  rest = args[1:]
+  if sub == "mounts"
+    ov = core_btrfs.overview
+    if not ov.available
+      print "No mounted Btrfs filesystems detected (or btrfs-progs not installed)."
+      return 0
+    for m in ov.mounts
+      print "${m.mount_point}\t${m.subvol}\t${m.device}"
+    return 0
+  if sub == "plans"
+    cfg = core_config.load_config
+    for p in cfg.btrfs_plans
+      print "${p.id}\t${p.name}\t${p.source_subvolume}\t${p.snapshot_dir}\t${core_config.schedule_human_summary p.schedule}"
+    return 0
+  if sub == "add"
+    nm = _flag_val rest "--name"
+    src = _flag_val rest "--source"
+    dst = _flag_val rest "--dest"
+    if nm.is_empty or src.is_empty or dst.is_empty
+      print "cairn: --name, --source, and --dest are required"
+      return 1
+    mut preset = _flag_val rest "--schedule"
+    if preset.is_empty
+      preset = "hourly"
+    mut tm = _flag_val rest "--time"
+    if tm.is_empty
+      tm = "00:00"
+    mut cfg = core_config.load_config
+    saved = core_config.upsert_btrfs_plan cfg (BtrfsPlan {
+      name: nm,
+      source_subvolume: src,
+      snapshot_dir: dst,
+      read_only: not (_has_flag rest "--writable"),
+      use_pkexec: _has_flag rest "--pkexec",
+      schedule: Schedule { enabled: preset != "manual", preset: preset, time: tm }
+    })
+    _ = core_config.save cfg
+    if cfg.settings.systemd_auto_sync
+      _ = core_systemd.sync_timers cfg
+    print "Saved Btrfs snapshot plan '${saved.id}' (${core_config.schedule_human_summary saved.schedule})."
+    return 0
+  if sub == "snap"
+    id = _first_pos rest
+    if id.is_empty
+      print "usage: cairn btrfs snap <plan-id> [--scheduled]"
+      return 1
+    cfg = core_config.load_config
+    po = core_config.find_btrfs_plan cfg id
+    if po.is_none
+      print "cairn: btrfs plan '$id' not found"
+      return 1
+    mut trig = "cli"
+    if _has_flag rest "--scheduled"
+      trig = "scheduled"
+    sr = core_btrfs.take_snapshot cfg po.unwrap trig
+    if sr.is_err
+      print "cairn: btrfs snapshot failed"
+      return 1
+    s = sr.unwrap
+    print "Created Btrfs snapshot '${s.name}' at ${s.path}."
+    return 0
+  if sub == "list"
+    id = _first_pos rest
+    if id.is_empty
+      print "usage: cairn btrfs list <plan-id>"
+      return 1
+    cfg = core_config.load_config
+    po = core_config.find_btrfs_plan cfg id
+    if po.is_none
+      print "cairn: btrfs plan '$id' not found"
+      return 1
+    for s in core_btrfs.list_snapshots po.unwrap
+      print "${s.name}\t${s.created_at}\t${s.path}"
+    return 0
+  if sub == "restore"
+    pos = _pos_args rest
+    target = _flag_val rest "--target"
+    if pos.length < 2 or target.is_empty
+      print "usage: cairn btrfs restore <plan-id> <snapshot-name> --target <dir> [--path <rel>...]"
+      return 1
+    cfg = core_config.load_config
+    po = core_config.find_btrfs_plan cfg pos[0]
+    if po.is_none
+      print "cairn: btrfs plan '${pos[0]}' not found"
+      return 1
+    ps = _flag_vals rest "--path"
+    r = core_btrfs.restore_files po.unwrap pos[1] target ps
+    if r.is_err
+      print "cairn: btrfs restore failed"
+      return 1
+    print "Restored Btrfs snapshot '${pos[1]}' into $target."
+    return 0
+  if sub == "delete"
+    pos = _pos_args rest
+    if pos.length < 2
+      print "usage: cairn btrfs delete <plan-id> <snapshot-name>"
+      return 1
+    cfg = core_config.load_config
+    po = core_config.find_btrfs_plan cfg pos[0]
+    if po.is_none
+      print "cairn: btrfs plan '${pos[0]}' not found"
+      return 1
+    r = core_btrfs.delete_snapshot po.unwrap pos[1]
+    if r.is_err
+      print "cairn: btrfs delete failed"
+      return 1
+    print "Deleted Btrfs snapshot '${pos[1]}'."
+    return 0
+  if sub == "remove"
+    id = _first_pos rest
+    if id.is_empty
+      print "usage: cairn btrfs remove <plan-id>"
+      return 1
+    mut cfg = core_config.load_config
+    if not (core_config.remove_btrfs_plan cfg id)
+      print "cairn: btrfs plan '$id' not found"
+      return 1
+    _ = core_config.save cfg
+    if cfg.settings.systemd_auto_sync
+      _ = core_systemd.sync_timers cfg
+    print "Removed Btrfs snapshot plan '$id'."
+    return 0
+  print "cairn: unknown btrfs subcommand '$sub'"
+  1
+
+def run_cli cmd:String args:Array[String] -> i64
+  match cmd
+    "status" -> _cmd_status args
+    "repos" -> _cmd_repos
+    "repo" -> _cmd_repo args
+    "plans" -> _cmd_plans
+    "plan" -> _cmd_plan args
+    "btrfs" -> _cmd_btrfs args
+    "run" -> _cmd_run args
+    "snapshots" -> _cmd_snapshots args
+    "ls" -> _cmd_ls args
+    "restore" -> _cmd_restore args
+    "forget" -> _cmd_forget args
+    "prune" -> _cmd_prune args
+    "check" -> _cmd_check args
+    "unlock" -> _cmd_unlock args
+    "timers" -> _cmd_timers args
+    "rclone" -> _cmd_rclone args
+    "history" -> _cmd_history args
+    "restic" -> _cmd_restic args
+    _ ->
+      print "cairn: unknown command '$cmd'"
+      1

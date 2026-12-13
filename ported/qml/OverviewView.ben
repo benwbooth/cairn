@@ -1,0 +1,415 @@
+## Auto-ported from OverviewView.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls . Basic
+# qml_import QtQuick . Layouts
+# qml:OverviewView.qml:6 (Item)
+ui.Box
+  id = ov
+  mut win: Any = None
+  # qml:OverviewView.qml:10 (EmptyState)
+  ui.EmptyState
+    anchors.fill = parent
+    visible = ov.win.repos.length == = 0
+    win = ov.win
+  # qml:OverviewView.qml:16 (Flickable)
+  ui.Scroll
+    id = flick
+    anchors.fill = parent
+    visible = ov.win.repos.length > 0
+    contentWidth = width
+    contentHeight = body.implicitHeight + 36
+    clip = true
+    ScrollBar.vertical:
+      # qml:OverviewView.qml:23 (GScrollBar)
+      ui.GScrollBar
+    # qml:OverviewView.qml:24 (KineticWheel)
+    ui.KineticWheel
+      flickable = flick
+    # qml:OverviewView.qml:26 (ColumnLayout)
+    ui.Column
+      id = body
+      x = 24
+      y = 18
+      width = Math.max(320, flick.width - 48)
+      spacing = 18
+      # qml:OverviewView.qml:33 (RowLayout)
+      ui.Row
+        Layout.fillWidth = true
+        spacing = 10
+        # qml:OverviewView.qml:36 (ColumnLayout)
+        ui.Column
+          Layout.fillWidth = true
+          spacing = 2
+          # qml:OverviewView.qml:39 (GLabel)
+          ui.GLabel
+            text = "Overview"
+            font.pixelSize = Theme.large
+            font.weight = Font.DemiBold
+          # qml:OverviewView.qml:44 (GLabel)
+          ui.GLabel
+            color = Theme.fgSecondary
+            font.pixelSize = Theme.small
+            text = { const r = ov.win.repos.length const p = ov.win.plans.length const t = ov.win.activeTimerCount return r + " repositor" +(r == = 1 ? "y" : "ies") + "  ·  " + p + " plan" +(p == = 1 ? "" : "s") + "  ·  " + t + " scheduled timer" +(t == = 1 ? "" : "s") }
+        # qml:OverviewView.qml:55 (PushButton)
+        ui.PushButton
+          text = "Add Repository…"
+          tip = Help.tip("Connect a Hearth Cloud Drive (rclone), local disk, or remote server", "newrepo")
+          onClicked = ov.win.openNewRepo()
+        # qml:OverviewView.qml:60 (PushButton)
+        ui.PushButton
+          text = "New Plan…"
+          primary = true
+          tip = Help.tip("Create a scheduled backup plan", "newplan")
+          onClicked = ov.win.openNewPlan()
+      # qml:OverviewView.qml:69 (Rectangle)
+      ui.Rect
+        visible = ov.win.status.restic_available == = false
+        Layout.fillWidth = true
+        implicitHeight = warnLbl.implicitHeight + 20
+        radius = Theme.radius
+        color = Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.14)
+        border.color = Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.45)
+        # qml:OverviewView.qml:76 (GLabel)
+        ui.GLabel
+          id = warnLbl
+          anchors.fill = parent
+          anchors.margins = 10
+          wrapMode = Text.WordWrap
+          elide = Text.ElideNone
+          color = Theme.danger
+          text = "restic was not found on PATH. Install restic or configure its path in Settings."
+      # qml:OverviewView.qml:88 (ColumnLayout)
+      ui.Column
+        visible = ov.win.liveOps.length > 0
+        Layout.fillWidth = true
+        spacing = 8
+        # qml:OverviewView.qml:92 (GLabel)
+        ui.GLabel
+          text = "Running Now"
+          font.pixelSize = Theme.small
+          font.weight = Font.DemiBold
+          color = Theme.fgSecondary
+        # qml:OverviewView.qml:98 (Repeater)
+        ui.List
+          model = ov.win.liveOps
+          # qml:OverviewView.qml:100 (Rectangle)
+          ui.Rect
+            mut modelData: Any = None
+            Layout.fillWidth = true
+            implicitHeight = liveCol.implicitHeight + 24
+            radius = Theme.glassRadius
+            color = Theme.field
+            border.color = Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+            # qml:OverviewView.qml:108 (ColumnLayout)
+            ui.Column
+              id = liveCol
+              anchors.fill = parent
+              anchors.margins = 12
+              spacing = 8
+              # qml:OverviewView.qml:113 (RowLayout)
+              ui.Row
+                Layout.fillWidth = true
+                spacing = 8
+                # qml:OverviewView.qml:116 (BusyDots)
+                ui.BusyDots
+                  running = true
+                # qml:OverviewView.qml:117 (GLabel)
+                ui.GLabel
+                  Layout.fillWidth = true
+                  font.weight = Font.DemiBold
+                  text = (modelData.kind or "backup").toUpperCase() + "  ·  " +(modelData.plan_id or modelData.repo_id) +(modelData.trigger == = "scheduled" ? " (scheduled)" : "")
+                # qml:OverviewView.qml:122 (GLabel)
+                ui.GLabel
+                  color = Theme.fgSecondary
+                  font.pixelSize = Theme.small
+                  text = Math.round((modelData.percent_done or 0) * 100) + "%"
+                # qml:OverviewView.qml:127 (PushButton)
+                ui.PushButton
+                  text = "Cancel"
+                  destructive = true
+                  tip = "Stop this running operation"
+                  onClicked = ov.win.cancelOp(modelData.op_id)
+              # qml:OverviewView.qml:134 (Rectangle)
+              ui.Rect
+                Layout.fillWidth = true
+                height = 6
+                radius = 3
+                color = Theme.separator
+                # qml:OverviewView.qml:138 (Rectangle)
+                ui.Rect
+                  height = parent.height
+                  radius = 3
+                  width = Math.max(6, parent.width * Math.min(1, Math.max(0, modelData.percent_done or 0)))
+                  color = Theme.accent Behavior on
+                  width:
+                    enabled = !Theme.reduceMotion
+                    duration = 180
+            # qml:OverviewView.qml:145 (RowLayout)
+            ui.Row
+              Layout.fillWidth = true
+              # qml:OverviewView.qml:147 (GLabel)
+              ui.GLabel
+                Layout.fillWidth = true
+                font.pixelSize = Theme.small
+                color = Theme.fgSecondary
+                text = modelData.current_file or modelData.phase or "Working…"
+              # qml:OverviewView.qml:153 (GLabel)
+              ui.GLabel
+                font.pixelSize = Theme.small
+                color = Theme.fgSecondary
+                text = (modelData.files_done or 0) + " / " +(modelData.total_files or 0) + " files  ·  " + Theme.fmtBytes(modelData.bytes_done or 0)
+    # qml:OverviewView.qml:165 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      spacing = 12
+      # qml:OverviewView.qml:168 (Repeater)
+      ui.List
+        model = [{ label : "Total Stored", value : Theme.fmtBytes(ov.win.totalStoredBytes), sub : ov.win.totalSnapshots + " snapshots" }
+        ,:
+          label = "Backup Plans", value : String(ov.win.plans.length), sub : ov.win.activeTimerCount + " scheduled"
+        ,:
+          label = "Repositories", value : String(ov.win.repos.length), sub :(((ov.win.status.hearth_accounts or { }
+      ,:
+        label = "Status", value : ov.win.recentErrorCount == = 0 ? "Healthy" : ov.win.recentErrorCount + " Issue" +(ov.win.recentErrorCount == = 1 ? "" : "s"), sub : ov.win.recentErrorCount == = 0 ? "All recent backups OK" : "Check Activity log", good : ov.win.recentErrorCount == = 0
+      # qml:OverviewView.qml:175 (Rectangle)
+      ui.Rect
+        mut modelData: Any = None
+        Layout.fillWidth = true
+        implicitHeight = 74
+        radius = Theme.glassRadius
+        color = Theme.field
+        border.color = Theme.separator
+        # qml:OverviewView.qml:182 (ColumnLayout)
+        ui.Column
+          anchors.fill = parent
+          anchors.margins = 12
+          spacing = 2
+          # qml:OverviewView.qml:186 (GLabel)
+          ui.GLabel
+            text = modelData.label
+            font.pixelSize = Theme.small
+            color = Theme.fgSecondary
+          # qml:OverviewView.qml:187 (GLabel)
+          ui.GLabel
+            text = modelData.value
+            font.pixelSize = Theme.title + 2
+            font.weight = Font.DemiBold
+            color = modelData.good == = true ? Theme.good : modelData.good == = false ? Theme.danger : Theme.fg
+          # qml:OverviewView.qml:193 (GLabel)
+          ui.GLabel
+            text = modelData.sub
+            font.pixelSize = Theme.caption
+            color = Theme.fgTertiary
+  # qml:OverviewView.qml:200 (ColumnLayout)
+  ui.Column
+    Layout.fillWidth = true
+    spacing = 8
+    # qml:OverviewView.qml:203 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      # qml:OverviewView.qml:205 (GLabel)
+      ui.GLabel
+        Layout.fillWidth = true
+        text = "Backup Plans"
+        font.pixelSize = Theme.title
+        font.weight = Font.DemiBold
+      # qml:OverviewView.qml:206 (GButton)
+      ui.GButton
+        text = "Sync Timers"
+        iconName = "view-refresh"
+        tip = Help.tip("Regenerate and enable systemd --user timers", "synctimers")
+        onClicked = ov.win.syncTimers()
+    # qml:OverviewView.qml:213 (Rectangle)
+    ui.Rect
+      visible = ov.win.plans.length == = 0
+      Layout.fillWidth = true
+      implicitHeight = 72
+      radius = Theme.glassRadius
+      color = Theme.field
+      border.color = Theme.separator
+      # qml:OverviewView.qml:220 (RowLayout)
+      ui.Row
+        anchors.fill = parent
+        anchors.margins = 14
+        # qml:OverviewView.qml:223 (GLabel)
+        ui.GLabel
+          Layout.fillWidth = true
+          color = Theme.fgSecondary
+          text = "No backup plans yet. Create a plan to choose folders, exclusions, schedule, and retention."
+        # qml:OverviewView.qml:224 (PushButton)
+        ui.PushButton
+          text = "Create Plan…"
+          primary = true
+          onClicked = ov.win.openNewPlan()
+    # qml:OverviewView.qml:227 (Repeater)
+    ui.List
+      model = ov.win.plans
+      # qml:OverviewView.qml:229 (Rectangle)
+      ui.Rect
+        id = card
+        mut modelData: Any = None
+        p: Any = modelData.plan
+        last: Any = modelData.last_backup
+        tmr: Any = modelData.timer
+        liveOp: Any = ov.win.liveForPlan(p.id)
+        Layout.fillWidth = true
+        implicitHeight = 68
+        radius = Theme.glassRadius
+        color = maCard.containsMouse ? Theme.hover : Theme.field
+        border.color = Theme.separator
+        # qml:OverviewView.qml:242 (MouseArea)
+        ui.MouseArea
+          id = maCard
+          anchors.fill = parent
+          hoverEnabled = true
+          cursorShape = Qt.PointingHandCursor
+          onClicked = ov.win.go("plan", p.id)
+        # qml:OverviewView.qml:249 (RowLayout)
+        ui.Row
+          anchors.fill = parent
+          anchors.leftMargin = 14
+          anchors.rightMargin = 14
+          spacing = 12
+          # qml:OverviewView.qml:253 (Rectangle)
+          ui.Rect
+            width = 10
+            height = 10
+            radius = 5
+            color = card.liveOp ? Theme.accent : card.last ? Theme.statusColor(card.last.status) : Theme.fgTertiary
+          # qml:OverviewView.qml:257 (ColumnLayout)
+          ui.Column
+            Layout.fillWidth = true
+            spacing = 2
+            # qml:OverviewView.qml:260 (RowLayout)
+            ui.Row
+              spacing = 8
+              # qml:OverviewView.qml:262 (GLabel)
+              ui.GLabel
+                text = p.name
+                font.weight = Font.DemiBold
+              # qml:OverviewView.qml:263 (GLabel)
+              ui.GLabel
+                text = "→ " + ov.win.repoName(p.repo_id)
+                font.pixelSize = Theme.small
+                color = Theme.fgSecondary
+            # qml:OverviewView.qml:265 (GLabel)
+            ui.GLabel
+              Layout.fillWidth = true
+              font.pixelSize = Theme.small
+              color = Theme.fgSecondary
+              text = { const parts =[modelData.schedule_summary or "Manual"] if(card.last) parts.push("Last: " + Theme.fmtRelTime(card.last.started_at) + " (" + card.last.status + ")") else parts.push("Never backed up") if(card.tmr and card.tmr.next_run) parts.push("Next: " + card.tmr.next_run) return parts.join("  ·  ") }
+          # qml:OverviewView.qml:278 (PushButton)
+          ui.PushButton
+            visible = !card.liveOp
+            text = "Back Up Now"
+            tip = "Run this backup plan immediately"
+            onClicked = ov.win.runPlanNow(p.id, false)
+          # qml:OverviewView.qml:284 (PushButton)
+          ui.PushButton
+            visible = !!card.liveOp
+            text = "Cancel"
+            destructive = true
+            onClicked = ov.win.cancelOp(card.liveOp.op_id)
+  # qml:OverviewView.qml:296 (ColumnLayout)
+  ui.Column
+    Layout.fillWidth = true
+    spacing = 8
+    # qml:OverviewView.qml:299 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      # qml:OverviewView.qml:301 (GLabel)
+      ui.GLabel
+        Layout.fillWidth = true
+        text = "Recent Activity"
+        font.pixelSize = Theme.title
+        font.weight = Font.DemiBold
+      # qml:OverviewView.qml:302 (GButton)
+      ui.GButton
+        text = "View All"
+        tip = "Open full operation history"
+        onClicked = ov.win.go("activity")
+    # qml:OverviewView.qml:304 (Rectangle)
+    ui.Rect
+      Layout.fillWidth = true
+      implicitHeight = recentCol.implicitHeight + 8
+      radius = Theme.glassRadius
+      color = Theme.field
+      border.color = Theme.separator
+      # qml:OverviewView.qml:310 (Column)
+      ui.Column
+        id = recentCol
+        anchors.left = parent.left
+        anchors.right = parent.right
+        y = 4
+        # qml:OverviewView.qml:314 (GLabel)
+        ui.GLabel
+          visible = ov.win.operations.length == = 0
+          width = parent.width
+          height = 46
+          horizontalAlignment = Text.AlignHCenter
+          verticalAlignment = Text.AlignVCenter
+          color = Theme.fgSecondary
+          text = "No operations recorded yet."
+        # qml:OverviewView.qml:321 (Repeater)
+        ui.List
+          model = ov.win.operations.slice(0, 6)
+          # qml:OverviewView.qml:323 (Item)
+          ui.Box
+            mut modelData: Any = None
+            mut index: i64 = None
+            width = parent.width
+            height = 42
+            # qml:OverviewView.qml:327 (Rectangle)
+            ui.Rect
+              visible = index > 0
+              x = 12
+              width = parent.width - 24
+              height = 1
+              color = Theme.separator
+            # qml:OverviewView.qml:328 (Rectangle)
+            ui.Rect
+              anchors.fill = parent
+              anchors.margins = 3
+              radius = Theme.radius
+              color = rma.containsMouse ? Theme.hover : "transparent"
+            # qml:OverviewView.qml:329 (MouseArea)
+            ui.MouseArea
+              id = rma
+              anchors.fill = parent
+              hoverEnabled = true
+              cursorShape = Qt.PointingHandCursor
+              onClicked = ov.win.openOpLog(modelData)
+            # qml:OverviewView.qml:334 (RowLayout)
+            ui.Row
+              anchors.fill = parent
+              anchors.leftMargin = 14
+              anchors.rightMargin = 14
+              spacing = 10
+              # qml:OverviewView.qml:336 (Rectangle)
+              ui.Rect
+                width = 8
+                height = 8
+                radius = 4
+                color = Theme.statusColor(modelData.status)
+              # qml:OverviewView.qml:337 (GLabel)
+              ui.GLabel
+                width = 72
+                font.weight = Font.DemiBold
+                font.pixelSize = Theme.small
+                text = modelData.kind.charAt(0).toUpperCase() + modelData.kind.slice(1)
+              # qml:OverviewView.qml:343 (GLabel)
+              ui.GLabel
+                Layout.fillWidth = true
+                text = (modelData.plan_id ? ov.win.planName(modelData.plan_id) : ov.win.repoName(modelData.repo_id)) +(modelData.error_message ? "  —  " + modelData.error_message : modelData.bytes_added > 0 ? "  ·  +" + Theme.fmtBytes(modelData.bytes_added) : "")
+                color = modelData.status == = "error" ? Theme.danger : Theme.fg
+              # qml:OverviewView.qml:349 (GLabel)
+              ui.GLabel
+                font.pixelSize = Theme.small
+                color = Theme.fgSecondary
+                text = Theme.fmtRelTime(modelData.started_at)
+# qml:OverviewView.qml:357 (})
+ui.}
+# qml:OverviewView.qml:358 (})
+ui.}

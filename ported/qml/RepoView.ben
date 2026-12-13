@@ -1,0 +1,344 @@
+## Auto-ported from RepoView.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls . Basic
+# qml_import QtQuick . Layouts
+# qml:RepoView.qml:7 (Item)
+ui.Box
+  id = rv
+  mut win: Any = None
+  mut tab: i64 = 0
+  entry: Any = win.repoEntry(win.selectedId)
+  repo: Any = entry ? entry.repo : null
+  stats: Any = entry ? entry.stats : null
+  snaps: Any = entry ?(entry.snapshots or[]) :[]
+  repoOps: Any = repo ? win.operations.filter(o => o.repo_id == = repo.id) :[]
+  # qml:RepoView.qml:18 (Flickable)
+  ui.Scroll
+    id = flick
+    anchors.fill = parent
+    visible = rv.repo != = null
+    contentWidth = width
+    contentHeight = body.implicitHeight + 36
+    clip = true
+    ScrollBar.vertical:
+      # qml:RepoView.qml:25 (GScrollBar)
+      ui.GScrollBar
+    # qml:RepoView.qml:26 (KineticWheel)
+    ui.KineticWheel
+      flickable = flick
+    # qml:RepoView.qml:28 (ColumnLayout)
+    ui.Column
+      id = body
+      x = 24
+      y = 18
+      width = Math.max(320, flick.width - 48)
+      spacing = 16
+      # qml:RepoView.qml:35 (RowLayout)
+      ui.Row
+        Layout.fillWidth = true
+        spacing = 8
+        # qml:RepoView.qml:38 (ColumnLayout)
+        ui.Column
+          Layout.fillWidth = true
+          spacing = 2
+          # qml:RepoView.qml:41 (RowLayout)
+          ui.Row
+            spacing = 8
+            # qml:RepoView.qml:43 (GLabel)
+            ui.GLabel
+              text = rv.repo ? rv.repo.name : ""
+              font.pixelSize = Theme.large
+              font.weight = Font.DemiBold
+            # qml:RepoView.qml:48 (Rectangle)
+            ui.Rect
+              implicitHeight = 22
+              implicitWidth = kLbl.implicitWidth + 14
+              radius = 11
+              color = Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+              # qml:RepoView.qml:51 (GLabel)
+              ui.GLabel
+                id = kLbl
+                anchors.centerIn = parent
+                font.pixelSize = Theme.caption
+                font.weight = Font.DemiBold
+                color = Theme.accent
+                text = rv.repo ?(rv.repo.kind == = "hearth_google" ? "Hearth Google Drive" : rv.repo.kind == = "rclone" ? "Hearth rclone" : rv.repo.kind.toUpperCase()) : ""
+          # qml:RepoView.qml:58 (GLabel)
+          ui.GLabel
+            Layout.fillWidth = true
+            font.pixelSize = Theme.small
+            font.family = Theme.mono
+            color = Theme.fgSecondary
+            text = rv.repo ?(rv.repo.kind == = "hearth_google" ?("Google Drive (" + rv.repo.hearth_email + "):" +(rv.repo.rclone_path or "")) : rv.repo.uri) : ""
+        # qml:RepoView.qml:64 (PushButton)
+        ui.PushButton
+          text = "Refresh"
+          tip = "Fetch latest snapshots and stats from restic"
+          onClicked = rv.win.refreshRepoAll(rv.repo.id)
+        # qml:RepoView.qml:69 (PushButton)
+        ui.PushButton
+          text = "Console…"
+          tip = "Run any raw restic command against this repository"
+          onClicked = rv.win.openConsole(rv.repo)
+        # qml:RepoView.qml:74 (PushButton)
+        ui.PushButton
+          text = "Edit…"
+          tip = "Edit repository location, password, flags, and maintenance timers"
+          onClicked = rv.win.openEditRepo(rv.repo)
+        # qml:RepoView.qml:79 (PushButton)
+        ui.PushButton
+          text = "Delete"
+          destructive = true
+          tip = "Remove repository from Cairn (remote backup files are NOT deleted)"
+          onClicked = rv.win.confirmSheet("Remove repository “" + rv.repo.name + "” from Cairn?", "Only Cairn's local reference and saved password are removed. Your encrypted restic data stays untouched.", "Remove Repository",() => rv.win.deleteRepo(rv.repo.id))
+      # qml:RepoView.qml:93 (Flow)
+      ui.Flow
+        Layout.fillWidth = true
+        spacing = 8
+        # qml:RepoView.qml:96 (PushButton)
+        ui.PushButton
+          text = "Check Integrity"
+          tip = "Run restic check to verify repository structure and data"
+          onClicked = rv.win.repoOp("check_repo", { repo_id : rv.repo.id }
+        # qml:RepoView.qml:101 (PushButton)
+        ui.PushButton
+          text = "Prune Unused Data"
+          tip = "Run restic prune to reclaim space from forgotten snapshots"
+          onClicked = rv.win.repoOp("prune_repo", { repo_id : rv.repo.id }
+        # qml:RepoView.qml:106 (PushButton)
+        ui.PushButton
+          text = "Recalculate Stats"
+          tip = "Query restic stats (raw-data & restore-size)"
+          onClicked = rv.win.repoOp("stats_repo", { repo_id : rv.repo.id }
+        # qml:RepoView.qml:111 (PushButton)
+        ui.PushButton
+          text = "Unlock"
+          tip = "Remove stale locks left by interrupted backups"
+          onClicked = rv.win.repoOp("unlock_repo", { repo_id : rv.repo.id }
+        # qml:RepoView.qml:116 (PushButton)
+        ui.PushButton
+          text = "New Plan for Repo…"
+          primary = true
+          tip = "Create a backup plan targeting this repository"
+          onClicked = rv.win.openNewPlan(rv.repo.id)
+      # qml:RepoView.qml:125 (RowLayout)
+      ui.Row
+        Layout.fillWidth = true
+        spacing = 12
+        # qml:RepoView.qml:128 (Repeater)
+        ui.List
+          model = [{ label : "Stored (Deduplicated)", value : rv.stats ? Theme.fmtBytes(rv.stats.total_size) : "—", sub : rv.stats ?("Updated " + Theme.fmtRelTime(rv.stats.updated_at)) : "Click Recalculate Stats" }
+          ,:
+            label = "Uncompressed Size", value : rv.stats and rv.stats.raw_size > 0 ? Theme.fmtBytes(rv.stats.raw_size) : "—", sub : rv.stats and rv.stats.raw_size > 0 and rv.stats.total_size > 0 ?((rv.stats.raw_size / rv.stats.total_size).toFixed(1) + "× dedup / compress") : "Restore footprint"
+          ,:
+            label = "Snapshots", value : String(rv.snaps.length), sub : rv.stats ?(rv.stats.total_file_count + " total files") : "Cached snapshot count"
+          ,:
+            label = "Maintenance Timers", value :((rv.repo and rv.repo.prune_policy.enabled) or(rv.repo and rv.repo.check_policy.enabled)) ? "Scheduled" : "Manual", sub :(rv.repo and rv.repo.prune_policy.enabled ? "Prune ON  " : "Prune off  ") + "·  " +(rv.repo and rv.repo.check_policy.enabled ? "Check ON" : "Check off")
+          # qml:RepoView.qml:135 (Rectangle)
+          ui.Rect
+            mut modelData: Any = None
+            Layout.fillWidth = true
+            implicitHeight = 74
+            radius = Theme.glassRadius
+            color = Theme.field
+            border.color = Theme.separator
+            # qml:RepoView.qml:138 (ColumnLayout)
+            ui.Column
+              anchors.fill = parent
+              anchors.margins = 12
+              spacing = 2
+              # qml:RepoView.qml:140 (GLabel)
+              ui.GLabel
+                text = modelData.label
+                font.pixelSize = Theme.small
+                color = Theme.fgSecondary
+              # qml:RepoView.qml:141 (GLabel)
+              ui.GLabel
+                text = modelData.value
+                font.pixelSize = Theme.title + 1
+                font.weight = Font.DemiBold
+              # qml:RepoView.qml:142 (GLabel)
+              ui.GLabel
+                text = modelData.sub
+                font.pixelSize = Theme.caption
+                color = Theme.fgTertiary
+      # qml:RepoView.qml:149 (Segmented)
+      ui.Segmented
+        current = rv.tab
+        model = [{ text : "Snapshots (" + rv.snaps.length + ")", tip : "All snapshots stored in this repository" }
+        ,:
+          text = "History (" + rv.repoOps.length + ")", tip : "Operations performed on this repository"
+        onPicked = i => rv.tab = i
+      # qml:RepoView.qml:159 (Rectangle)
+      ui.Rect
+        visible = rv.tab == = 0
+        Layout.fillWidth = true
+        implicitHeight = snapCol.implicitHeight + 8
+        radius = Theme.glassRadius
+        color = Theme.field
+        border.color = Theme.separator
+        # qml:RepoView.qml:166 (Column)
+        ui.Column
+          id = snapCol
+          anchors.left = parent.left
+          anchors.right = parent.right
+          y = 4
+          # qml:RepoView.qml:169 (GLabel)
+          ui.GLabel
+            visible = rv.snaps.length == = 0
+            width = parent.width
+            height = 52
+            horizontalAlignment = Text.AlignHCenter
+            verticalAlignment = Text.AlignVCenter
+            color = Theme.fgSecondary
+            text = "No cached snapshots yet. Click Refresh or run a backup plan."
+          # qml:RepoView.qml:176 (Repeater)
+          ui.List
+            model = rv.snaps
+            # qml:RepoView.qml:178 (Item)
+            ui.Box
+              mut modelData: Any = None
+              mut index: i64 = None
+              width = parent.width
+              height = 56
+              # qml:RepoView.qml:182 (Rectangle)
+              ui.Rect
+                visible = index > 0
+                x = 12
+                width = parent.width - 24
+                height = 1
+                color = Theme.separator
+              # qml:RepoView.qml:183 (RowLayout)
+              ui.Row
+                anchors.fill = parent
+                anchors.leftMargin = 14
+                anchors.rightMargin = 14
+                spacing = 10
+                # qml:RepoView.qml:185 (Rectangle)
+                ui.Rect
+                  implicitHeight = 22
+                  implicitWidth = sid.implicitWidth + 14
+                  radius = 5
+                  color = Theme.window
+                  border.color = Theme.separator
+                  # qml:RepoView.qml:188 (GLabel)
+                  ui.GLabel
+                    id = sid
+                    anchors.centerIn = parent
+                    text = modelData.short_id
+                    font.family = Theme.mono
+                    font.pixelSize = Theme.small
+                # qml:RepoView.qml:190 (ColumnLayout)
+                ui.Column
+                  Layout.fillWidth = true
+                  spacing = 1
+                  # qml:RepoView.qml:192 (RowLayout)
+                  ui.Row
+                    spacing = 8
+                    # qml:RepoView.qml:194 (GLabel)
+                    ui.GLabel
+                      text = Theme.fmtDateTime(modelData.time) + "  (" + Theme.fmtRelTime(modelData.time) + ")"; font.weight : Font.DemiBold
+                    # qml:RepoView.qml:195 (GLabel)
+                    ui.GLabel
+                      visible = !!modelData.plan_id
+                      font.pixelSize = Theme.small
+                      color = Theme.accent
+                      text = modelData.plan_id ? rv.win.planName(modelData.plan_id) : ""
+                  # qml:RepoView.qml:201 (GLabel)
+                  ui.GLabel
+                    Layout.fillWidth = true
+                    font.pixelSize = Theme.small
+                    color = Theme.fgSecondary
+                    text = (modelData.paths or[]).join(", ")
+                # qml:RepoView.qml:206 (PushButton)
+                ui.PushButton
+                  text = "Browse & Restore…"
+                  tip = "Inspect files and restore from this snapshot"
+                  onClicked = rv.win.openSnapshotBrowser(rv.repo.id, modelData)
+                # qml:RepoView.qml:211 (GButton)
+                ui.GButton
+                  iconName = "edit-delete|user-trash"
+                  tip = "Forget this snapshot"
+                  onClicked = rv.win.confirmSheet("Forget snapshot " + modelData.short_id + "?", "Removes this snapshot from restic. Run Prune afterwards to free space.", "Forget",() => rv.win.forgetSnapshot(rv.repo.id, modelData.snapshot_id, false))
+      # qml:RepoView.qml:228 (Rectangle)
+      ui.Rect
+        visible = rv.tab == = 1
+        Layout.fillWidth = true
+        implicitHeight = histCol.implicitHeight + 8
+        radius = Theme.glassRadius
+        color = Theme.field
+        border.color = Theme.separator
+        # qml:RepoView.qml:235 (Column)
+        ui.Column
+          id = histCol
+          anchors.left = parent.left
+          anchors.right = parent.right
+          y = 4
+          # qml:RepoView.qml:238 (GLabel)
+          ui.GLabel
+            visible = rv.repoOps.length == = 0
+            width = parent.width
+            height = 48
+            horizontalAlignment = Text.AlignHCenter
+            verticalAlignment = Text.AlignVCenter
+            color = Theme.fgSecondary
+            text = "No operations recorded for this repository yet."
+          # qml:RepoView.qml:244 (Repeater)
+          ui.List
+            model = rv.repoOps
+            # qml:RepoView.qml:246 (Item)
+            ui.Box
+              mut modelData: Any = None
+              mut index: i64 = None
+              width = parent.width
+              height = 44
+              # qml:RepoView.qml:250 (Rectangle)
+              ui.Rect
+                visible = index > 0
+                x = 12
+                width = parent.width - 24
+                height = 1
+                color = Theme.separator
+              # qml:RepoView.qml:251 (Rectangle)
+              ui.Rect
+                anchors.fill = parent
+                anchors.margins = 3
+                radius = Theme.radius
+                color = rma.containsMouse ? Theme.hover : "transparent"
+              # qml:RepoView.qml:252 (MouseArea)
+              ui.MouseArea
+                id = rma
+                anchors.fill = parent
+                hoverEnabled = true
+                cursorShape = Qt.PointingHandCursor
+                onClicked = rv.win.openOpLog(modelData)
+              # qml:RepoView.qml:253 (RowLayout)
+              ui.Row
+                anchors.fill = parent
+                anchors.leftMargin = 14
+                anchors.rightMargin = 14
+                spacing = 10
+                # qml:RepoView.qml:255 (Rectangle)
+                ui.Rect
+                  width = 8
+                  height = 8
+                  radius = 4
+                  color = Theme.statusColor(modelData.status)
+                # qml:RepoView.qml:256 (GLabel)
+                ui.GLabel
+                  width = 68
+                  font.weight = Font.DemiBold
+                  font.pixelSize = Theme.small
+                  text = modelData.kind
+                # qml:RepoView.qml:257 (GLabel)
+                ui.GLabel
+                  Layout.fillWidth = true
+                  color = modelData.status == = "error" ? Theme.danger : Theme.fg
+                  text = modelData.error_message or(modelData.plan_id ? rv.win.planName(modelData.plan_id) : rv.repo.name) +(modelData.bytes_added > 0 ? "  ·  +" + Theme.fmtBytes(modelData.bytes_added) : "")
+                # qml:RepoView.qml:262 (GLabel)
+                ui.GLabel
+                  font.pixelSize = Theme.small
+                  color = Theme.fgSecondary
+                  text = Theme.fmtDateTime(modelData.started_at)

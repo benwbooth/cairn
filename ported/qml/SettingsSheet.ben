@@ -1,0 +1,201 @@
+## Auto-ported from SettingsSheet.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls . Basic
+# qml_import QtQuick . Layouts
+# qml:SettingsSheet.qml:7 (Sheet)
+ui.Sheet
+  id = sh
+  mut win: Any = None
+  mut saving: bool = false
+  title = "Cairn Settings"
+  width = Math.min(parent ? parent.width - 40 : 560, Math.round(520 * Theme.pt))
+  # qml:SettingsSheet.qml:15
+  def openSettings -> Any
+    { const s =(sh.win.status.config or { }).settings or { } const a = s.appearance or "auto" appSeg.current = a == = "dark" ? 1 : a == = "light" ? 2 : 0 notifErrSwitch.checked = s.notify_error != = false notifOkSwitch.checked = s.notify_success == = true autoSyncSwitch.checked = s.systemd_auto_sync != = false resticField.text = s.restic_binary or "" rcloneField.text = s.rclone_binary or "" saving = false open() }
+  # qml:SettingsSheet.qml:28
+  def save -> Any
+    { saving = true const settings = { appearance : appSeg.current == = 1 ? "dark" : appSeg.current == = 2 ? "light" : "auto", notify_error : notifErrSwitch.checked, notify_success : notifOkSwitch.checked, systemd_auto_sync : autoSyncSwitch.checked, restic_binary : resticField.text.trim(), rclone_binary : rcloneField.text.trim() } sh.win.api("save_settings", { settings : settings },() => { sh.saving = false sh.close() sh.win.toast.show("Settings saved") }, err => { sh.saving = false sh.win.toast.show(err,[], true) }) }
+  # qml:SettingsSheet.qml:48 (ColumnLayout)
+  ui.Column
+    width = parent.width
+    spacing = 12
+    # qml:SettingsSheet.qml:53 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      # qml:SettingsSheet.qml:55 (ColumnLayout)
+      ui.Column
+        Layout.fillWidth = true
+        spacing = 1
+        # qml:SettingsSheet.qml:57 (GLabel)
+        ui.GLabel
+          text = "Appearance"
+          font.weight = Font.DemiBold
+        # qml:SettingsSheet.qml:58 (GLabel)
+        ui.GLabel
+          font.pixelSize = Theme.small
+          color = Theme.fgSecondary
+          text = "Follow Hearth's light/dark theme and accent color, or pick one."
+      # qml:SettingsSheet.qml:60 (Segmented)
+      ui.Segmented
+        id = appSeg
+        model = [{ text : "Hearth", tip : "Match Hearth's current light/dark setting" }
+        ,:
+          text = "Dark", tip : "Always dark"
+        ,:
+          text = "Light", tip : "Always light"
+        onPicked = i => appSeg.current = i
+    # qml:SettingsSheet.qml:71 (Rectangle)
+    ui.Rect
+      Layout.fillWidth = true
+      height = 1
+      color = Theme.separator
+    # qml:SettingsSheet.qml:74 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      # qml:SettingsSheet.qml:76 (ColumnLayout)
+      ui.Column
+        Layout.fillWidth = true
+        spacing = 1
+        # qml:SettingsSheet.qml:78 (GLabel)
+        ui.GLabel
+          text = "Notify on Backup Errors & Warnings"
+          font.weight = Font.DemiBold
+        # qml:SettingsSheet.qml:79 (GLabel)
+        ui.GLabel
+          font.pixelSize = Theme.small
+          color = Theme.fgSecondary
+          text = "Send a desktop notification whenever a backup or snapshot fails."
+      # qml:SettingsSheet.qml:81 (GSwitch)
+      ui.GSwitch
+        id = notifErrSwitch
+    # qml:SettingsSheet.qml:83 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      # qml:SettingsSheet.qml:85 (ColumnLayout)
+      ui.Column
+        Layout.fillWidth = true
+        spacing = 1
+        # qml:SettingsSheet.qml:87 (GLabel)
+        ui.GLabel
+          text = "Notify on Successful Scheduled Backups"
+          font.weight = Font.DemiBold
+        # qml:SettingsSheet.qml:88 (GLabel)
+        ui.GLabel
+          font.pixelSize = Theme.small
+          color = Theme.fgSecondary
+          text = "Show a summary notification after background timer runs succeed."
+      # qml:SettingsSheet.qml:90 (GSwitch)
+      ui.GSwitch
+        id = notifOkSwitch
+    # qml:SettingsSheet.qml:92 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      # qml:SettingsSheet.qml:94 (ColumnLayout)
+      ui.Column
+        Layout.fillWidth = true
+        spacing = 1
+        # qml:SettingsSheet.qml:96 (GLabel)
+        ui.GLabel
+          text = "Auto-sync Scheduled Timers"
+          font.weight = Font.DemiBold
+        # qml:SettingsSheet.qml:97 (GLabel)
+        ui.GLabel
+          font.pixelSize = Theme.small
+          color = Theme.fgSecondary
+          text = "Automatically update " +(sh.win.status.scheduler_backend or "systemd --user timers") + " when saving plans."
+      # qml:SettingsSheet.qml:99 (GSwitch)
+      ui.GSwitch
+        id = autoSyncSwitch
+    # qml:SettingsSheet.qml:102 (Rectangle)
+    ui.Rect
+      Layout.fillWidth = true
+      height = 1
+      color = Theme.separator
+    # qml:SettingsSheet.qml:105 (GLabel)
+    ui.GLabel
+      text = "Detected Backends"
+      font.weight = Font.DemiBold
+    # qml:SettingsSheet.qml:106 (Rectangle)
+    ui.Rect
+      Layout.fillWidth = true
+      implicitHeight = bCol.implicitHeight + 16
+      radius = Theme.radius
+      color = Theme.field
+      border.color = Theme.separator
+      # qml:SettingsSheet.qml:110 (ColumnLayout)
+      ui.Column
+        id = bCol
+        anchors.fill = parent
+        anchors.margins = 8
+        spacing = 4
+        # qml:SettingsSheet.qml:112 (GLabel)
+        ui.GLabel
+          font.pixelSize = Theme.small
+          font.family = Theme.mono
+          text = "restic:  " +(sh.win.status.restic_version or "not found")
+        # qml:SettingsSheet.qml:113 (GLabel)
+        ui.GLabel
+          font.pixelSize = Theme.small
+          font.family = Theme.mono
+          text = "rclone:  " +(((sh.win.status.rclone or { }
+        # qml:SettingsSheet.qml:114 (GLabel)
+        ui.GLabel
+          font.pixelSize = Theme.small
+          font.family = Theme.mono
+          text = "btrfs:   " +(((sh.win.status.btrfs or { }
+        # qml:SettingsSheet.qml:115 (GLabel)
+        ui.GLabel
+          font.pixelSize = Theme.small
+          font.family = Theme.mono
+          text = "timers:  " +(sh.win.status.scheduler_backend or "systemd --user")
+    # qml:SettingsSheet.qml:119 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      spacing = 8
+      # qml:SettingsSheet.qml:121 (ColumnLayout)
+      ui.Column
+        Layout.fillWidth = true
+        spacing = 2
+        # qml:SettingsSheet.qml:121 (GLabel)
+        ui.GLabel
+          text = "Custom restic path (optional)"
+          font.pixelSize = Theme.caption
+          color = Theme.fgSecondary
+        # qml:SettingsSheet.qml:121 (GField)
+        ui.GField
+          id = resticField
+          Layout.fillWidth = true
+          placeholderText = "restic (from PATH)"
+      # qml:SettingsSheet.qml:122 (ColumnLayout)
+      ui.Column
+        Layout.fillWidth = true
+        spacing = 2
+        # qml:SettingsSheet.qml:122 (GLabel)
+        ui.GLabel
+          text = "Custom rclone path (optional)"
+          font.pixelSize = Theme.caption
+          color = Theme.fgSecondary
+        # qml:SettingsSheet.qml:122 (GField)
+        ui.GField
+          id = rcloneField
+          Layout.fillWidth = true
+          placeholderText = "rclone (from PATH)"
+    # qml:SettingsSheet.qml:125 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      spacing = 8
+      # qml:SettingsSheet.qml:127 (Item)
+      ui.Box
+        Layout.fillWidth = true
+      # qml:SettingsSheet.qml:128 (PushButton)
+      ui.PushButton
+        text = "Cancel"
+        onClicked = sh.close()
+      # qml:SettingsSheet.qml:129 (PushButton)
+      ui.PushButton
+        text = sh.saving ? "Saving…" : "Save Settings"
+        primary = true
+        enabled = !sh.saving
+        onClicked = sh.save()

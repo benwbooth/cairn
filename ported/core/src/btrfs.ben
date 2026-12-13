@@ -1,0 +1,484 @@
+## Auto-ported from btrfs.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Btrfs snapshot & restore management (Linux):
+## - Auto-detects mounted Btrfs filesystems & subvolumes (`/proc/mounts`)
+## - Creates instant (optionally read-only) Btrfs subvolume snapshots
+## - Lists snapshots, applies GFS retention (`btrfs subvolume delete`)
+## - Browses files directly inside any snapshot
+## - Restores files/folders via instant Copy-on-Write (`cp -a --reflink=auto`)
+## or clones a snapshot back as a writable subvolume
+## - Records every operation in Cairn's shared SQLite history + Hearth notifications
+# use crate::config::{BtrfsPlan,Config}
+# use crate::db::{Db,OperationFinish}
+# use crate::notify
+# use crate::restic::SnapshotNode
+# use anyhow::{anyhow,bail,Context,Result}
+# use chrono::{DateTime,Datelike,NaiveDateTime,TimeZone,Timelike,Utc}
+# use serde::{Deserialize,Serialize}
+# use std::collections::BTreeSet
+# use std::fs
+# use std::path::{Path,PathBuf}
+# use std::process::{Command,Stdio}
+# rs:btrfs.rs:23
+struct BtrfsMount
+  device: String
+  mount_point: String
+  subvol: String
+
+def BtrfsMount_default -> BtrfsMount
+  BtrfsMount
+    device: ""
+    mount_point: ""
+    subvol: ""
+
+# rs:btrfs.rs:30
+struct BtrfsSnapshot
+  plan_id: String
+  name: String
+  path: String
+  created_at: String
+  read_only: bool
+
+def BtrfsSnapshot_default -> BtrfsSnapshot
+  BtrfsSnapshot
+    plan_id: ""
+    name: ""
+    path: ""
+    created_at: ""
+    read_only: false
+
+# rs:btrfs.rs:39
+struct BtrfsOverview
+  available: bool
+  version: String
+  mounts: Array[BtrfsMount]
+
+def BtrfsOverview_default -> BtrfsOverview
+  BtrfsOverview
+    available: false
+    version: ""
+    mounts: []
+
+# rs:btrfs.rs:45
+def binary -> String
+  (var "CAIRN_BTRFS").unwrap_or_else (fn (_) = "btrfs")
+
+# rs:btrfs.rs:49
+def version -> Option[String]
+  if true
+    None
+  if true
+    mut out = (((Command_new binary).arg "--version").stdin Stdio_null).output.ok?
+    if not out.status.success
+      return None
+    (String_from_utf8_lossy out.stdout).lines.next |> map (fn (s) = s.trim)
+
+# rs:btrfs.rs:71
+def overview -> BtrfsOverview
+  if (var_os "CAIRN_DEMO").is_some
+    return BtrfsOverview { available: true, version: (version.unwrap_or_else (fn () = "btrfs-progs v6.11")), mounts: [BtrfsMount { device: "/dev/nvme0n1p2", mount_point: "/", subvol: "/@" }, BtrfsMount { device: "/dev/nvme0n1p2", mount_point: "/home", subvol: "/@home" }] }
+  if true
+    BtrfsOverview { available: false, version: "", mounts: [] }
+  if true
+    mut ver = version
+    mut mounts = detect_mounts
+    BtrfsOverview { available: (ver.is_some and not mounts.is_empty), version: ver.unwrap_or_default, mounts: mounts }
+
+# rs:btrfs.rs:111
+def detect_mounts -> Array[BtrfsMount]
+  _opt0 = fs_read_to_string "/proc/mounts"
+  if _opt0.is_none
+    return []
+  mut raw = _opt0.unwrap
+  mut seen = Set {}
+  mut out = []
+  for line in raw.lines
+    mut parts = line.split_whitespace
+    if (parts.length < 4) or (parts[2] != "btrfs")
+      continue
+    mut mp = unescape_mount parts[1]
+    if (mp.starts_with "/nix/store" or mp.starts_with "/run/") or not (seen.insert mp)
+      continue
+    mut subvol = ((parts[3].split ",").find_map (fn (o) = o.rs_compat.str_strip_prefix "subvol=")) ?? "/"
+    out.push (BtrfsMount { device: parts[0], mount_point: mp, subvol: subvol })
+  out.sort_by (fn (a, b) = a.mount_point.cmp b.mount_point)
+  out
+
+# rs:btrfs.rs:142
+def unescape_mount s:String -> String
+  (((s.replace ["\\040", " "]).replace ["\\011", "\t"]).replace ["\\012", "\n"]).replace ["\\134", "\\"]
+
+# rs:btrfs.rs:149
+def run_btrfs use_pkexec:bool args:Array[String] -> Result[String]
+  if true
+    [use_pkexec, args]
+    bail_macro "Btrfs snapshots are only supported on Linux."
+  if true
+    mut cmd = rs_compat.if_else use_pkexec (Command_new "pkexec") (Command_new binary)
+    mut out = ((cmd.args args).stdin Stdio_null).output.with_context (fn () = "running btrfs " + (args.join " ") + "")?
+    mut stdout = (String_from_utf8_lossy out.stdout).into_owned
+    mut stderr = (String_from_utf8_lossy out.stderr).into_owned
+    if not out.status.success
+      mut msg = ((stderr.lines.rs_compat.str_find (fn (l) = not l.trim.is_empty)).or_else (fn () = stdout.lines.rs_compat.str_find (fn (l) = not l.trim.is_empty))) ?? "btrfs command failed"
+      bail_macro "{}" msg.trim
+    Ok stdout
+
+## Take a Btrfs snapshot for `plan`, record it in SQLite, and apply retention.
+# rs:btrfs.rs:184
+def take_snapshot cfg:Config plan:BtrfsPlan trigger:String -> Result[BtrfsSnapshot]
+  mut db = Db_open?
+  mut op_id = db.start_operation "btrfs_snapshot" "btrfs:${plan.id}" (Some plan.id) None trigger?
+  mut now = Utc_now
+  mut snap_name = "${plan.id}-" + (now.format "%Y%m%d-%H%M%S") + ""
+  mut dest_dir = Path_new plan.snapshot_dir
+  mut snap_path = dest_dir.join snap_name
+  if not dest_dir.exists
+    if plan.use_pkexec
+      ((Command_new "pkexec").args ["mkdir", "-p", plan.snapshot_dir]).status
+    else
+      fs_create_dir_all dest_dir
+  mut snap_path_s = snap_path.to_string_lossy.into_owned
+  mut args = ["subvolume", "snapshot"]
+  if plan.read_only
+    args.push "-r"
+  args.push plan.source_subvolume
+  args.push snap_path_s
+  _m1 = run_btrfs plan.use_pkexec args
+  match _m1
+    Ok ->
+      mut out = _m1.unwrap
+      mut log = "Created Btrfs snapshot $snap_path_s"
+      if not out.trim.is_empty
+        log.push "\n"
+        log += out.trim
+      _if2 = apply_retention plan
+      if _if2.is_some
+        mut pruned = _if2.unwrap
+        if pruned > 0
+          log += "\nRetention removed $pruned older snapshot(s)."
+      db.finish_operation (OperationFinish
+        op_id: op_id
+        status: "success"
+        snapshot_id: (Some snap_name)
+        files_new: 0
+        files_changed: 0
+        files_unmodified: 0
+        total_files: 0
+        bytes_added: 0
+        total_bytes: 0
+        percent_done: 1.0
+        summary_json: ""
+        log_text: log
+        error_message: "")
+      if (trigger == "scheduled") and cfg.settings.notify_success
+        notify_send "Btrfs snapshot created: ${plan.name}" snap_name false
+      Ok (BtrfsSnapshot
+        plan_id: plan.id
+        name: snap_name
+        path: snap_path_s
+        created_at: now.to_rfc3339
+        read_only: plan.read_only)
+    Err ->
+      mut e = _m1.unwrap
+      mut msg = "$e"
+      db.finish_operation (OperationFinish
+        op_id: op_id
+        status: "error"
+        snapshot_id: None
+        files_new: 0
+        files_changed: 0
+        files_unmodified: 0
+        total_files: 0
+        bytes_added: 0
+        total_bytes: 0
+        percent_done: 0.0
+        summary_json: ""
+        log_text: msg
+        error_message: msg)
+      if cfg.settings.notify_error
+        notify_send "Btrfs snapshot failed: ${plan.name}" msg true
+      bail_macro "{msg}"
+
+## List snapshots belonging to `plan` inside `plan.snapshot_dir`.
+# rs:btrfs.rs:286
+def list_snapshots plan:BtrfsPlan -> Array[BtrfsSnapshot]
+  if (var_os "CAIRN_DEMO").is_some
+    mut now = Utc_now
+    return [BtrfsSnapshot
+      plan_id: plan.id
+      name: ("${plan.id}-" + ((now - chrono_Duration_hours 1).format "%Y%m%d-%H%M%S") + "")
+      path: "${plan.snapshot_dir}/${plan.id}-latest"
+      created_at: (now - chrono_Duration_hours 1).to_rfc3339
+      read_only: plan.read_only, BtrfsSnapshot
+      plan_id: plan.id
+      name: ("${plan.id}-" + ((now - chrono_Duration_hours 2).format "%Y%m%d-%H%M%S") + "")
+      path: "${plan.snapshot_dir}/${plan.id}-prev"
+      created_at: (now - chrono_Duration_hours 2).to_rfc3339
+      read_only: plan.read_only, BtrfsSnapshot
+      plan_id: plan.id
+      name: ("${plan.id}-" + ((now - chrono_Duration_days 1).format "%Y%m%d-%H%M%S") + "")
+      path: "${plan.snapshot_dir}/${plan.id}-yesterday"
+      created_at: (now - chrono_Duration_days 1).to_rfc3339
+      read_only: plan.read_only]
+  mut prefix = "${plan.id}-"
+  _opt3 = fs_read_dir plan.snapshot_dir
+  if _opt3.is_none
+    return []
+  mut rd = _opt3.unwrap
+  mut snaps = []
+  for entry in rd.flatten
+    mut path = entry.path
+    if not path.is_dir
+      continue
+    mut name = entry.file_name.to_string_lossy.into_owned
+    if not (name.starts_with prefix)
+      continue
+    mut ts_str = name[rs_compat.range_from prefix.length]
+    mut created_at = (((parse_snap_time ts_str) |> map (fn (dt) = dt.to_rfc3339)).or_else (fn () = (entry.metadata.ok.and_then (fn (m) = m.modified.ok)) |> map (fn (st) = (DateTime_from st).to_rfc3339))).unwrap_or_default
+    snaps.push (BtrfsSnapshot
+      plan_id: plan.id
+      name: name
+      path: path.to_string_lossy.into_owned
+      created_at: created_at
+      read_only: plan.read_only)
+  snaps.sort_by (fn (a, b) = b.created_at.cmp a.created_at)
+  snaps
+
+# rs:btrfs.rs:351
+def parse_snap_time s:String -> Option[DateTime[Utc]]
+  mut naive = (NaiveDateTime_parse_from_str s "%Y%m%d-%H%M%S").ok?
+  Some (Utc.from_utc_datetime naive)
+
+## Apply GFS retention (`keep_last`, `keep_hourly`, `keep_daily`, `keep_weekly`, `keep_monthly`)
+## to snapshots of `plan`, deleting expired ones via `btrfs subvolume delete`.
+# rs:btrfs.rs:358
+def apply_retention plan:BtrfsPlan -> Result[i64]
+  mut snaps = list_snapshots plan
+  mut total_keep_rules = (((plan.keep_last + plan.keep_hourly) + plan.keep_daily) + plan.keep_weekly) + plan.keep_monthly
+  if (total_keep_rules == 0) or snaps.is_empty
+    return Ok 0
+  mut keep = compute_retained_names plan snaps
+  mut deleted = 0
+  for s in snaps
+    if not (keep.contains s.name)
+      run_btrfs plan.use_pkexec ["subvolume", "delete", s.path]?
+      deleted += 1
+  Ok deleted
+
+# rs:btrfs.rs:380
+def compute_retained_names plan:BtrfsPlan snaps:Array[BtrfsSnapshot] -> Array[String]
+  mut keep = Set {}
+  mut hours = Set {}
+  mut days = Set {}
+  mut weeks = Set {}
+  mut months = Set {}
+  for _for4 in snaps.enumerate
+    mut idx = _for4[0]
+    mut s = _for4[1]
+    if (idx) < plan.keep_last
+      keep.insert s.name
+    _opt5 = DateTime_parse_from_rfc3339 s.created_at
+    if _opt5.is_none
+      keep.insert s.name
+      continue
+    mut dt = _opt5.unwrap
+    mut dt = dt.with_timezone Utc
+    mut hkey = [dt.year, dt.ordinal, dt.hour]
+    if ((hours.length) < plan.keep_hourly) and hours.insert hkey
+      keep.insert s.name
+    mut dkey = [dt.year, dt.ordinal]
+    if ((days.length) < plan.keep_daily) and days.insert dkey
+      keep.insert s.name
+    mut iso = dt.iso_week
+    mut wkey = [iso.year, iso.week]
+    if ((weeks.length) < plan.keep_weekly) and weeks.insert wkey
+      keep.insert s.name
+    mut mkey = [dt.year, dt.month]
+    if ((months.length) < plan.keep_monthly) and months.insert mkey
+      keep.insert s.name
+  keep
+
+# rs:btrfs.rs:418
+def delete_snapshot plan:BtrfsPlan snapshot_name:String -> Result[i64]
+  mut snap_path = (Path_new plan.snapshot_dir).join snapshot_name
+  if not snap_path.exists
+    bail_macro "Snapshot '{}' not found." snapshot_name
+  mut db = Db_open?
+  mut op_id = db.start_operation "btrfs_delete" "btrfs:${plan.id}" (Some plan.id) (Some snapshot_name) "manual"?
+  mut path_s = snap_path.to_string_lossy.into_owned
+  _m6 = run_btrfs plan.use_pkexec ["subvolume", "delete", path_s]
+  match _m6
+    Ok ->
+      mut out = _m6.unwrap
+      db.finish_operation (OperationFinish
+        op_id: op_id
+        status: "success"
+        snapshot_id: (Some snapshot_name)
+        files_new: 0
+        files_changed: 0
+        files_unmodified: 0
+        total_files: 0
+        bytes_added: 0
+        total_bytes: 0
+        percent_done: 1.0
+        summary_json: ""
+        log_text: "Deleted Btrfs snapshot $path_s\n$out"
+        error_message: "")
+      Ok 
+    Err ->
+      mut e = _m6.unwrap
+      mut msg = "$e"
+      db.finish_operation (OperationFinish
+        op_id: op_id
+        status: "error"
+        snapshot_id: (Some snapshot_name)
+        files_new: 0
+        files_changed: 0
+        files_unmodified: 0
+        total_files: 0
+        bytes_added: 0
+        total_bytes: 0
+        percent_done: 0.0
+        summary_json: ""
+        log_text: msg
+        error_message: msg)
+      bail_macro "{msg}"
+
+## Browse files directly inside a Btrfs snapshot folder.
+# rs:btrfs.rs:474
+def ls_snapshot plan:BtrfsPlan snapshot_name:String rel_dir:String -> Result[Array[SnapshotNode]]
+  if (var_os "CAIRN_DEMO").is_some
+    return Ok [SnapshotNode
+      name: "Documents"
+      path: "/Documents"
+      kind: "dir"
+      size: 0
+      mtime: Utc_now.to_rfc3339, SnapshotNode
+      name: "src"
+      path: "/src"
+      kind: "dir"
+      size: 0
+      mtime: Utc_now.to_rfc3339, SnapshotNode
+      name: ".bashrc"
+      path: "/.bashrc"
+      kind: "file"
+      size: 3420
+      mtime: Utc_now.to_rfc3339]
+  mut root = (Path plan.snapshot_dir).join snapshot_name
+  mut clean_rel = rel_dir.trim.trim_start_matches "/"
+  mut target = rs_compat.if_else clean_rel.is_empty root (root.join clean_rel)
+  mut nodes = []
+  for entry in (fs_read_dir target).with_context (fn () = "reading ${target.display}")?
+    _opt7 = entry
+    if _opt7.is_none
+      continue
+    mut entry = _opt7.unwrap
+    mut name = entry.file_name.to_string_lossy.into_owned
+    mut meta = entry.metadata.ok
+    mut kind = match_expr meta.as_ref
+    mut size = (meta.as_ref |> map (fn (m) = m.length)) ?? 0
+    mut mtime = ((meta.as_ref.and_then (fn (m) = m.modified.ok)) |> map (fn (st) = (DateTime_from st).to_rfc3339)).unwrap_or_default
+    mut rel_path = rs_compat.if_else clean_rel.is_empty "/$name" "/$clean_rel/$name"
+    nodes.push (SnapshotNode
+      name: name
+      path: rel_path
+      kind: kind
+      size: size
+      mtime: mtime)
+  nodes.sort_by fn (a, b)
+    mut a_dir = a.kind == "dir"
+    mut b_dir = b.kind == "dir"
+    (b_dir.cmp a_dir).then_with (fn () = a.name.to_lower.cmp b.name.to_lower)
+  Ok nodes
+
+## Restore selected files/folders (or the entire snapshot) via instant CoW reflink copy (`cp -a --reflink=auto`).
+# rs:btrfs.rs:547
+def restore_files plan:BtrfsPlan snapshot_name:String target_dir:String rel_paths:Array[String] -> Result[i64]
+  if target_dir.trim.is_empty
+    bail_macro "Choose a destination folder to restore into."
+  mut root = (Path plan.snapshot_dir).join snapshot_name
+  if not root.exists
+    bail_macro "Snapshot '{}' not found at {}" snapshot_name root.display
+  fs_create_dir_all target_dir?
+  mut db = Db_open?
+  mut op_id = db.start_operation "btrfs_restore" "btrfs:${plan.id}" (Some plan.id) (Some snapshot_name) "manual"?
+  mut logs = []
+  mut sources = rs_compat.if_else rel_paths.is_empty [root] (rel_paths |> map (fn (p) = root.join (p.trim_start_matches "/")))
+  for src in sources
+    if not src.exists
+      mut err = "Path ${src.display} not found in snapshot"
+      db.finish_operation (OperationFinish
+        op_id: op_id
+        status: "error"
+        snapshot_id: (Some snapshot_name)
+        files_new: 0
+        files_changed: 0
+        files_unmodified: 0
+        total_files: 0
+        bytes_added: 0
+        total_bytes: 0
+        percent_done: 0.0
+        summary_json: ""
+        log_text: err
+        error_message: err)
+      bail_macro "{err}"
+    mut cmd = rs_compat.if_else plan.use_pkexec (Command_new "pkexec") (Command_new "cp")
+    mut out = (((cmd.args ["-a", "--reflink=auto"]).arg src).arg target_dir).output.with_context (fn () = "restoring ${src.display}")?
+    if not out.status.success
+      mut err = (String_from_utf8_lossy out.stderr).trim
+      mut err = rs_compat.if_else err.is_empty "cp --reflink=auto restore failed" err
+      db.finish_operation (OperationFinish
+        op_id: op_id
+        status: "error"
+        snapshot_id: (Some snapshot_name)
+        files_new: 0
+        files_changed: 0
+        files_unmodified: 0
+        total_files: 0
+        bytes_added: 0
+        total_bytes: 0
+        percent_done: 0.0
+        summary_json: ""
+        log_text: err
+        error_message: err)
+      bail_macro "{err}"
+    logs.push "Restored ${src.display} -> $target_dir"
+  db.finish_operation (OperationFinish
+    op_id: op_id
+    status: "success"
+    snapshot_id: (Some snapshot_name)
+    files_new: 0
+    files_changed: 0
+    files_unmodified: 0
+    total_files: 0
+    bytes_added: 0
+    total_bytes: 0
+    percent_done: 1.0
+    summary_json: ""
+    log_text: (logs.join "\n")
+    error_message: "")?
+  Ok op_id
+
+## Clone a read-only snapshot into a writable subvolume at `target_subvolume`
+## (safe alternative to live root rollback, usable immediately or at next boot).
+# rs:btrfs.rs:661
+def clone_writable plan:BtrfsPlan snapshot_name:String target_subvolume:String -> Result[i64]
+  mut snap_path = (Path_new plan.snapshot_dir).join snapshot_name
+  if not snap_path.exists
+    bail_macro "Snapshot '{}' not found." snapshot_name
+  if target_subvolume.trim.is_empty
+    bail_macro "Specify a destination subvolume path."
+  mut snap_s = snap_path.to_string_lossy.into_owned
+  run_btrfs plan.use_pkexec ["subvolume", "snapshot", snap_s, target_subvolume.trim]?
+  Ok 
+
+## Helper to validate `btrfs` subvolume plan lookup.
+# rs:btrfs.rs:675
+def find_plan cfg:Config id:String -> Result[BtrfsPlan]
+  (cfg.btrfs_plan id).ok_or_else (fn () = anyhow_macro "Btrfs snapshot plan '{id}' not found.")
+

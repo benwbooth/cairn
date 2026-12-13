@@ -1,0 +1,121 @@
+## Auto-ported from ConsoleSheet.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls . Basic
+# qml_import QtQuick . Layouts
+# qml:ConsoleSheet.qml:6 (Sheet)
+ui.Sheet
+  id = sh
+  mut win: Any = None
+  mut repo: Any = null
+  mut running: bool = false
+  mut outputText: String = ""
+  mut exitCode: i64 = 0
+  title = "Restic Console — " +(repo ? repo.name : "")
+  width = Math.min(parent ? parent.width - 40 : 720, Math.round(680 * Theme.pt))
+  # qml:ConsoleSheet.qml:17
+  def openFor r:Any -> Any
+    { repo = r; running = false; outputText = ""; exitCode = 0 cmdField.text = "snapshots" open() cmdField.forceActiveFocus() }
+  # qml:ConsoleSheet.qml:24
+  def runCmd text:Any -> Any
+    { const c =(text != = undefined ? text : cmdField.text).trim() if(!c or !repo) return cmdField.text = c running = true; outputText = "Running `restic " + c + "`…" sh.win.api("raw_command", { repo_id : repo.id, command : c }, r => { sh.running = false sh.exitCode = r.code or 0 sh.outputText = r.output or "(no output)" }, err => { sh.running = false sh.exitCode = 1 sh.outputText = "Error: " + err }) }
+  # qml:ConsoleSheet.qml:40 (ColumnLayout)
+  ui.Column
+    width = parent.width
+    spacing = 10
+    # qml:ConsoleSheet.qml:44 (GLabel)
+    ui.GLabel
+      Layout.fillWidth = true
+      font.pixelSize = Theme.small
+      color = Theme.fgSecondary
+      text = repo ?("Repository: " + repo.uri + "  (credentials loaded automatically)") : ""
+    # qml:ConsoleSheet.qml:50 (Flow)
+    ui.Flow
+      Layout.fillWidth = true
+      spacing = 6
+      # qml:ConsoleSheet.qml:52 (Repeater)
+      ui.List
+        model = ["snapshots", "stats", "check", "list locks", "key list", "cat config"]
+        # qml:ConsoleSheet.qml:54 (PushButton)
+        ui.PushButton
+          mut modelData: String = None
+          text = modelData
+          enabled = !sh.running
+          onClicked = sh.runCmd(modelData)
+    # qml:ConsoleSheet.qml:63 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      spacing = 8
+      # qml:ConsoleSheet.qml:65 (GLabel)
+      ui.GLabel
+        text = "restic"
+        font.family = Theme.mono
+        font.weight = Font.DemiBold
+        color = Theme.accent
+      # qml:ConsoleSheet.qml:66 (GField)
+      ui.GField
+        id = cmdField
+        Layout.fillWidth = true
+        placeholderText = "e.g. diff <snap1> <snap2>, find *.pdf, snapshots --compact"
+        onAccepted = sh.runCmd()
+      # qml:ConsoleSheet.qml:71 (PushButton)
+      ui.PushButton
+        text = sh.running ? "Running…" : "Run"
+        primary = true
+        enabled = !sh.running
+        onClicked = sh.runCmd()
+    # qml:ConsoleSheet.qml:74 (Rectangle)
+    ui.Rect
+      Layout.fillWidth = true
+      implicitHeight = 300
+      radius = Theme.radius
+      color = Theme.window
+      border.color = Theme.separator
+      clip = true
+      # qml:ConsoleSheet.qml:82 (Flickable)
+      ui.Scroll
+        id = outFlick
+        anchors.fill = parent
+        anchors.margins = 8
+        contentWidth = width
+        contentHeight = outEdit.implicitHeight
+        clip = true
+        ScrollBar.vertical:
+          # qml:ConsoleSheet.qml:88 (GScrollBar)
+          ui.GScrollBar
+        # qml:ConsoleSheet.qml:89 (KineticWheel)
+        ui.KineticWheel
+          flickable = outFlick
+        # qml:ConsoleSheet.qml:90 (TextEdit)
+        ui.TextEdit
+          id = outEdit
+          width = outFlick.width
+          readOnly = true
+          selectByMouse = true
+          wrapMode = TextEdit.Wrap
+          font.family = Theme.mono
+          font.pixelSize = Theme.small
+          color = sh.exitCode == = 0 ? Theme.fg : Theme.danger
+          renderType = Text.NativeRendering
+          text = sh.outputText or "Pick a preset command above or type any restic arguments and press Run."
+    # qml:ConsoleSheet.qml:105 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      spacing = 8
+      # qml:ConsoleSheet.qml:107 (BusyDots)
+      ui.BusyDots
+        visible = sh.running
+        running = sh.running
+      # qml:ConsoleSheet.qml:108 (Item)
+      ui.Box
+        Layout.fillWidth = true
+      # qml:ConsoleSheet.qml:109 (PushButton)
+      ui.PushButton
+        text = "Copy Output"
+        enabled = sh.outputText != = ""
+        onClicked = { sh.win.cn.copyText(sh.outputText); sh.win.toast.show("Copied console output") }
+      # qml:ConsoleSheet.qml:110 (PushButton)
+      ui.PushButton
+        text = "Close"
+        onClicked = sh.close()

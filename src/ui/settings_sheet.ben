@@ -1,0 +1,39 @@
+## Direct 1-to-1 port of cairn/qml/SettingsSheet.qml
+import ui
+import controller
+import ui_theme
+import ui_modal
+
+def _app_pill label:String k:String cur:String th:CairnTheme -> El
+  mut bg = ui.rgb 54 55 59
+  mut fg = th.fg
+  if cur == k
+    bg = th.accent
+    fg = ui.rgb 255 255 255
+  ui.Button text=label height=26 pad=12 radius=13 size=12 bold=(cur == k) has_bg=true bg=bg has_fg=true fg=fg action="setform:app:$k"
+
+def qml_cairn_settings_sheet ctl:CairnController win_w:i64 win_h:i64 th:CairnTheme -> El
+  ui_modal.modal_sheet win_w win_h 480 th [
+    ui.Row spacing=8 height=28 children=[
+      ui.Label text="Settings" size=17 bold=true fg=th.fg flex=1,
+      ui_modal.sheet_close_btn th
+    ],
+    ui.Label text="Appearance" size=12 fg=th.fg_muted height=16,
+    ui.Row spacing=8 height=28 children=[
+      _app_pill "Auto (Hearth)" "auto" ctl.set_appearance th,
+      _app_pill "Dark" "dark" ctl.set_appearance th,
+      _app_pill "Light" "light" ctl.set_appearance th
+    ],
+    ui.Label text="restic Binary (optional override)" size=12 fg=th.fg_muted height=16,
+    ui.TextField text=ctl.set_restic_bin placeholder="restic (on PATH)" focused=(ctl.focused_field == "set_restic_bin") width=440 action="focus:set_restic_bin",
+    ui.Label text="rclone Binary (optional override)" size=12 fg=th.fg_muted height=16,
+    ui.TextField text=ctl.set_rclone_bin placeholder="rclone (on PATH)" focused=(ctl.focused_field == "set_rclone_bin") width=440 action="focus:set_rclone_bin",
+    ui.Checkbox label="Notify on successful scheduled backups" checked=ctl.set_notify_ok action="setform:notify_ok",
+    ui.Checkbox label="Notify on backup failures or warnings" checked=ctl.set_notify_err action="setform:notify_err",
+    ui.Checkbox label="Automatically sync systemd --user timers on config save" checked=ctl.set_auto_sync action="setform:auto_sync",
+    ui.Row spacing=8 height=34 children=[
+      ui.Spacer flex=1,
+      ui.Button text="Cancel" width=86 height=32 radius=16 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="sheet:close",
+      ui.Button text="Save Settings" width=124 height=32 radius=16 primary=true action="setform:save"
+    ]
+  ]

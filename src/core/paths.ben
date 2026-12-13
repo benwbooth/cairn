@@ -1,0 +1,92 @@
+## Direct 1-to-1 port of cairn/core/src/paths.rs
+import env
+import fs
+
+def home_dir -> String
+  (env.get "HOME") ?? "/home/ben"
+
+def cairn_config_dir -> String
+  ov = (env.get "CAIRN_CONFIG_DIR") ?? ""
+  if not ov.is_empty
+    return ov
+  xdg = (env.get "XDG_CONFIG_HOME") ?? ""
+  if not xdg.is_empty
+    return "$xdg/cairn"
+  "${home_dir}/.config/cairn"
+
+def cairn_config_path -> String
+  ov = (env.get "CAIRN_CONFIG_DIR") ?? ""
+  if not ov.is_empty
+    return "$ov/config.json"
+  xdg = (env.get "XDG_CONFIG_HOME") ?? ""
+  if not xdg.is_empty
+    return "$xdg/cairn/config.json"
+  "${home_dir}/.config/cairn/config.json"
+
+def cairn_state_dir -> String
+  ov = (env.get "CAIRN_STATE_DIR") ?? ""
+  if not ov.is_empty
+    return ov
+  xdg = (env.get "XDG_STATE_HOME") ?? ""
+  if not xdg.is_empty
+    return "$xdg/cairn"
+  "${home_dir}/.local/state/cairn"
+
+def cairn_db_path -> String
+  ov = (env.get "CAIRN_STATE_DIR") ?? ""
+  if not ov.is_empty
+    return "$ov/cairn.db"
+  xdg = (env.get "XDG_STATE_HOME") ?? ""
+  if not xdg.is_empty
+    return "$xdg/cairn/cairn.db"
+  "${home_dir}/.local/state/cairn/cairn.db"
+
+def secrets_dir -> String
+  "${cairn_state_dir}/secrets"
+
+def runtime_dir -> String
+  ov = (env.get "CAIRN_RUNTIME_DIR") ?? ""
+  if not ov.is_empty
+    return ov
+  xdg = (env.get "XDG_RUNTIME_DIR") ?? ""
+  if not xdg.is_empty
+    return "$xdg/cairn"
+  "/tmp/cairn-runtime"
+
+def live_dir -> String
+  "${runtime_dir}/live"
+
+def mounts_dir -> String
+  "${runtime_dir}/mounts"
+
+def systemd_user_dir -> String
+  ov = (env.get "CAIRN_SYSTEMD_DIR") ?? ""
+  if not ov.is_empty
+    return ov
+  xdg = (env.get "XDG_CONFIG_HOME") ?? ""
+  if not xdg.is_empty
+    return "$xdg/systemd/user"
+  "${home_dir}/.config/systemd/user"
+
+def restic_cache_dir -> String
+  xdg = (env.get "XDG_CACHE_HOME") ?? ""
+  if not xdg.is_empty
+    return "$xdg/cairn/restic"
+  "${home_dir}/.cache/cairn/restic"
+
+def hearth_settings_file -> String
+  xdg = (env.get "XDG_CONFIG_HOME") ?? ""
+  if not xdg.is_empty
+    return "$xdg/hearth/settings.json"
+  "${home_dir}/.config/hearth/settings.json"
+
+def hearth_accounts_dir -> String
+  xdg = (env.get "XDG_CONFIG_HOME") ?? ""
+  if not xdg.is_empty
+    return "$xdg/hearth/accounts"
+  "${home_dir}/.config/hearth/accounts"
+
+def ensure_parent path:String -> ()
+  p = fs.parent_dir path
+  if not p.is_empty
+    _ = fs.mkdir_p p

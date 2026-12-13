@@ -1,0 +1,106 @@
+## Direct 1-to-1 port of cairn/qml/ActivityView.qml
+import string
+import ui
+import controller
+import core_config
+import core_db
+import core_util
+import ui_theme
+
+def _matches_filter op:OperationRecord f:i64 q:String -> bool
+  if f == 1 and op.kind != "backup"
+    return false
+  if f == 2 and op.kind != "restore"
+    return false
+  if f == 3 and op.kind != "forget" and op.kind != "prune" and op.kind != "check" and op.kind != "unlock" and op.kind != "init" and op.kind != "custom"
+    return false
+  if f == 4 and op.status != "error" and op.status != "warning"
+    return false
+  qt = string.to_ascii_lower (q.trim)
+  if qt.is_empty
+    return true
+  hay = string.to_ascii_lower "${op.kind} ${op.status} ${op.repo_id} ${op.plan_id} ${op.error_message} ${op.snapshot_id}"
+  hay.contains qt
+
+def _seg_btn label:String idx:i64 active:bool th:CairnTheme -> El
+  mut bg = ui.rgba 0 0 0 0
+  mut fg = th.fg_muted
+  if active
+    bg = th.accent
+    fg = ui.rgb 255 255 255
+  ui.Button text=label height=26 pad=10 radius=13 size=12 bold=active has_bg=true bg=bg has_fg=true fg=fg action="actfilter:$idx"
+
+def qml_cairn_activity ctl:CairnController scroll_y:i64 th:CairnTheme -> El
+  mut items: Array[El] = []
+
+  mut hdr_kids: Array[El] = [
+    ui.Label text="Activity" size=22 bold=true fg=th.fg height=28 flex=1,
+    ui.TextField text=ctl.activity_search placeholder="Filter history…" focused=(ctl.focused_field == "activity_search") width=180 action="focus:activity_search",
+    ui.Row spacing=2 pad=2 height=30 radius=15 has_bg=true bg=th.card_bg children=[
+      _seg_btn "All" 0 (ctl.activity_filter == 0) th,
+      _seg_btn "Backups" 1 (ctl.activity_filter == 1) th,
+      _seg_btn "Restores" 2 (ctl.activity_filter == 2) th,
+      _seg_btn "Maintenance" 3 (ctl.activity_filter == 3) th,
+      _seg_btn "Issues" 4 (ctl.activity_filter == 4) th
+    ]
+  ]
+  mut has_errs = false
+  for op in ctl.operations
+    if op.status == "error" or op.status == "warning" or op.status == "cancelled"
+      has_errs = true
+      break
+  if has_errs
+    hdr_kids.push (ui.Button text="Clear Errors" width=96 height=30 radius=15 size=12 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="act:clear_errors")
+  if not ctl.operations.is_empty
+    hdr_kids.push (ui.Button text="Clear" width=64 height=30 radius=15 size=12 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="act:clear_history_ask")
+
+  items.push (ui.Row spacing=8 height=36 children=hdr_kids)
+
+  mut rows: Array[El] = []
+  for op in ctl.operations
+    if not (_matches_filter op ctl.activity_filter ctl.activity_search)
+      continue
+    mut tgt = op.repo_id
+    if not op.plan_id.is_empty
+      po = core_config.find_plan ctl.cfg op.plan_id
+      if po.is_some
+        tgt = po.unwrap.name
+      else
+        tgt = op.plan_id
+    else
+      ro = core_config.find_repo ctl.cfg op.repo_id
+      if ro.is_some
+        tgt = ro.unwrap.name
+    mut sub = "Completed (${op.status})"
+    mut sub_c = th.fg_muted
+    if not op.error_message.is_empty
+      sub = op.error_message
+      sub_c = th.danger
+    elif op.kind == "backup"
+      sub = "${op.files_new} new, ${op.files_changed} changed  ·  +${core_util.human_bytes op.bytes_added}"
+      if not op.snapshot_id.is_empty
+        sub += "  ·  ${op.snapshot_id}"
+    elif not op.snapshot_id.is_empty
+      sub = "Snapshot ${op.snapshot_id}"
+    dot_c = ui_theme.status_color th op.status
+    dur = core_util.fmt_duration op.started_at op.finished_at
+    dt = core_util.fmt_date_ms op.started_at
+    rows.push (ui.Row spacing=10 pad=4 height=46 action="oplog:${op.id}" children=[
+      ui.Row spacing=0 pad=0 height=9 width=9 radius=5 has_bg=true bg=dot_c,
+      ui.Column spacing=2 flex=1 children=[
+        ui.Row spacing=8 height=20 children=[
+          ui.Label text="${op.kind}  ·  $tgt" size=13 bold=true fg=th.fg height=18,
+          ui.Button text=op.trigger height=18 pad=6 radius=9 size=11 enabled=false has_bg=true bg=th.bg has_fg=true fg=th.fg_muted
+        ],
+        ui.Label text=sub size=12 fg=sub_c height=16
+      ],
+      ui.Label text=dur size=12 fg=th.fg_muted width=54 height=18 align=2,
+      ui.Label text=dt size=12 fg=th.fg_muted width=120 height=18 align=2,
+      ui.Button text="@icon:dialog-close-symbolic|edit-delete-symbolic" width=26 height=26 pad=5 radius=13 has_bg=true bg=(ui.rgba 0 0 0 0) has_fg=true fg=th.fg_muted action="op_del:${op.id}"
+    ])
+
+  if rows.is_empty
+    rows.push (ui.Label text="No matching operations." size=13 fg=th.fg_muted height=44 align=1)
+
+  items.push (ui.Group pad=12 spacing=6 radius=12 bg=th.card_bg border=th.card_border children=rows)
+  ui.Scroll scroll_y=scroll_y pad=24 spacing=14 flex=1 children=items

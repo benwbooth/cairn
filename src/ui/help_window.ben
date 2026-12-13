@@ -1,0 +1,63 @@
+## Direct 1-to-1 port of cairn/qml/HelpWindow.qml & Help.qml
+import ui
+import controller
+import ui_theme
+import ui_modal
+
+def _htab label:String idx:i64 active:bool th:CairnTheme -> El
+  mut bg = ui.rgba 0 0 0 0
+  mut fg = th.fg_muted
+  if active
+    bg = th.accent
+    fg = ui.rgb 255 255 255
+  ui.Button text=label height=26 pad=12 radius=13 size=12 bold=active has_bg=true bg=bg has_fg=true fg=fg action="helptab:$idx"
+
+def qml_cairn_help_window ctl:CairnController win_w:i64 win_h:i64 th:CairnTheme -> El
+  mut body: Array[El] = []
+  if ctl.help_tab == 0
+    body = [
+      ui.Label text="How Cairn Works" size=14 bold=true fg=th.fg height=20,
+      ui.WrapLabel text="1. Add a Repository (Hearth Cloud Drive / rclone, local folder, S3, Backblaze B2, or SFTP).\n2. Create a Backup Plan choosing folders, exclusions, schedule, and GFS retention.\n3. Sync Timers to let systemd --user run scheduled backups with zero idle memory.\n4. Browse & restore individual files or full snapshots anytime." size=12 fg=th.fg_muted
+    ]
+  else
+    body = [
+      ui.Label text="Keyboard Shortcuts" size=14 bold=true fg=th.fg height=20,
+      ui.Row spacing=8 height=22 children=[
+        ui.Label text="Ctrl+1 / 2 / 3" size=12 mono=true fg=th.accent width=140,
+        ui.Label text="Switch Overview / Activity / Schedules" size=12 fg=th.fg flex=1
+      ],
+      ui.Row spacing=8 height=22 children=[
+        ui.Label text="Ctrl+Shift+R / Ctrl+N" size=12 mono=true fg=th.accent width=140,
+        ui.Label text="Add Repository / New Backup Plan" size=12 fg=th.fg flex=1
+      ],
+      ui.Row spacing=8 height=22 children=[
+        ui.Label text="F5 / Ctrl+R" size=12 mono=true fg=th.accent width=140,
+        ui.Label text="Refresh status & timers" size=12 fg=th.fg flex=1
+      ],
+      ui.Row spacing=8 height=22 children=[
+        ui.Label text="Ctrl+, / Esc" size=12 mono=true fg=th.accent width=140,
+        ui.Label text="Open Settings / Close Sheet or Menu" size=12 fg=th.fg flex=1
+      ]
+    ]
+
+  mut kids: Array[El] = [
+    ui.Row spacing=8 height=28 children=[
+      ui.Label text="Cairn Help" size=17 bold=true fg=th.fg flex=1,
+      ui_modal.sheet_close_btn th
+    ],
+    ui.Row spacing=4 height=30 children=[
+      ui.Row spacing=2 pad=2 height=30 radius=15 has_bg=true bg=th.bg children=[
+        _htab "Guide" 0 (ctl.help_tab == 0) th,
+        _htab "Shortcuts" 1 (ctl.help_tab == 1) th
+      ],
+      ui.Spacer flex=1
+    ]
+  ]
+  for b in body
+    kids.push b
+  kids.push (ui.Row spacing=8 height=34 children=[
+    ui.Spacer flex=1,
+    ui.Button text="Close" width=86 height=32 radius=16 primary=true action="sheet:close"
+  ])
+
+  ui_modal.modal_sheet win_w win_h 520 th kids

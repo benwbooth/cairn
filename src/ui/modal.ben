@@ -1,0 +1,23 @@
+## Shared Hearth/Arbor Liquid Glass modal sheet wrapper (full-window dim + centered card).
+import ui
+import ui_theme
+
+def modal_sheet win_w:i64 win_h:i64 card_w:i64 th:CairnTheme kids:Array[El] -> El
+  mut glass_bg = ui.rgba 34 35 40 246
+  if not th.dark
+    glass_bg = ui.rgba 248 248 250 246
+  card = ui.Card pad=20 spacing=10 width=card_w radius=14 bg=glass_bg border=th.glass_rim action="focus:keep" children=kids
+  ui.Popup x=0 y=0 width=win_w dismiss_action="sheet:close" children=[
+    ui.Column spacing=0 pad=0 width=win_w height=win_h has_bg=true bg=(ui.rgba 0 0 0 145) children=[
+      ui.Spacer flex=1,
+      ui.Row spacing=0 pad=0 children=[
+        ui.Spacer flex=1,
+        card,
+        ui.Spacer flex=1
+      ],
+      ui.Spacer flex=1
+    ]
+  ]
+
+def sheet_close_btn th:CairnTheme -> El
+  ui.Button text="@icon:dialog-close-symbolic|edit-delete-symbolic" width=28 height=28 pad=6 radius=14 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="sheet:close"

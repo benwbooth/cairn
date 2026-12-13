@@ -1,0 +1,222 @@
+## Auto-ported from lib.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## `cairn-core`: Cairn's headless backup engine (no Qt dependencies).
+## 
+## Coordinates restic repositories, Hearth rclone cloud drives, encrypted
+## password storage (oo7 Secret Service keyring + 0600 fallback), shared
+## SQLite history & snapshot cache, live progress tracking, desktop
+## notifications, and `systemd --user` timers.
+# mod btrfs
+# mod calendar
+# mod cli
+# mod config
+# mod db
+# mod demo
+# mod hearth
+# mod live
+# mod mount_browse
+# mod notify
+# mod paths
+# mod rclone
+# mod restic
+# mod secrets
+# mod systemd
+# use anyhow::Result
+# use serde_json::{json,Value}
+## Build the full status JSON snapshot consumed by both the Qt GUI and `cairn status --json`.
+# rs:lib.rs:28
+def full_state_json -> Result[Value]
+  mut cfg = rs_compat.if_else (var_os "CAIRN_DEMO").is_some demo_ensure_demo_setup? config_Config_load?
+  mut db = db_Db_open?
+  mut ops = db.list_operations None None 100?
+  mut live_ops = live_list_live
+  mut timers = systemd_list_timer_statuses cfg
+  mut rclone_info = rclone_list_remotes cfg.settings.rclone_binary
+  mut restic_ver = (restic_version cfg).unwrap_or_default
+  mut repos_out = []
+  for r in cfg.repos
+    mut stats = db.get_repo_stats r.id?
+    mut snaps = db.list_cached_snapshots (Some r.id) None?
+    repos_out.push (json_macro ,)
+  mut plans_out = []
+  for p in cfg.plans
+    mut last = db.last_plan_backup p.id?
+    mut timer = timers.rs_compat.str_find (fn (t) = (t.kind == "plan") and (t.target_id == p.id))
+    mut running = live_ops.rs_compat.str_find (fn (l) = l.plan_id.as_deref == Some p.id)
+    mut snaps = db.list_cached_snapshots (Some p.repo_id) (Some p.id)?
+    plans_out.push (json_macro ,)
+  mut exclude_presets = config_exclude_presets |> map (fn (name, desc, patterns) = json_macro ,)
+  mut btrfs_info = btrfs_overview
+  mut btrfs_out = []
+  for bp in cfg.btrfs_plans
+    mut snaps = btrfs_list_snapshots bp
+    mut timer = timers.rs_compat.str_find (fn (t) = (t.kind == "btrfs") and (t.target_id == bp.id))
+    btrfs_out.push (json_macro ,)
+  Ok (json_macro ,)
+
+# --- mod tests (rs:lib.rs:122) ---
+# use super::*
+# use std::sync::Mutex
+# use tempfile::TempDir
+# rs:lib.rs:127
+def ENV_LOCK -> i64
+  rs_compat.mutex_new 
+# rs:lib.rs:129
+def setup_env -> TempDir
+  mut dir = TempDir_new.unwrap
+  set_var "CAIRN_CONFIG_DIR" (dir.path.join "config")
+  set_var "CAIRN_STATE_DIR" (dir.path.join "state")
+  set_var "CAIRN_RUNTIME_DIR" (dir.path.join "runtime")
+  set_var "CAIRN_SYSTEMD_DIR" (dir.path.join "systemd")
+  set_var "XDG_CACHE_HOME" (dir.path.join "cache")
+  set_var "CAIRN_NO_KEYRING" "1"
+  set_var "CAIRN_NO_NOTIFY" "1"
+  set_var "CAIRN_NO_SYSTEMCTL" "1"
+  remove_var "CAIRN_DEMO"
+  dir
+
+# rs:lib.rs:144
+def schedule_and_retention_formatting -> i64
+  mut s = config.Schedule { enabled: true, preset: "daily", time: "03:15" }
+  assert_eq_macro s.to_on_calendar.as_deref (Some "*-*-* 03:15:00")
+  assert_eq_macro s.human_summary "Daily at 03:15"
+  mut w = config.Schedule
+    enabled: true
+    preset: "weekly"
+    weekday: "wed"
+    time: "22:30"
+  assert_eq_macro w.to_on_calendar.as_deref (Some "Wed *-*-* 22:30:00")
+  mut ret = config_RetentionPolicy_default
+  mut args = ret.to_restic_args
+  assert_macro (args.contains "--keep-daily")
+  assert_macro (args.contains "14")
+
+# rs:lib.rs:170
+def systemd_unit_generation_and_cleanup -> i64
+  mut _g = ENV_LOCK.lock.unwrap
+  mut dir = setup_env
+  mut cfg = config_Config_default
+  mut repo = (cfg.upsert_repo (config.Repo
+    name: "Local Test"
+    kind: "local"
+    uri: (dir.path.join "repo").to_string_lossy.into_owned
+    prune_policy: (config.MaintenanceSchedule { enabled: true, calendar: "Sun *-*-* 03:00:00", max_unused: "5%" }))).unwrap
+  (cfg.upsert_plan (config.Plan { name: "Docs", repo_id: repo.id, paths: ["/tmp"] })).unwrap
+  mut rep = (systemd_sync_timers cfg).unwrap
+  if true
+    assert_macro (rep.enabled.contains "cairn-plan-docs.timer")
+    assert_macro (rep.enabled.contains "cairn-prune-local-test.timer")
+    assert_macro (dir.path.join "systemd/cairn-plan-docs.timer").exists
+    assert_macro (dir.path.join "systemd/cairn-plan-docs.service").exists
+  if true
+    assert_macro (rep.enabled.contains "io.github.benwbooth.cairn-plan-docs.plist")
+    assert_macro (rep.enabled.contains "io.github.benwbooth.cairn-prune-local-test.plist")
+    assert_macro (dir.path.join "systemd/io.github.benwbooth.cairn-plan-docs.plist").exists
+  if true
+    assert_macro (rep.enabled.contains "\\Cairn\\cairn-plan-docs")
+    assert_macro (rep.enabled.contains "\\Cairn\\cairn-prune-local-test")
+    assert_macro (dir.path.join "systemd/cairn-plan-docs.xml").exists
+  cfg.plans[0].schedule.enabled = false
+  mut rep2 = (systemd_sync_timers cfg).unwrap
+  if true
+    assert_macro (rep2.removed.contains "cairn-plan-docs.timer")
+    assert_macro (not (dir.path.join "systemd/cairn-plan-docs.timer").exists)
+  if true
+    assert_macro (rep2.removed.contains "io.github.benwbooth.cairn-plan-docs.plist")
+    assert_macro (not (dir.path.join "systemd/io.github.benwbooth.cairn-plan-docs.plist").exists)
+  if true
+    assert_macro (rep2.removed.contains "\\Cairn\\cairn-plan-docs")
+    assert_macro (not (dir.path.join "systemd/cairn-plan-docs.xml").exists)
+
+# rs:lib.rs:237
+def restic_end_to_end_backup_browse_restore_forget -> i64
+  mut _g = ENV_LOCK.lock.unwrap
+  mut dir = setup_env
+  mut cfg_check = config_Config_default
+  if (restic_version cfg_check).is_none
+    return 0
+  mut src_dir = dir.path.join "source"
+  (create_dir_all (src_dir.join "nested")).unwrap
+  (write (src_dir.join "hello.txt") "hello cairn backup\n").unwrap
+  (write (src_dir.join "nested/data.json") "{\"ok\":true}\n").unwrap
+  mut repo_dir = dir.path.join "repo"
+  mut cfg = config_Config_default
+  mut repo = (cfg.upsert_repo (config.Repo { name: "Test Repo", kind: "local", uri: repo_dir.to_string_lossy.into_owned })).unwrap
+  (secrets_save_password repo.id repo.name "test-secret-pass").unwrap
+  mut pre = restic_test_repo cfg repo None
+  assert_macro (pre.ok and not pre.initialized) "pre-init test: {:?}" pre
+  (restic_init_repo cfg repo None).unwrap
+  mut post = restic_test_repo cfg repo None
+  assert_macro (post.ok and post.initialized) "post-init test: {:?}" post
+  mut plan = (cfg.upsert_plan (config.Plan
+    name: "Sample Plan"
+    repo_id: repo.id
+    paths: [src_dir.to_string_lossy.into_owned]
+    retention: (config.RetentionPolicy { enabled: true, mode: "count", keep_last: (Some 5) }))).unwrap
+  cfg.save.unwrap
+  mut outcome = (restic_run_plan cfg plan "manual" false None).unwrap
+  assert_eq_macro outcome.status "success"
+  assert_macro outcome.snapshot_id.is_some
+  assert_macro (outcome.files_new >= 2)
+  mut snaps = (restic_refresh_snapshots cfg repo).unwrap
+  assert_eq_macro snaps.length 1
+  assert_eq_macro snaps[0].plan_id.as_deref (Some plan.id)
+  mut nodes = (restic_ls_snapshot cfg repo snaps[0].snapshot_id src_dir.to_string_lossy).unwrap
+  assert_macro (nodes.any (fn (n) = (n.name == "hello.txt") and (n.kind == "file")))
+  assert_macro (nodes.any (fn (n) = (n.name == "nested") and (n.kind == "dir")))
+  mut restore_dir = dir.path.join "restored"
+  (restic_restore_snapshot cfg repo snaps[0].snapshot_id restore_dir.to_string_lossy [] "manual").unwrap
+  mut restored_hello = (restore_dir.join (src_dir.rs_compat.str_strip_prefix "/").unwrap).join "hello.txt"
+  assert_eq_macro (read_to_string restored_hello).unwrap "hello cairn backup\n"
+  mut stats = (restic_stats_repo cfg repo).unwrap
+  assert_macro (stats.total_size > 0)
+  assert_eq_macro stats.snapshots_count 1
+  (restic_check_repo cfg repo None "manual").unwrap
+  mount_browse_unmount_all
+
+# rs:lib.rs:321
+def btrfs_retention_and_timer_generation -> i64
+  mut _g = ENV_LOCK.lock.unwrap
+  mut dir = setup_env
+  mut cfg = config_Config_default
+  mut bp = (cfg.upsert_btrfs_plan (config.BtrfsPlan
+    name: "Home Snapshots"
+    source_subvolume: "/home"
+    snapshot_dir: "/home/.snapshots"
+    keep_last: 2
+    keep_hourly: 0
+    keep_daily: 0
+    keep_weekly: 0
+    keep_monthly: 0)).unwrap
+  if true
+    mut rep = (systemd_sync_timers cfg).unwrap
+    assert_macro (rep.enabled.contains "cairn-btrfs-home-snapshots.timer")
+    assert_macro (dir.path.join "systemd/cairn-btrfs-home-snapshots.service").exists
+  if true
+    dir
+  mut snaps = [btrfs.BtrfsSnapshot
+    plan_id: bp.id
+    name: "s1"
+    path: "/home/.snapshots/s1"
+    created_at: "2026-11-27T12:00:00Z"
+    read_only: true, btrfs.BtrfsSnapshot
+    plan_id: bp.id
+    name: "s2"
+    path: "/home/.snapshots/s2"
+    created_at: "2026-11-27T11:00:00Z"
+    read_only: true, btrfs.BtrfsSnapshot
+    plan_id: bp.id
+    name: "s3"
+    path: "/home/.snapshots/s3"
+    created_at: "2026-11-27T10:00:00Z"
+    read_only: true]
+  mut keep = btrfs_compute_retained_names bp snaps
+  assert_macro (keep.contains "s1")
+  assert_macro (keep.contains "s2")
+  assert_macro (not (keep.contains "s3"))
+

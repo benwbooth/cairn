@@ -1,0 +1,63 @@
+## Auto-ported from EmptyState.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml:EmptyState.qml:4 (Item)
+ui.Box
+  id = es
+  mut win: Any = None
+  # qml:EmptyState.qml:8 (Column)
+  ui.Column
+    anchors.centerIn = parent
+    width = Math.min(parent.width - 80, Math.round(500 * Theme.pt))
+    spacing = 14
+    # qml:EmptyState.qml:13 (Image)
+    ui.Image
+      anchors.horizontalCenter = parent.horizontalCenter
+      source = Theme.iconUrl("cairn|drive-harddisk|folder-cloud")
+      sourceSize = Qt.size(64, 64)
+      width = 64
+      height = 64
+    # qml:EmptyState.qml:19 (GLabel)
+    ui.GLabel
+      anchors.horizontalCenter = parent.horizontalCenter
+      text = "Encrypted Backups, Built for Hearth"
+      font.pixelSize = Theme.large
+      font.weight = Font.DemiBold
+    # qml:EmptyState.qml:25 (GLabel)
+    ui.GLabel
+      width = parent.width
+      horizontalAlignment = Text.AlignHCenter
+      wrapMode = Text.WordWrap
+      elide = Text.ElideNone
+      color = Theme.fgSecondary
+      text = "Cairn backs up your folders with restic to any Hearth Cloud Drive (rclone), local disk, NAS, SFTP, or S3 bucket — scheduled cleanly with systemd user timers."
+    # qml:EmptyState.qml:33 (Item)
+    ui.Box
+      width = 1
+      height = 6
+    # qml:EmptyState.qml:34 (Row)
+    ui.Row
+      anchors.horizontalCenter = parent.horizontalCenter
+      spacing = 10
+      # qml:EmptyState.qml:37 (PushButton)
+      ui.PushButton
+        text = "Add Repository…"
+        primary = true
+        tip = "Connect a Hearth Cloud Drive (rclone), local disk, SFTP, or S3 repository"
+        onClicked = es.win.openNewRepo()
+      # qml:EmptyState.qml:43 (PushButton)
+      ui.PushButton
+        visible = (es.win.status.rclone or { }
+        text = "Cloud Drives in Hearth…"
+        tip = "Open Hearth Settings › Internet Accounts › Cloud Drives to connect a new cloud drive"
+        onClicked = es.win.api("open_hearth_cloud_drives", { arg : "clouddrives:add" }
+    # qml:EmptyState.qml:50 (GLabel)
+    ui.GLabel
+      width = parent.width
+      horizontalAlignment = Text.AlignHCenter
+      wrapMode = Text.WordWrap
+      elide = Text.ElideNone
+      font.pixelSize = Theme.small
+      color = Theme.fgTertiary
+      text = { const ga =((es.win.status.hearth_accounts or { }).google_accounts or[]).length const rc =((es.win.status.rclone or { }).remotes or[]).length const parts =[] if(ga > 0) parts.push(ga + " Hearth Google Drive account" +(ga == = 1 ? "" : "s")) if(rc > 0) parts.push(rc + " rclone cloud drive" +(rc == = 1 ? "" : "s")) if(parts.length > 0) return parts.join(" and ") + " ready to use." return "Step 1: Add a destination repository.  Step 2: Create a backup plan with a schedule." }

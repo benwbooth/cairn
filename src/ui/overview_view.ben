@@ -1,0 +1,186 @@
+## Direct 1-to-1 port of cairn/qml/OverviewView.qml
+import ui
+import controller
+import core_config
+import core_rclone
+import core_util
+import ui_theme
+
+def _kpi_card title:String value:String sub:String val_col:Color th:CairnTheme -> El
+  ui.Card pad=12 spacing=3 height=76 flex=1 radius=12 bg=th.card_bg border=th.card_border children=[
+    ui.Label text=title size=12 fg=th.fg_muted height=16,
+    ui.Label text=value size=19 bold=true fg=val_col height=22,
+    ui.Label text=sub size=11 fg=th.fg_dim height=14
+  ]
+
+def _repo_name ctl:CairnController rid:String -> String
+  ro = core_config.find_repo ctl.cfg rid
+  if ro.is_some
+    return ro.unwrap.name
+  rid
+
+def _plan_name ctl:CairnController pid:String -> String
+  po = core_config.find_plan ctl.cfg pid
+  if po.is_some
+    return po.unwrap.name
+  pid
+
+def qml_cairn_overview ctl:CairnController scroll_y:i64 th:CairnTheme -> El
+  if ctl.cfg.repos.is_empty
+    return ui.Scroll scroll_y=scroll_y pad=32 spacing=18 flex=1 children=[
+      ui.Card pad=28 spacing=14 radius=14 bg=th.card_bg border=th.card_border children=[
+        ui.Row spacing=12 height=32 children=[
+          ui.Icon name="folder-cloud|drive-harddisk" width=28 height=28 fg=th.accent,
+          ui.Label text="Welcome to Cairn" size=20 bold=true fg=th.fg height=28 flex=1
+        ],
+        ui.WrapLabel text="Connect a repository (Hearth Cloud Drive / rclone, local folder, S3, Backblaze B2, or SFTP) and create your first scheduled backup plan or Btrfs snapshot plan." size=13 fg=th.fg_muted,
+        ui.Row spacing=10 height=34 children=[
+          ui.Button text="Add Repository…" width=148 height=32 radius=16 primary=true action="action:add_repo",
+          ui.Button text="Add Btrfs Plan…" width=140 height=32 radius=16 primary=false has_bg=true bg=th.card_border has_fg=true fg=th.fg action="action:new_btrfs"
+        ]
+      ]
+    ]
+
+  mut active_timers: i64 = 0
+  for t in ctl.timers
+    if t.enabled
+      active_timers += 1
+
+  mut err_cnt: i64 = 0
+  mut ei: i64 = 0
+  while ei < ctl.operations.length and ei < 20
+    if ctl.operations[ei].status == "error"
+      err_cnt += 1
+    ei += 1
+
+  mut r_word = "repositories"
+  if ctl.cfg.repos.length == 1
+    r_word = "repository"
+  mut p_word = "plans"
+  if ctl.cfg.plans.length == 1
+    p_word = "plan"
+  mut t_word = "scheduled timers"
+  if active_timers == 1
+    t_word = "scheduled timer"
+  sub_line = "${ctl.cfg.repos.length} $r_word  ·  ${ctl.cfg.plans.length} $p_word  ·  $active_timers $t_word"
+
+  mut items: Array[El] = []
+
+  ## Hero row
+  items.push (ui.Row spacing=10 height=48 children=[
+    ui.Column spacing=2 flex=1 children=[
+      ui.Label text="Overview" size=22 bold=true fg=th.fg height=26,
+      ui.Label text=sub_line size=12 fg=th.fg_muted height=16
+    ],
+    ui.Button text="Add Repository…" width=140 height=32 radius=16 primary=false has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="action:add_repo",
+    ui.Button text="New Plan…" width=106 height=32 radius=16 primary=true action="action:new_plan"
+  ])
+
+  ## Live operations if active
+  if not ctl.live_ops.is_empty
+    items.push (ui.Label text="Running Now" size=12 bold=true fg=th.fg_muted height=18)
+    for lop in ctl.live_ops
+      mut tgt = lop.repo_id
+      if not lop.plan_id.is_empty
+        tgt = _plan_name ctl lop.plan_id
+      items.push (ui.Card pad=14 spacing=8 radius=12 bg=th.card_bg border=th.accent children=[
+        ui.Row spacing=8 height=22 children=[
+          ui.Label text="${lop.kind}  ·  $tgt" size=13 bold=true fg=th.fg flex=1,
+          ui.Label text="${lop.percent_done}%" size=12 fg=th.fg_muted width=44 align=2
+        ],
+        ui.Progress value=lop.percent_done height=6,
+        ui.Label text="${lop.phase}  ·  ${lop.files_done}/${lop.total_files} files  ·  ${core_util.human_bytes lop.bytes_done}" size=11 fg=th.fg_muted height=16
+      ])
+
+  ## 4 KPI cards
+  mut st_val = "Healthy"
+  mut st_sub = "All recent backups OK"
+  mut st_col = th.green
+  if err_cnt > 0
+    st_val = "$err_cnt Issue(s)"
+    st_sub = "Check Activity log"
+    st_col = th.danger
+
+  cloud_n = ctl.rclone.remotes.length + core_rclone.list_hearth_google_accounts.length
+  items.push (ui.Row spacing=12 height=76 children=[
+    _kpi_card "Total Stored" ctl.stats.total_stored "${ctl.stats.snapshot_count} snapshots" th.fg th,
+    _kpi_card "Backup Plans" "${ctl.cfg.plans.length}" "$active_timers scheduled" th.fg th,
+    _kpi_card "Repositories" "${ctl.cfg.repos.length}" "$cloud_n cloud drives" th.fg th,
+    _kpi_card "Status" st_val st_sub st_col th
+  ])
+
+  ## Backup Plans section
+  items.push (ui.Row spacing=8 height=26 children=[
+    ui.Label text="Backup Plans" size=15 bold=true fg=th.fg height=22 flex=1,
+    ui.Button text="@icon:refresh" width=24 height=22 pad=3 radius=11 has_bg=true bg=(ui.rgba 0 0 0 0) has_fg=true fg=th.fg_muted action="action:sync_timers",
+    ui.Label text="Sync Timers" size=13 fg=th.fg width=82 height=22 align=2 action="action:sync_timers"
+  ])
+
+  if ctl.cfg.plans.is_empty
+    items.push (ui.Card pad=14 spacing=8 radius=12 bg=th.card_bg border=th.card_border children=[
+      ui.Row spacing=10 height=32 children=[
+        ui.Label text="No backup plans yet. Create a plan to choose folders and schedules." size=13 fg=th.fg_muted flex=1,
+        ui.Button text="Create Plan…" width=116 height=30 radius=15 primary=true action="action:new_plan"
+      ]
+    ])
+  else
+    for pl in ctl.cfg.plans
+      mut dot = th.fg_dim
+      mut last_txt = "Never run"
+      for op in ctl.operations
+        if op.plan_id == pl.id and op.kind == "backup"
+          dot = ui_theme.status_color th op.status
+          last_txt = "Last: ${core_util.fmt_rel_ms op.started_at} (${op.status})"
+          break
+      sched_txt = core_config.schedule_human_summary pl.schedule
+      mut meta = "$sched_txt  ·  $last_txt"
+      rname = _repo_name ctl pl.repo_id
+      items.push (ui.Card pad=14 spacing=0 radius=12 bg=th.card_bg border=th.card_border action="nav:plan:${pl.id}" children=[
+        ui.Row spacing=12 height=44 children=[
+          ui.Row spacing=0 pad=0 height=10 width=10 radius=5 has_bg=true bg=dot,
+          ui.Column spacing=3 flex=1 children=[
+            ui.Label text="${pl.name}  →  $rname" size=14 bold=true fg=th.fg height=20,
+            ui.Label text=meta size=12 fg=th.fg_muted height=16
+          ],
+          ui.Button text="Back Up Now" width=118 height=32 radius=16 primary=false has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="backup:${pl.id}"
+        ]
+      ])
+
+  ## Recent Activity section
+  items.push (ui.Row spacing=8 height=26 children=[
+    ui.Label text="Recent Activity" size=15 bold=true fg=th.fg height=22 flex=1,
+    ui.Label text="View All" size=13 fg=th.fg width=64 height=22 align=2 action="nav:activity"
+  ])
+
+  mut act_rows: Array[El] = []
+  mut ai: i64 = 0
+  while ai < ctl.operations.length and ai < 8
+    op = ctl.operations[ai]
+    mut tgt = _repo_name ctl op.repo_id
+    if not op.plan_id.is_empty
+      tgt = _plan_name ctl op.plan_id
+    mut desc = tgt
+    if not op.error_message.is_empty
+      desc = "$tgt  ·  ${op.error_message}"
+    elif op.bytes_added > 0
+      desc = "$tgt  ·  +${core_util.human_bytes op.bytes_added}"
+    dot_c = ui_theme.status_color th op.status
+    mut kind_lbl = op.kind
+    if not kind_lbl.is_empty
+      b0 = str_byte_at kind_lbl 0
+      if b0 >= 97 and b0 <= 122
+        kind_lbl = "${str_from_byte (b0 - 32)}${kind_lbl[1:]}"
+    act_rows.push (ui.Row spacing=10 pad=0 height=28 action="oplog:${op.id}" children=[
+      ui.Row spacing=0 pad=0 height=8 width=8 radius=4 has_bg=true bg=dot_c,
+      ui.Label text=kind_lbl size=12 bold=true fg=th.fg width=68 height=20,
+      ui.Label text=desc size=13 fg=th.fg height=20 flex=1,
+      ui.Label text=(core_util.fmt_rel_ms op.started_at) size=12 fg=th.fg_muted width=70 height=20 align=2
+    ])
+    ai += 1
+
+  if act_rows.is_empty
+    act_rows.push (ui.Label text="No operations recorded yet." size=13 fg=th.fg_muted height=26)
+
+  items.push (ui.Group pad=14 spacing=8 radius=12 bg=th.card_bg border=th.card_border children=act_rows)
+
+  ui.Scroll scroll_y=scroll_y pad=24 spacing=16 flex=1 children=items

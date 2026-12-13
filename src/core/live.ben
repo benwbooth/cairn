@@ -1,0 +1,131 @@
+## Direct 1-to-1 port of cairn/core/src/live.rs
+import env
+import ffi
+import fs
+import json
+import process
+import string
+import core_paths
+import core_util
+
+struct LiveOp
+  op_id: i64
+  kind: String
+  repo_id: String
+  plan_id: String = ""
+  trigger: String = "manual"
+  pid: i64 = 0
+  started_at: i64 = 0
+  percent_done: i64 = 0
+  files_done: i64 = 0
+  total_files: i64 = 0
+  bytes_done: i64 = 0
+  total_bytes: i64 = 0
+  current_file: String = ""
+  phase: String = "Starting"
+
+def current_pid -> i64
+  mut pid: i64 = 0
+  unsafe
+    h = ffi.dlopen ""
+    fn_getpid = ffi.dlsym h "getpid"
+    if fn_getpid != 0
+      pid = ffi.call0 fn_getpid
+  pid
+
+def pid_alive pid:i64 -> bool
+  if pid <= 0
+    return false
+  if fs.path_exists "/proc/$pid"
+    return true
+  mut alive = false
+  unsafe
+    h = ffi.dlopen ""
+    fn_kill = ffi.dlsym h "kill"
+    if fn_kill != 0
+      rc = ffi.call2 fn_kill pid 0
+      alive = (rc == 0)
+  alive
+
+def live_file op_id:i64 -> String
+  "${core_paths.live_dir}/${op_id}.json"
+
+def encode_live op:LiveOp -> String
+  json.obj [
+    json.kv_int "op_id" op.op_id,
+    json.kv "kind" op.kind,
+    json.kv "repo_id" op.repo_id,
+    json.kv "plan_id" op.plan_id,
+    json.kv "trigger" op.trigger,
+    json.kv_int "pid" op.pid,
+    json.kv_int "started_at" op.started_at,
+    json.kv_int "percent_done" op.percent_done,
+    json.kv_int "files_done" op.files_done,
+    json.kv_int "total_files" op.total_files,
+    json.kv_int "bytes_done" op.bytes_done,
+    json.kv_int "total_bytes" op.total_bytes,
+    json.kv "current_file" op.current_file,
+    json.kv "phase" op.phase
+  ]
+
+def write_live op:LiveOp -> ()
+  dir = core_paths.live_dir
+  _ = fs.mkdir_p dir
+  p = live_file op.op_id
+  tmp = "${p}.tmp"
+  _ = fs.write_text tmp (encode_live op)
+  _ = fs.move_path tmp p
+
+def remove_live op_id:i64 -> ()
+  p = live_file op_id
+  if fs.path_exists p
+    _ = fs.remove_file p
+
+def list_live -> Array[LiveOp]
+  mut out: Array[LiveOp] = []
+  dir = core_paths.live_dir
+  if not (fs.path_exists dir)
+    return out
+  for name in fs.list_dir dir
+    if not (name.ends_with ".json")
+      continue
+    fp = "$dir/$name"
+    raw = (fs.read_text fp) ?? ""
+    if raw.trim.is_empty
+      continue
+    es = core_util.json_object_entries raw
+    op_id = core_util.val_as_i64 (core_util.entry_lookup es "op_id") 0
+    pid = core_util.val_as_i64 (core_util.entry_lookup es "pid") 0
+    if pid > 0 and not (pid_alive pid)
+      _ = fs.remove_file fp
+      continue
+    if op_id > 0
+      out.push (LiveOp {
+        op_id: op_id,
+        kind: core_util.val_as_str (core_util.entry_lookup es "kind") "backup",
+        repo_id: core_util.val_as_str (core_util.entry_lookup es "repo_id") "",
+        plan_id: core_util.val_as_str (core_util.entry_lookup es "plan_id") "",
+        trigger: core_util.val_as_str (core_util.entry_lookup es "trigger") "manual",
+        pid: pid,
+        started_at: core_util.val_as_i64 (core_util.entry_lookup es "started_at") 0,
+        percent_done: core_util.val_as_i64 (core_util.entry_lookup es "percent_done") 0,
+        files_done: core_util.val_as_i64 (core_util.entry_lookup es "files_done") 0,
+        total_files: core_util.val_as_i64 (core_util.entry_lookup es "total_files") 0,
+        bytes_done: core_util.val_as_i64 (core_util.entry_lookup es "bytes_done") 0,
+        total_bytes: core_util.val_as_i64 (core_util.entry_lookup es "total_bytes") 0,
+        current_file: core_util.val_as_str (core_util.entry_lookup es "current_file") "",
+        phase: core_util.val_as_str (core_util.entry_lookup es "phase") "Working"
+      })
+  out
+
+def cancel_op op_id:i64 -> bool
+  for op in list_live
+    if op.op_id == op_id and op.pid > 0
+      unsafe
+        h = ffi.dlopen ""
+        fn_kill = ffi.dlsym h "kill"
+        if fn_kill != 0
+          _ = ffi.call2 fn_kill op.pid 15
+      remove_live op_id
+      return true
+  false

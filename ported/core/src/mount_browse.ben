@@ -1,0 +1,223 @@
+## Auto-ported from mount_browse.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Fast on-demand snapshot browsing via a persistent read-only `restic mount`.
+## 
+## Spawning a fresh `restic ls` on every folder click pays cold `rclone` start,
+## cloud auth/TLS, scrypt key derivation, and index loading every single time
+## (2-5s per click on B2/S3/Drive). Keeping one read-only `restic mount --no-lock`
+## alive per repository while browsing amortizes that cost to ONCE, making
+## subsequent subfolder expansions near-instant (~5-20ms) and letting users open
+## snapshots directly in Grove.
+## 
+## Gracefully falls back to `restic ls` on Windows or systems without FUSE.
+# use crate::config::{Config,Repo}
+# use crate::hearth::HearthDriveEnv
+# use crate::paths
+# use crate::restic::SnapshotNode
+# use anyhow::{bail,Result}
+# use chrono::{DateTime,Utc}
+# use parking_lot::Mutex
+# use std::collections::HashMap
+# use std::fs
+# use std::path::{Path,PathBuf}
+# use std::process::{Child,Command,Stdio}
+# use std::sync::OnceLock
+# use std::time::{Duration,Instant}
+# rs:mount_browse.rs:26
+struct MountEntry
+  mount_point: Path
+  child: Child
+  _hearth_guard: Option[HearthDriveEnv]
+  last_used: Instant
+
+def MountEntry_default -> MountEntry
+  MountEntry
+    mount_point: ""
+    _hearth_guard: None
+
+# rs:mount_browse.rs:33
+def MOUNTS -> OnceLock[Map[String, MountEntry]]
+  OnceLock_new
+# rs:mount_browse.rs:34
+def MOUNT_INIT_LOCK -> OnceLock[i64]
+  OnceLock_new
+# rs:mount_browse.rs:35
+def REAPER_STARTED -> OnceLock[i64]
+  OnceLock_new
+# rs:mount_browse.rs:37
+def mounts -> Map[String, MountEntry]
+  MOUNTS.get_or_init (fn () = rs_compat.mutex_new (Dict {}))
+
+# rs:mount_browse.rs:41
+def init_lock -> i64
+  MOUNT_INIT_LOCK.get_or_init (fn () = rs_compat.mutex_new )
+
+# rs:mount_browse.rs:45
+def IDLE_TIMEOUT -> Duration
+  rs_compat.Duration_from_secs 600
+# rs:mount_browse.rs:47
+def ensure_reaper -> i64
+  REAPER_STARTED.get_or_init fn ()
+    (rs_compat.default_new.name "cairn-mount-reaper").spawn (fn () = loop)
+    if true
+      sleep (rs_compat.Duration_from_secs 30)
+      mut map = mounts.lock
+      mut expired = (map |> filter (fn (_, e) = e.last_used.elapsed > IDLE_TIMEOUT)) |> map (fn (k, _) = k)
+      for k in expired
+        _if0 = map.remove k
+        if _if0.is_some
+          mut entry = _if0.unwrap
+          teardown_entry entry
+    ).ok
+
+# rs:mount_browse.rs:70
+def fuse_available -> bool
+  if (var_os "CAIRN_NO_FUSE").is_some
+    return false
+  (Path_new "/dev/fuse").exists and (((((((Command_new "fusermount3").arg "--version").stdin Stdio_null).stdout Stdio_null).stderr Stdio_null).status |> map (fn (s) = s.success)) ?? false or ((((((Command_new "fusermount").arg "--version").stdin Stdio_null).stdout Stdio_null).stderr Stdio_null).status |> map (fn (s) = s.success)) ?? false)
+
+# rs:mount_browse.rs:94
+def fuse_available -> bool
+  if (var_os "CAIRN_NO_FUSE").is_some
+    return false
+  ["/Library/Filesystems/macfuse.fs", "/Library/Filesystems/osxfuse.fs", "/Library/Application Support/fuse-t", "/usr/local/lib/libfuse-t.dylib", "/opt/homebrew/lib/libfuse-t.dylib"].any (fn (p) = (Path_new p).exists)
+
+# rs:mount_browse.rs:110
+def fuse_available -> bool
+  false
+
+# rs:mount_browse.rs:114
+def unmount_path mp:Path -> i64
+  if true
+    ((((((Command_new "fusermount3").args ["-u", "-z"]).arg mp).stdin Stdio_null).stdout Stdio_null).stderr Stdio_null).status
+    ((((((Command_new "fusermount").args ["-u", "-z"]).arg mp).stdin Stdio_null).stdout Stdio_null).stderr Stdio_null).status
+  if true
+    (((((Command_new "umount").arg mp).stdin Stdio_null).stdout Stdio_null).stderr Stdio_null).status
+  fs_remove_dir mp
+
+# rs:mount_browse.rs:144
+def teardown_entry entry_in:MountEntry -> i64
+  mut entry = entry_in
+  unmount_path entry.mount_point
+  entry.child.kill
+  entry.child.wait
+
+## Unmount all active Cairn FUSE browse mounts (called cleanly on exit).
+# rs:mount_browse.rs:151
+def unmount_all -> i64
+  mut map = mounts.lock
+  for _for1 in map.drain
+    mut entry = _for1[1]
+    teardown_entry entry
+
+## Ensure a read-only FUSE mount is active for `repo`, returning its mountpoint.
+# rs:mount_browse.rs:159
+def ensure_mounted cfg:Config repo:Repo -> Result[Path]
+  if not fuse_available
+    bail_macro "FUSE not available"
+  ensure_reaper
+  if true
+    mut map = mounts.lock
+    _if2 = map.get_mut repo.id
+    if _if2.is_some
+      mut entry = _if2.unwrap
+      mut alive = entry.child.try_wait.ok.flatten.is_none
+      if alive and (entry.mount_point.join "ids").is_dir
+        entry.last_used = rs_compat.now
+        return Ok entry.mount_point
+      _if3 = map.remove repo.id
+      if _if3.is_some
+        mut dead = _if3.unwrap
+        teardown_entry dead
+  mut _init_guard = init_lock.lock
+  if true
+    mut map = mounts.lock
+    _if4 = map.get_mut repo.id
+    if _if4.is_some
+      mut entry = _if4.unwrap
+      mut alive = entry.child.try_wait.ok.flatten.is_none
+      if alive and (entry.mount_point.join "ids").is_dir
+        entry.last_used = rs_compat.now
+        return Ok entry.mount_point
+      _if5 = map.remove repo.id
+      if _if5.is_some
+        mut dead = _if5.unwrap
+        teardown_entry dead
+  mut mp = (paths_runtime_dir.join "mounts").join repo.id
+  unmount_path mp
+  fs_create_dir_all mp?
+  mut pw = crate_secrets_get_password repo?
+  _tup6 = crate_restic_build_command cfg repo pw?
+  mut cmd = _tup6[0]
+  mut hearth_guard = _tup6[1]
+  (((cmd.args ["mount", "--no-lock", "--path-template", "ids/%I", "--path-template", "ids/%i"]).arg mp).stdout Stdio_null).stderr Stdio_piped
+  mut child = cmd.spawn?
+  mut deadline = rs_compat.now + rs_compat.Duration_from_secs 20
+  while rs_compat.now < deadline
+    _if7 = child.try_wait
+    if _if7.is_some
+      mut err_s = ""
+      _if8 = child.stderr.take
+      if _if8.is_some
+        mut se = _if8.unwrap
+        se.read_to_string err_s
+      unmount_path mp
+      bail_macro "restic mount exited early: {}" (err_s.lines.next ?? "unknown error")
+    if (mp.join "ids").is_dir
+      mut map = mounts.lock
+      map.insert repo.id (MountEntry
+        mount_point: mp
+        child: child
+        _hearth_guard: hearth_guard
+        last_used: rs_compat.now)
+      return Ok mp
+    sleep (rs_compat.Duration_from_millis 80)
+  child.kill
+  child.wait
+  unmount_path mp
+  bail_macro "Timed out waiting for restic mount"
+
+## Resolve the local mounted path for a snapshot directory (also usable for "Open in Files").
+# rs:mount_browse.rs:254
+def snapshot_dir_path cfg:Config repo:Repo snapshot_id:String dir_path:String -> Result[Path]
+  mut mp = ensure_mounted cfg repo?
+  mut ids = mp.join "ids"
+  mut short = snapshot_id.rs_compat.str_chars.take 8
+  mut snap_root = rs_compat.if_else (ids.join snapshot_id).is_dir (ids.join snapshot_id) (rs_compat.if_else (ids.join short).is_dir (ids.join short) (bail_macro "Snapshot {short} not found in mount"))
+  mut clean = dir_path.trim.trim_start_matches "/"
+  Ok (rs_compat.if_else clean.is_empty snap_root (snap_root.join clean))
+
+## List immediate children of `dir_path` inside `snapshot_id` via the active FUSE mount.
+# rs:mount_browse.rs:274
+def ls_mounted cfg:Config repo:Repo snapshot_id:String dir_path:String -> Result[Array[SnapshotNode]]
+  mut target = snapshot_dir_path cfg repo snapshot_id dir_path?
+  mut clean_prefix = dir_path.trim.trim_matches "/"
+  mut nodes = []
+  for entry in fs_read_dir target?
+    _opt9 = entry
+    if _opt9.is_none
+      continue
+    mut entry = _opt9.unwrap
+    mut name = entry.file_name.to_string_lossy.into_owned
+    mut meta = entry.metadata.ok
+    mut kind = match_expr meta.as_ref
+    mut size = (meta.as_ref |> map (fn (m) = m.length)) ?? 0
+    mut mtime = ((meta.as_ref.and_then (fn (m) = m.modified.ok)) |> map (fn (st) = (DateTime_from st).to_rfc3339)).unwrap_or_default
+    mut full_path = rs_compat.if_else clean_prefix.is_empty "/$name" "/$clean_prefix/$name"
+    nodes.push (SnapshotNode
+      name: name
+      path: full_path
+      kind: kind
+      size: size
+      mtime: mtime)
+  nodes.sort_by fn (a, b)
+    mut a_dir = a.kind == "dir"
+    mut b_dir = b.kind == "dir"
+    (b_dir.cmp a_dir).then_with (fn () = a.name.to_lower.cmp b.name.to_lower)
+  Ok nodes
+

@@ -1,0 +1,245 @@
+## Auto-ported from hearth.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Hearth Internet Accounts (`io.github.benwbooth.Accounts`) integration for
+## Google Drive — modeled on Canopy's `hearth.rs`.
+## 
+## Discovers Google accounts already signed in through Hearth's Settings ›
+## Internet Accounts, fetches fresh OAuth2 access tokens over session D-Bus,
+## and exposes them to restic/rclone via ephemeral `RCLONE_CONFIG_HEARTHGDRIVE_*`
+## environment variables backed by a loopback token-refresh endpoint so even
+## multi-hour backups never expire and `~/.config/rclone/rclone.conf` stays untouched.
+# use anyhow::{anyhow,bail,Result}
+# use chrono::{Duration,Utc}
+# use serde::{Deserialize,Serialize}
+# use serde_json::{json,Value}
+# use std::io::{Read,Write}
+# use std::net::TcpListener
+# use std::sync::atomic::{AtomicBool,Ordering}
+# use std::sync::Arc
+# rs:hearth.rs:20
+def NAME -> String
+  "io.github.benwbooth.Accounts"
+# rs:hearth.rs:22
+def PATH -> String
+  "/io/github/benwbooth/Accounts"
+# rs:hearth.rs:24
+def IFACE -> String
+  "io.github.benwbooth.Accounts1"
+## Virtual rclone remote name used for Hearth Google Drive repositories.
+# rs:hearth.rs:27
+def VIRTUAL_REMOTE -> String
+  "hearthgdrive"
+# rs:hearth.rs:30
+struct HearthGoogleAccount
+  id: String
+  email: String
+  name: String
+  can_sync: bool
+  can_drive: bool
+  signed_out: bool
+  error: String
+
+def HearthGoogleAccount_default -> HearthGoogleAccount
+  HearthGoogleAccount
+    id: ""
+    email: ""
+    name: ""
+    can_sync: false
+    can_drive: false
+    signed_out: false
+    error: ""
+
+# rs:hearth.rs:41
+struct HearthAccountsOverview
+  available: bool
+  google_registered: bool
+  google_accounts: Array[HearthGoogleAccount]
+
+def HearthAccountsOverview_default -> HearthAccountsOverview
+  HearthAccountsOverview
+    available: false
+    google_registered: false
+    google_accounts: []
+
+# rs:hearth.rs:47
+def overview -> HearthAccountsOverview
+  if (var_os "CAIRN_DEMO").is_some
+    return HearthAccountsOverview { available: true, google_registered: true, google_accounts: [HearthGoogleAccount
+      id: "demo-google-1"
+      email: "benwbooth@gmail.com"
+      name: "benwbooth@gmail.com"
+      can_sync: true
+      can_drive: true
+      signed_out: false
+      error: ""] }
+  if true
+    HearthAccountsOverview { available: false, google_registered: false, google_accounts: [] }
+  if true
+    if not available
+      return HearthAccountsOverview { available: false, google_registered: false, google_accounts: [] }
+    mut google_registered = google_client_id.is_some
+    mut google_accounts = google_accounts.unwrap_or_default
+    HearthAccountsOverview { available: true, google_registered: google_registered, google_accounts: google_accounts }
+
+# rs:hearth.rs:93
+def session_conn -> Option[Connection]
+  if (var_os "CAIRN_NO_HEARTH").is_some or ((var "DBUS_SESSION_BUS_ADDRESS") |> map (fn (v) = v == "disabled:")) ?? false
+    return None
+  zbus_blocking_Connection_session.ok
+
+# rs:hearth.rs:105
+def available -> bool
+  _opt0 = session_conn
+  if _opt0.is_none
+    return false
+  mut c = _opt0.unwrap
+  if (c.call_method (Some "org.freedesktop.DBus") "/org/freedesktop/DBus" (Some "org.freedesktop.DBus") "NameHasOwner" NAME).ok.and_then (fn (r) = r.body.deserialize.ok) == Some true
+    return true
+  ((c.call_method (Some "org.freedesktop.DBus") "/org/freedesktop/DBus" (Some "org.freedesktop.DBus") "ListActivatableNames" ).ok.and_then (fn (r) = r.body.deserialize.ok)).is_some_and (fn (v) = v.any (fn (n) = n == NAME))
+
+# rs:hearth.rs:135
+def dbus_call method:String body:B -> Result[String]
+  mut c = session_conn.ok_or_else (fn () = anyhow_macro "No session D-Bus connection")?
+  mut m = (c.call_method (Some NAME) PATH (Some IFACE) method body).map_err (fn (e) = match_expr e)?
+  Ok m.body.deserialize?
+
+# rs:hearth.rs:157
+def google_accounts -> Result[Array[HearthGoogleAccount]]
+  mut raw = dbus_call "List" ?
+  mut arr = serde_json_from_str raw?
+  mut out = []
+  for a in arr
+    if a["kind"] != Some "google"
+      continue
+    mut uses = (a["uses"].as_array |> map (fn (u) = u |> filter_map (fn (x) = x |> map str_to_string))).unwrap_or_default
+    mut can_sync = uses.any (fn (u) = u == "sync")
+    mut can_drive = can_sync or uses.any (fn (u) = u == "drive")
+    mut email = a["email"].unwrap_or_default
+    mut name = (a["name"] |> filter (fn (s) = not s.is_empty)) ?? email
+    out.push (HearthGoogleAccount
+      id: a["id"].unwrap_or_default
+      email: email
+      name: name
+      can_sync: can_sync
+      can_drive: can_drive
+      signed_out: (a["signed_out"].as_bool ?? false)
+      error: a["error"].unwrap_or_default)
+  Ok out
+
+# rs:hearth.rs:195
+def google_client_id -> Option[String]
+  mut raw = (dbus_call "Registrations" ).ok?
+  mut v = (serde_json_from_str raw).ok?
+  (((v.pointer "/google/client_id").and_then (fn (x) = x)) |> filter (fn (s) = not s.is_empty)) |> map str_to_string
+
+# rs:hearth.rs:205
+def google_client_id -> Option[String]
+  None
+
+## Request a fresh Google Drive access token from Hearth Internet Accounts.
+## Tries full Drive scope (`sync`) first, falling back to `drive`.
+## Returns `(access_token, expires_in_secs, rclone_scope)`.
+# rs:hearth.rs:212
+def access_token account_id:String -> Result[Tuple[String, i64, String]]
+  if true
+    account_id
+    bail_macro "Hearth Internet Accounts is only available on Linux."
+  if true
+    _tup1 = match_expr (dbus_call "AccessToken" [account_id, "sync"])
+    mut raw = _tup1[0]
+    mut scope = _tup1[1]
+    mut v = serde_json_from_str raw?
+    mut token = (v["token"] |> filter (fn (s) = not s.is_empty)).ok_or_else (fn () = anyhow_macro "Hearth Internet Accounts returned no access token")?
+    mut expires_in = v["expires_in"].as_u64 ?? 600
+    Ok [token, expires_in, scope]
+
+# rs:hearth.rs:238
+def sign_in_again account_id:String -> Result[i64]
+  if true
+    account_id
+    bail_macro "Hearth Internet Accounts is only available on Linux."
+  if true
+    (dbus_call "SignIn" ["google", account_id]) |> map (fn (_) = )
+
+## Ephemeral environment + loopback token-refresh proxy for running `rclone` /
+## `restic` against a Hearth Internet Accounts Google Drive without modifying
+## `~/.config/rclone/rclone.conf`.
+# rs:hearth.rs:253
+struct HearthDriveEnv
+  envs: Array[Array[String]]
+  stop: AtomicBool
+  addr: SocketAddr
+
+def HearthDriveEnv_default -> HearthDriveEnv
+  HearthDriveEnv
+    envs: []
+
+# --- impl HearthDriveEnv (rs:hearth.rs:259) ---
+# rs:hearth.rs:260
+def HearthDriveEnv_start account_id:String -> Result[HearthDriveEnv]
+  if account_id.trim.is_empty
+    bail_macro "No Hearth Google account selected."
+  _tup2 = access_token account_id?
+  mut token = _tup2[0]
+  mut expires_in = _tup2[1]
+  mut scope = _tup2[2]
+  mut expiry = (Utc_now + Duration_seconds expires_in).to_rfc3339
+  mut listener = TcpListener_bind "127.0.0.1:0"?
+  mut addr = listener.local_addr?
+  mut stop = Arc_new (rs_compat.atomic_new false)
+  mut stop_bg = stop
+  mut acc_bg = account_id
+  mut secret_bytes = array_repeat 0 16
+  getrandom_getrandom secret_bytes
+  mut secret_path = secret_bytes |> map (fn (b) = "$b")
+  mut expected_path = "/$secret_path"
+  ((rs_compat.default_new.name "cairn-hearth-token").spawn fn ()
+    for stream in listener.incoming.flatten
+      if stop_bg.load 0
+        break
+      mut s = stream
+      s.set_read_timeout (Some (from_secs 5))
+      mut buf = array_repeat 0 4096
+      mut n = (s.read buf) ?? 0
+      mut req = String_from_utf8_lossy buf[0:n]
+      mut first = req.lines.next ?? ""
+      mut path_ok = ((first.split_whitespace.nth 1) |> map (fn (p) = p == expected_path)) ?? false
+      if not path_ok
+        s += "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+        continue
+      _m3 = access_token acc_bg
+      match _m3
+        Ok ->
+          _mb4 = _m3.unwrap
+          mut tok = _mb4[0]
+          mut exp = _mb4[1]
+          mut body = json_macro ,
+          s += "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body"
+        Err ->
+          mut e = _m3.unwrap
+          mut body = json_macro ,
+          s += "HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body").ok
+  mut token_json = json_macro ,
+  mut envs = [["RCLONE_CONFIG_HEARTHGDRIVE_TYPE", "drive"], ["RCLONE_CONFIG_HEARTHGDRIVE_SCOPE", scope], ["RCLONE_CONFIG_HEARTHGDRIVE_TOKEN_URL", "http://$addr/$secret_path"], ["RCLONE_CONFIG_HEARTHGDRIVE_TOKEN", token_json]]
+  _if5 = google_client_id
+  if _if5.is_some
+    mut cid = _if5.unwrap
+    envs.push ["RCLONE_CONFIG_HEARTHGDRIVE_CLIENT_ID", cid]
+    envs.push ["RCLONE_CONFIG_HEARTHGDRIVE_CLIENT_SECRET", "hearth"]
+  Ok (HearthDriveEnv { envs: envs, stop: stop, addr: addr })
+
+# rs:hearth.rs:358
+def HearthDriveEnv_env_vars self:HearthDriveEnv -> Array[Array[String]]
+  self.envs
+
+# --- impl HearthDriveEnv (rs:hearth.rs:363) ---
+# rs:hearth.rs:364
+def HearthDriveEnv_drop inout self:HearthDriveEnv -> i64
+  self.stop.store true 0
+  connect self.addr
+

@@ -1,0 +1,413 @@
+## Auto-ported from db.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Shared SQLite state database (`~/.local/state/cairn/cairn.db`) in WAL mode
+## so the Qt GUI, CLI commands, and systemd-triggered runs can read and write
+## operation logs, snapshot caches, and repository stats concurrently.
+# use crate::live
+# use crate::paths
+# use anyhow::{Context,Result}
+# use chrono::Utc
+# use rusqlite::{params,Connection,OptionalExtension}
+# use serde::{Deserialize,Serialize}
+# use std::fs
+# use std::path::Path
+# rs:db.rs:15
+struct OperationRecord
+  id: i64
+  kind: String
+  repo_id: String
+  plan_id: Option[String]
+  snapshot_id: Option[String]
+  trigger: String
+  status: String
+  started_at: i64
+  finished_at: Option[i64]
+  pid: i64
+  files_new: i64
+  files_changed: i64
+  files_unmodified: i64
+  total_files: i64
+  bytes_added: i64
+  total_bytes: i64
+  percent_done: f64
+  summary_json: String
+  log_text: String
+  error_message: String
+
+def OperationRecord_default -> OperationRecord
+  OperationRecord
+    id: 0
+    kind: ""
+    repo_id: ""
+    plan_id: None
+    snapshot_id: None
+    trigger: ""
+    status: ""
+    started_at: 0
+    finished_at: None
+    pid: 0
+    files_new: 0
+    files_changed: 0
+    files_unmodified: 0
+    total_files: 0
+    bytes_added: 0
+    total_bytes: 0
+    percent_done: 0.0
+    summary_json: ""
+    log_text: ""
+    error_message: ""
+
+# rs:db.rs:39
+struct CachedSnapshot
+  repo_id: String
+  snapshot_id: String
+  short_id: String
+  time: String
+  hostname: String
+  username: String
+  paths: Array[String]
+  tags: Array[String]
+  plan_id: Option[String]
+  total_files: i64
+  total_bytes: i64
+  bytes_added: i64
+
+def CachedSnapshot_default -> CachedSnapshot
+  CachedSnapshot
+    repo_id: ""
+    snapshot_id: ""
+    short_id: ""
+    time: ""
+    hostname: ""
+    username: ""
+    paths: []
+    tags: []
+    plan_id: None
+    total_files: 0
+    total_bytes: 0
+    bytes_added: 0
+
+# rs:db.rs:55
+struct CachedRepoStats
+  repo_id: String
+  total_size: i64
+  total_file_count: i64
+  snapshots_count: i64
+  raw_size: i64
+  updated_at: i64
+
+def CachedRepoStats_default -> CachedRepoStats
+  CachedRepoStats
+    repo_id: ""
+    total_size: 0
+    total_file_count: 0
+    snapshots_count: 0
+    raw_size: 0
+    updated_at: 0
+
+# rs:db.rs:64
+struct Db
+  conn: Connection
+
+# --- impl Db (rs:db.rs:68) ---
+# rs:db.rs:69
+def Db_open -> Result[Db]
+  Db_open_at paths_db_file
+
+# rs:db.rs:73
+def Db_open_at path:Path -> Result[Db]
+  _if0 = path.parent
+  if _if0.is_some
+    mut parent = _if0.unwrap
+    fs_create_dir_all parent?
+  mut conn = (Connection_open path).with_context (fn () = "opening SQLite database ${path.display}")?
+  conn.pragma_update None "journal_mode" "WAL"?
+  conn.pragma_update None "busy_timeout" 5000?
+  conn.pragma_update None "synchronous" "NORMAL"?
+  mut db = Db { conn: conn }
+  db.migrate?
+  Ok db
+
+# rs:db.rs:87
+def Db_migrate self:Db -> Result[i64]
+  self.conn.execute_batch "\n            CREATE TABLE IF NOT EXISTS operations (\n                id INTEGER PRIMARY KEY AUTOINCREMENT,\n                kind TEXT NOT NULL,\n                repo_id TEXT NOT NULL,\n                plan_id TEXT,\n                snapshot_id TEXT,\n                trigger_src TEXT NOT NULL DEFAULT 'manual',\n                status TEXT NOT NULL DEFAULT 'running',\n                started_at INTEGER NOT NULL,\n                finished_at INTEGER,\n                pid INTEGER NOT NULL DEFAULT 0,\n                files_new INTEGER NOT NULL DEFAULT 0,\n                files_changed INTEGER NOT NULL DEFAULT 0,\n                files_unmodified INTEGER NOT NULL DEFAULT 0,\n                total_files INTEGER NOT NULL DEFAULT 0,\n                bytes_added INTEGER NOT NULL DEFAULT 0,\n                total_bytes INTEGER NOT NULL DEFAULT 0,\n                percent_done REAL NOT NULL DEFAULT 0.0,\n                summary_json TEXT NOT NULL DEFAULT '',\n                log_text TEXT NOT NULL DEFAULT '',\n                error_message TEXT NOT NULL DEFAULT ''\n            );\n            CREATE INDEX IF NOT EXISTS idx_ops_started ON operations(started_at DESC);\n            CREATE INDEX IF NOT EXISTS idx_ops_repo ON operations(repo_id, started_at DESC);\n            CREATE INDEX IF NOT EXISTS idx_ops_plan ON operations(plan_id, started_at DESC);\n\n            CREATE TABLE IF NOT EXISTS snapshots_cache (\n                repo_id TEXT NOT NULL,\n                snapshot_id TEXT NOT NULL,\n                short_id TEXT NOT NULL,\n                time TEXT NOT NULL,\n                hostname TEXT NOT NULL DEFAULT '',\n                username TEXT NOT NULL DEFAULT '',\n                paths_json TEXT NOT NULL DEFAULT '[]',\n                tags_json TEXT NOT NULL DEFAULT '[]',\n                plan_id TEXT,\n                total_files INTEGER NOT NULL DEFAULT 0,\n                total_bytes INTEGER NOT NULL DEFAULT 0,\n                bytes_added INTEGER NOT NULL DEFAULT 0,\n                PRIMARY KEY (repo_id, snapshot_id)\n            );\n            CREATE INDEX IF NOT EXISTS idx_snaps_repo_time ON snapshots_cache(repo_id, time DESC);\n\n            CREATE TABLE IF NOT EXISTS repo_stats_cache (\n                repo_id TEXT PRIMARY KEY,\n                total_size INTEGER NOT NULL DEFAULT 0,\n                total_file_count INTEGER NOT NULL DEFAULT 0,\n                snapshots_count INTEGER NOT NULL DEFAULT 0,\n                raw_size INTEGER NOT NULL DEFAULT 0,\n                updated_at INTEGER NOT NULL DEFAULT 0\n            );\n            "?
+  Ok 
+
+# rs:db.rs:147
+def Db_reap_stale_running self:Db -> Result[i64]
+  mut stmt = self.conn.prepare "SELECT id, pid FROM operations WHERE status = 'running'"?
+  mut rows = (stmt.query_map [] (fn (r) = Ok [r.get 0?, r.get 1?])?).flatten
+  mut now = Utc_now.timestamp_millis
+  for _for1 in rows
+    mut id = _for1[0]
+    mut pid = _for1[1]
+    if not (live_pid_alive pid)
+      self.conn.execute "UPDATE operations SET status = 'error', finished_at = ?1, error_message = CASE WHEN error_message = '' THEN 'Interrupted before completion' ELSE error_message END WHERE id = ?2" (params_macro now id)?
+      live_remove_live id
+  Ok 
+
+# rs:db.rs:168
+def Db_start_operation self:Db kind:String repo_id:String plan_id:Option[String] snapshot_id:Option[String] trigger:String -> Result[i64]
+  mut now = Utc_now.timestamp_millis
+  mut pid = id
+  self.conn.execute "INSERT INTO operations (kind, repo_id, plan_id, snapshot_id, trigger_src, status, started_at, pid) VALUES (?1, ?2, ?3, ?4, ?5, 'running', ?6, ?7)" (params_macro kind repo_id plan_id snapshot_id trigger now pid)?
+  Ok self.conn.last_insert_rowid
+
+# rs:db.rs:185
+def Db_update_operation_pid self:Db op_id:i64 pid:i64 -> Result[i64]
+  self.conn.execute "UPDATE operations SET pid = ?1 WHERE id = ?2" (params_macro pid op_id)?
+  Ok 
+
+# rs:db.rs:193
+def Db_finish_operation self:Db rec:OperationFinish -> Result[i64]
+  mut now = Utc_now.timestamp_millis
+  self.conn.execute "UPDATE operations SET\n                status = ?1,\n                finished_at = ?2,\n                snapshot_id = COALESCE(?3, snapshot_id),\n                files_new = ?4,\n                files_changed = ?5,\n                files_unmodified = ?6,\n                total_files = ?7,\n                bytes_added = ?8,\n                total_bytes = ?9,\n                percent_done = ?10,\n                summary_json = ?11,\n                log_text = ?12,\n                error_message = ?13\n             WHERE id = ?14" (params_macro rec.status now rec.snapshot_id rec.files_new rec.files_changed rec.files_unmodified rec.total_files rec.bytes_added rec.total_bytes rec.percent_done rec.summary_json rec.log_text rec.error_message rec.op_id)?
+  live_remove_live rec.op_id
+  Ok 
+
+# rs:db.rs:232
+def Db_list_operations self:Db repo_id:Option[String] plan_id:Option[String] limit:i64 -> Result[Array[OperationRecord]]
+  self.reap_stale_running
+  mut sql = "SELECT id, kind, repo_id, plan_id, snapshot_id, trigger_src, status,\n                    started_at, finished_at, pid, files_new, files_changed, files_unmodified,\n                    total_files, bytes_added, total_bytes, percent_done, summary_json,\n                    log_text, error_message\n             FROM operations WHERE 1=1"
+  mut binds: Array[Value] = []
+  _if2 = repo_id |> filter (fn (s) = not s.is_empty)
+  if _if2.is_some
+    mut r = _if2.unwrap
+    sql += " AND repo_id = ?"
+    binds.push r
+  _if3 = plan_id |> filter (fn (s) = not s.is_empty)
+  if _if3.is_some
+    mut p = _if3.unwrap
+    sql += " AND plan_id = ?"
+    binds.push p
+  sql += " ORDER BY started_at DESC LIMIT ?"
+  binds.push (limit.rs_compat.clamp_i64 1 500)
+  mut stmt = self.conn.prepare sql?
+  mut rows = (stmt.query_map (rusqlite_params_from_iter binds) row_to_op?)?
+  Ok rows
+
+# rs:db.rs:265
+def Db_get_operation self:Db id:i64 -> Result[Option[OperationRecord]]
+  (self.conn.query_row "SELECT id, kind, repo_id, plan_id, snapshot_id, trigger_src, status,\n                        started_at, finished_at, pid, files_new, files_changed, files_unmodified,\n                        total_files, bytes_added, total_bytes, percent_done, summary_json,\n                        log_text, error_message\n                 FROM operations WHERE id = ?1" (params_macro id) row_to_op).optional.map_err Into_into
+
+# rs:db.rs:280
+def Db_last_plan_backup self:Db plan_id:String -> Result[Option[OperationRecord]]
+  (self.conn.query_row "SELECT id, kind, repo_id, plan_id, snapshot_id, trigger_src, status,\n                        started_at, finished_at, pid, files_new, files_changed, files_unmodified,\n                        total_files, bytes_added, total_bytes, percent_done, summary_json,\n                        log_text, error_message\n                 FROM operations WHERE plan_id = ?1 AND kind = 'backup'\n                 ORDER BY started_at DESC LIMIT 1" (params_macro plan_id) row_to_op).optional.map_err Into_into
+
+# rs:db.rs:296
+def Db_replace_snapshots self:Db repo_id:String snaps:Array[CachedSnapshot] -> Result[i64]
+  mut tx = self.conn.unchecked_transaction?
+  tx.execute "DELETE FROM snapshots_cache WHERE repo_id = ?1" (params_macro repo_id)?
+  if true
+    mut stmt = tx.prepare "INSERT INTO snapshots_cache\n                 (repo_id, snapshot_id, short_id, time, hostname, username, paths_json, tags_json, plan_id, total_files, total_bytes, bytes_added)\n                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)"?
+    for s in snaps
+      stmt.execute (params_macro repo_id s.snapshot_id s.short_id s.time s.hostname s.username (serde_json_to_string s.paths?) (serde_json_to_string s.tags?) s.plan_id s.total_files s.total_bytes s.bytes_added)?
+  tx.commit?
+  Ok 
+
+# rs:db.rs:326
+def Db_list_cached_snapshots self:Db repo_id:Option[String] plan_id:Option[String] -> Result[Array[CachedSnapshot]]
+  mut sql = "SELECT repo_id, snapshot_id, short_id, time, hostname, username,\n                    paths_json, tags_json, plan_id, total_files, total_bytes, bytes_added\n             FROM snapshots_cache WHERE 1=1"
+  mut binds: Array[Value] = []
+  _if4 = repo_id |> filter (fn (s) = not s.is_empty)
+  if _if4.is_some
+    mut r = _if4.unwrap
+    sql += " AND repo_id = ?"
+    binds.push r
+  _if5 = plan_id |> filter (fn (s) = not s.is_empty)
+  if _if5.is_some
+    mut p = _if5.unwrap
+    sql += " AND plan_id = ?"
+    binds.push p
+  sql += " ORDER BY time DESC"
+  mut stmt = self.conn.prepare sql?
+  mut rows = (stmt.query_map (rusqlite_params_from_iter binds) fn (r)
+    mut paths_s = r.get 6?
+    mut tags_s = r.get 7?
+    Ok (CachedSnapshot
+      repo_id: (r.get 0?)
+      snapshot_id: (r.get 1?)
+      short_id: (r.get 2?)
+      time: (r.get 3?)
+      hostname: (r.get 4?)
+      username: (r.get 5?)
+      paths: (serde_json_from_str paths_s).unwrap_or_default
+      tags: (serde_json_from_str tags_s).unwrap_or_default
+      plan_id: (r.get 8?)
+      total_files: (r.get 9?)
+      total_bytes: (r.get 10?)
+      bytes_added: (r.get 11?))?)?
+  Ok rows
+
+# rs:db.rs:370
+def Db_save_repo_stats self:Db st:CachedRepoStats -> Result[i64]
+  self.conn.execute "INSERT INTO repo_stats_cache (repo_id, total_size, total_file_count, snapshots_count, raw_size, updated_at)\n             VALUES (?1, ?2, ?3, ?4, ?5, ?6)\n             ON CONFLICT(repo_id) DO UPDATE SET\n                total_size = excluded.total_size,\n                total_file_count = excluded.total_file_count,\n                snapshots_count = excluded.snapshots_count,\n                raw_size = excluded.raw_size,\n                updated_at = excluded.updated_at" (params_macro st.repo_id st.total_size st.total_file_count st.snapshots_count st.raw_size st.updated_at)?
+  Ok 
+
+# rs:db.rs:392
+def Db_get_repo_stats self:Db repo_id:String -> Result[Option[CachedRepoStats]]
+  (self.conn.query_row "SELECT repo_id, total_size, total_file_count, snapshots_count, raw_size, updated_at\n                 FROM repo_stats_cache WHERE repo_id = ?1" (params_macro repo_id) fn (r)
+    Ok (CachedRepoStats
+      repo_id: (r.get 0?)
+      total_size: (r.get 1?)
+      total_file_count: (r.get 2?)
+      snapshots_count: (r.get 3?)
+      raw_size: (r.get 4?)
+      updated_at: (r.get 5?))).optional.map_err Into_into
+
+# rs:db.rs:413
+def Db_delete_repo_cache self:Db repo_id:String -> Result[i64]
+  self.conn.execute "DELETE FROM snapshots_cache WHERE repo_id = ?1" (params_macro repo_id)?
+  self.conn.execute "DELETE FROM repo_stats_cache WHERE repo_id = ?1" (params_macro repo_id)?
+  Ok 
+
+# rs:db.rs:421
+def Db_delete_operation self:Db op_id:i64 -> Result[i64]
+  mut n = self.conn.execute "DELETE FROM operations WHERE id = ?1 AND status != 'running'" (params_macro op_id)?
+  Ok n
+
+# rs:db.rs:429
+def Db_clear_errors self:Db -> Result[i64]
+  self.reap_stale_running
+  mut n = self.conn.execute "DELETE FROM operations WHERE status IN ('error', 'warning', 'cancelled')" []?
+  Ok n
+
+# rs:db.rs:438
+def Db_clear_operations self:Db -> Result[i64]
+  self.reap_stale_running
+  mut n = self.conn.execute "DELETE FROM operations WHERE status != 'running'" []?
+  Ok n
+
+# rs:db.rs:447
+def Db_seed_demo_if_empty self:Db repo_ids:Array[String] plan_ids:Array[String] -> Result[i64]
+  mut count = self.conn.query_row "SELECT COUNT(*) FROM operations" [] (fn (r) = r.get 0)?
+  if count > 0
+    return Ok 
+  mut now = Utc_now.timestamp_millis
+  mut hour = 3600000
+  _if6 = [repo_ids.first, plan_ids.first]
+  if (_if6[0].is_some) and (_if6[1].is_some)
+    mut r0 = _if6[0].unwrap
+    mut p0 = _if6[1].unwrap
+    self.conn.execute "INSERT INTO operations (kind, repo_id, plan_id, snapshot_id, trigger_src, status, started_at, finished_at, pid, files_new, files_changed, files_unmodified, total_files, bytes_added, total_bytes, percent_done, log_text)\n                 VALUES ('backup', ?1, ?2, 'a4f91e0c8d2b4f1a', 'scheduled', 'success', ?3, ?4, 0, 14, 27, 18412, 18453, 48234496, 12845056000, 1.0, 'snapshot a4f91e0c saved (46.0 MiB added)')" (params_macro r0 p0 (now - (3 * hour)) ((now - (3 * hour)) + 42000))?
+    self.conn.execute "INSERT INTO operations (kind, repo_id, plan_id, snapshot_id, trigger_src, status, started_at, finished_at, pid, files_new, files_changed, files_unmodified, total_files, bytes_added, total_bytes, percent_done, log_text)\n                 VALUES ('backup', ?1, ?2, '7b22c19e3a01f442', 'scheduled', 'success', ?3, ?4, 0, 8, 19, 18398, 18425, 22190080, 12810000000, 1.0, 'snapshot 7b22c19e saved (21.2 MiB added)')" (params_macro r0 p0 (now - (27 * hour)) ((now - (27 * hour)) + 35000))?
+    self.save_repo_stats (CachedRepoStats
+      repo_id: r0
+      total_size: 4820000000
+      total_file_count: 18453
+      snapshots_count: 14
+      raw_size: 12845056000
+      updated_at: (now - (3 * hour)))?
+    self.replace_snapshots r0 [CachedSnapshot
+      repo_id: r0
+      snapshot_id: "a4f91e0c8d2b4f1a9910c321456789abcdef0123"
+      short_id: "a4f91e0c"
+      time: (Utc_now - chrono_Duration_hours 3).to_rfc3339
+      hostname: "hearth-workstation"
+      username: "ben"
+      paths: ["/home/ben/Documents", "/home/ben/src"]
+      tags: ["cairn:plan:$p0", "workstation"]
+      plan_id: (Some p0)
+      total_files: 18453
+      total_bytes: 12845056000
+      bytes_added: 48234496, CachedSnapshot
+      repo_id: r0
+      snapshot_id: "7b22c19e3a01f4428821b00123456789abcdef45"
+      short_id: "7b22c19e"
+      time: (Utc_now - chrono_Duration_hours 27).to_rfc3339
+      hostname: "hearth-workstation"
+      username: "ben"
+      paths: ["/home/ben/Documents", "/home/ben/src"]
+      tags: ["cairn:plan:$p0", "workstation"]
+      plan_id: (Some p0)
+      total_files: 18425
+      total_bytes: 12810000000
+      bytes_added: 22190080]?
+  _if7 = [repo_ids.get 1, plan_ids.get 1]
+  if (_if7[0].is_some) and (_if7[1].is_some)
+    mut r1 = _if7[0].unwrap
+    mut p1 = _if7[1].unwrap
+    self.conn.execute "INSERT INTO operations (kind, repo_id, plan_id, snapshot_id, trigger_src, status, started_at, finished_at, pid, files_new, files_changed, files_unmodified, total_files, bytes_added, total_bytes, percent_done, log_text)\n                 VALUES ('backup', ?1, ?2, 'e91d4c3b2a109f88', 'manual', 'success', ?3, ?4, 0, 312, 4, 42100, 42416, 892_000_000, 84_500_000_000, 1.0, 'snapshot e91d4c3b saved (850.7 MiB added)')" (params_macro r1 p1 (now - (14 * hour)) ((now - (14 * hour)) + 128000))?
+    self.save_repo_stats (CachedRepoStats
+      repo_id: r1
+      total_size: 79200000000
+      total_file_count: 42416
+      snapshots_count: 6
+      raw_size: 84500000000
+      updated_at: (now - (14 * hour)))?
+    self.replace_snapshots r1 [CachedSnapshot
+      repo_id: r1
+      snapshot_id: "e91d4c3b2a109f887766554433221100ffeeddcc"
+      short_id: "e91d4c3b"
+      time: (Utc_now - chrono_Duration_hours 14).to_rfc3339
+      hostname: "hearth-workstation"
+      username: "ben"
+      paths: ["/home/ben/Pictures"]
+      tags: ["cairn:plan:$p1", "photos"]
+      plan_id: (Some p1)
+      total_files: 42416
+      total_bytes: 84500000000
+      bytes_added: 892000000]?
+  Ok 
+
+# rs:db.rs:545
+struct OperationFinish
+  op_id: i64
+  status: String
+  snapshot_id: Option[String]
+  files_new: i64
+  files_changed: i64
+  files_unmodified: i64
+  total_files: i64
+  bytes_added: i64
+  total_bytes: i64
+  percent_done: f64
+  summary_json: String
+  log_text: String
+  error_message: String
+
+def OperationFinish_default -> OperationFinish
+  OperationFinish
+    op_id: 0
+    status: ""
+    snapshot_id: None
+    files_new: 0
+    files_changed: 0
+    files_unmodified: 0
+    total_files: 0
+    bytes_added: 0
+    total_bytes: 0
+    percent_done: 0.0
+    summary_json: ""
+    log_text: ""
+    error_message: ""
+
+# rs:db.rs:561
+def row_to_op r:Row -> Result[OperationRecord]
+  Ok (OperationRecord
+    id: (r.get 0?)
+    kind: (r.get 1?)
+    repo_id: (r.get 2?)
+    plan_id: (r.get 3?)
+    snapshot_id: (r.get 4?)
+    trigger: (r.get 5?)
+    status: (r.get 6?)
+    started_at: (r.get 7?)
+    finished_at: (r.get 8?)
+    pid: (r.get 9?)
+    files_new: (r.get 10?)
+    files_changed: (r.get 11?)
+    files_unmodified: (r.get 12?)
+    total_files: (r.get 13?)
+    bytes_added: (r.get 14?)
+    total_bytes: (r.get 15?)
+    percent_done: (r.get 16?)
+    summary_json: (r.get 17?)
+    log_text: (r.get 18?)
+    error_message: (r.get 19?))
+

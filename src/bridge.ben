@@ -1,0 +1,744 @@
+## Direct 1-to-1 port of cairn/src/bridge.rs
+import fs
+import sqlite
+import string
+import ui
+import controller
+import core_btrfs
+import core_config
+import core_db
+import core_live
+import core_mount_browse
+import core_rclone
+import core_restic
+import core_secrets
+import core_systemd
+import core_util
+
+def _open_new_repo inout ctl:CairnController -> ()
+  ctl.repo_edit_id = ""
+  ctl.repo_name = ""
+  ctl.repo_kind = "rclone"
+  ctl.repo_rclone_remote = ""
+  if not ctl.rclone.remotes.is_empty
+    ctl.repo_rclone_remote = ctl.rclone.remotes[0].name
+  ctl.repo_rclone_path = "Backups/cairn"
+  ctl.repo_uri = ""
+  ctl.repo_pw = core_secrets.generate_password
+  ctl.repo_pw_file = ""
+  ctl.repo_auto_unlock = true
+  ctl.repo_prune_on = false
+  ctl.repo_check_on = false
+  ctl.active_sheet = "repo"
+  ctl.focused_field = "repo_name"
+
+def _open_edit_repo inout ctl:CairnController rid:String -> ()
+  ro = core_config.find_repo ctl.cfg rid
+  if ro.is_none
+    return ()
+  r = ro.unwrap
+  ctl.repo_edit_id = r.id
+  ctl.repo_name = r.name
+  ctl.repo_kind = r.kind
+  ctl.repo_rclone_remote = r.rclone_remote
+  ctl.repo_rclone_path = r.rclone_path
+  ctl.repo_uri = r.uri
+  ctl.repo_pw = ""
+  ctl.repo_pw_file = r.password_file
+  ctl.repo_auto_unlock = r.auto_unlock
+  ctl.repo_prune_on = r.prune_policy.enabled
+  ctl.repo_check_on = r.check_policy.enabled
+  ctl.active_sheet = "repo"
+  ctl.focused_field = "repo_name"
+
+def _open_new_plan inout ctl:CairnController rid:String -> ()
+  ctl.plan_edit_id = ""
+  ctl.plan_name = ""
+  ctl.plan_repo_id = rid
+  if ctl.plan_repo_id.is_empty and not ctl.cfg.repos.is_empty
+    ctl.plan_repo_id = ctl.cfg.repos[0].id
+  ctl.plan_paths_csv = "/home/ben/Documents"
+  ctl.plan_excludes_csv = "**/.cache/**,**/node_modules/**"
+  ctl.plan_sched_preset = "daily"
+  ctl.plan_sched_time = "02:00"
+  ctl.plan_keep_daily = 14
+  ctl.plan_keep_weekly = 8
+  ctl.plan_prune_after = false
+  ctl.active_sheet = "plan"
+  ctl.focused_field = "plan_name"
+
+def _open_edit_plan inout ctl:CairnController pid:String -> ()
+  po = core_config.find_plan ctl.cfg pid
+  if po.is_none
+    return ()
+  p = po.unwrap
+  ctl.plan_edit_id = p.id
+  ctl.plan_name = p.name
+  ctl.plan_repo_id = p.repo_id
+  ctl.plan_paths_csv = string.join p.paths ", "
+  ctl.plan_excludes_csv = string.join p.excludes ", "
+  ctl.plan_sched_preset = p.schedule.preset
+  ctl.plan_sched_time = p.schedule.time
+  ctl.plan_keep_daily = p.retention.keep_daily
+  ctl.plan_keep_weekly = p.retention.keep_weekly
+  ctl.plan_prune_after = p.retention.prune_after_forget
+  ctl.active_sheet = "plan"
+  ctl.focused_field = "plan_name"
+
+def _open_new_btrfs inout ctl:CairnController -> ()
+  ctl.btrfs_edit_id = ""
+  ctl.btrfs_name = "Home Snapshots"
+  ctl.btrfs_source = "/home"
+  ctl.btrfs_dest = "/home/.snapshots"
+  ctl.btrfs_sched = "hourly"
+  ctl.btrfs_ro = true
+  ctl.btrfs_pkexec = false
+  ctl.active_sheet = "btrfs"
+  ctl.focused_field = "btrfs_name"
+
+def _open_edit_btrfs inout ctl:CairnController bid:String -> ()
+  bo = core_config.find_btrfs_plan ctl.cfg bid
+  if bo.is_none
+    return ()
+  b = bo.unwrap
+  ctl.btrfs_edit_id = b.id
+  ctl.btrfs_name = b.name
+  ctl.btrfs_source = b.source_subvolume
+  ctl.btrfs_dest = b.snapshot_dir
+  ctl.btrfs_sched = b.schedule.preset
+  ctl.btrfs_ro = b.read_only
+  ctl.btrfs_pkexec = b.use_pkexec
+  ctl.active_sheet = "btrfs"
+  ctl.focused_field = "btrfs_name"
+
+def _open_settings inout ctl:CairnController -> ()
+  ctl.set_appearance = ctl.cfg.settings.appearance
+  ctl.set_restic_bin = ctl.cfg.settings.restic_binary
+  ctl.set_rclone_bin = ctl.cfg.settings.rclone_binary
+  ctl.set_notify_ok = ctl.cfg.settings.notify_success
+  ctl.set_notify_err = ctl.cfg.settings.notify_error
+  ctl.set_auto_sync = ctl.cfg.settings.systemd_auto_sync
+  ctl.active_sheet = "settings"
+  ctl.focused_field = "set_restic_bin"
+
+def _save_repo inout ctl:CairnController -> ()
+  if ctl.repo_name.trim.is_empty
+    controller.show_toast ctl "Repository name is required" true
+    return ()
+  mut r = Repo {
+    id: ctl.repo_edit_id,
+    name: ctl.repo_name.trim,
+    kind: ctl.repo_kind,
+    rclone_remote: ctl.repo_rclone_remote,
+    rclone_path: ctl.repo_rclone_path,
+    uri: ctl.repo_uri,
+    password_file: ctl.repo_pw_file,
+    auto_unlock: ctl.repo_auto_unlock,
+    prune_policy: MaintenanceSchedule { enabled: ctl.repo_prune_on },
+    check_policy: CheckSchedule { enabled: ctl.repo_check_on }
+  }
+  if not ctl.repo_pw_file.trim.is_empty
+    r.password_source = "file"
+  saved = core_config.upsert_repo ctl.cfg r
+  if not ctl.repo_pw.trim.is_empty
+    _ = core_secrets.save_password saved.id saved.name ctl.repo_pw
+  _ = core_config.save ctl.cfg
+  if ctl.cfg.settings.systemd_auto_sync
+    _ = core_systemd.sync_timers ctl.cfg
+  ctl.active_sheet = ""
+  ctl.active_page = "repo"
+  ctl.selected_id = saved.id
+  controller.refresh_state ctl
+  controller.show_toast ctl "Saved repository '${saved.name}'" false
+
+def _save_plan inout ctl:CairnController -> ()
+  if ctl.plan_name.trim.is_empty
+    controller.show_toast ctl "Plan name is required" true
+    return ()
+  mut ps: Array[String] = []
+  for part in ctl.plan_paths_csv.split ","
+    t = part.trim
+    if not t.is_empty
+      ps.push t
+  mut ex: Array[String] = []
+  for part in ctl.plan_excludes_csv.split ","
+    t = part.trim
+    if not t.is_empty
+      ex.push t
+  saved = core_config.upsert_plan ctl.cfg (Plan {
+    id: ctl.plan_edit_id,
+    name: ctl.plan_name.trim,
+    repo_id: ctl.plan_repo_id,
+    paths: ps,
+    excludes: ex,
+    schedule: Schedule { enabled: ctl.plan_sched_preset != "manual", preset: ctl.plan_sched_preset, time: ctl.plan_sched_time },
+    retention: Retention { keep_daily: ctl.plan_keep_daily, keep_weekly: ctl.plan_keep_weekly, prune_after_forget: ctl.plan_prune_after }
+  })
+  _ = core_config.save ctl.cfg
+  if ctl.cfg.settings.systemd_auto_sync
+    _ = core_systemd.sync_timers ctl.cfg
+  ctl.active_sheet = ""
+  ctl.active_page = "plan"
+  ctl.selected_id = saved.id
+  controller.refresh_state ctl
+  controller.show_toast ctl "Saved backup plan '${saved.name}'" false
+
+def _save_btrfs inout ctl:CairnController -> ()
+  if ctl.btrfs_name.trim.is_empty
+    controller.show_toast ctl "Btrfs plan name is required" true
+    return ()
+  saved = core_config.upsert_btrfs_plan ctl.cfg (BtrfsPlan {
+    id: ctl.btrfs_edit_id,
+    name: ctl.btrfs_name.trim,
+    source_subvolume: ctl.btrfs_source.trim,
+    snapshot_dir: ctl.btrfs_dest.trim,
+    read_only: ctl.btrfs_ro,
+    use_pkexec: ctl.btrfs_pkexec,
+    schedule: Schedule { enabled: ctl.btrfs_sched != "manual", preset: ctl.btrfs_sched, time: "00:00" }
+  })
+  _ = core_config.save ctl.cfg
+  if ctl.cfg.settings.systemd_auto_sync
+    _ = core_systemd.sync_timers ctl.cfg
+  ctl.active_sheet = ""
+  ctl.active_page = "btrfs"
+  ctl.selected_id = saved.id
+  controller.refresh_state ctl
+  controller.show_toast ctl "Saved Btrfs plan '${saved.name}'" false
+
+def _save_settings inout ctl:CairnController -> ()
+  ctl.cfg.settings.appearance = ctl.set_appearance
+  ctl.cfg.settings.restic_binary = ctl.set_restic_bin.trim
+  ctl.cfg.settings.rclone_binary = ctl.set_rclone_bin.trim
+  ctl.cfg.settings.notify_success = ctl.set_notify_ok
+  ctl.cfg.settings.notify_error = ctl.set_notify_err
+  ctl.cfg.settings.systemd_auto_sync = ctl.set_auto_sync
+  if ctl.set_appearance == "light"
+    ctl.dark_theme = false
+  elif ctl.set_appearance == "dark"
+    ctl.dark_theme = true
+  _ = core_config.save ctl.cfg
+  ctl.active_sheet = ""
+  controller.refresh_state ctl
+  controller.show_toast ctl "Settings saved" false
+
+def _open_browser inout ctl:CairnController is_btrfs:bool rid:String sid:String -> ()
+  ctl.browser_is_btrfs = is_btrfs
+  ctl.browser_repo_id = rid
+  ctl.browser_snap_id = sid
+  ctl.browser_path = "/"
+  ctl.browser_selected = ""
+  ctl.browser_nodes = []
+  if not is_btrfs
+    ro = core_config.find_repo ctl.cfg rid
+    if ro.is_some
+      nr = core_mount_browse.browse_snapshot_dir ctl.cfg ro.unwrap sid "/"
+      if nr.is_ok
+        ctl.browser_nodes = nr.unwrap
+  ctl.active_sheet = "browser"
+  ctl.focused_field = "browser_target"
+
+def cairn_bridge_dispatch inout ctl:CairnController act:String -> ()
+  if act.is_empty
+    return ()
+
+  ## Window controls
+  if act == "window:close"
+    ctl.should_quit = true
+    return ()
+  if act == "window:minimize"
+    ui.ui_window_minimize
+    return ()
+  if act == "window:maximize"
+    ui.ui_window_toggle_maximize
+    return ()
+  if act == "window:drag"
+    ui.ui_window_start_move
+    return ()
+
+  ## Toast / Menu / Sheet dismiss
+  if act == "toast:close"
+    ctl.toast_msg = ""
+    return ()
+  if act == "menu:close"
+    ctl.show_app_menu = false
+    ctl.app_menu_sub = ""
+    return ()
+  if act == "sheet:close"
+    ctl.active_sheet = ""
+    ctl.focused_field = ""
+    return ()
+  if act == "menu:toggle"
+    ctl.show_app_menu = not ctl.show_app_menu
+    ctl.app_menu_sub = ""
+    return ()
+  if act.starts_with "menusub:"
+    sub = act[8:]
+    if ctl.app_menu_sub == sub
+      ctl.app_menu_sub = ""
+    else
+      ctl.app_menu_sub = sub
+    return ()
+
+  ## Sidebar toggle
+  if act == "sidebar:toggle"
+    ctl.sidebar_open = not ctl.sidebar_open
+    return ()
+
+  ## Navigation
+  if act.starts_with "nav:"
+    ctl.show_app_menu = false
+    rest = act[4:]
+    ctl.scroll_y = 0
+    if rest.starts_with "plan:"
+      ctl.active_page = "plan"
+      ctl.selected_id = rest[5:]
+    elif rest.starts_with "repo:"
+      ctl.active_page = "repo"
+      ctl.selected_id = rest[5:]
+    elif rest.starts_with "btrfs:"
+      ctl.active_page = "btrfs"
+      ctl.selected_id = rest[6:]
+    else
+      ctl.active_page = rest
+      ctl.selected_id = ""
+    controller.refresh_state ctl
+    return ()
+
+  ## Focus text fields
+  if act.starts_with "focus:"
+    ctl.focused_field = act[6:]
+    return ()
+
+  ## AppMenu & Toolbar actions
+  if act == "action:refresh"
+    ctl.show_app_menu = false
+    controller.refresh_state ctl
+    controller.show_toast ctl "Status refreshed" false
+    return ()
+  if act == "action:settings"
+    ctl.show_app_menu = false
+    _open_settings ctl
+    return ()
+  if act == "action:about"
+    ctl.show_app_menu = false
+    controller.show_toast ctl "Cairn 0.1.0 — Restic, Hearth rclone, and Btrfs backup manager" false
+    return ()
+  if act == "action:help"
+    ctl.show_app_menu = false
+    ctl.help_tab = 0
+    ctl.active_sheet = "help"
+    return ()
+  if act == "action:shortcuts"
+    ctl.show_app_menu = false
+    ctl.help_tab = 1
+    ctl.active_sheet = "help"
+    return ()
+  if act.starts_with "helptab:"
+    ctl.help_tab = act[8:].to_i64 ?? 0
+    return ()
+  if act == "action:add_repo"
+    ctl.show_app_menu = false
+    _open_new_repo ctl
+    return ()
+  if act == "action:new_plan"
+    ctl.show_app_menu = false
+    _open_new_plan ctl ""
+    return ()
+  if act.starts_with "action:new_plan_repo:"
+    _open_new_plan ctl act[21:]
+    return ()
+  if act == "action:new_btrfs"
+    ctl.show_app_menu = false
+    _open_new_btrfs ctl
+    return ()
+  if act.starts_with "action:edit_repo:"
+    _open_edit_repo ctl act[17:]
+    return ()
+  if act.starts_with "action:edit_plan:"
+    _open_edit_plan ctl act[17:]
+    return ()
+  if act.starts_with "action:edit_btrfs:"
+    _open_edit_btrfs ctl act[18:]
+    return ()
+  if act == "action:sync_timers"
+    ctl.show_app_menu = false
+    rep = core_systemd.sync_timers ctl.cfg
+    controller.refresh_state ctl
+    controller.show_toast ctl "Synced ${rep.enabled.length} scheduled timer(s)" false
+    return ()
+  if act == "action:hearth_drives"
+    ctl.show_app_menu = false
+    _ = core_rclone.open_hearth_cloud_drives "clouddrives:add"
+    return ()
+
+  ## Backup & Maintenance operations
+  if act.starts_with "backup:"
+    pid = act[7:]
+    po = core_config.find_plan ctl.cfg pid
+    if po.is_some
+      r = core_restic.run_plan ctl.cfg po.unwrap "manual" false
+      controller.refresh_state ctl
+      if r.is_ok
+        controller.show_toast ctl "Backup complete: ${po.unwrap.name}" false
+      else
+        controller.show_toast ctl "Backup failed (see Activity log)" true
+    return ()
+  if act.starts_with "dryrun:"
+    pid = act[7:]
+    po = core_config.find_plan ctl.cfg pid
+    if po.is_some
+      r = core_restic.run_plan ctl.cfg po.unwrap "manual" true
+      controller.refresh_state ctl
+      if r.is_ok
+        controller.show_toast ctl "Dry run complete: ${po.unwrap.name}" false
+      else
+        controller.show_toast ctl "Dry run failed" true
+    return ()
+  if act.starts_with "forget_plan:"
+    pid = act[12:]
+    po = core_config.find_plan ctl.cfg pid
+    if po.is_some
+      ro = core_config.find_repo ctl.cfg po.unwrap.repo_id
+      if ro.is_some
+        r = core_restic.forget_plan ctl.cfg ro.unwrap po.unwrap "manual"
+        controller.refresh_state ctl
+        if r.is_ok
+          controller.show_toast ctl "Retention policy applied" false
+        else
+          controller.show_toast ctl "Retention failed" true
+    return ()
+  if act.starts_with "repo_op:"
+    rest = act[8:]
+    parts = rest.split ":"
+    if parts.length >= 2
+      op = parts[0]
+      rid = parts[1]
+      ro = core_config.find_repo ctl.cfg rid
+      if ro.is_some
+        rp = ro.unwrap
+        if op == "refresh"
+          _ = core_restic.refresh_snapshots ctl.cfg rp
+          _ = core_restic.stats_repo ctl.cfg rp
+          controller.refresh_state ctl
+          controller.show_toast ctl "Repository refreshed" false
+        elif op == "check"
+          r = core_restic.check_repo ctl.cfg rp "" "manual"
+          controller.refresh_state ctl
+          if r.is_ok
+            controller.show_toast ctl "Integrity check complete" false
+          else
+            controller.show_toast ctl "Check failed" true
+        elif op == "prune"
+          r = core_restic.prune_repo ctl.cfg rp "manual"
+          controller.refresh_state ctl
+          if r.is_ok
+            controller.show_toast ctl "Repository pruned" false
+          else
+            controller.show_toast ctl "Prune failed" true
+        elif op == "stats"
+          r = core_restic.stats_repo ctl.cfg rp
+          controller.refresh_state ctl
+          if r.is_ok
+            controller.show_toast ctl "Repository stats updated" false
+          else
+            controller.show_toast ctl "Stats failed" true
+        elif op == "unlock"
+          r = core_restic.unlock_repo ctl.cfg rp "manual"
+          controller.refresh_state ctl
+          if r.is_ok
+            controller.show_toast ctl "Repository unlocked" false
+          else
+            controller.show_toast ctl "Unlock failed" true
+    return ()
+
+  ## Btrfs actions
+  if act.starts_with "btrfs_snap:"
+    bid = act[11:]
+    bo = core_config.find_btrfs_plan ctl.cfg bid
+    if bo.is_some
+      r = core_btrfs.take_snapshot ctl.cfg bo.unwrap "manual"
+      controller.refresh_state ctl
+      if r.is_ok
+        controller.show_toast ctl "Snapshot created: ${r.unwrap.name}" false
+      else
+        controller.show_toast ctl "Btrfs snapshot failed" true
+    return ()
+  if act.starts_with "btrfs_ret:"
+    bid = act[10:]
+    bo = core_config.find_btrfs_plan ctl.cfg bid
+    if bo.is_some
+      removed = core_btrfs.apply_retention bo.unwrap
+      controller.refresh_state ctl
+      controller.show_toast ctl "Retention removed $removed older snapshot(s)" false
+    return ()
+
+  ## Activity / Schedules / Detail tabs / OpLog / Console / Browser
+  if act.starts_with "actfilter:"
+    ctl.activity_filter = act[10:].to_i64 ?? 0
+    return ()
+  if act.starts_with "repotab:"
+    ctl.repo_tab = act[8:].to_i64 ?? 0
+    return ()
+  if act.starts_with "plantab:"
+    ctl.plan_tab = act[8:].to_i64 ?? 0
+    return ()
+  if act == "act:clear_errors"
+    mut db = core_db.open_db
+    n = core_db.clear_errors db
+    sqlite.close db
+    controller.refresh_state ctl
+    controller.show_toast ctl "Cleared $n error(s)" false
+    return ()
+  if act == "act:clear_history_ask"
+    ctl.confirm_title = "Clear activity history?"
+    ctl.confirm_msg = "Removes all completed and failed operation logs from Cairn's history. Backups and snapshots are untouched."
+    ctl.confirm_ok = "Clear History"
+    ctl.confirm_action = "confirm:clear_history"
+    ctl.active_sheet = "confirm"
+    return ()
+  if act.starts_with "op_del:"
+    oid = act[7:].to_i64 ?? 0
+    mut db = core_db.open_db
+    core_db.delete_operation db oid
+    sqlite.close db
+    controller.refresh_state ctl
+    controller.show_toast ctl "Removed activity entry" false
+    return ()
+  if act.starts_with "oplog:"
+    oid = act[6:].to_i64 ?? 0
+    for op in ctl.operations
+      if op.id == oid
+        ctl.oplog_op = op
+        ctl.active_sheet = "oplog"
+        break
+    return ()
+  if act.starts_with "inspect_timer:"
+    unit = act[14:]
+    for t in ctl.timers
+      if t.unit == unit
+        ctl.inspected_unit_title = t.unit
+        tf_txt = core_systemd.read_unit_file t.timer_file
+        sf_txt = core_systemd.read_unit_file t.service_file
+        ctl.inspected_unit_text = "# ${t.timer_file}\n${tf_txt}\n# ${t.service_file}\n${sf_txt}"
+        break
+    return ()
+  if act == "inspect_timer_close"
+    ctl.inspected_unit_title = ""
+    ctl.inspected_unit_text = ""
+    return ()
+
+  ## Console sheet
+  if act.starts_with "console:"
+    rid = act[8:]
+    ctl.console_repo_id = rid
+    ctl.console_output = ""
+    ctl.active_sheet = "console"
+    ctl.focused_field = "console_cmd"
+    return ()
+  if act == "console:run"
+    ro = core_config.find_repo ctl.cfg ctl.console_repo_id
+    if ro.is_some and not ctl.console_cmd.trim.is_empty
+      parts = ctl.console_cmd.trim.split " "
+      res = core_restic.raw_command ctl.cfg ro.unwrap parts
+      if res.is_ok
+        ctl.console_output = res.unwrap[1]
+      else
+        ctl.console_output = "Error executing restic command."
+      controller.refresh_state ctl
+    return ()
+
+  ## Snapshot Browser sheet
+  if act.starts_with "browse:"
+    rest = act[7:]
+    parts = rest.split ":"
+    if parts.length >= 2
+      _open_browser ctl false parts[0] parts[1]
+    return ()
+  if act.starts_with "browsenode:"
+    p = act[11:]
+    ctl.browser_selected = p
+    return ()
+  if act == "browser:restore"
+    if not ctl.browser_is_btrfs and not ctl.browser_repo_id.is_empty
+      ro = core_config.find_repo ctl.cfg ctl.browser_repo_id
+      if ro.is_some
+        mut incs: Array[String] = []
+        if not ctl.browser_selected.is_empty
+          incs.push ctl.browser_selected
+        r = core_restic.restore_snapshot ctl.cfg ro.unwrap ctl.browser_snap_id ctl.browser_target incs "gui"
+        controller.refresh_state ctl
+        ctl.active_sheet = ""
+        if r.is_ok
+          controller.show_toast ctl "Restored to ${ctl.browser_target}" false
+        else
+          controller.show_toast ctl "Restore failed" true
+    return ()
+
+  ## Confirmations & Deletes
+  if act.starts_with "del_repo_ask:"
+    rid = act[13:]
+    ctl.confirm_title = "Remove repository?"
+    ctl.confirm_msg = "Only Cairn's local reference and password are removed. Your encrypted restic data stays untouched."
+    ctl.confirm_ok = "Remove Repository"
+    ctl.confirm_action = "confirm:del_repo:$rid"
+    ctl.active_sheet = "confirm"
+    return ()
+  if act.starts_with "del_plan_ask:"
+    pid = act[13:]
+    ctl.confirm_title = "Delete backup plan?"
+    ctl.confirm_msg = "Removes the plan and its systemd timer. Existing snapshots in the repository are kept."
+    ctl.confirm_ok = "Delete Plan"
+    ctl.confirm_action = "confirm:del_plan:$pid"
+    ctl.active_sheet = "confirm"
+    return ()
+  if act.starts_with "del_btrfs_ask:"
+    bid = act[14:]
+    ctl.confirm_title = "Delete Btrfs plan?"
+    ctl.confirm_msg = "Removes the Btrfs plan and its systemd timer. Existing snapshots on disk are NOT deleted."
+    ctl.confirm_ok = "Delete Plan"
+    ctl.confirm_action = "confirm:del_btrfs:$bid"
+    ctl.active_sheet = "confirm"
+    return ()
+  if act == "confirm:ok"
+    ca = ctl.confirm_action
+    ctl.active_sheet = ""
+    if ca == "confirm:clear_history"
+      mut db = core_db.open_db
+      n = core_db.clear_operations db
+      sqlite.close db
+      controller.refresh_state ctl
+      controller.show_toast ctl "Cleared $n history entries" false
+    elif ca.starts_with "confirm:del_repo:"
+      rid = ca[17:]
+      _ = core_config.remove_repo ctl.cfg rid
+      _ = core_config.save ctl.cfg
+      core_secrets.delete_password rid
+      if ctl.cfg.settings.systemd_auto_sync
+        _ = core_systemd.sync_timers ctl.cfg
+      ctl.active_page = "overview"
+      ctl.selected_id = ""
+      controller.refresh_state ctl
+      controller.show_toast ctl "Repository removed" false
+    elif ca.starts_with "confirm:del_plan:"
+      pid = ca[17:]
+      _ = core_config.remove_plan ctl.cfg pid
+      _ = core_config.save ctl.cfg
+      if ctl.cfg.settings.systemd_auto_sync
+        _ = core_systemd.sync_timers ctl.cfg
+      ctl.active_page = "overview"
+      ctl.selected_id = ""
+      controller.refresh_state ctl
+      controller.show_toast ctl "Backup plan deleted" false
+    elif ca.starts_with "confirm:del_btrfs:"
+      bid = ca[18:]
+      _ = core_config.remove_btrfs_plan ctl.cfg bid
+      _ = core_config.save ctl.cfg
+      if ctl.cfg.settings.systemd_auto_sync
+        _ = core_systemd.sync_timers ctl.cfg
+      ctl.active_page = "overview"
+      ctl.selected_id = ""
+      controller.refresh_state ctl
+      controller.show_toast ctl "Btrfs plan deleted" false
+    return ()
+
+  ## Sheet form toggles & saves
+  if act == "repoform:kind:rclone"
+    ctl.repo_kind = "rclone"
+    return ()
+  if act == "repoform:kind:local"
+    ctl.repo_kind = "local"
+    return ()
+  if act == "repoform:kind:s3"
+    ctl.repo_kind = "s3"
+    return ()
+  if act == "repoform:kind:b2"
+    ctl.repo_kind = "b2"
+    return ()
+  if act == "repoform:genpw"
+    ctl.repo_pw = core_secrets.generate_password
+    return ()
+  if act == "repoform:auto_unlock"
+    ctl.repo_auto_unlock = not ctl.repo_auto_unlock
+    return ()
+  if act == "repoform:prune_on"
+    ctl.repo_prune_on = not ctl.repo_prune_on
+    return ()
+  if act == "repoform:check_on"
+    ctl.repo_check_on = not ctl.repo_check_on
+    return ()
+  if act == "repoform:save"
+    _save_repo ctl
+    return ()
+
+  if act.starts_with "planform:sched:"
+    ctl.plan_sched_preset = act[15:]
+    return ()
+  if act == "planform:prune_after"
+    ctl.plan_prune_after = not ctl.plan_prune_after
+    return ()
+  if act == "planform:save"
+    _save_plan ctl
+    return ()
+
+  if act.starts_with "btrfsform:sched:"
+    ctl.btrfs_sched = act[16:]
+    return ()
+  if act == "btrfsform:ro"
+    ctl.btrfs_ro = not ctl.btrfs_ro
+    return ()
+  if act == "btrfsform:pkexec"
+    ctl.btrfs_pkexec = not ctl.btrfs_pkexec
+    return ()
+  if act == "btrfsform:save"
+    _save_btrfs ctl
+    return ()
+
+  if act.starts_with "setform:app:"
+    ctl.set_appearance = act[12:]
+    return ()
+  if act == "setform:notify_ok"
+    ctl.set_notify_ok = not ctl.set_notify_ok
+    return ()
+  if act == "setform:notify_err"
+    ctl.set_notify_err = not ctl.set_notify_err
+    return ()
+  if act == "setform:auto_sync"
+    ctl.set_auto_sync = not ctl.set_auto_sync
+    return ()
+  if act == "setform:save"
+    _save_settings ctl
+    return ()
+
+def cairn_bridge_key_input inout ctl:CairnController kc:i64 ch:String -> ()
+  if kc == 1 or kc == 27
+    if ctl.show_app_menu
+      ctl.show_app_menu = false
+      ctl.app_menu_sub = ""
+      return ()
+    if not ctl.active_sheet.is_empty
+      ctl.active_sheet = ""
+      ctl.focused_field = ""
+      return ()
+  if ctl.focused_field.is_empty
+    return ()
+  match ctl.focused_field
+    "activity_search" -> ctl.activity_search = ui.ui_key_edit ctl.activity_search kc ch
+    "repo_name" -> ctl.repo_name = ui.ui_key_edit ctl.repo_name kc ch
+    "repo_rclone_remote" -> ctl.repo_rclone_remote = ui.ui_key_edit ctl.repo_rclone_remote kc ch
+    "repo_rclone_path" -> ctl.repo_rclone_path = ui.ui_key_edit ctl.repo_rclone_path kc ch
+    "repo_uri" -> ctl.repo_uri = ui.ui_key_edit ctl.repo_uri kc ch
+    "repo_pw" -> ctl.repo_pw = ui.ui_key_edit ctl.repo_pw kc ch
+    "repo_pw_file" -> ctl.repo_pw_file = ui.ui_key_edit ctl.repo_pw_file kc ch
+    "plan_name" -> ctl.plan_name = ui.ui_key_edit ctl.plan_name kc ch
+    "plan_repo_id" -> ctl.plan_repo_id = ui.ui_key_edit ctl.plan_repo_id kc ch
+    "plan_paths_csv" -> ctl.plan_paths_csv = ui.ui_key_edit ctl.plan_paths_csv kc ch
+    "plan_excludes_csv" -> ctl.plan_excludes_csv = ui.ui_key_edit ctl.plan_excludes_csv kc ch
+    "plan_sched_time" -> ctl.plan_sched_time = ui.ui_key_edit ctl.plan_sched_time kc ch
+    "btrfs_name" -> ctl.btrfs_name = ui.ui_key_edit ctl.btrfs_name kc ch
+    "btrfs_source" -> ctl.btrfs_source = ui.ui_key_edit ctl.btrfs_source kc ch
+    "btrfs_dest" -> ctl.btrfs_dest = ui.ui_key_edit ctl.btrfs_dest kc ch
+    "set_restic_bin" -> ctl.set_restic_bin = ui.ui_key_edit ctl.set_restic_bin kc ch
+    "set_rclone_bin" -> ctl.set_rclone_bin = ui.ui_key_edit ctl.set_rclone_bin kc ch
+    "console_cmd" -> ctl.console_cmd = ui.ui_key_edit ctl.console_cmd kc ch
+    "browser_target" -> ctl.browser_target = ui.ui_key_edit ctl.browser_target kc ch
+    _ -> ()

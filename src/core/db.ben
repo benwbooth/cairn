@@ -1,0 +1,350 @@
+## Direct 1-to-1 port of cairn/core/src/db.rs
+## Real SQLite WAL-mode persistence (~/.local/state/cairn/cairn.db).
+import fs
+import json
+import sqlite
+import string
+import core_paths
+import core_util
+import core_live
+
+struct OperationRecord
+  id: i64
+  kind: String
+  repo_id: String
+  plan_id: String = ""
+  snapshot_id: String = ""
+  trigger: String = "manual"
+  status: String = "running"
+  started_at: i64 = 0
+  finished_at: i64 = 0
+  pid: i64 = 0
+  files_new: i64 = 0
+  files_changed: i64 = 0
+  files_unmodified: i64 = 0
+  total_files: i64 = 0
+  bytes_added: i64 = 0
+  total_bytes: i64 = 0
+  percent_done: i64 = 0
+  summary_json: String = ""
+  log_text: String = ""
+  error_message: String = ""
+
+struct OperationFinish
+  op_id: i64
+  status: String
+  snapshot_id: String = ""
+  files_new: i64 = 0
+  files_changed: i64 = 0
+  files_unmodified: i64 = 0
+  total_files: i64 = 0
+  bytes_added: i64 = 0
+  total_bytes: i64 = 0
+  percent_done: i64 = 100
+  summary_json: String = ""
+  log_text: String = ""
+  error_message: String = ""
+
+struct CachedSnapshot
+  repo_id: String
+  snapshot_id: String
+  short_id: String
+  time: String
+  hostname: String = ""
+  username: String = ""
+  paths: Array[String] = []
+  tags: Array[String] = []
+  plan_id: String = ""
+  total_files: i64 = 0
+  total_bytes: i64 = 0
+  bytes_added: i64 = 0
+
+struct CachedRepoStats
+  repo_id: String
+  total_size: i64 = 0
+  total_file_count: i64 = 0
+  snapshots_count: i64 = 0
+  raw_size: i64 = 0
+  updated_at: i64 = 0
+
+struct ActivityItem
+  op: String
+  target: String
+  delta: String
+  ago: String
+  ok: bool
+
+struct CairnStats
+  total_stored: String
+  total_bytes: i64
+  snapshot_count: i64
+  healthy: bool
+  error_count: i64
+  db_present: bool
+  activities: Array[ActivityItem]
+
+def _migrate db:Db -> ()
+  _ = sqlite.exec db "PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; PRAGMA synchronous=NORMAL;"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS operations (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, repo_id TEXT NOT NULL, plan_id TEXT, snapshot_id TEXT, trigger_src TEXT NOT NULL DEFAULT 'manual', status TEXT NOT NULL DEFAULT 'running', started_at INTEGER NOT NULL, finished_at INTEGER, pid INTEGER NOT NULL DEFAULT 0, files_new INTEGER NOT NULL DEFAULT 0, files_changed INTEGER NOT NULL DEFAULT 0, files_unmodified INTEGER NOT NULL DEFAULT 0, total_files INTEGER NOT NULL DEFAULT 0, bytes_added INTEGER NOT NULL DEFAULT 0, total_bytes INTEGER NOT NULL DEFAULT 0, percent_done REAL NOT NULL DEFAULT 0.0, summary_json TEXT NOT NULL DEFAULT '', log_text TEXT NOT NULL DEFAULT '', error_message TEXT NOT NULL DEFAULT '');"
+  _ = sqlite.exec db "CREATE INDEX IF NOT EXISTS idx_ops_started ON operations(started_at DESC);"
+  _ = sqlite.exec db "CREATE INDEX IF NOT EXISTS idx_ops_repo ON operations(repo_id, started_at DESC);"
+  _ = sqlite.exec db "CREATE INDEX IF NOT EXISTS idx_ops_plan ON operations(plan_id, started_at DESC);"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS snapshots_cache (repo_id TEXT NOT NULL, snapshot_id TEXT NOT NULL, short_id TEXT NOT NULL, time TEXT NOT NULL, hostname TEXT NOT NULL DEFAULT '', username TEXT NOT NULL DEFAULT '', paths_json TEXT NOT NULL DEFAULT '[]', tags_json TEXT NOT NULL DEFAULT '[]', plan_id TEXT, total_files INTEGER NOT NULL DEFAULT 0, total_bytes INTEGER NOT NULL DEFAULT 0, bytes_added INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (repo_id, snapshot_id));"
+  _ = sqlite.exec db "CREATE INDEX IF NOT EXISTS idx_snaps_repo_time ON snapshots_cache(repo_id, time DESC);"
+  _ = sqlite.exec db "CREATE TABLE IF NOT EXISTS repo_stats_cache (repo_id TEXT PRIMARY KEY, total_size INTEGER NOT NULL DEFAULT 0, total_file_count INTEGER NOT NULL DEFAULT 0, snapshots_count INTEGER NOT NULL DEFAULT 0, raw_size INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0);"
+
+def open_db -> Db
+  p = core_paths.cairn_db_path
+  core_paths.ensure_parent p
+  db = sqlite.open p
+  if sqlite.is_open db
+    _migrate db
+  db
+
+def _col row:Array[String] idx:i64 -> String
+  if idx >= 0 and idx < row.length
+    return row[idx]
+  ""
+
+def _col_i64 row:Array[String] idx:i64 -> i64
+  (_col row idx).to_i64 ?? 0
+
+def _sql_clean s:String -> String
+  ## Avoid tabs/newlines breaking TSV query decoding on single-line summary fields
+  ((s.replace "\t" " ").replace "\n" "\\n").replace "\r" ""
+
+def _sql_unclean s:String -> String
+  s.replace "\\n" "\n"
+
+def reap_stale_running db:Db -> ()
+  if not (sqlite.is_open db)
+    return ()
+  rows = sqlite.query db "SELECT id, pid FROM operations WHERE status = 'running'"
+  now = core_util.now_ms
+  for row in rows
+    id = _col_i64 row 0
+    pid = _col_i64 row 1
+    if id > 0 and not (core_live.pid_alive pid)
+      _ = sqlite.exec db "UPDATE operations SET status='error', finished_at=${now}, error_message=CASE WHEN error_message='' THEN 'Interrupted before completion' ELSE error_message END WHERE id=${id}"
+      core_live.remove_live id
+
+def start_operation db:Db kind:String repo_id:String plan_id:String snapshot_id:String trigger:String -> i64
+  if not (sqlite.is_open db)
+    return 0
+  now = core_util.now_ms
+  pid = core_live.current_pid
+  mut pid_sql = "NULL"
+  if not plan_id.is_empty
+    pid_sql = sqlite.sql_quote plan_id
+  mut sid_sql = "NULL"
+  if not snapshot_id.is_empty
+    sid_sql = sqlite.sql_quote snapshot_id
+  _ = sqlite.exec db "INSERT INTO operations (kind, repo_id, plan_id, snapshot_id, trigger_src, status, started_at, pid) VALUES (${sqlite.sql_quote kind}, ${sqlite.sql_quote repo_id}, ${pid_sql}, ${sid_sql}, ${sqlite.sql_quote trigger}, 'running', ${now}, ${pid})"
+  rows = sqlite.query db "SELECT last_insert_rowid()"
+  if rows.is_empty
+    return 0
+  _col_i64 rows[0] 0
+
+def finish_operation db:Db rec:OperationFinish -> ()
+  if not (sqlite.is_open db) or rec.op_id <= 0
+    return ()
+  now = core_util.now_ms
+  mut sid_sql = "snapshot_id"
+  if not rec.snapshot_id.is_empty
+    sid_sql = sqlite.sql_quote rec.snapshot_id
+  _ = sqlite.exec db "UPDATE operations SET status=${sqlite.sql_quote rec.status}, finished_at=${now}, snapshot_id=${sid_sql}, files_new=${rec.files_new}, files_changed=${rec.files_changed}, files_unmodified=${rec.files_unmodified}, total_files=${rec.total_files}, bytes_added=${rec.bytes_added}, total_bytes=${rec.total_bytes}, percent_done=${rec.percent_done}, summary_json=${sqlite.sql_quote (_sql_clean rec.summary_json)}, log_text=${sqlite.sql_quote (_sql_clean rec.log_text)}, error_message=${sqlite.sql_quote (_sql_clean rec.error_message)} WHERE id=${rec.op_id}"
+  core_live.remove_live rec.op_id
+
+def _row_to_op row:Array[String] -> OperationRecord
+  OperationRecord {
+    id: _col_i64 row 0,
+    kind: _col row 1,
+    repo_id: _col row 2,
+    plan_id: _col row 3,
+    snapshot_id: _col row 4,
+    trigger: _col row 5,
+    status: _col row 6,
+    started_at: _col_i64 row 7,
+    finished_at: _col_i64 row 8,
+    pid: _col_i64 row 9,
+    files_new: _col_i64 row 10,
+    files_changed: _col_i64 row 11,
+    files_unmodified: _col_i64 row 12,
+    total_files: _col_i64 row 13,
+    bytes_added: _col_i64 row 14,
+    total_bytes: _col_i64 row 15,
+    percent_done: _col_i64 row 16,
+    summary_json: _sql_unclean (_col row 17),
+    log_text: _sql_unclean (_col row 18),
+    error_message: _sql_unclean (_col row 19)
+  }
+
+def list_operations db:Db repo_id:String plan_id:String limit:i64 -> Array[OperationRecord]
+  mut out: Array[OperationRecord] = []
+  if not (sqlite.is_open db)
+    return out
+  reap_stale_running db
+  lim = core_util.clamp_i64 limit 1 500
+  mut sql = "SELECT id, kind, repo_id, COALESCE(plan_id,''), COALESCE(snapshot_id,''), trigger_src, status, started_at, COALESCE(finished_at,0), pid, files_new, files_changed, files_unmodified, total_files, bytes_added, total_bytes, CAST(percent_done AS INTEGER), summary_json, log_text, error_message FROM operations WHERE 1=1"
+  if not repo_id.is_empty
+    sql += " AND repo_id=${sqlite.sql_quote repo_id}"
+  if not plan_id.is_empty
+    sql += " AND plan_id=${sqlite.sql_quote plan_id}"
+  sql += " ORDER BY started_at DESC LIMIT ${lim}"
+  for row in sqlite.query db sql
+    if row.length >= 7
+      out.push (_row_to_op row)
+  out
+
+def last_plan_backup db:Db plan_id:String -> Option[OperationRecord]
+  if not (sqlite.is_open db) or plan_id.is_empty
+    return None
+  sql = "SELECT id, kind, repo_id, COALESCE(plan_id,''), COALESCE(snapshot_id,''), trigger_src, status, started_at, COALESCE(finished_at,0), pid, files_new, files_changed, files_unmodified, total_files, bytes_added, total_bytes, CAST(percent_done AS INTEGER), summary_json, log_text, error_message FROM operations WHERE plan_id=${sqlite.sql_quote plan_id} AND kind='backup' ORDER BY started_at DESC LIMIT 1"
+  rows = sqlite.query db sql
+  if rows.is_empty
+    return None
+  Some (_row_to_op rows[0])
+
+def delete_operation db:Db id:i64 -> ()
+  if sqlite.is_open db
+    _ = sqlite.exec db "DELETE FROM operations WHERE id=${id}"
+
+def clear_errors db:Db -> i64
+  if not (sqlite.is_open db)
+    return 0
+  rows = sqlite.query db "SELECT COUNT(*) FROM operations WHERE status IN ('error','warning','cancelled')"
+  mut n: i64 = 0
+  if not rows.is_empty
+    n = _col_i64 rows[0] 0
+  _ = sqlite.exec db "DELETE FROM operations WHERE status IN ('error','warning','cancelled')"
+  n
+
+def clear_operations db:Db -> i64
+  if not (sqlite.is_open db)
+    return 0
+  rows = sqlite.query db "SELECT COUNT(*) FROM operations WHERE status != 'running'"
+  mut n: i64 = 0
+  if not rows.is_empty
+    n = _col_i64 rows[0] 0
+  _ = sqlite.exec db "DELETE FROM operations WHERE status != 'running'"
+  n
+
+def replace_snapshots db:Db repo_id:String snaps:Array[CachedSnapshot] -> ()
+  if not (sqlite.is_open db)
+    return ()
+  _ = sqlite.exec db "DELETE FROM snapshots_cache WHERE repo_id=${sqlite.sql_quote repo_id}"
+  for s in snaps
+    pj = core_util.json_str_arr s.paths
+    tj = core_util.json_str_arr s.tags
+    mut pid_sql = "NULL"
+    if not s.plan_id.is_empty
+      pid_sql = sqlite.sql_quote s.plan_id
+    _ = sqlite.exec db "INSERT OR REPLACE INTO snapshots_cache (repo_id, snapshot_id, short_id, time, hostname, username, paths_json, tags_json, plan_id, total_files, total_bytes, bytes_added) VALUES (${sqlite.sql_quote repo_id}, ${sqlite.sql_quote s.snapshot_id}, ${sqlite.sql_quote s.short_id}, ${sqlite.sql_quote s.time}, ${sqlite.sql_quote s.hostname}, ${sqlite.sql_quote s.username}, ${sqlite.sql_quote pj}, ${sqlite.sql_quote tj}, ${pid_sql}, ${s.total_files}, ${s.total_bytes}, ${s.bytes_added})"
+
+def list_cached_snapshots db:Db repo_id:String plan_id:String -> Array[CachedSnapshot]
+  mut out: Array[CachedSnapshot] = []
+  if not (sqlite.is_open db)
+    return out
+  mut sql = "SELECT repo_id, snapshot_id, short_id, time, hostname, username, paths_json, tags_json, COALESCE(plan_id,''), total_files, total_bytes, bytes_added FROM snapshots_cache WHERE 1=1"
+  if not repo_id.is_empty
+    sql += " AND repo_id=${sqlite.sql_quote repo_id}"
+  if not plan_id.is_empty
+    sql += " AND plan_id=${sqlite.sql_quote plan_id}"
+  sql += " ORDER BY time DESC"
+  for row in sqlite.query db sql
+    if row.length >= 8
+      out.push (CachedSnapshot {
+        repo_id: _col row 0,
+        snapshot_id: _col row 1,
+        short_id: _col row 2,
+        time: _col row 3,
+        hostname: _col row 4,
+        username: _col row 5,
+        paths: core_util.json_array_strings (_col row 6),
+        tags: core_util.json_array_strings (_col row 7),
+        plan_id: _col row 8,
+        total_files: _col_i64 row 9,
+        total_bytes: _col_i64 row 10,
+        bytes_added: _col_i64 row 11
+      })
+  out
+
+def upsert_repo_stats db:Db st:CachedRepoStats -> ()
+  if not (sqlite.is_open db)
+    return ()
+  _ = sqlite.exec db "INSERT OR REPLACE INTO repo_stats_cache (repo_id, total_size, total_file_count, snapshots_count, raw_size, updated_at) VALUES (${sqlite.sql_quote st.repo_id}, ${st.total_size}, ${st.total_file_count}, ${st.snapshots_count}, ${st.raw_size}, ${st.updated_at})"
+
+def get_repo_stats db:Db repo_id:String -> Option[CachedRepoStats]
+  if not (sqlite.is_open db) or repo_id.is_empty
+    return None
+  rows = sqlite.query db "SELECT repo_id, total_size, total_file_count, snapshots_count, raw_size, updated_at FROM repo_stats_cache WHERE repo_id=${sqlite.sql_quote repo_id} LIMIT 1"
+  if rows.is_empty
+    return None
+  r = rows[0]
+  Some (CachedRepoStats {
+    repo_id: _col r 0,
+    total_size: _col_i64 r 1,
+    total_file_count: _col_i64 r 2,
+    snapshots_count: _col_i64 r 3,
+    raw_size: _col_i64 r 4,
+    updated_at: _col_i64 r 5
+  })
+
+def delete_repo_cache db:Db repo_id:String -> ()
+  if sqlite.is_open db
+    _ = sqlite.exec db "DELETE FROM snapshots_cache WHERE repo_id=${sqlite.sql_quote repo_id}"
+    _ = sqlite.exec db "DELETE FROM repo_stats_cache WHERE repo_id=${sqlite.sql_quote repo_id}"
+
+def _cap_first s:String -> String
+  if s.is_empty
+    return ""
+  b0 = str_byte_at s 0
+  if b0 >= 97 and b0 <= 122
+    return "${str_from_byte (b0 - 32)}${s[1:]}"
+  s
+
+def cairn_load_stats -> CairnStats
+  has_db = fs.path_exists core_paths.cairn_db_path
+  mut db = open_db
+  mut total_bytes: i64 = 0
+  mut snap_cnt: i64 = 0
+  mut acts: Array[ActivityItem] = []
+  mut errs: i64 = 0
+  if sqlite.is_open db
+    srows = sqlite.query db "SELECT COALESCE(SUM(total_size),0), COALESCE(SUM(snapshots_count),0) FROM repo_stats_cache"
+    if not srows.is_empty
+      total_bytes = _col_i64 srows[0] 0
+      snap_cnt = _col_i64 srows[0] 1
+    crows = sqlite.query db "SELECT COUNT(*) FROM snapshots_cache"
+    if not crows.is_empty
+      cached_cnt = _col_i64 crows[0] 0
+      if cached_cnt > 0
+        snap_cnt = cached_cnt
+    ops = list_operations db "" "" 20
+    for op in ops
+      if op.status == "error"
+        errs += 1
+      if acts.length < 8
+        mut delta = ""
+        if op.bytes_added > 0
+          delta = "+${core_util.human_bytes op.bytes_added}"
+        mut tgt = op.repo_id
+        if not op.plan_id.is_empty
+          tgt = op.plan_id
+        acts.push (ActivityItem {
+          op: _cap_first op.kind,
+          target: tgt,
+          delta: delta,
+          ago: core_util.fmt_rel_ms op.started_at,
+          ok: op.status != "error"
+        })
+    sqlite.close db
+  CairnStats {
+    total_stored: core_util.human_bytes total_bytes,
+    total_bytes: total_bytes,
+    snapshot_count: snap_cnt,
+    healthy: errs == 0,
+    error_count: errs,
+    db_present: has_db,
+    activities: acts
+  }

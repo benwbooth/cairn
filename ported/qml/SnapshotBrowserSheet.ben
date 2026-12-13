@@ -1,0 +1,334 @@
+## Auto-ported from SnapshotBrowserSheet.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls . Basic
+# qml_import QtQuick . Layouts
+# qml:SnapshotBrowserSheet.qml:11 (Sheet)
+ui.Sheet
+  id = sh
+  mut win: Any = None
+  mut mode: String = "restic"
+  mut repoId: String = ""
+  mut btrfsPlanId: String = ""
+  mut snapshotId: String = ""
+  mut snapshotLabel: String = ""
+  mut rootNodes: Any = []
+  mut childrenMap: Any = ({ }
+  mut expandedMap: Any = ({ }
+  mut loadingMap: Any = ({ }
+  mut flatRows: Any = []
+  mut selectedPaths: Any = []
+  mut lastAnchorIndex: i64 = - 1
+  mut restoring: bool = false
+  mut errorText: String = ""
+  title = "Browse & Restore — " + snapshotLabel
+  width = Math.min(parent ? parent.width - 40 : 800, Math.round(760 * Theme.pt))
+  anyLoading: bool = Object.keys(loadingMap).length > 0
+  # qml:SnapshotBrowserSheet.qml:34
+  def openRestic repoId_:Any snap:Any -> Any
+    { mode = "restic"; repoId = repoId_; btrfsPlanId = "" snapshotId = snap.snapshot_id; snapshotLabel = snap.short_id selectedPaths =[]; lastAnchorIndex = - 1; errorText = ""; restoring = false childrenMap =({ }); expandedMap =({ }); loadingMap =({ }); flatRows =[] filterField.text = "" targetField.text = "" const paths =(snap.paths or[]).filter(p => p and p.trim().length > 0) if(paths.length > 0) { rootNodes = paths.map(p => { const clean = p.replace(/ \ / + $ /, "") or "/" return { name : clean, path : clean, kind : "dir", size : 0, mtime : snap.time or "" } }) open() expandPath(rootNodes[0].path) } else { rootNodes =[] open() loadChildren("/") } }
+  # qml:SnapshotBrowserSheet.qml:57
+  def openBtrfs bplan:Any snap:Any -> Any
+    { mode = "btrfs"; repoId = ""; btrfsPlanId = bplan.id snapshotId = snap.name; snapshotLabel = snap.name selectedPaths =[]; lastAnchorIndex = - 1; errorText = ""; restoring = false childrenMap =({ }); expandedMap =({ }); loadingMap =({ }); flatRows =[]; rootNodes =[] filterField.text = "" targetField.text = "" open() loadChildren("/") }
+  # qml:SnapshotBrowserSheet.qml:68
+  def setLoading path:Any val:Any -> Any
+    { const m = Object.assign({ }, loadingMap) if(val) m[path] = true; else delete m[path] loadingMap = m rebuildRows() }
+  # qml:SnapshotBrowserSheet.qml:75
+  def expandPath path:Any -> Any
+    { const ex = Object.assign({ }, expandedMap) ex[path] = true expandedMap = ex if(childrenMap[path] == = undefined) { loadChildren(path) } else { rebuildRows() } }
+  # qml:SnapshotBrowserSheet.qml:86
+  def toggleExpand path:Any -> Any
+    { const ex = Object.assign({ }, expandedMap) if(ex[path]) { delete ex[path] expandedMap = ex rebuildRows() } else { expandPath(path) } }
+  # qml:SnapshotBrowserSheet.qml:97
+  def collapseAll -> Any
+    { expandedMap =({ }) lastAnchorIndex = - 1 rebuildRows() }
+  # qml:SnapshotBrowserSheet.qml:103
+  def loadChildren path:Any -> Any
+    { errorText = "" setLoading(path, true) const cmd = mode == = "restic" ? "ls_snapshot" : "btrfs_ls" const args = mode == = "restic" ? { repo_id : repoId, snapshot_id : snapshotId, path : path } : { plan_id : btrfsPlanId, snapshot : snapshotId, path : path } sh.win.api(cmd, args, r => { const cm = Object.assign({ }, sh.childrenMap) cm[path] =(r and r.nodes) ? r.nodes :[] sh.childrenMap = cm sh.setLoading(path, false) }, err => { sh.setLoading(path, false) sh.errorText = err }) }
+  # qml:SnapshotBrowserSheet.qml:121
+  def rebuildRows -> Any
+    { const out =[] const q = filterField.text.trim().toLowerCase() function walk(nodes, depth) { for(const n of nodes) { const isDir = n.kind == = "dir" const isExp = !!expandedMap[n.path] const isLoad = !!loadingMap[n.path] const match = !q or n.name.toLowerCase().indexOf(q) >= 0 or n.path.toLowerCase().indexOf(q) >= 0 if(match or(isDir and isExp)) { out.push({ rowType : "node", name : n.name, path : n.path, kind : n.kind, size : n.size or 0, mtime : n.mtime or "", depth : depth, expanded : isExp, loading : isLoad }) } if(isDir and isExp) { if(isLoad) { out.push({ rowType : "loading", path : n.path + "/__loading", depth : depth + 1 }) } else { const kids = childrenMap[n.path] or[] if(kids.length == = 0 and !q) { out.push({ rowType : "empty", path : n.path + "/__empty", depth : depth + 1 }) } else { walk(kids, depth + 1) } } } } } if(rootNodes.length > 0) { walk(rootNodes, 0) } else if(childrenMap["/"] != = undefined) { walk(childrenMap["/"], 0) } flatRows = out }
+  # qml:SnapshotBrowserSheet.qml:168
+  def isAncestor anc:Any p:Any -> Any
+    { if(anc == = "/") return p != = "/" return p.startsWith(anc + "/") }
+  # qml:SnapshotBrowserSheet.qml:174
+  def isEffectivelySelected path:Any -> Any
+    { for(const p of selectedPaths) { if(p == = path or isAncestor(p, path)) return true } return false }
+  # qml:SnapshotBrowserSheet.qml:182
+  def isPartialSelected path:Any -> Any
+    { if(isEffectivelySelected(path)) return false for(const p of selectedPaths) { if(isAncestor(path, p)) return true } return false }
+  # qml:SnapshotBrowserSheet.qml:191
+  def addSelectionTo list:Any path:Any -> Any
+    { for(const p of list) { if(p == = path or isAncestor(p, path)) return list } const out = list.filter(p => !isAncestor(path, p)) out.push(path) return out }
+  # qml:SnapshotBrowserSheet.qml:202
+  def removeSelectionFrom list:Any path:Any -> Any
+    { const directOrUnder = list.filter(p => p != = path and !isAncestor(path, p)) const anc = directOrUnder.find(p => isAncestor(p, path)) if(!anc) return directOrUnder let out = directOrUnder.filter(p => p != = anc) let cur = anc const relParts =(anc == = "/" ? path.slice(1) : path.slice(anc.length + 1)).split("/").filter(s => s.length > 0) for(const seg of relParts) { const nextCur = cur == = "/" ?("/" + seg) :(cur + "/" + seg) const kids = childrenMap[cur] or[] for(const k of kids) { if(k.path != = nextCur) out = addSelectionTo(out, k.path) } cur = nextCur } return out }
+  # qml:SnapshotBrowserSheet.qml:223
+  def selectRange fromIdx:Any toIdx:Any -> Any
+    { const lo = Math.max(0, Math.min(fromIdx, toIdx)) const hi = Math.min(flatRows.length - 1, Math.max(fromIdx, toIdx)) let next = selectedPaths.slice() for(let i = lo; i <= hi; i + +) { const row = flatRows[i] if(row and row.rowType == = "node") { next = addSelectionTo(next, row.path) } } selectedPaths = next }
+  # qml:SnapshotBrowserSheet.qml:236
+  def handleSelectClick index:Any path:Any shiftHeld:Any -> Any
+    { if(shiftHeld and lastAnchorIndex >= 0 and lastAnchorIndex < flatRows.length) { selectRange(lastAnchorIndex, index) return } lastAnchorIndex = index if(isEffectivelySelected(path)) { selectedPaths = removeSelectionFrom(selectedPaths, path) } else { selectedPaths = addSelectionTo(selectedPaths, path) } }
+  # qml:SnapshotBrowserSheet.qml:249
+  def doRestore -> Any
+    { const dest = targetField.text.trim() if(!dest) { errorText = "Choose a destination folder to restore into."; return } errorText = ""; restoring = true const cmd = mode == = "restic" ? "restore_snapshot" : "btrfs_restore" const args = mode == = "restic" ? { repo_id : repoId, snapshot_id : snapshotId, target : dest, includes : selectedPaths } : { plan_id : btrfsPlanId, snapshot : snapshotId, target : dest, paths : selectedPaths } sh.win.api(cmd, args, r => { sh.restoring = false sh.close() sh.win.toast.show("Restored into " + dest,[{ text : "Show in Files", run :() => sh.win.cn.showInFiles(dest) }]) }, err => { sh.restoring = false sh.errorText = err }) }
+  # qml:SnapshotBrowserSheet.qml:270 (ColumnLayout)
+  ui.Column
+    width = parent.width
+    spacing = 10
+    # qml:SnapshotBrowserSheet.qml:275 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      spacing = 8
+      # qml:SnapshotBrowserSheet.qml:277 (GField)
+      ui.GField
+        id = filterField
+        Layout.fillWidth = true
+        placeholderText = "Filter loaded files and folders…"
+        clearable = true
+        onTextChanged = sh.rebuildRows()
+      # qml:SnapshotBrowserSheet.qml:284 (PushButton)
+      ui.PushButton
+        visible = sh.mode == = "restic"
+        text = "Open in Files"
+        tip = "Mount this snapshot read-only via FUSE and open it directly in Grove / your file manager"
+        onClicked = { const p = sh.rootNodes.length > 0 ? sh.rootNodes[0].path : "/" sh.win.toast.show("Opening mounted snapshot in Files…") sh.win.api("open_snapshot_in_files", { repo_id : sh.repoId, snapshot_id : sh.snapshotId, path : p },() => { }) }
+      # qml:SnapshotBrowserSheet.qml:294 (PushButton)
+      ui.PushButton
+        text = "Collapse All"
+        enabled = Object.keys(sh.expandedMap).length > 0
+        tip = "Collapse all expanded folders"
+        onClicked = sh.collapseAll()
+      # qml:SnapshotBrowserSheet.qml:300 (BusyDots)
+      ui.BusyDots
+        visible = sh.anyLoading
+        running = sh.anyLoading
+      # qml:SnapshotBrowserSheet.qml:301 (GLabel)
+      ui.GLabel
+        visible = sh.selectedPaths.length > 0
+        font.pixelSize = Theme.small
+        color = Theme.accent
+        font.weight = Font.DemiBold
+        text = sh.selectedPaths.length + " selected"
+      # qml:SnapshotBrowserSheet.qml:306 (GButton)
+      ui.GButton
+        visible = sh.selectedPaths.length > 0
+        text = "Clear"
+        tip = "Clear selection (restore entire snapshot)"
+        onClicked = { sh.selectedPaths =[]; sh.lastAnchorIndex = - 1 }
+    # qml:SnapshotBrowserSheet.qml:315 (Rectangle)
+    ui.Rect
+      Layout.fillWidth = true
+      implicitHeight = 340
+      radius = Theme.radius
+      color = Theme.field
+      border.color = Theme.separator
+      clip = true
+      # qml:SnapshotBrowserSheet.qml:323 (GLabel)
+      ui.GLabel
+        visible = !sh.anyLoading and sh.flatRows.length == = 0
+        anchors.centerIn = parent
+        color = Theme.fgSecondary
+        text = filterField.text.trim() ? "No loaded items match that filter." : "Empty snapshot."
+      # qml:SnapshotBrowserSheet.qml:329 (ListView)
+      ui.List
+        id = lv
+        anchors.fill = parent
+        anchors.margins = 4
+        model = sh.flatRows
+        clip = true
+        boundsBehavior = Flickable.StopAtBounds
+        ScrollBar.vertical:
+          # qml:SnapshotBrowserSheet.qml:334 (GScrollBar)
+          ui.GScrollBar
+        # qml:SnapshotBrowserSheet.qml:335 (KineticWheel)
+        ui.KineticWheel
+          flickable = lv
+        delegate:
+          # qml:SnapshotBrowserSheet.qml:336 (Item)
+          ui.Box
+            id = rowItem
+            mut modelData: Any = None
+            mut index: i64 = None
+            isNode: bool = modelData.rowType == = "node"
+            isDir: bool = isNode and modelData.kind == = "dir"
+            isSel: bool = isNode and sh.selectedPaths.length >= 0 and sh.isEffectivelySelected(modelData.path)
+            isPart: bool = isNode and sh.selectedPaths.length >= 0 and sh.isPartialSelected(modelData.path)
+            width = lv.width
+            height = isNode ? 30 : 26
+            # qml:SnapshotBrowserSheet.qml:347 (Rectangle)
+            ui.Rect
+              visible = isNode
+              anchors.fill = parent
+              radius = Theme.radius
+              color = isSel ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16) : nma.containsMouse ?
+              Theme.hover = "transparent"
+            # qml:SnapshotBrowserSheet.qml:355 (Row)
+            ui.Row
+              visible = !isNode
+              anchors.verticalCenter = parent.verticalCenter
+              x = 42 +(modelData.depth or 0) * 18
+              spacing = 6
+              # qml:SnapshotBrowserSheet.qml:360 (BusyDots)
+              ui.BusyDots
+                visible = modelData.rowType == = "loading"
+                running = visible
+                anchors.verticalCenter = parent.verticalCenter
+              # qml:SnapshotBrowserSheet.qml:361 (GLabel)
+              ui.GLabel
+                font.pixelSize = Theme.small
+                color = Theme.fgTertiary
+                font.italic = true
+                text = modelData.rowType == = "loading" ? "Loading subfolder…" : "(Empty folder)"
+            # qml:SnapshotBrowserSheet.qml:368 (RowLayout)
+            ui.Row
+              visible = isNode
+              anchors.fill = parent
+              anchors.leftMargin = 6
+              anchors.rightMargin = 10
+              spacing = 4
+              # qml:SnapshotBrowserSheet.qml:373 (Item)
+              ui.Box
+                implicitWidth = 22
+                implicitHeight = 24
+                # qml:SnapshotBrowserSheet.qml:375 (Rectangle)
+                ui.Rect
+                  anchors.centerIn = parent
+                  width = 16
+                  height = 16
+                  radius = 4
+                  color = (rowItem.isSel or rowItem.isPart) ? Theme.accent : Theme.window
+                  border.width = (rowItem.isSel or rowItem.isPart) ? 0 : 1
+                  border.color = Theme.separator
+                  # qml:SnapshotBrowserSheet.qml:381 (GLabel)
+                  ui.GLabel
+                    anchors.centerIn = parent
+                    text = rowItem.isSel ? "✓" : rowItem.isPart ? "−" : ""
+                    color = "white"
+                    font.pixelSize = 12
+                    font.bold = true
+                # qml:SnapshotBrowserSheet.qml:389 (MouseArea)
+                ui.MouseArea
+                  id = chkMa
+                  anchors.fill = parent
+                  hoverEnabled = true
+                  cursorShape = Qt.PointingHandCursor
+                  onClicked = mouse => sh.handleSelectClick(rowItem.index, modelData.path,(mouse.modifiers & Qt.ShiftModifier) != = 0)
+                # qml:SnapshotBrowserSheet.qml:396 (GTip)
+                ui.GTip
+                  visible = chkMa.containsMouse
+                  text = rowItem.isDir ? "Select this folder and everything inside it (Shift+click for range)" : "Select this file (Shift+click for range)"
+              # qml:SnapshotBrowserSheet.qml:403 (Item)
+              ui.Box
+                implicitWidth = (modelData.depth or 0) * 18
+                implicitHeight = 1
+              # qml:SnapshotBrowserSheet.qml:406 (Item)
+              ui.Box
+                implicitWidth = 22
+                implicitHeight = 26
+                # qml:SnapshotBrowserSheet.qml:408 (Rectangle)
+                ui.Rect
+                  visible = rowItem.isDir and chevMa.containsMouse
+                  anchors.centerIn = parent
+                  width = 20
+                  height = 20
+                  radius = 4
+                  color = Theme.hover
+                # qml:SnapshotBrowserSheet.qml:413 (GLabel)
+                ui.GLabel
+                  visible = rowItem.isDir
+                  anchors.centerIn = parent
+                  font.pixelSize = Theme.body
+                  color = Theme.fgSecondary
+                  text = modelData.loading ? "…" :(modelData.expanded ? "▾" : "▸")
+                # qml:SnapshotBrowserSheet.qml:420 (MouseArea)
+                ui.MouseArea
+                  id = chevMa
+                  visible = rowItem.isDir
+                  anchors.fill = parent
+                  hoverEnabled = true
+                  cursorShape = Qt.PointingHandCursor
+                  onClicked = sh.toggleExpand(modelData.path)
+                # qml:SnapshotBrowserSheet.qml:428 (GTip)
+                ui.GTip
+                  visible = rowItem.isDir and chevMa.containsMouse
+                  text = modelData.expanded ? "Collapse folder" : "Expand folder"
+              # qml:SnapshotBrowserSheet.qml:432 (Item)
+              ui.Box
+                Layout.fillWidth = true
+                implicitHeight = 28
+                # qml:SnapshotBrowserSheet.qml:435 (RowLayout)
+                ui.Row
+                  anchors.fill = parent
+                  spacing = 6
+                  # qml:SnapshotBrowserSheet.qml:437 (GIcon)
+                  ui.GIcon
+                    name = Theme.glyph(rowItem.isDir ? "folder" : "text-x-generic|document-new")
+                    size = 15
+                    tint = rowItem.isDir ? Theme.accent : Theme.fgSecondary
+                  # qml:SnapshotBrowserSheet.qml:442 (GLabel)
+                  ui.GLabel
+                    Layout.fillWidth = true
+                    text = isNode ?(modelData.name +(rowItem.isDir and modelData.depth > 0 ? "/" : "")) : ""
+                    font.weight = rowItem.isDir and(modelData.depth or 0) == = 0 ? Font.DemiBold : Font.Normal
+                  # qml:SnapshotBrowserSheet.qml:447 (GLabel)
+                  ui.GLabel
+                    font.pixelSize = Theme.small
+                    color = Theme.fgSecondary
+                    text = isNode and !rowItem.isDir ? Theme.fmtBytes(modelData.size) : ""
+                  # qml:SnapshotBrowserSheet.qml:451 (GLabel)
+                  ui.GLabel
+                    font.pixelSize = Theme.small
+                    color = Theme.fgTertiary
+                    text = isNode ? Theme.fmtDateTime(modelData.mtime) : ""
+                # qml:SnapshotBrowserSheet.qml:456 (MouseArea)
+                ui.MouseArea
+                  id = nma
+                  anchors.fill = parent
+                  hoverEnabled = true
+                  cursorShape = Qt.PointingHandCursor
+                  onClicked = mouse => sh.handleSelectClick(rowItem.index, modelData.path,(mouse.modifiers & Qt.ShiftModifier) != = 0)
+                  onDoubleClicked = { if(rowItem.isDir) sh.toggleExpand(modelData.path) }
+    # qml:SnapshotBrowserSheet.qml:471 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      spacing = 8
+      # qml:SnapshotBrowserSheet.qml:473 (GField)
+      ui.GField
+        id = targetField
+        Layout.fillWidth = true
+        placeholderText = "Restore destination folder (e.g. /tmp/restore)"
+      # qml:SnapshotBrowserSheet.qml:474 (PushButton)
+      ui.PushButton
+        text = "Choose Folder…"
+        tip = "Pick destination folder"
+        onClicked = Async.call(sh.win.cn, k => sh.win.cn.chooseFolder(k, targetField.text), r => { if(r and r.folder) targetField.text = r.folder }
+    # qml:SnapshotBrowserSheet.qml:481 (GLabel)
+    ui.GLabel
+      visible = sh.errorText != = ""
+      Layout.fillWidth = true
+      wrapMode = Text.WordWrap
+      elide = Text.ElideNone
+      color = Theme.danger
+      text = sh.errorText
+    # qml:SnapshotBrowserSheet.qml:483 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      spacing = 8
+      # qml:SnapshotBrowserSheet.qml:485 (GLabel)
+      ui.GLabel
+        Layout.fillWidth = true
+        font.pixelSize = Theme.small
+        color = Theme.fgSecondary
+        text = sh.selectedPaths.length > 0 ?("Will restore " + sh.selectedPaths.length + " selected item(s) including any selected folder contents" +(sh.mode == = "btrfs" ? " (instant CoW reflink)" : "")) :("Click files/folders to select (Shift+click for ranges, ▸ to expand) — or restore all")
+      # qml:SnapshotBrowserSheet.qml:491 (PushButton)
+      ui.PushButton
+        text = "Close"
+        onClicked = sh.close()
+      # qml:SnapshotBrowserSheet.qml:492 (PushButton)
+      ui.PushButton
+        text = sh.restoring ? "Restoring…" :(sh.selectedPaths.length > 0 ? "Restore Selected" : "Restore All")
+        primary = true
+        enabled = !sh.restoring
+        onClicked = sh.doRestore()

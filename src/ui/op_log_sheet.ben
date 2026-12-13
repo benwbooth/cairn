@@ -1,0 +1,35 @@
+## Direct 1-to-1 port of cairn/qml/OpLogSheet.qml
+import ui
+import controller
+import core_util
+import ui_theme
+import ui_modal
+
+def qml_cairn_op_log_sheet ctl:CairnController win_w:i64 win_h:i64 th:CairnTheme -> El
+  op = ctl.oplog_op
+  mut body_txt = op.log_text
+  if body_txt.is_empty
+    body_txt = op.error_message
+  if body_txt.is_empty
+    body_txt = "No detailed output recorded for this operation."
+  if body_txt.length > 900
+    body_txt = body_txt[0:900] + "…"
+
+  st_col = ui_theme.status_color th op.status
+
+  ui_modal.modal_sheet win_w win_h 580 th [
+    ui.Row spacing=8 height=28 children=[
+      ui.Label text="Operation #${op.id}  ·  ${op.kind}" size=17 bold=true fg=th.fg flex=1,
+      ui.Button text=op.status height=22 pad=8 radius=11 size=11 enabled=false has_bg=true bg=(ui.rgba 255 255 255 20) has_fg=true fg=st_col,
+      ui_modal.sheet_close_btn th
+    ],
+    ui.Label text="Repo: ${op.repo_id}  ·  Trigger: ${op.trigger}  ·  Duration: ${core_util.fmt_duration op.started_at op.finished_at}" size=12 fg=th.fg_muted height=16,
+    ui.Label text="Files: ${op.files_new} new, ${op.files_changed} changed  ·  Added: ${core_util.human_bytes op.bytes_added}" size=12 fg=th.fg_muted height=16,
+    ui.Card pad=12 spacing=6 radius=10 bg=th.bg border=th.card_border children=[
+      ui.WrapLabel text=body_txt size=11 fg=th.fg
+    ],
+    ui.Row spacing=8 height=34 children=[
+      ui.Spacer flex=1,
+      ui.Button text="Close" width=86 height=32 radius=16 primary=true action="sheet:close"
+    ]
+  ]

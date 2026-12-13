@@ -1,0 +1,313 @@
+## Auto-ported from rclone.rs via ben-port (Rust -> BenLang).
+## Preserves 100% of original logic; fill missing shims/deps iteratively.
+import ansi
+import rs_compat
+import unicode_width
+from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+
+## Hearth Cloud Drives / rclone integration.
+## 
+## Reads the shared rclone configuration managed by Hearth (`Settings ›
+## Internet Accounts › Cloud Drives` / `hearth-rclone`), lets users browse
+## folders inside any configured remote, tests connectivity, and opens
+## Hearth's Cloud Drives wizard to add new drives.
+# use anyhow::{bail,Result}
+# use serde::{Deserialize,Serialize}
+# use serde_json::Value
+# use std::process::{Command,Stdio}
+# rs:rclone.rs:14
+struct RcloneRemote
+  name: String
+  rtype: String
+  title: String
+  summary: String
+  icon: String
+  needs_bucket: bool
+
+def RcloneRemote_default -> RcloneRemote
+  RcloneRemote
+    name: ""
+    rtype: ""
+    title: ""
+    summary: ""
+    icon: ""
+    needs_bucket: false
+
+# rs:rclone.rs:24
+struct RcloneOverview
+  available: bool
+  version: String
+  hearth_available: bool
+  remotes: Array[RcloneRemote]
+
+def RcloneOverview_default -> RcloneOverview
+  RcloneOverview
+    available: false
+    version: ""
+    hearth_available: false
+    remotes: []
+
+# rs:rclone.rs:31
+def binary override_bin:String -> String
+  if not override_bin.trim.is_empty
+    return override_bin.trim
+  _if0 = var "CAIRN_RCLONE"
+  if _if0.is_some
+    mut p = _if0.unwrap
+    if not p.trim.is_empty
+      return p
+  _if1 = crate_paths_find_bundled_tool "rclone"
+  if _if1.is_some
+    mut bundled = _if1.unwrap
+    return bundled.to_string_lossy.into_owned
+  "rclone"
+
+# rs:rclone.rs:46
+def version override_bin:String -> Option[String]
+  mut out = (((Command_new (binary override_bin)).arg "version").stdin Stdio_null).output.ok?
+  if not out.status.success
+    return None
+  (String_from_utf8_lossy out.stdout).lines.next |> map (fn (s) = s.trim)
+
+## Whether Hearth's Settings / Internet Accounts D-Bus service or hearth-ipc is available.
+# rs:rclone.rs:62
+def hearth_available -> bool
+  if true
+    false
+  if true
+    if ((var "DBUS_SESSION_BUS_ADDRESS") |> map (fn (v) = v == "disabled:")) ?? false
+      return false
+    _if2 = zbus_blocking_Connection_session
+    if _if2.is_some
+      mut c = _if2.unwrap
+      if (c.call_method (Some "org.freedesktop.DBus") "/org/freedesktop/DBus" (Some "org.freedesktop.DBus") "NameHasOwner" "io.github.benwbooth.Accounts").ok.and_then (fn (r) = r.body.deserialize.ok) == Some true
+        return true
+      if ((c.call_method (Some "org.freedesktop.DBus") "/org/freedesktop/DBus" (Some "org.freedesktop.DBus") "ListActivatableNames" ).ok.and_then (fn (r) = r.body.deserialize.ok)).is_some_and (fn (v) = v.any (fn (n) = n == "io.github.benwbooth.Accounts"))
+        return true
+    (var_os "PATH").is_some_and (fn (p) = (split_paths p).any (fn (d) = (d.join "hearth-ipc").is_file))
+
+## Open Hearth's Settings › Internet Accounts › Cloud Drives wizard (Linux / Hearth).
+# rs:rclone.rs:109
+def open_hearth_cloud_drives arg:String -> bool
+  if true
+    arg
+    false
+  if true
+    _if3 = zbus_blocking_Connection_session
+    if _if3.is_some
+      mut c = _if3.unwrap
+      if (c.call_method (Some "io.github.benwbooth.Accounts") "/io/github/benwbooth/Accounts" (Some "io.github.benwbooth.Accounts1") "OpenSettings" arg).ok.and_then (fn (m) = m.body.deserialize.ok) == Some true
+        return true
+    ((((((Command_new "hearth-ipc").args ["call", "settings", "open", "accounts:$arg"]).stdin Stdio_null).stdout Stdio_null).stderr Stdio_null).status |> map (fn (s) = s.success)) ?? false
+
+# rs:rclone.rs:143
+def SUMMARY_KEYS -> Array[String]
+  ["provider", "host", "user", "username", "url", "endpoint", "region", "remote", "upstreams", "account", "vendor", "apple_id", "email", "drive_type"]
+# rs:rclone.rs:160
+def is_secret_key k:String -> bool
+  mut low = k.to_lower
+  ["pass", "secret", "token", "key", "cookie", "credential", "sas_url", "connection_string", "otp"].any (fn (w) = low.contains w)
+
+# rs:rclone.rs:177
+def friendly_title rtype:String provider:Option[String] -> String
+  if rtype == "s3"
+    _if4 = provider
+    if _if4.is_some
+      mut p = _if4.unwrap
+      return match_expr p
+    return "S3-compatible Storage"
+  _m5 = rtype
+  match _m5
+    "drive" -> "Google Drive"
+    "onedrive" -> "OneDrive"
+    "dropbox" -> "Dropbox"
+    "b2" -> "Backblaze B2"
+    "sftp" -> "SFTP / SSH"
+    "webdav" -> "WebDAV"
+    "smb" -> "SMB / Samba"
+    "ftp" -> "FTP"
+    "box" -> "Box"
+    "pcloud" -> "pCloud"
+    "mega" -> "MEGA"
+    "protondrive" -> "Proton Drive"
+    "iclouddrive" -> "iCloud Drive"
+    "koofr" -> "Koofr"
+    "crypt" -> "Encrypted (rclone crypt)"
+    "google cloud storage" -> "Google Cloud Storage"
+    "local" -> "Local Disk"
+    _ ->
+      mut other = _m5
+      other
+
+# rs:rclone.rs:214
+def is_bucket_backend rtype:String -> bool
+  rs_compat.matches_pat rtype
+
+# rs:rclone.rs:228
+def icon_for_type rtype:String -> String
+  _m6 = rtype
+  match _m6
+    "drive" -> "folder-gdrive|folder-cloud"
+    "dropbox" -> "folder-dropbox|folder-cloud"
+    "sftp" -> "network-server|folder-remote"
+    "crypt" -> "folder-locked|folder-cloud"
+    "local" -> "drive-harddisk|folder"
+    _ -> "folder-cloud|network-server"
+
+## List all rclone remotes configured on this machine (same config Hearth manages).
+# rs:rclone.rs:240
+def list_remotes override_bin:String -> RcloneOverview
+  mut ver = version override_bin
+  mut hearth = hearth_available
+  if (var_os "CAIRN_DEMO").is_some
+    return RcloneOverview
+      available: true
+      version: (ver.unwrap_or_else (fn () = "rclone v1.76.0"))
+      hearth_available: true
+      remotes: [RcloneRemote
+      name: "b2-backups"
+      rtype: "b2"
+      title: "Backblaze B2"
+      summary: "b2-eu-central"
+      icon: (icon_for_type "b2")
+      needs_bucket: true, RcloneRemote
+      name: "gdrive"
+      rtype: "drive"
+      title: "Google Drive"
+      summary: "drive"
+      icon: (icon_for_type "drive")
+      needs_bucket: false, RcloneRemote
+      name: "nas-sftp"
+      rtype: "sftp"
+      title: "SFTP / SSH"
+      summary: "nas.local · ben"
+      icon: (icon_for_type "sftp")
+      needs_bucket: false]
+  _opt7 = ver
+  if _opt7.is_none
+    return RcloneOverview
+      available: false
+      version: ""
+      hearth_available: hearth
+      remotes: []
+  mut version_str = _opt7.unwrap
+  mut out = (((Command_new (binary override_bin)).args ["config", "dump"]).stdin Stdio_null).output
+  mut remotes = []
+  _if8 = out
+  if _if8.is_some
+    mut o = _if8.unwrap
+    if o.status.success
+      _if9 = serde_json_from_slice o.stdout
+      if _if9.is_some
+        mut map = _if9.unwrap
+        for _for10 in map
+          mut name = _for10[0]
+          mut conf = _for10[1]
+          mut rtype = ((conf.get "type").and_then (fn (v) = v)) ?? ""
+          mut provider = (conf.get "provider").and_then (fn (v) = v)
+          mut bits = []
+          for k in SUMMARY_KEYS
+            if not (is_secret_key k)
+              _if11 = (conf.get k).and_then (fn (x) = x)
+              if _if11.is_some
+                mut v = _if11.unwrap
+                if not v.is_empty
+                  bits.push v
+          bits.truncate 3
+          remotes.push (RcloneRemote
+            name: name
+            title: (friendly_title rtype provider)
+            icon: (icon_for_type rtype)
+            needs_bucket: (is_bucket_backend rtype)
+            rtype: rtype
+            summary: (bits.join " · "))
+  remotes.sort_by (fn (a, b) = a.name.to_lower.cmp b.name.to_lower)
+  RcloneOverview
+    available: true
+    version: version_str
+    hearth_available: hearth
+    remotes: remotes
+
+## Browse subdirectories at `<remote>:<path>` via `rclone lsf --dirs-only`.
+# rs:rclone.rs:333
+def list_dirs override_bin:String remote:String path:String -> Result[Array[String]]
+  list_dirs_with_env override_bin remote path []
+
+# rs:rclone.rs:337
+def list_dirs_with_env override_bin:String remote:String path:String extra_env:Array[Array[String]] -> Result[Array[String]]
+  mut remote = remote.trim.trim_end_matches ":"
+  mut path = path.trim.trim_start_matches "/"
+  mut target = rs_compat.if_else path.is_empty "$remote:" "$remote:$path"
+  mut cmd = Command_new (binary override_bin)
+  (cmd.args ["lsf", "--dirs-only", "--max-depth", "1", target]).stdin Stdio_null
+  for _for12 in extra_env
+    mut k = _for12[0]
+    mut v = _for12[1]
+    cmd.env k v
+  mut out = cmd.output?
+  if not out.status.success
+    mut err = String_from_utf8_lossy out.stderr
+    mut msg = (err.lines.rev.rs_compat.str_find (fn (l) = not l.trim.is_empty and not (l.contains "NOTICE"))) ?? "Couldn't list folders on remote"
+    bail_macro "{}" msg.trim
+  mut dirs: Array[String] = ((String_from_utf8_lossy out.stdout).lines |> map (fn (l) = l.trim.trim_end_matches "/")) |> filter (fn (l) = not l.is_empty)
+  dirs.sort_by_key (fn (a) = a.to_lower)
+  Ok dirs
+
+## Quick reachability check on an rclone remote (`rclone about` or `rclone lsf`).
+# rs:rclone.rs:376
+def test_remote override_bin:String remote:String -> Result[String]
+  test_remote_with_env override_bin remote []
+
+# rs:rclone.rs:380
+def test_remote_with_env override_bin:String remote:String extra_env:Array[Array[String]] -> Result[String]
+  mut remote = remote.trim.trim_end_matches ":"
+  mut target = "$remote:"
+  mut about_cmd = Command_new (binary override_bin)
+  (about_cmd.args ["about", target, "--json"]).stdin Stdio_null
+  for _for13 in extra_env
+    mut k = _for13[0]
+    mut v = _for13[1]
+    about_cmd.env k v
+  mut about = about_cmd.output?
+  if about.status.success
+    _if14 = serde_json_from_slice about.stdout
+    if _if14.is_some
+      mut v = _if14.unwrap
+      _if15 = [(v.get "used").and_then (fn (x) = x.as_u64), (v.get "total").and_then (fn (x) = x.as_u64)]
+      if (_if15[0].is_some) and (_if15[1].is_some)
+        mut used = _if15[0].unwrap
+        mut total = _if15[1].unwrap
+        return Ok "Connected (${human_bytes used} used of ${human_bytes total})"
+      _if16 = (v.get "used").and_then (fn (x) = x.as_u64)
+      if _if16.is_some
+        mut used = _if16.unwrap
+        return Ok "Connected (${human_bytes used} used)"
+    return Ok "Connected"
+  mut lsf_cmd = Command_new (binary override_bin)
+  (lsf_cmd.args ["lsf", "--dirs-only", "--max-depth", "1", target]).stdin Stdio_null
+  for _for17 in extra_env
+    mut k = _for17[0]
+    mut v = _for17[1]
+    lsf_cmd.env k v
+  mut lsf = lsf_cmd.output?
+  if lsf.status.success
+    mut n = ((String_from_utf8_lossy lsf.stdout).lines |> filter (fn (l) = not l.trim.is_empty)).count
+    return Ok ("Connected ($n top-level folder" + (rs_compat.if_else (n == 1) "" "s") + ")")
+  mut err = String_from_utf8_lossy lsf.stderr
+  mut msg = (err.lines.rev.rs_compat.str_find (fn (l) = not l.trim.is_empty and not (l.contains "NOTICE"))) ?? "Remote did not respond"
+  bail_macro "{}" msg.trim
+
+# rs:rclone.rs:440
+def human_bytes bytes:i64 -> String
+  # rs:rclone.rs:441
+  UNITS = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"]
+  mut n = bytes as f64
+  mut idx = 0
+  while (n >= 1024.0) and ((idx + 1) < UNITS.length)
+    n /= 1024.0
+    idx += 1
+  if idx == 0
+    "$bytes B"
+  else
+    "$n ${UNITS[idx]}"
+

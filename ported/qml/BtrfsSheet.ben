@@ -1,0 +1,257 @@
+## Auto-ported from BtrfsSheet.qml via ben-port (QML -> BenUI).
+import ui
+
+# qml_import QtQuick
+# qml_import QtQuick . Controls . Basic
+# qml_import QtQuick . Layouts
+# qml:BtrfsSheet.qml:7 (Sheet)
+ui.Sheet
+  id = sh
+  mut win: Any = None
+  mut editing: bool = false
+  mut planId: String = ""
+  mut errorText: String = ""
+  mut saving: bool = false
+  title = editing ? "Edit Btrfs Snapshot Plan" : "New Btrfs Snapshot Plan"
+  width = Math.min(parent ? parent.width - 40 : 620, Math.round(580 * Theme.pt))
+  mounts: Any = (win and win.status and win.status.btrfs ? win.status.btrfs.mounts :[]) or[]
+  presetList: Any = [{ id : "hourly", label : "Hourly" }
+  ,:
+    id = "daily", label : "Daily"
+  ,:
+    id = "weekly", label : "Weekly"
+  ,:
+    id = "interval", label : "Every N hours"
+  ,:
+    id = "manual", label : "Manual only"
+  # qml:BtrfsSheet.qml:27
+  def openNew -> Any
+    { editing = false; planId = ""; errorText = ""; saving = false nameField.text = "Home Snapshots" const firstMount = mounts.length ?(mounts.find(m => m.mount_point == = "/home") or mounts[0]).mount_point : "/home" sourceField.text = firstMount destField.text = firstMount == = "/" ? "/.snapshots" : firstMount + "/.snapshots" roSwitch.checked = true pkexecSwitch.checked = firstMount == = "/" schedEnabled.checked = true presetCombo.currentIndex = 0 timeField.text = "00:00" keepLastField.text = "5" keepHourlyField.text = "24" keepDailyField.text = "7" keepWeeklyField.text = "4" keepMonthlyField.text = "6" open() nameField.forceActiveFocus() }
+  # qml:BtrfsSheet.qml:47
+  def openEdit bp:Any -> Any
+    { editing = true; planId = bp.id; errorText = ""; saving = false nameField.text = bp.name or "" sourceField.text = bp.source_subvolume or "" destField.text = bp.snapshot_dir or "" roSwitch.checked = bp.read_only != = false pkexecSwitch.checked = bp.use_pkexec == = true schedEnabled.checked = bp.schedule ? bp.schedule.enabled != = false : true const pidx = presetList.findIndex(x => x.id == =((bp.schedule or { }).preset or "hourly")) presetCombo.currentIndex = pidx >= 0 ? pidx : 0 timeField.text =(bp.schedule or { }).time or "00:00" keepLastField.text = String(bp.keep_last != = undefined ? bp.keep_last : 5) keepHourlyField.text = String(bp.keep_hourly != = undefined ? bp.keep_hourly : 24) keepDailyField.text = String(bp.keep_daily != = undefined ? bp.keep_daily : 7) keepWeeklyField.text = String(bp.keep_weekly != = undefined ? bp.keep_weekly : 4) keepMonthlyField.text = String(bp.keep_monthly != = undefined ? bp.keep_monthly : 6) open() }
+  # qml:BtrfsSheet.qml:66
+  def save -> Any
+    { errorText = "" saving = true const preset = presetList[presetCombo.currentIndex].id const plan = { id : editing ? planId : "", name : nameField.text.trim(), source_subvolume : sourceField.text.trim(), snapshot_dir : destField.text.trim(), read_only : roSwitch.checked, use_pkexec : pkexecSwitch.checked, schedule : { enabled : schedEnabled.checked and preset != = "manual", preset : preset, time : timeField.text.trim() or "00:00", weekday : "Sun", day_of_month : 1, interval_hours : 4, on_calendar : "", persistent : true, randomized_delay_sec : 120 }, keep_last : parseInt(keepLastField.text) or 0, keep_hourly : parseInt(keepHourlyField.text) or 0, keep_daily : parseInt(keepDailyField.text) or 0, keep_weekly : parseInt(keepWeeklyField.text) or 0, keep_monthly : parseInt(keepMonthlyField.text) or 0 } sh.win.api("save_btrfs_plan", { plan : plan }, r => { sh.saving = false sh.close() sh.win.toast.show("Saved Btrfs plan “" + r.plan.name + "”") sh.win.go("btrfs", r.plan.id) }, err => { sh.saving = false sh.errorText = err }) }
+  # qml:BtrfsSheet.qml:105 (ColumnLayout)
+  ui.Column
+    width = parent.width
+    spacing = 10
+    # qml:BtrfsSheet.qml:109 (GLabel)
+    ui.GLabel
+      text = "Plan Name"
+      font.pixelSize = Theme.small
+      color = Theme.fgSecondary
+    # qml:BtrfsSheet.qml:110 (GField)
+    ui.GField
+      id = nameField
+      Layout.fillWidth = true
+      placeholderText = "e.g. Home Snapshots"
+    # qml:BtrfsSheet.qml:113 (GLabel)
+    ui.GLabel
+      visible = sh.mounts.length > 0
+      text = "Detected Btrfs Mounts (click to select)"
+      font.pixelSize = Theme.small
+      color = Theme.fgSecondary
+    # qml:BtrfsSheet.qml:114 (Flow)
+    ui.Flow
+      visible = sh.mounts.length > 0
+      Layout.fillWidth = true
+      spacing = 6
+      # qml:BtrfsSheet.qml:117 (Repeater)
+      ui.List
+        model = sh.mounts
+        # qml:BtrfsSheet.qml:119 (PushButton)
+        ui.PushButton
+          mut modelData: Any = None
+          text = modelData.mount_point + "  (" + modelData.subvol + ")" tip : "Device " + modelData.device onClicked : { sourceField.text = modelData.mount_point destField.text = modelData.mount_point == = "/" ? "/.snapshots" : modelData.mount_point + "/.snapshots" if(modelData.mount_point == = "/") pkexecSwitch.checked = true }
+    # qml:BtrfsSheet.qml:132 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      spacing = 10
+      # qml:BtrfsSheet.qml:134 (ColumnLayout)
+      ui.Column
+        Layout.fillWidth = true
+        spacing = 4
+        # qml:BtrfsSheet.qml:136 (GLabel)
+        ui.GLabel
+          text = "Source Subvolume"
+          font.pixelSize = Theme.small
+          color = Theme.fgSecondary
+        # qml:BtrfsSheet.qml:137 (GField)
+        ui.GField
+          id = sourceField
+          Layout.fillWidth = true
+          placeholderText = "/home"
+      # qml:BtrfsSheet.qml:139 (ColumnLayout)
+      ui.Column
+        Layout.fillWidth = true
+        spacing = 4
+        # qml:BtrfsSheet.qml:141 (GLabel)
+        ui.GLabel
+          text = "Snapshots Folder"
+          font.pixelSize = Theme.small
+          color = Theme.fgSecondary
+        # qml:BtrfsSheet.qml:142 (GField)
+        ui.GField
+          id = destField
+          Layout.fillWidth = true
+          placeholderText = "/home/.snapshots"
+    # qml:BtrfsSheet.qml:146 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      spacing = 16
+      # qml:BtrfsSheet.qml:148 (RowLayout)
+      ui.Row
+        spacing = 8
+        # qml:BtrfsSheet.qml:150 (GSwitch)
+        ui.GSwitch
+          id = roSwitch
+          checked = true
+          tip = "Immutable read-only snapshots (recommended)"
+        # qml:BtrfsSheet.qml:151 (GLabel)
+        ui.GLabel
+          text = "Read-only snapshots"
+      # qml:BtrfsSheet.qml:153 (RowLayout)
+      ui.Row
+        spacing = 8
+        # qml:BtrfsSheet.qml:155 (GSwitch)
+        ui.GSwitch
+          id = pkexecSwitch
+          checked = false
+          tip = "Elevate with pkexec when snapshotting root-owned subvolumes"
+        # qml:BtrfsSheet.qml:156 (GLabel)
+        ui.GLabel
+          text = "Use pkexec (root)"
+    # qml:BtrfsSheet.qml:160 (Rectangle)
+    ui.Rect
+      Layout.fillWidth = true
+      height = 1
+      color = Theme.separator
+    # qml:BtrfsSheet.qml:163 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      spacing = 10
+      # qml:BtrfsSheet.qml:165 (GSwitch)
+      ui.GSwitch
+        id = schedEnabled
+        checked = true
+        tip = "Enable automatic systemd --user timer"
+      # qml:BtrfsSheet.qml:166 (GLabel)
+      ui.GLabel
+        text = "Schedule"
+        font.weight = Font.DemiBold
+      # qml:BtrfsSheet.qml:167 (GCombo)
+      ui.GCombo
+        id = presetCombo
+        enabled = schedEnabled.checked
+        model = sh.presetList.map(x => x.label)
+        implicitWidth = 160
+      # qml:BtrfsSheet.qml:173 (GField)
+      ui.GField
+        id = timeField
+        visible = schedEnabled.checked and(presetCombo.currentIndex == = 1 or presetCombo.currentIndex == = 2)
+        implicitWidth = 80
+        placeholderText = "02:00"
+      # qml:BtrfsSheet.qml:179 (Item)
+      ui.Box
+        Layout.fillWidth = true
+    # qml:BtrfsSheet.qml:183 (GLabel)
+    ui.GLabel
+      text = "Snapshot Retention (0 = unlimited)"
+      font.pixelSize = Theme.small
+      color = Theme.fgSecondary
+    # qml:BtrfsSheet.qml:184 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      spacing = 8
+      # qml:BtrfsSheet.qml:186 (ColumnLayout)
+      ui.Column
+        Layout.fillWidth = true
+        spacing = 2
+        # qml:BtrfsSheet.qml:186 (GLabel)
+        ui.GLabel
+          text = "Last"
+          font.pixelSize = Theme.caption
+          color = Theme.fgSecondary
+        # qml:BtrfsSheet.qml:186 (GField)
+        ui.GField
+          id = keepLastField
+          Layout.fillWidth = true
+      # qml:BtrfsSheet.qml:187 (ColumnLayout)
+      ui.Column
+        Layout.fillWidth = true
+        spacing = 2
+        # qml:BtrfsSheet.qml:187 (GLabel)
+        ui.GLabel
+          text = "Hourly"
+          font.pixelSize = Theme.caption
+          color = Theme.fgSecondary
+        # qml:BtrfsSheet.qml:187 (GField)
+        ui.GField
+          id = keepHourlyField
+          Layout.fillWidth = true
+      # qml:BtrfsSheet.qml:188 (ColumnLayout)
+      ui.Column
+        Layout.fillWidth = true
+        spacing = 2
+        # qml:BtrfsSheet.qml:188 (GLabel)
+        ui.GLabel
+          text = "Daily"
+          font.pixelSize = Theme.caption
+          color = Theme.fgSecondary
+        # qml:BtrfsSheet.qml:188 (GField)
+        ui.GField
+          id = keepDailyField
+          Layout.fillWidth = true
+      # qml:BtrfsSheet.qml:189 (ColumnLayout)
+      ui.Column
+        Layout.fillWidth = true
+        spacing = 2
+        # qml:BtrfsSheet.qml:189 (GLabel)
+        ui.GLabel
+          text = "Weekly"
+          font.pixelSize = Theme.caption
+          color = Theme.fgSecondary
+        # qml:BtrfsSheet.qml:189 (GField)
+        ui.GField
+          id = keepWeeklyField
+          Layout.fillWidth = true
+      # qml:BtrfsSheet.qml:190 (ColumnLayout)
+      ui.Column
+        Layout.fillWidth = true
+        spacing = 2
+        # qml:BtrfsSheet.qml:190 (GLabel)
+        ui.GLabel
+          text = "Monthly"
+          font.pixelSize = Theme.caption
+          color = Theme.fgSecondary
+        # qml:BtrfsSheet.qml:190 (GField)
+        ui.GField
+          id = keepMonthlyField
+          Layout.fillWidth = true
+    # qml:BtrfsSheet.qml:193 (GLabel)
+    ui.GLabel
+      visible = sh.errorText != = ""
+      Layout.fillWidth = true
+      wrapMode = Text.WordWrap
+      elide = Text.ElideNone
+      color = Theme.danger
+      text = sh.errorText
+    # qml:BtrfsSheet.qml:195 (RowLayout)
+    ui.Row
+      Layout.fillWidth = true
+      spacing = 8
+      # qml:BtrfsSheet.qml:197 (Item)
+      ui.Box
+        Layout.fillWidth = true
+      # qml:BtrfsSheet.qml:198 (PushButton)
+      ui.PushButton
+        text = "Cancel"
+        onClicked = sh.close()
+      # qml:BtrfsSheet.qml:199 (PushButton)
+      ui.PushButton
+        text = sh.saving ? "Saving…" : "Save Plan"
+        primary = true
+        enabled = !sh.saving
+        onClicked = sh.save()
