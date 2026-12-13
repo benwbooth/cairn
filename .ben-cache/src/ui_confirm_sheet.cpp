@@ -1,8 +1,0 @@
-#include "ben_common.hpp"
-
-El ui_confirm_sheet__qml_cairn_confirm_sheet(const CairnController& ctl, int64_t win_w, int64_t win_h, const CairnTheme& th) {
-  BEN_TRACE_FN("ui_confirm_sheet__qml_cairn_confirm_sheet", "src/ui_confirm_sheet.ben", 7);
-  BEN_TRACE_LINE(8);
-  return ui_modal__modal_sheet(win_w, win_h, static_cast<int64_t>(420LL), th, ben::make_arr_or_tup(ui__Label(ctl.confirm_title, static_cast<int64_t>(16LL), true, false, static_cast<int64_t>(0LL), static_cast<int64_t>(22LL), static_cast<int64_t>(0LL), static_cast<int64_t>(0LL), th.fg, ben::String("")), ui__WrapLabel(ctl.confirm_msg, static_cast<int64_t>(13LL), false, th.fg_muted), ui__Row(static_cast<int64_t>(8LL), static_cast<int64_t>(0LL), static_cast<int64_t>(34LL), static_cast<int64_t>(0LL), static_cast<int64_t>(0LL), static_cast<int64_t>(0LL), false, Color{static_cast<int64_t>(0LL), static_cast<int64_t>(0LL), static_cast<int64_t>(0LL), static_cast<int64_t>(0LL)}, ben::String(""), ben::make_arr_or_tup(ui__Spacer(static_cast<int64_t>(1LL)), ui__Button(ben::String("Cancel"), static_cast<int64_t>(86LL), static_cast<int64_t>(32LL), (-static_cast<int64_t>(1LL)), static_cast<int64_t>(16LL), static_cast<int64_t>(0LL), true, false, true, true, ui__rgb(static_cast<int64_t>(54LL), static_cast<int64_t>(55LL), static_cast<int64_t>(59LL)), true, th.fg, ben::String("sheet:close")), ui__Button(ctl.confirm_ok, static_cast<int64_t>(140LL), static_cast<int64_t>(32LL), (-static_cast<int64_t>(1LL)), static_cast<int64_t>(16LL), static_cast<int64_t>(0LL), true, false, true, true, th.danger, true, ui__rgb(static_cast<int64_t>(255LL), static_cast<int64_t>(255LL), static_cast<int64_t>(255LL)), ben::String("confirm:ok"))))));
-}
-
