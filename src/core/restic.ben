@@ -389,6 +389,7 @@ def run_plan cfg:CairnConfig plan:Plan trigger:String dry_run:bool -> BackupOutc
       if (hk.phase == "pre_backup" or hk.phase == "before_backup") and not hk.command.trim.is_empty
         hr = process.run_sh hk.command
         if hr.is_err and hk.on_error != "ignore"
+          core_live.remove_live op_id
           core_db.finish_operation db (OperationFinish { op_id: op_id, status: "error", error_message: "pre-backup hook failed", log_text: "Hook failed: ${hk.command}", percent_done: 0 })
           sqlite.close db
           fail "pre-backup hook failed"
@@ -424,6 +425,7 @@ def run_plan cfg:CairnConfig plan:Plan trigger:String dry_run:bool -> BackupOutc
     args.push p
 
   res = _run_restic_with_env cfg repo pw args
+  core_live.remove_live op_id
   out_txt = res ?? ""
   err_txt = ""
 

@@ -75,9 +75,14 @@ def _run_cairn_test inout ctl:CairnController steps_raw:String inout win_w:i64 i
           win_w = nw
           win_h = nh
     elif step.starts_with "scroll="
-      ctl.scroll_y = step[7:].to_i64 ?? 0
-      if ctl.scroll_y < 0
-        ctl.scroll_y = 0
+      sv = step[7:].to_i64 ?? 0
+      mut clamped = sv
+      if clamped < 0
+        clamped = 0
+      if ctl.active_sheet.is_empty
+        ctl.scroll_y = clamped
+      else
+        ctl.sheet_scroll_y = clamped
     elif step.starts_with "act="
       bridge.cairn_bridge_dispatch ctl step[4:]
     elif step.starts_with "key="
@@ -194,7 +199,10 @@ def main_run -> i64
         ids = ui_main_window.qml_cairn_window ctl win_w win_h ctl.scroll_y
         if ids.scroll_id >= 0 and ids.scroll_id < ids.tree.nodes.length
           if ids.tree.nodes[ids.scroll_id].kind == "scroll"
-            ctl.scroll_y = ids.tree.nodes[ids.scroll_id].value
+            if ctl.active_sheet.is_empty
+              ctl.scroll_y = ids.tree.nodes[ids.scroll_id].value
+            else
+              ctl.sheet_scroll_y = ids.tree.nodes[ids.scroll_id].value
         ui.render_tree_hovered canvas ids.tree hovered
         _ = ui.window_present canvas
         dirty = false
@@ -221,7 +229,11 @@ def main_run -> i64
           dragging_sb = true
           sb_grab_off = ui.scrollbar_thumb_offset ids.tree ids.scroll_id my
           ui.set_scrollbar_dragging true
-          ctl.scroll_y = ui.scrollbar_y_for_mouse ids.tree ids.scroll_id my sb_grab_off
+          nsy = ui.scrollbar_y_for_mouse ids.tree ids.scroll_id my sb_grab_off
+          if ctl.active_sheet.is_empty
+            ctl.scroll_y = nsy
+          else
+            ctl.sheet_scroll_y = nsy
           dirty = true
         else
           act = ui.hit_test ids.tree mx my
@@ -237,9 +249,14 @@ def main_run -> i64
           ui.canvas_resize canvas win_w win_h
           dirty = true
       elif ev == 3
-        ctl.scroll_y += ui.ui_scroll_dy
-        if ctl.scroll_y < 0
-          ctl.scroll_y = 0
+        if ctl.active_sheet.is_empty
+          ctl.scroll_y += ui.ui_scroll_dy
+          if ctl.scroll_y < 0
+            ctl.scroll_y = 0
+        else
+          ctl.sheet_scroll_y += ui.ui_scroll_dy
+          if ctl.sheet_scroll_y < 0
+            ctl.sheet_scroll_y = 0
         dirty = true
       elif ev == 4
         mods = wayland.sget wayland.wl_state 36
@@ -247,7 +264,11 @@ def main_run -> i64
         dirty = true
       elif ev == 5
         if dragging_sb
-          ctl.scroll_y = ui.scrollbar_y_for_mouse ids.tree ids.scroll_id ui.mouse_y sb_grab_off
+          nsy = ui.scrollbar_y_for_mouse ids.tree ids.scroll_id ui.mouse_y sb_grab_off
+          if ctl.active_sheet.is_empty
+            ctl.scroll_y = nsy
+          else
+            ctl.sheet_scroll_y = nsy
           dirty = true
         else
           nhov = ui.hit_test ids.tree ui.mouse_x ui.mouse_y

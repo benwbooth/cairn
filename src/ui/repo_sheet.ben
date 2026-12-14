@@ -25,12 +25,13 @@ def qml_cairn_repo_sheet ctl:CairnController win_w:i64 win_h:i64 th:CairnTheme -
   if not ctl.repo_edit_id.is_empty
     title = "Edit Repository"
 
-  mut kids: Array[El] = [
-    ui.Row spacing=8 height=28 children=[
-      ui.Label text=title size=17 bold=true fg=th.fg flex=1,
-      ui_modal.sheet_close_btn th
-    ],
-    ui.Row spacing=6 height=28 children=[
+  hdr_el = ui.Row spacing=8 height=28 children=[
+    ui.Label text=title size=17 bold=true fg=th.fg flex=1,
+    ui_modal.sheet_close_btn th
+  ]
+
+  mut body: Array[El] = [
+    ui.Flow spacing=6 children=[
       _kind_pill "Hearth / rclone" "rclone" ctl.repo_kind th,
       _kind_pill "Local" "local" ctl.repo_kind th,
       _kind_pill "SFTP" "sftp" ctl.repo_kind th,
@@ -39,7 +40,7 @@ def qml_cairn_repo_sheet ctl:CairnController win_w:i64 win_h:i64 th:CairnTheme -
       _kind_pill "Other URI" "custom" ctl.repo_kind th
     ],
     ui.Label text="Repository Name" size=12 fg=th.fg_muted height=16,
-    ui.TextField text=ctl.repo_name placeholder="Backblaze B2 / Home NAS" focused=(ctl.focused_field == "repo_name") width=560 action="focus:repo_name"
+    ui.TextField text=ctl.repo_name placeholder="Backblaze B2 / Home NAS" focused=(ctl.focused_field == "repo_name") width=548 action="focus:repo_name"
   ]
 
   if ctl.repo_kind == "rclone" or ctl.repo_kind == "hearth_google"
@@ -52,31 +53,31 @@ def qml_cairn_repo_sheet ctl:CairnController win_w:i64 win_h:i64 th:CairnTheme -
           rbg = th.accent
           rfg = ui.rgb 255 255 255
         r_pills.push (ui.Button text=rm.name height=24 pad=10 radius=12 size=11 bold=(ctl.repo_rclone_remote == rm.name) has_bg=true bg=rbg has_fg=true fg=rfg action="repoform:remote:${rm.name}")
-      kids.push (ui.Flow spacing=6 children=r_pills)
-    kids.push (ui.Row spacing=10 height=48 children=[
+      body.push (ui.Flow spacing=6 children=r_pills)
+    body.push (ui.Row spacing=10 height=48 children=[
       ui.Column spacing=3 flex=1 children=[
         ui.Label text="rclone Remote" size=12 fg=th.fg_muted height=16,
-        ui.TextField text=ctl.repo_rclone_remote placeholder="remote-name" focused=(ctl.focused_field == "repo_rclone_remote") width=270 action="focus:repo_rclone_remote"
+        ui.TextField text=ctl.repo_rclone_remote placeholder="remote-name" focused=(ctl.focused_field == "repo_rclone_remote") width=264 action="focus:repo_rclone_remote"
       ],
       ui.Column spacing=3 flex=1 children=[
         ui.Label text="Folder Path inside Remote" size=12 fg=th.fg_muted height=16,
-        ui.TextField text=ctl.repo_rclone_path placeholder="Backups/cairn" focused=(ctl.focused_field == "repo_rclone_path") width=270 action="focus:repo_rclone_path"
+        ui.TextField text=ctl.repo_rclone_path placeholder="Backups/cairn" focused=(ctl.focused_field == "repo_rclone_path") width=264 action="focus:repo_rclone_path"
       ]
     ])
   else
-    kids.push (ui.Label text="Repository URI" size=12 fg=th.fg_muted height=16)
-    kids.push (ui.TextField text=ctl.repo_uri placeholder="/mnt/backup/cairn, sftp:user@host:/path, or b2:bucket" focused=(ctl.focused_field == "repo_uri") width=560 action="focus:repo_uri")
+    body.push (ui.Label text="Repository URI" size=12 fg=th.fg_muted height=16)
+    body.push (ui.TextField text=ctl.repo_uri placeholder="/mnt/backup/cairn, sftp:user@host:/path, or b2:bucket" focused=(ctl.focused_field == "repo_uri") width=548 action="focus:repo_uri")
 
-  kids.push (ui.Row spacing=8 height=24 children=[
+  body.push (ui.Row spacing=8 height=24 children=[
     ui.Label text="Encryption Password" size=12 fg=th.fg_muted flex=1,
     _pwsrc_pill "Keyring" "keyring" ctl.repo_pw_source th,
     _pwsrc_pill "Password File" "file" ctl.repo_pw_source th
   ])
   if ctl.repo_pw_source == "file"
-    kids.push (ui.TextField text=ctl.repo_pw_file placeholder="/path/to/restic-password.txt" focused=(ctl.focused_field == "repo_pw_file") width=560 action="focus:repo_pw_file")
+    body.push (ui.TextField text=ctl.repo_pw_file placeholder="/path/to/restic-password.txt" focused=(ctl.focused_field == "repo_pw_file") width=548 action="focus:repo_pw_file")
   else
-    kids.push (ui.Row spacing=8 height=30 children=[
-      ui.TextField text=ctl.repo_pw placeholder="Generated or existing passphrase" focused=(ctl.focused_field == "repo_pw") width=456 action="focus:repo_pw",
+    body.push (ui.Row spacing=8 height=30 children=[
+      ui.TextField text=ctl.repo_pw placeholder="Generated or existing passphrase" focused=(ctl.focused_field == "repo_pw") width=444 action="focus:repo_pw",
       ui.Button text="Generate" width=96 height=30 radius=15 size=12 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="repoform:genpw"
     ])
 
@@ -87,13 +88,13 @@ def qml_cairn_repo_sheet ctl:CairnController win_w:i64 win_h:i64 th:CairnTheme -
   ]
   if ctl.repo_edit_id.is_empty
     chk_row.push (ui.Checkbox label="Initialize repo" checked=ctl.repo_init_on_save action="repoform:init_on_save")
-  kids.push (ui.Flow spacing=10 children=chk_row)
+  body.push (ui.Flow spacing=10 children=chk_row)
 
   if ctl.repo_prune_on
-    kids.push (ui.Row spacing=10 height=48 children=[
+    body.push (ui.Row spacing=10 height=48 children=[
       ui.Column spacing=3 flex=1 children=[
         ui.Label text="Prune OnCalendar" size=11 fg=th.fg_muted height=14,
-        ui.TextField text=ctl.repo_prune_cal placeholder="Sun *-*-* 03:30:00" focused=(ctl.focused_field == "repo_prune_cal") width=360 action="focus:repo_prune_cal"
+        ui.TextField text=ctl.repo_prune_cal placeholder="Sun *-*-* 03:30:00" focused=(ctl.focused_field == "repo_prune_cal") width=352 action="focus:repo_prune_cal"
       ],
       ui.Column spacing=3 width=180 children=[
         ui.Label text="Max Unused Threshold" size=11 fg=th.fg_muted height=14,
@@ -102,10 +103,10 @@ def qml_cairn_repo_sheet ctl:CairnController win_w:i64 win_h:i64 th:CairnTheme -
     ])
 
   if ctl.repo_check_on
-    kids.push (ui.Row spacing=10 height=48 children=[
+    body.push (ui.Row spacing=10 height=48 children=[
       ui.Column spacing=3 flex=1 children=[
         ui.Label text="Check OnCalendar" size=11 fg=th.fg_muted height=14,
-        ui.TextField text=ctl.repo_check_cal placeholder="Mon *-*-* 04:00:00" focused=(ctl.focused_field == "repo_check_cal") width=360 action="focus:repo_check_cal"
+        ui.TextField text=ctl.repo_check_cal placeholder="Mon *-*-* 04:00:00" focused=(ctl.focused_field == "repo_check_cal") width=352 action="focus:repo_check_cal"
       ],
       ui.Column spacing=3 width=180 children=[
         ui.Label text="Read Data Subset" size=11 fg=th.fg_muted height=14,
@@ -113,20 +114,20 @@ def qml_cairn_repo_sheet ctl:CairnController win_w:i64 win_h:i64 th:CairnTheme -
       ]
     ])
 
-  kids.push (ui.Label text="Extra restic Flags (optional, space-separated)" size=11 fg=th.fg_muted height=14)
-  kids.push (ui.TextField text=ctl.repo_flags placeholder="--limit-upload 5000" focused=(ctl.focused_field == "repo_flags") width=560 action="focus:repo_flags")
+  body.push (ui.Label text="Extra restic Flags (optional, space-separated)" size=11 fg=th.fg_muted height=14)
+  body.push (ui.TextField text=ctl.repo_flags placeholder="--limit-upload 5000" focused=(ctl.focused_field == "repo_flags") width=548 action="focus:repo_flags")
 
   if not ctl.repo_test_msg.is_empty
     mut tc = th.danger
     if ctl.repo_test_ok
       tc = th.green
-    kids.push (ui.Label text=ctl.repo_test_msg size=12 bold=true fg=tc height=18)
+    body.push (ui.Label text=ctl.repo_test_msg size=12 bold=true fg=tc height=18)
 
-  kids.push (ui.Row spacing=8 height=34 children=[
+  ftr_el = ui.Row spacing=8 height=34 children=[
     ui.Button text="Test Connection" width=148 height=32 radius=16 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="repoform:test",
     ui.Spacer flex=1,
     ui.Button text="Cancel" width=86 height=32 radius=16 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="sheet:close",
     ui.Button text="Save Repository" width=136 height=32 radius=16 primary=true action="repoform:save"
-  ])
+  ]
 
-  ui_modal.modal_sheet win_w win_h 600 th kids
+  ui_modal.modal_sheet_scrolled win_w win_h 600 640 ctl.sheet_scroll_y th hdr_el body ftr_el

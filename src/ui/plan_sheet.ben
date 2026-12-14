@@ -26,6 +26,11 @@ def qml_cairn_plan_sheet ctl:CairnController win_w:i64 win_h:i64 th:CairnTheme -
   if not ctl.plan_edit_id.is_empty
     title = "Edit Backup Plan"
 
+  hdr_el = ui.Row spacing=8 height=28 children=[
+    ui.Label text=title size=17 bold=true fg=th.fg flex=1,
+    ui_modal.sheet_close_btn th
+  ]
+
   mut repo_pills: Array[El] = []
   for r in ctl.cfg.repos
     mut rbg = th.btn_bg
@@ -55,42 +60,38 @@ def qml_cairn_plan_sheet ctl:CairnController win_w:i64 win_h:i64 th:CairnTheme -
     ex_pills.push (ui.Button text="${pfx}${pr.name}" height=24 pad=9 radius=12 size=11 bold=active has_bg=true bg=pbg has_fg=true fg=pfg action="planform:expreset:$pi")
     pi += 1
 
-  mut kids: Array[El] = [
-    ui.Row spacing=8 height=28 children=[
-      ui.Label text=title size=17 bold=true fg=th.fg flex=1,
-      ui_modal.sheet_close_btn th
-    ],
+  mut body: Array[El] = [
     ui.Row spacing=10 height=48 children=[
       ui.Column spacing=3 flex=1 children=[
         ui.Label text="Plan Name" size=12 fg=th.fg_muted height=16,
-        ui.TextField text=ctl.plan_name placeholder="Documents & Code" focused=(ctl.focused_field == "plan_name") width=280 action="focus:plan_name"
+        ui.TextField text=ctl.plan_name placeholder="Documents & Code" focused=(ctl.focused_field == "plan_name") width=274 action="focus:plan_name"
       ],
       ui.Column spacing=3 flex=1 children=[
         ui.Label text="Tags (optional, comma-separated)" size=12 fg=th.fg_muted height=16,
-        ui.TextField text=ctl.plan_tags_csv placeholder="work, critical" focused=(ctl.focused_field == "plan_tags_csv") width=280 action="focus:plan_tags_csv"
+        ui.TextField text=ctl.plan_tags_csv placeholder="work, critical" focused=(ctl.focused_field == "plan_tags_csv") width=274 action="focus:plan_tags_csv"
       ]
     ],
     ui.Label text="Destination Repository" size=12 fg=th.fg_muted height=16
   ]
   if not repo_pills.is_empty
-    kids.push (ui.Flow spacing=6 children=repo_pills)
+    body.push (ui.Flow spacing=6 children=repo_pills)
   else
-    kids.push (ui.TextField text=ctl.plan_repo_id placeholder="backblaze-b2" focused=(ctl.focused_field == "plan_repo_id") width=580 action="focus:plan_repo_id")
+    body.push (ui.TextField text=ctl.plan_repo_id placeholder="backblaze-b2" focused=(ctl.focused_field == "plan_repo_id") width=568 action="focus:plan_repo_id")
 
-  kids.push (ui.Label text="Folders to Back Up (comma-separated)" size=12 fg=th.fg_muted height=16)
-  kids.push (ui.TextField text=ctl.plan_paths_csv placeholder="/home/ben/Documents, /home/ben/src" focused=(ctl.focused_field == "plan_paths_csv") width=580 action="focus:plan_paths_csv")
+  body.push (ui.Label text="Folders to Back Up (comma-separated)" size=12 fg=th.fg_muted height=16)
+  body.push (ui.TextField text=ctl.plan_paths_csv placeholder="/home/ben/Documents, /home/ben/src" focused=(ctl.focused_field == "plan_paths_csv") width=568 action="focus:plan_paths_csv")
 
-  kids.push (ui.Label text="Exclusions (toggle presets or edit patterns)" size=12 fg=th.fg_muted height=16)
-  kids.push (ui.Flow spacing=6 children=ex_pills)
-  kids.push (ui.TextField text=ctl.plan_excludes_csv placeholder="**/.cache/**, **/node_modules/**" focused=(ctl.focused_field == "plan_excludes_csv") width=580 action="focus:plan_excludes_csv")
-  kids.push (ui.Row spacing=14 height=24 children=[
+  body.push (ui.Label text="Exclusions (toggle presets or edit patterns)" size=12 fg=th.fg_muted height=16)
+  body.push (ui.Flow spacing=6 children=ex_pills)
+  body.push (ui.TextField text=ctl.plan_excludes_csv placeholder="**/.cache/**, **/node_modules/**" focused=(ctl.focused_field == "plan_excludes_csv") width=568 action="focus:plan_excludes_csv")
+  body.push (ui.Row spacing=14 height=24 children=[
     ui.Checkbox label="Skip CACHEDIR.TAG" checked=ctl.plan_exclude_caches action="planform:exclude_caches",
     ui.Checkbox label="One filesystem" checked=ctl.plan_one_fs action="planform:one_fs",
     ui.Checkbox label="Prune after forget" checked=ctl.plan_prune_after action="planform:prune_after"
   ])
 
-  kids.push (ui.Label text="Schedule" size=12 fg=th.fg_muted height=16)
-  kids.push (ui.Row spacing=6 height=28 children=[
+  body.push (ui.Label text="Schedule" size=12 fg=th.fg_muted height=16)
+  body.push (ui.Row spacing=6 height=28 children=[
     _sched_pill "Daily" "daily" ctl.plan_sched_preset th,
     _sched_pill "Hourly" "hourly" ctl.plan_sched_preset th,
     _sched_pill "Weekly" "weekly" ctl.plan_sched_preset th,
@@ -101,7 +102,7 @@ def qml_cairn_plan_sheet ctl:CairnController win_w:i64 win_h:i64 th:CairnTheme -
   ])
 
   if ctl.plan_sched_preset == "weekly"
-    kids.push (ui.Row spacing=5 height=26 children=[
+    body.push (ui.Row spacing=5 height=26 children=[
       _wd_pill "Sun" ctl.plan_sched_weekday th,
       _wd_pill "Mon" ctl.plan_sched_weekday th,
       _wd_pill "Tue" ctl.plan_sched_weekday th,
@@ -111,23 +112,23 @@ def qml_cairn_plan_sheet ctl:CairnController win_w:i64 win_h:i64 th:CairnTheme -
       _wd_pill "Sat" ctl.plan_sched_weekday th
     ])
   elif ctl.plan_sched_preset == "calendar"
-    kids.push (ui.TextField text=ctl.plan_sched_custom placeholder="OnCalendar expression (e.g. Mon..Fri *-*-* 03:00:00)" focused=(ctl.focused_field == "plan_sched_custom") width=580 action="focus:plan_sched_custom")
+    body.push (ui.TextField text=ctl.plan_sched_custom placeholder="OnCalendar expression (e.g. Mon..Fri *-*-* 03:00:00)" focused=(ctl.focused_field == "plan_sched_custom") width=568 action="focus:plan_sched_custom")
 
-  kids.push (ui.Label text="Retention (Last / Hourly / Daily / Weekly / Monthly / Yearly / Within)" size=11 fg=th.fg_muted height=14)
-  kids.push (ui.Row spacing=6 height=30 children=[
-    ui.TextField text=ctl.plan_keep_last placeholder="5" focused=(ctl.focused_field == "plan_keep_last") width=66 action="focus:plan_keep_last",
-    ui.TextField text=ctl.plan_keep_hourly placeholder="24" focused=(ctl.focused_field == "plan_keep_hourly") width=66 action="focus:plan_keep_hourly",
-    ui.TextField text=ctl.plan_keep_daily placeholder="14" focused=(ctl.focused_field == "plan_keep_daily") width=66 action="focus:plan_keep_daily",
-    ui.TextField text=ctl.plan_keep_weekly placeholder="8" focused=(ctl.focused_field == "plan_keep_weekly") width=66 action="focus:plan_keep_weekly",
-    ui.TextField text=ctl.plan_keep_monthly placeholder="12" focused=(ctl.focused_field == "plan_keep_monthly") width=66 action="focus:plan_keep_monthly",
-    ui.TextField text=ctl.plan_keep_yearly placeholder="3" focused=(ctl.focused_field == "plan_keep_yearly") width=66 action="focus:plan_keep_yearly",
-    ui.TextField text=ctl.plan_keep_within placeholder="30d" focused=(ctl.focused_field == "plan_keep_within") width=124 action="focus:plan_keep_within"
+  body.push (ui.Label text="Retention (Last / Hourly / Daily / Weekly / Monthly / Yearly / Within)" size=11 fg=th.fg_muted height=14)
+  body.push (ui.Row spacing=6 height=30 children=[
+    ui.TextField text=ctl.plan_keep_last placeholder="5" focused=(ctl.focused_field == "plan_keep_last") width=64 action="focus:plan_keep_last",
+    ui.TextField text=ctl.plan_keep_hourly placeholder="24" focused=(ctl.focused_field == "plan_keep_hourly") width=64 action="focus:plan_keep_hourly",
+    ui.TextField text=ctl.plan_keep_daily placeholder="14" focused=(ctl.focused_field == "plan_keep_daily") width=64 action="focus:plan_keep_daily",
+    ui.TextField text=ctl.plan_keep_weekly placeholder="8" focused=(ctl.focused_field == "plan_keep_weekly") width=64 action="focus:plan_keep_weekly",
+    ui.TextField text=ctl.plan_keep_monthly placeholder="12" focused=(ctl.focused_field == "plan_keep_monthly") width=64 action="focus:plan_keep_monthly",
+    ui.TextField text=ctl.plan_keep_yearly placeholder="3" focused=(ctl.focused_field == "plan_keep_yearly") width=64 action="focus:plan_keep_yearly",
+    ui.TextField text=ctl.plan_keep_within placeholder="30d" focused=(ctl.focused_field == "plan_keep_within") width=120 action="focus:plan_keep_within"
   ])
 
-  kids.push (ui.Row spacing=8 height=34 children=[
+  ftr_el = ui.Row spacing=8 height=34 children=[
     ui.Spacer flex=1,
     ui.Button text="Cancel" width=86 height=32 radius=16 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="sheet:close",
     ui.Button text="Save Plan" width=116 height=32 radius=16 primary=true action="planform:save"
-  ])
+  ]
 
-  ui_modal.modal_sheet win_w win_h 620 th kids
+  ui_modal.modal_sheet_scrolled win_w win_h 620 650 ctl.sheet_scroll_y th hdr_el body ftr_el

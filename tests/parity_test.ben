@@ -13,7 +13,11 @@ import string
 import ui
 import controller
 import bridge
+import core_btrfs
 import core_config
+import core_db
+import core_live
+import core_systemd
 import ui_main_window
 
 struct TestStats
@@ -257,7 +261,103 @@ def test_interactive_ui inout st:TestStats -> ()
   act_hit = ui.hit_test ids_ov.tree 80 120
   assert_ok st (act_hit == "nav:activity" or act_hit == "nav:overview" or act_hit == "nav:schedules") "ui/hit_test_sidebar" "hit=$act_hit"
 
-  ## 8. Ctrl+Q quits
+  ## 8. Auditor fixes verification:
+  ## 8a. _open_new_plan derives from HOME (empty when iso/Documents missing, never /home/ben/Documents)
+  bridge.cairn_bridge_dispatch ctl "action:new_plan"
+  assert_ok st (ctl.plan_paths_csv.is_empty) "audit/new_plan_no_hardcoded_home" "paths=${ctl.plan_paths_csv}"
+
+  ## 8b. PlanSheet (Weekly) at 780x520 has scrollable body, binds sheet scroll_id, and pins Save Plan inside viewport
+  bridge.cairn_bridge_dispatch ctl "planform:sched:weekly"
+  ids_ps = ui_main_window.qml_cairn_window ctl 780 520 0
+  mut first_scroll: i64 = -1
+  mut save_plan_ok = false
+  mut ni: i64 = 0
+  while ni < ids_ps.tree.nodes.length
+    nd = ids_ps.tree.nodes[ni]
+    if nd.kind == "scroll" and first_scroll < 0
+      first_scroll = ni
+    if nd.action == "planform:save" and (nd.rect.y + nd.rect.h) <= 520 and nd.rect.y > 0
+      save_plan_ok = true
+    ni += 1
+  assert_ok st (ids_ps.scroll_id > first_scroll and save_plan_ok) "audit/plan_sheet_780x520_pinned_scroll" "scroll_id=${ids_ps.scroll_id} first=$first_scroll save_ok=$save_plan_ok"
+  bridge.cairn_bridge_dispatch ctl "sheet:close"
+
+  ## 8c. RepoSheet (Prune + Check) at 780x520 pins Save Repository & Test Connection inside viewport
+  bridge.cairn_bridge_dispatch ctl "action:add_repo"
+  bridge.cairn_bridge_dispatch ctl "repoform:prune_on"
+  bridge.cairn_bridge_dispatch ctl "repoform:check_on"
+  ids_rs = ui_main_window.qml_cairn_window ctl 780 520 0
+  mut save_repo_ok = false
+  mut test_repo_ok = false
+  for nd in ids_rs.tree.nodes
+    if nd.action == "repoform:save" and (nd.rect.y + nd.rect.h) <= 520 and nd.rect.y > 0
+      save_repo_ok = true
+    if nd.action == "repoform:test" and (nd.rect.y + nd.rect.h) <= 520 and nd.rect.y > 0
+      test_repo_ok = true
+  assert_ok st (save_repo_ok and test_repo_ok) "audit/repo_sheet_780x520_pinned_footer" "save=$save_repo_ok test=$test_repo_ok"
+  bridge.cairn_bridge_dispatch ctl "sheet:close"
+
+  ## 8d. SnapshotBrowserSheet renders >12 entries (20 files) without 12-row cap
+  big_snap = "$iso/btrfs_snaps/home-snap-20261213-130000"
+  _ = fs.mkdir_p big_snap
+  mut fi: i64 = 0
+  while fi < 20
+    _ = fs.write_text "$big_snap/file_${fi}.txt" "x"
+    fi += 1
+  bridge.cairn_bridge_dispatch ctl "btrfs_browse:home-snap:home-snap-20261213-130000"
+  ids_br = ui_main_window.qml_cairn_window ctl 1120 740 0
+  mut brow_rows: i64 = 0
+  for nd in ids_br.tree.nodes
+    if nd.action.starts_with "browsenode:"
+      brow_rows += 1
+  assert_ok st (brow_rows == 20) "audit/browser_uncapped_20_rows" "rows=$brow_rows"
+  bridge.cairn_bridge_dispatch ctl "sheet:close"
+
+  ## 8e. PlanView does NOT leak snapshots from other plans sharing the same repo
+  ctl.selected_snaps = [
+    CachedSnapshot { repo_id: "ui-local-repo", snapshot_id: "aaaa1111", short_id: "aaaa1111", time: "2026-12-13", plan_id: "other-plan" }
+  ]
+  ctl.active_page = "plan"
+  ctl.selected_id = "ui-plan"
+  ids_pv = ui_main_window.qml_cairn_window ctl 1120 740 0
+  mut leaked = false
+  for nd in ids_pv.tree.nodes
+    if nd.text == "aaaa1111"
+      leaked = true
+  assert_ok st (not leaked) "audit/plan_view_no_snapshot_leak" "leaked=$leaked"
+
+  ## 8f. Btrfs GFS retention honors hourly/daily/weekly/monthly and keeps all when rules == 0
+  bp_gfs = BtrfsPlan {
+    id: "gfs",
+    name: "GFS",
+    keep_last: 1,
+    keep_hourly: 2,
+    keep_daily: 2,
+    keep_weekly: 1,
+    keep_monthly: 2
+  }
+  mut gsnaps: Array[BtrfsSnapshot] = [
+    BtrfsSnapshot { plan_id: "gfs", name: "gfs-20261213-120000", path: "", created_at: "", read_only: true },
+    BtrfsSnapshot { plan_id: "gfs", name: "gfs-20261213-110000", path: "", created_at: "", read_only: true },
+    BtrfsSnapshot { plan_id: "gfs", name: "gfs-20261213-100000", path: "", created_at: "", read_only: true },
+    BtrfsSnapshot { plan_id: "gfs", name: "gfs-20261212-120000", path: "", created_at: "", read_only: true },
+    BtrfsSnapshot { plan_id: "gfs", name: "gfs-20261101-120000", path: "", created_at: "", read_only: true }
+  ]
+  kept = core_btrfs.compute_retained_names bp_gfs gsnaps
+  ## Kept: 12-13 12:00 (last+h1+d1+w1+m1), 12-13 11:00 (h2), 12-12 12:00 (d2), 11-01 12:00 (m2). Dropped: 12-13 10:00.
+  assert_ok st (kept.length == 4) "audit/btrfs_gfs_retention" "kept=${kept.length}"
+  bp_zero = BtrfsPlan { id: "z", name: "Z", snapshot_dir: "$iso/btrfs_snaps", keep_last: 0, keep_hourly: 0, keep_daily: 0, keep_weekly: 0, keep_monthly: 0 }
+  assert_ok st ((core_btrfs.apply_retention bp_zero) == 0) "audit/btrfs_zero_rules_noop" "removed!=0"
+
+  ## 8g. systemd _unit_active_info parses next_run and last_run
+  tlines = ["Mon 2026-12-14 03:15:52 PST  9h Sun 2026-12-13 03:16:00 PST  - cairn-plan-test.timer cairn-plan-test.service"]
+  tinfo = core_systemd._unit_active_info tlines "cairn-plan-test.timer"
+  assert_ok st (tinfo[0] == "1" and tinfo[1] == "Mon 2026-12-14 03:15:52 PST" and tinfo[2] == "Sun 2026-12-13 03:16:00 PST") "audit/systemd_next_last_run" "info=${tinfo[1]}|${tinfo[2]}"
+
+  ## 8h. core_live.list_live is empty after backup/operations
+  assert_ok st (core_live.list_live.is_empty) "audit/no_stale_live_ops" "live=${core_live.list_live.length}"
+
+  ## 9. Ctrl+Q quits
   bridge.cairn_bridge_key_input_mods ctl 16 "q" 4
   assert_ok st ctl.should_quit "ui/shortcut_ctrl_q" "should_quit=${ctl.should_quit}"
 

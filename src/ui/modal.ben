@@ -3,10 +3,44 @@ import ui
 import ui_theme
 
 def modal_sheet win_w:i64 win_h:i64 card_w:i64 th:CairnTheme kids:Array[El] -> El
+  mut eff_w = card_w
+  if eff_w > win_w - 40
+    eff_w = win_w - 40
   mut glass_bg = ui.rgba 34 35 40 246
   if not th.dark
     glass_bg = ui.rgba 248 248 250 246
-  card = ui.Card pad=20 spacing=10 width=card_w radius=14 bg=glass_bg border=th.glass_rim action="focus:keep" children=kids
+  card = ui.Card pad=20 spacing=10 width=eff_w radius=14 bg=glass_bg border=th.glass_rim action="focus:keep" children=kids
+  ui.Popup x=0 y=0 width=win_w dismiss_action="sheet:close" children=[
+    ui.Column spacing=0 pad=0 width=win_w height=win_h has_bg=true bg=(ui.rgba 0 0 0 145) children=[
+      ui.Spacer flex=1,
+      ui.Row spacing=0 pad=0 children=[
+        ui.Spacer flex=1,
+        card,
+        ui.Spacer flex=1
+      ],
+      ui.Spacer flex=1
+    ]
+  ]
+
+def modal_sheet_scrolled win_w:i64 win_h:i64 card_w:i64 max_h:i64 sheet_scroll_y:i64 th:CairnTheme hdr_el:El body:Array[El] ftr_el:El -> El
+  mut eff_w = card_w
+  if eff_w > win_w - 40
+    eff_w = win_w - 40
+  mut eff_h = max_h
+  if eff_h > win_h - 44
+    eff_h = win_h - 44
+  if eff_h < 280
+    eff_h = 280
+  mut glass_bg = ui.rgba 34 35 40 246
+  if not th.dark
+    glass_bg = ui.rgba 248 248 250 246
+  card = ui.Card pad=18 spacing=10 width=eff_w height=eff_h radius=14 bg=glass_bg border=th.glass_rim action="focus:keep" children=[
+    hdr_el,
+    ui.Divider,
+    ui.Scroll scroll_y=sheet_scroll_y pad=4 spacing=8 flex=1 children=body,
+    ui.Divider,
+    ftr_el
+  ]
   ui.Popup x=0 y=0 width=win_w dismiss_action="sheet:close" children=[
     ui.Column spacing=0 pad=0 width=win_w height=win_h has_bg=true bg=(ui.rgba 0 0 0 145) children=[
       ui.Spacer flex=1,

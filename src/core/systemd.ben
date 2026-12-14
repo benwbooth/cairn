@@ -179,13 +179,37 @@ def _query_active_units -> Array[String]
         out.push ln
   out
 
+def _is_iso_date s:String -> bool
+  s.length == 10 and (str_byte_at s 4) == 45 and (str_byte_at s 7) == 45
+
 def _unit_active_info lines:Array[String] unit:String -> Array[String]
   for ln in lines
     if ln.contains unit
-      parts = ln.split " "
-      ## Return ["1", next_run_hint]
-      return ["1", ""]
-  ["0", ""]
+      mut toks: Array[String] = []
+      for p in ln.split " "
+        t = p.trim
+        if not t.is_empty
+          toks.push t
+      mut stamps: Array[String] = []
+      mut i: i64 = 1
+      while i + 2 < toks.length
+        if _is_iso_date toks[i]
+          stamps.push "${toks[i - 1]} ${toks[i]} ${toks[i + 1]} ${toks[i + 2]}"
+          i += 3
+        else
+          i += 1
+      mut next_s = ""
+      mut last_s = ""
+      if not toks.is_empty and toks[0] == "-"
+        if not stamps.is_empty
+          last_s = stamps[0]
+      else
+        if stamps.length >= 1
+          next_s = stamps[0]
+        if stamps.length >= 2
+          last_s = stamps[1]
+      return ["1", next_s, last_s]
+  ["0", "", ""]
 
 def list_timer_statuses cfg:CairnConfig -> Array[TimerStatus]
   mut out: Array[TimerStatus] = []
@@ -200,10 +224,14 @@ def list_timer_statuses cfg:CairnConfig -> Array[TimerStatus]
     tf = "$dir/$unit"
     sf = "$dir/${base}.service"
     mut act = false
+    mut next_r = ""
+    mut last_r = ""
     if en and (fs.path_exists tf)
       info = _unit_active_info active_lines unit
       if info[0] == "1"
         act = true
+        next_r = info[1]
+        last_r = info[2]
     out.push (TimerStatus {
       unit: unit,
       kind: "plan",
@@ -213,8 +241,8 @@ def list_timer_statuses cfg:CairnConfig -> Array[TimerStatus]
       summary: core_config.schedule_human_summary p.schedule,
       enabled: en,
       active: act,
-      next_run: "",
-      last_run: "",
+      next_run: next_r,
+      last_run: last_r,
       persistent: p.schedule.persistent,
       timer_file: tf,
       service_file: sf
@@ -236,8 +264,8 @@ def list_timer_statuses cfg:CairnConfig -> Array[TimerStatus]
         summary: "Prune (${r.prune_policy.max_unused} unused)",
         enabled: true,
         active: info[0] == "1",
-        next_run: "",
-        last_run: "",
+        next_run: info[1],
+        last_run: info[2],
         persistent: true,
         timer_file: tf,
         service_file: sf
@@ -257,8 +285,8 @@ def list_timer_statuses cfg:CairnConfig -> Array[TimerStatus]
         summary: "Check (${r.check_policy.read_data_subset})",
         enabled: true,
         active: info[0] == "1",
-        next_run: "",
-        last_run: "",
+        next_run: info[1],
+        last_run: info[2],
         persistent: true,
         timer_file: tf,
         service_file: sf
@@ -281,8 +309,8 @@ def list_timer_statuses cfg:CairnConfig -> Array[TimerStatus]
       summary: core_config.schedule_human_summary bp.schedule,
       enabled: en,
       active: en and info[0] == "1",
-      next_run: "",
-      last_run: "",
+      next_run: info[1],
+      last_run: info[2],
       persistent: bp.schedule.persistent,
       timer_file: tf,
       service_file: sf

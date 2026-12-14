@@ -27,6 +27,7 @@ struct CairnController
   dark_theme: bool
   hovered_action: String
   scroll_y: i64
+  sheet_scroll_y: i64
   activity_filter: i64
   activity_search: String
   repo_tab: i64
@@ -179,6 +180,7 @@ def cairn_controller_new -> CairnController
     dark_theme: true,
     hovered_action: "",
     scroll_y: 0,
+    sheet_scroll_y: 0,
     activity_filter: 0,
     activity_search: "",
     repo_tab: 0,

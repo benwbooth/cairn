@@ -1,4 +1,5 @@
 ## Direct 1-to-1 port of cairn/src/bridge.rs
+import env
 import fs
 import sqlite
 import string
@@ -38,6 +39,7 @@ def _open_new_repo inout ctl:CairnController -> ()
   ctl.repo_flags = ""
   ctl.repo_test_msg = ""
   ctl.repo_test_ok = false
+  ctl.sheet_scroll_y = 0
   ctl.active_sheet = "repo"
   ctl.focused_field = "repo_name"
 
@@ -68,6 +70,7 @@ def _open_edit_repo inout ctl:CairnController rid:String -> ()
   ctl.repo_flags = string.join r.flags " "
   ctl.repo_test_msg = ""
   ctl.repo_test_ok = false
+  ctl.sheet_scroll_y = 0
   ctl.active_sheet = "repo"
   ctl.focused_field = "repo_name"
 
@@ -77,7 +80,11 @@ def _open_new_plan inout ctl:CairnController rid:String -> ()
   ctl.plan_repo_id = rid
   if ctl.plan_repo_id.is_empty and not ctl.cfg.repos.is_empty
     ctl.plan_repo_id = ctl.cfg.repos[0].id
-  ctl.plan_paths_csv = "/home/ben/Documents"
+  home_dir = (env.get "HOME") ?? ""
+  if not home_dir.is_empty and (fs.path_exists "$home_dir/Documents")
+    ctl.plan_paths_csv = "$home_dir/Documents"
+  else
+    ctl.plan_paths_csv = ""
   ctl.plan_excludes_csv = "**/.cache/**, **/node_modules/**"
   ctl.plan_exclude_caches = true
   ctl.plan_one_fs = false
@@ -95,6 +102,7 @@ def _open_new_plan inout ctl:CairnController rid:String -> ()
   ctl.plan_keep_yearly = "3"
   ctl.plan_keep_within = ""
   ctl.plan_prune_after = false
+  ctl.sheet_scroll_y = 0
   ctl.active_sheet = "plan"
   ctl.focused_field = "plan_name"
 
@@ -124,6 +132,7 @@ def _open_edit_plan inout ctl:CairnController pid:String -> ()
   ctl.plan_keep_yearly = "${p.retention.keep_yearly}"
   ctl.plan_keep_within = p.retention.keep_within
   ctl.plan_prune_after = p.retention.prune_after_forget
+  ctl.sheet_scroll_y = 0
   ctl.active_sheet = "plan"
   ctl.focused_field = "plan_name"
 
@@ -144,6 +153,7 @@ def _open_new_btrfs inout ctl:CairnController -> ()
   ctl.btrfs_keep_daily = "7"
   ctl.btrfs_keep_weekly = "4"
   ctl.btrfs_keep_monthly = "6"
+  ctl.sheet_scroll_y = 0
   ctl.active_sheet = "btrfs"
   ctl.focused_field = "btrfs_name"
 
@@ -164,6 +174,7 @@ def _open_edit_btrfs inout ctl:CairnController bid:String -> ()
   ctl.btrfs_keep_daily = "${b.keep_daily}"
   ctl.btrfs_keep_weekly = "${b.keep_weekly}"
   ctl.btrfs_keep_monthly = "${b.keep_monthly}"
+  ctl.sheet_scroll_y = 0
   ctl.active_sheet = "btrfs"
   ctl.focused_field = "btrfs_name"
 
@@ -378,6 +389,7 @@ def _save_settings inout ctl:CairnController -> ()
 def _load_browser_dir inout ctl:CairnController dir:String -> ()
   ctl.browser_path = dir
   ctl.browser_selected = ""
+  ctl.sheet_scroll_y = 0
   ctl.browser_nodes = []
   if ctl.browser_is_btrfs
     bo = core_config.find_btrfs_plan ctl.cfg ctl.browser_repo_id
@@ -471,6 +483,7 @@ def cairn_bridge_dispatch inout ctl:CairnController act:String -> ()
   if act == "sheet:close"
     ctl.active_sheet = ""
     ctl.focused_field = ""
+    ctl.sheet_scroll_y = 0
     return ()
   if act == "menu:toggle"
     ctl.show_app_menu = not ctl.show_app_menu

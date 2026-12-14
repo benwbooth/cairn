@@ -67,7 +67,11 @@ def qml_cairn_window ctl:CairnController win_w:i64 win_h:i64 scroll_y:i64 -> Cai
   hdr_kids.push (ui.Button text="@icon:refresh" width=28 height=28 pad=5 radius=14 has_bg=true bg=(ui.rgba 0 0 0 0) has_fg=true fg=th.fg action="action:refresh")
   hdr_kids.push (ui.Button text="@icon:configure|preferences-system" width=28 height=28 pad=5 radius=14 has_bg=true bg=(ui.rgba 0 0 0 0) has_fg=true fg=th.fg action="action:settings")
   hdr_kids.push (ui.Button text="@icon:menu" width=28 height=28 pad=5 radius=14 has_bg=true bg=(ui.rgba 0 0 0 0) has_fg=true fg=th.fg action="menu:toggle")
-  hdr_kids.push ui.ChromeButtons
+  hdr_kids.push (ui.Row spacing=6 pad=0 width=78 height=24 children=[
+    ui.Button text="@icon:window-minimize-symbolic|go-down-symbolic" width=22 height=22 pad=4 radius=11 has_bg=true bg=(ui.rgba 0 0 0 0) has_fg=true fg=th.fg action="window:minimize",
+    ui.Button text="@icon:window-maximize-symbolic|go-up-symbolic" width=22 height=22 pad=4 radius=11 has_bg=true bg=(ui.rgba 0 0 0 0) has_fg=true fg=th.fg action="window:maximize",
+    ui.Button text="@icon:window-close-symbolic|window-close" width=22 height=22 pad=4 radius=11 has_bg=true bg=(ui.rgba 0 0 0 0) has_fg=true fg=th.fg action="window:close"
+  ])
 
   mut body_el = ui_overview_view.qml_cairn_overview ctl scroll_y th
   if ctl.active_page == "activity"
@@ -125,12 +129,18 @@ def qml_cairn_window ctl:CairnController win_w:i64 win_h:i64 scroll_y:i64 -> Cai
   root = ui.Column spacing=0 pad=0 flex=1 has_bg=true bg=th.bg children=root_kids
   tree = ui.build_themed root ui_th win_w win_h
 
-  mut sid: i64 = 0
+  mut sid: i64 = -1
   mut idx: i64 = 0
-  while idx < tree.nodes.length
-    if tree.nodes[idx].kind == "scroll"
-      sid = idx
-      break
-    idx += 1
+  if ctl.active_sheet.is_empty
+    while idx < tree.nodes.length
+      if tree.nodes[idx].kind == "scroll"
+        sid = idx
+        break
+      idx += 1
+  else
+    while idx < tree.nodes.length
+      if tree.nodes[idx].kind == "scroll"
+        sid = idx
+      idx += 1
 
   CairnIds { tree: tree, scroll_id: sid }

@@ -9,12 +9,9 @@ import ui_modal
 def qml_cairn_snapshot_browser_sheet ctl:CairnController win_w:i64 win_h:i64 th:CairnTheme -> El
   fq = string.to_ascii_lower (ctl.browser_filter.trim)
   mut rows: Array[El] = []
-  mut i: i64 = 0
-  while i < ctl.browser_nodes.length and rows.length < 12
-    nd = ctl.browser_nodes[i]
+  for nd in ctl.browser_nodes
     if not fq.is_empty
       if not ((string.to_ascii_lower nd.name).contains fq) and not ((string.to_ascii_lower nd.path).contains fq)
-        i += 1
         continue
     mut ico = "document-save|document-open-recent"
     if nd.kind == "dir"
@@ -32,7 +29,6 @@ def qml_cairn_snapshot_browser_sheet ctl:CairnController win_w:i64 win_h:i64 th:
     if nd.kind == "dir"
       rkids.push (ui.Button text="Open" width=58 height=22 radius=11 size=11 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="browseopen:${nd.path}")
     rows.push (ui.Row spacing=8 pad=4 height=30 radius=6 has_bg=has_bg bg=bg action="browsenode:${nd.path}" children=rkids)
-    i += 1
 
   if rows.is_empty
     rows.push (ui.Label text="No matching entries in ${ctl.browser_path}." size=12 fg=th.fg_muted height=40 align=1)
@@ -48,22 +44,26 @@ def qml_cairn_snapshot_browser_sheet ctl:CairnController win_w:i64 win_h:i64 th:
   if not ctl.browser_selected.is_empty
     sel_txt = ctl.browser_selected
 
-  ui_modal.modal_sheet win_w win_h 640 th [
+  hdr_el = ui.Column spacing=8 children=[
     ui.Row spacing=8 height=28 children=[
-      ui.Label text="Browse & Restore ($kind_lbl)  ·  $short_snap" size=17 bold=true fg=th.fg flex=1,
+      ui.Label text="Browse & Restore ($kind_lbl)  ·  $short_snap (${rows.length} items)" size=16 bold=true fg=th.fg flex=1,
       ui_modal.sheet_close_btn th
     ],
     ui.Row spacing=8 height=30 children=[
       ui.Button text="↑ Up" width=64 height=28 radius=14 size=12 enabled=(ctl.browser_path != "/") has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="browseup",
       ui.Label text="Path: ${ctl.browser_path}" size=12 mono=true fg=th.fg_muted height=20 flex=1,
       ui.TextField text=ctl.browser_filter placeholder="Filter files…" focused=(ctl.focused_field == "browser_filter") width=180 action="focus:browser_filter"
-    ],
-    ui.Group pad=10 spacing=4 radius=10 bg=th.bg border=th.card_border children=rows,
+    ]
+  ]
+
+  ftr_el = ui.Column spacing=8 children=[
     ui.Label text="Selected: $sel_txt  ·  Restore Target Directory" size=12 fg=th.fg_muted height=16,
-    ui.TextField text=ctl.browser_target placeholder="/tmp/cairn-restore" focused=(ctl.focused_field == "browser_target") width=600 action="focus:browser_target",
     ui.Row spacing=8 height=34 children=[
+      ui.TextField text=ctl.browser_target placeholder="/tmp/cairn-restore" focused=(ctl.focused_field == "browser_target") width=348 action="focus:browser_target",
       ui.Spacer flex=1,
       ui.Button text="Cancel" width=86 height=32 radius=16 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="sheet:close",
       ui.Button text="Restore Selected" width=140 height=32 radius=16 primary=true action="browser:restore"
     ]
   ]
+
+  ui_modal.modal_sheet_scrolled win_w win_h 640 580 ctl.sheet_scroll_y th hdr_el rows ftr_el

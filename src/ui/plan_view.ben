@@ -42,8 +42,6 @@ def qml_cairn_plan ctl:CairnController scroll_y:i64 th:CairnTheme -> El
   for s in ctl.selected_snaps
     if s.plan_id == pl.id
       snaps.push s
-  if snaps.is_empty
-    snaps = ctl.selected_snaps
 
   mut ops: Array[OperationRecord] = []
   for op in ctl.operations
