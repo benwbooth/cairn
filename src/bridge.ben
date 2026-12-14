@@ -24,11 +24,20 @@ def _open_new_repo inout ctl:CairnController -> ()
     ctl.repo_rclone_remote = ctl.rclone.remotes[0].name
   ctl.repo_rclone_path = "Backups/cairn"
   ctl.repo_uri = ""
+  ctl.repo_pw_source = "keyring"
   ctl.repo_pw = core_secrets.generate_password
   ctl.repo_pw_file = ""
+  ctl.repo_init_on_save = true
   ctl.repo_auto_unlock = true
   ctl.repo_prune_on = false
+  ctl.repo_prune_cal = "Sun *-*-* 03:30:00"
+  ctl.repo_prune_unused = "5%"
   ctl.repo_check_on = false
+  ctl.repo_check_cal = "Mon *-*-* 04:00:00"
+  ctl.repo_check_subset = "5%"
+  ctl.repo_flags = ""
+  ctl.repo_test_msg = ""
+  ctl.repo_test_ok = false
   ctl.active_sheet = "repo"
   ctl.focused_field = "repo_name"
 
@@ -43,11 +52,22 @@ def _open_edit_repo inout ctl:CairnController rid:String -> ()
   ctl.repo_rclone_remote = r.rclone_remote
   ctl.repo_rclone_path = r.rclone_path
   ctl.repo_uri = r.uri
+  ctl.repo_pw_source = r.password_source
+  if ctl.repo_pw_source != "file"
+    ctl.repo_pw_source = "keyring"
   ctl.repo_pw = ""
   ctl.repo_pw_file = r.password_file
+  ctl.repo_init_on_save = false
   ctl.repo_auto_unlock = r.auto_unlock
   ctl.repo_prune_on = r.prune_policy.enabled
+  ctl.repo_prune_cal = r.prune_policy.calendar
+  ctl.repo_prune_unused = r.prune_policy.max_unused
   ctl.repo_check_on = r.check_policy.enabled
+  ctl.repo_check_cal = r.check_policy.calendar
+  ctl.repo_check_subset = r.check_policy.read_data_subset
+  ctl.repo_flags = string.join r.flags " "
+  ctl.repo_test_msg = ""
+  ctl.repo_test_ok = false
   ctl.active_sheet = "repo"
   ctl.focused_field = "repo_name"
 
@@ -58,11 +78,22 @@ def _open_new_plan inout ctl:CairnController rid:String -> ()
   if ctl.plan_repo_id.is_empty and not ctl.cfg.repos.is_empty
     ctl.plan_repo_id = ctl.cfg.repos[0].id
   ctl.plan_paths_csv = "/home/ben/Documents"
-  ctl.plan_excludes_csv = "**/.cache/**,**/node_modules/**"
+  ctl.plan_excludes_csv = "**/.cache/**, **/node_modules/**"
+  ctl.plan_exclude_caches = true
+  ctl.plan_one_fs = false
+  ctl.plan_tags_csv = ""
   ctl.plan_sched_preset = "daily"
   ctl.plan_sched_time = "02:00"
-  ctl.plan_keep_daily = 14
-  ctl.plan_keep_weekly = 8
+  ctl.plan_sched_weekday = "Sun"
+  ctl.plan_sched_custom = ""
+  ctl.plan_sched_delay = "300"
+  ctl.plan_keep_last = "5"
+  ctl.plan_keep_hourly = "24"
+  ctl.plan_keep_daily = "14"
+  ctl.plan_keep_weekly = "8"
+  ctl.plan_keep_monthly = "12"
+  ctl.plan_keep_yearly = "3"
+  ctl.plan_keep_within = ""
   ctl.plan_prune_after = false
   ctl.active_sheet = "plan"
   ctl.focused_field = "plan_name"
@@ -77,10 +108,21 @@ def _open_edit_plan inout ctl:CairnController pid:String -> ()
   ctl.plan_repo_id = p.repo_id
   ctl.plan_paths_csv = string.join p.paths ", "
   ctl.plan_excludes_csv = string.join p.excludes ", "
+  ctl.plan_exclude_caches = p.exclude_caches
+  ctl.plan_one_fs = p.one_file_system
+  ctl.plan_tags_csv = string.join p.tags ", "
   ctl.plan_sched_preset = p.schedule.preset
   ctl.plan_sched_time = p.schedule.time
-  ctl.plan_keep_daily = p.retention.keep_daily
-  ctl.plan_keep_weekly = p.retention.keep_weekly
+  ctl.plan_sched_weekday = p.schedule.weekday
+  ctl.plan_sched_custom = p.schedule.on_calendar
+  ctl.plan_sched_delay = "${p.schedule.randomized_delay_sec}"
+  ctl.plan_keep_last = "${p.retention.keep_last}"
+  ctl.plan_keep_hourly = "${p.retention.keep_hourly}"
+  ctl.plan_keep_daily = "${p.retention.keep_daily}"
+  ctl.plan_keep_weekly = "${p.retention.keep_weekly}"
+  ctl.plan_keep_monthly = "${p.retention.keep_monthly}"
+  ctl.plan_keep_yearly = "${p.retention.keep_yearly}"
+  ctl.plan_keep_within = p.retention.keep_within
   ctl.plan_prune_after = p.retention.prune_after_forget
   ctl.active_sheet = "plan"
   ctl.focused_field = "plan_name"
@@ -89,10 +131,19 @@ def _open_new_btrfs inout ctl:CairnController -> ()
   ctl.btrfs_edit_id = ""
   ctl.btrfs_name = "Home Snapshots"
   ctl.btrfs_source = "/home"
-  ctl.btrfs_dest = "/home/.snapshots"
+  if not ctl.btrfs_info.mounts.is_empty
+    ctl.btrfs_source = ctl.btrfs_info.mounts[0].mount_point
+  ctl.btrfs_dest = "${ctl.btrfs_source}/.snapshots"
+  if ctl.btrfs_source == "/"
+    ctl.btrfs_dest = "/.snapshots"
   ctl.btrfs_sched = "hourly"
   ctl.btrfs_ro = true
   ctl.btrfs_pkexec = false
+  ctl.btrfs_keep_last = "5"
+  ctl.btrfs_keep_hourly = "24"
+  ctl.btrfs_keep_daily = "7"
+  ctl.btrfs_keep_weekly = "4"
+  ctl.btrfs_keep_monthly = "6"
   ctl.active_sheet = "btrfs"
   ctl.focused_field = "btrfs_name"
 
@@ -108,6 +159,11 @@ def _open_edit_btrfs inout ctl:CairnController bid:String -> ()
   ctl.btrfs_sched = b.schedule.preset
   ctl.btrfs_ro = b.read_only
   ctl.btrfs_pkexec = b.use_pkexec
+  ctl.btrfs_keep_last = "${b.keep_last}"
+  ctl.btrfs_keep_hourly = "${b.keep_hourly}"
+  ctl.btrfs_keep_daily = "${b.keep_daily}"
+  ctl.btrfs_keep_weekly = "${b.keep_weekly}"
+  ctl.btrfs_keep_monthly = "${b.keep_monthly}"
   ctl.active_sheet = "btrfs"
   ctl.focused_field = "btrfs_name"
 
@@ -121,35 +177,81 @@ def _open_settings inout ctl:CairnController -> ()
   ctl.active_sheet = "settings"
   ctl.focused_field = "set_restic_bin"
 
-def _save_repo inout ctl:CairnController -> ()
-  if ctl.repo_name.trim.is_empty
-    controller.show_toast ctl "Repository name is required" true
-    return ()
+def _build_repo_from_form ctl:CairnController -> Repo
   mut r = Repo {
     id: ctl.repo_edit_id,
     name: ctl.repo_name.trim,
     kind: ctl.repo_kind,
-    rclone_remote: ctl.repo_rclone_remote,
-    rclone_path: ctl.repo_rclone_path,
-    uri: ctl.repo_uri,
-    password_file: ctl.repo_pw_file,
+    rclone_remote: ctl.repo_rclone_remote.trim,
+    rclone_path: ctl.repo_rclone_path.trim,
+    uri: ctl.repo_uri.trim,
+    password_source: ctl.repo_pw_source,
+    password_file: ctl.repo_pw_file.trim,
     auto_unlock: ctl.repo_auto_unlock,
-    prune_policy: MaintenanceSchedule { enabled: ctl.repo_prune_on },
-    check_policy: CheckSchedule { enabled: ctl.repo_check_on }
+    prune_policy: MaintenanceSchedule {
+      enabled: ctl.repo_prune_on,
+      calendar: ctl.repo_prune_cal.trim,
+      max_unused: ctl.repo_prune_unused.trim
+    },
+    check_policy: CheckSchedule {
+      enabled: ctl.repo_check_on,
+      calendar: ctl.repo_check_cal.trim,
+      read_data_subset: ctl.repo_check_subset.trim
+    }
   }
-  if not ctl.repo_pw_file.trim.is_empty
-    r.password_source = "file"
+  mut fl: Array[String] = []
+  for tok in ctl.repo_flags.trim.split " "
+    t = tok.trim
+    if not t.is_empty
+      fl.push t
+  r.flags = fl
+  if not ctl.repo_edit_id.is_empty
+    old_opt = core_config.find_repo ctl.cfg ctl.repo_edit_id
+    if old_opt.is_some
+      old = old_opt.unwrap
+      r.created_at = old.created_at
+      if r.kind == "hearth_google"
+        r.hearth_account_id = old.hearth_account_id
+        r.hearth_email = old.hearth_email
+  core_config.normalize_repo r
+
+def _save_repo inout ctl:CairnController -> ()
+  if ctl.repo_name.trim.is_empty
+    controller.show_toast ctl "Repository name is required" true
+    return ()
+  r = _build_repo_from_form ctl
+  if r.uri.trim.is_empty
+    controller.show_toast ctl "Repository destination is required" true
+    return ()
   saved = core_config.upsert_repo ctl.cfg r
   if not ctl.repo_pw.trim.is_empty
     _ = core_secrets.save_password saved.id saved.name ctl.repo_pw
   _ = core_config.save ctl.cfg
+  mut init_note = ""
+  if ctl.repo_init_on_save and ctl.repo_edit_id.is_empty
+    ir = core_restic.init_repo ctl.cfg saved ctl.repo_pw
+    if ir.is_ok
+      init_note = " & initialized"
+    else
+      init_note = " (init skipped/failed)"
   if ctl.cfg.settings.systemd_auto_sync
     _ = core_systemd.sync_timers ctl.cfg
   ctl.active_sheet = ""
+  ctl.focused_field = ""
   ctl.active_page = "repo"
   ctl.selected_id = saved.id
+  ctl.scroll_y = 0
   controller.refresh_state ctl
-  controller.show_toast ctl "Saved repository '${saved.name}'" false
+  controller.show_toast ctl "Saved${init_note} repository '${saved.name}'" false
+
+def _parse_nonneg s:String fallback:i64 -> i64
+  t = s.trim
+  if t.is_empty
+    return 0
+  v = t.to_i64 ?? fallback
+  if v < 0
+    return 0
+  v
 
 def _save_plan inout ctl:CairnController -> ()
   if ctl.plan_name.trim.is_empty
@@ -160,26 +262,65 @@ def _save_plan inout ctl:CairnController -> ()
     t = part.trim
     if not t.is_empty
       ps.push t
+  if ps.is_empty
+    controller.show_toast ctl "Add at least one folder path to back up" true
+    return ()
   mut ex: Array[String] = []
   for part in ctl.plan_excludes_csv.split ","
     t = part.trim
     if not t.is_empty
       ex.push t
-  saved = core_config.upsert_plan ctl.cfg (Plan {
+  mut tgs: Array[String] = []
+  for part in ctl.plan_tags_csv.split ","
+    t = part.trim
+    if not t.is_empty
+      tgs.push t
+  mut p = Plan {
     id: ctl.plan_edit_id,
     name: ctl.plan_name.trim,
-    repo_id: ctl.plan_repo_id,
+    repo_id: ctl.plan_repo_id.trim,
     paths: ps,
     excludes: ex,
-    schedule: Schedule { enabled: ctl.plan_sched_preset != "manual", preset: ctl.plan_sched_preset, time: ctl.plan_sched_time },
-    retention: Retention { keep_daily: ctl.plan_keep_daily, keep_weekly: ctl.plan_keep_weekly, prune_after_forget: ctl.plan_prune_after }
-  })
+    exclude_caches: ctl.plan_exclude_caches,
+    one_file_system: ctl.plan_one_fs,
+    tags: tgs,
+    schedule: Schedule {
+      enabled: ctl.plan_sched_preset != "manual",
+      preset: ctl.plan_sched_preset,
+      time: ctl.plan_sched_time.trim,
+      weekday: ctl.plan_sched_weekday,
+      on_calendar: ctl.plan_sched_custom.trim,
+      randomized_delay_sec: _parse_nonneg ctl.plan_sched_delay 300
+    },
+    retention: Retention {
+      keep_last: _parse_nonneg ctl.plan_keep_last 5,
+      keep_hourly: _parse_nonneg ctl.plan_keep_hourly 24,
+      keep_daily: _parse_nonneg ctl.plan_keep_daily 14,
+      keep_weekly: _parse_nonneg ctl.plan_keep_weekly 8,
+      keep_monthly: _parse_nonneg ctl.plan_keep_monthly 12,
+      keep_yearly: _parse_nonneg ctl.plan_keep_yearly 3,
+      keep_within: ctl.plan_keep_within.trim,
+      prune_after_forget: ctl.plan_prune_after
+    }
+  }
+  if not ctl.plan_edit_id.is_empty
+    old_opt = core_config.find_plan ctl.cfg ctl.plan_edit_id
+    if old_opt.is_some
+      old = old_opt.unwrap
+      p.hooks = old.hooks
+      p.created_at = old.created_at
+      p.schedule.day_of_month = old.schedule.day_of_month
+      p.schedule.interval_hours = old.schedule.interval_hours
+      p.schedule.persistent = old.schedule.persistent
+  saved = core_config.upsert_plan ctl.cfg p
   _ = core_config.save ctl.cfg
   if ctl.cfg.settings.systemd_auto_sync
     _ = core_systemd.sync_timers ctl.cfg
   ctl.active_sheet = ""
+  ctl.focused_field = ""
   ctl.active_page = "plan"
   ctl.selected_id = saved.id
+  ctl.scroll_y = 0
   controller.refresh_state ctl
   controller.show_toast ctl "Saved backup plan '${saved.name}'" false
 
@@ -187,21 +328,33 @@ def _save_btrfs inout ctl:CairnController -> ()
   if ctl.btrfs_name.trim.is_empty
     controller.show_toast ctl "Btrfs plan name is required" true
     return ()
-  saved = core_config.upsert_btrfs_plan ctl.cfg (BtrfsPlan {
+  mut b = BtrfsPlan {
     id: ctl.btrfs_edit_id,
     name: ctl.btrfs_name.trim,
     source_subvolume: ctl.btrfs_source.trim,
     snapshot_dir: ctl.btrfs_dest.trim,
     read_only: ctl.btrfs_ro,
     use_pkexec: ctl.btrfs_pkexec,
-    schedule: Schedule { enabled: ctl.btrfs_sched != "manual", preset: ctl.btrfs_sched, time: "00:00" }
-  })
+    schedule: Schedule { enabled: ctl.btrfs_sched != "manual", preset: ctl.btrfs_sched, time: "00:00" },
+    keep_last: _parse_nonneg ctl.btrfs_keep_last 5,
+    keep_hourly: _parse_nonneg ctl.btrfs_keep_hourly 24,
+    keep_daily: _parse_nonneg ctl.btrfs_keep_daily 7,
+    keep_weekly: _parse_nonneg ctl.btrfs_keep_weekly 4,
+    keep_monthly: _parse_nonneg ctl.btrfs_keep_monthly 6
+  }
+  if not ctl.btrfs_edit_id.is_empty
+    old_opt = core_config.find_btrfs_plan ctl.cfg ctl.btrfs_edit_id
+    if old_opt.is_some
+      b.created_at = old_opt.unwrap.created_at
+  saved = core_config.upsert_btrfs_plan ctl.cfg b
   _ = core_config.save ctl.cfg
   if ctl.cfg.settings.systemd_auto_sync
     _ = core_systemd.sync_timers ctl.cfg
   ctl.active_sheet = ""
+  ctl.focused_field = ""
   ctl.active_page = "btrfs"
   ctl.selected_id = saved.id
+  ctl.scroll_y = 0
   controller.refresh_state ctl
   controller.show_toast ctl "Saved Btrfs plan '${saved.name}'" false
 
@@ -218,27 +371,79 @@ def _save_settings inout ctl:CairnController -> ()
     ctl.dark_theme = true
   _ = core_config.save ctl.cfg
   ctl.active_sheet = ""
+  ctl.focused_field = ""
   controller.refresh_state ctl
   controller.show_toast ctl "Settings saved" false
+
+def _load_browser_dir inout ctl:CairnController dir:String -> ()
+  ctl.browser_path = dir
+  ctl.browser_selected = ""
+  ctl.browser_nodes = []
+  if ctl.browser_is_btrfs
+    bo = core_config.find_btrfs_plan ctl.cfg ctl.browser_repo_id
+    if bo.is_some
+      ctl.browser_nodes = core_btrfs.ls_snapshot bo.unwrap ctl.browser_snap_id dir
+  else
+    ro = core_config.find_repo ctl.cfg ctl.browser_repo_id
+    if ro.is_some
+      nr = core_mount_browse.browse_snapshot_dir ctl.cfg ro.unwrap ctl.browser_snap_id dir
+      if nr.is_ok
+        ctl.browser_nodes = nr.unwrap
 
 def _open_browser inout ctl:CairnController is_btrfs:bool rid:String sid:String -> ()
   ctl.browser_is_btrfs = is_btrfs
   ctl.browser_repo_id = rid
   ctl.browser_snap_id = sid
-  ctl.browser_path = "/"
-  ctl.browser_selected = ""
-  ctl.browser_nodes = []
-  if not is_btrfs
-    ro = core_config.find_repo ctl.cfg rid
-    if ro.is_some
-      nr = core_mount_browse.browse_snapshot_dir ctl.cfg ro.unwrap sid "/"
-      if nr.is_ok
-        ctl.browser_nodes = nr.unwrap
+  ctl.browser_filter = ""
+  _load_browser_dir ctl "/"
   ctl.active_sheet = "browser"
   ctl.focused_field = "browser_target"
 
+def _toggle_exclude_preset inout ctl:CairnController idx:i64 -> ()
+  presets = core_config.exclude_presets
+  if idx < 0 or idx >= presets.length
+    return ()
+  pats = presets[idx].patterns
+  mut cur: Array[String] = []
+  for part in ctl.plan_excludes_csv.split ","
+    t = part.trim
+    if not t.is_empty
+      cur.push t
+  mut all_present = true
+  for p in pats
+    mut found = false
+    for c in cur
+      if c == p
+        found = true
+        break
+    if not found
+      all_present = false
+      break
+  mut next: Array[String] = []
+  if all_present
+    for c in cur
+      mut drop = false
+      for p in pats
+        if c == p
+          drop = true
+          break
+      if not drop
+        next.push c
+  else
+    for c in cur
+      next.push c
+    for p in pats
+      mut found = false
+      for c in next
+        if c == p
+          found = true
+          break
+      if not found
+        next.push p
+  ctl.plan_excludes_csv = string.join next ", "
+
 def cairn_bridge_dispatch inout ctl:CairnController act:String -> ()
-  if act.is_empty
+  if act.is_empty or act == "focus:keep"
     return ()
 
   ## Window controls
@@ -281,6 +486,7 @@ def cairn_bridge_dispatch inout ctl:CairnController act:String -> ()
 
   ## Sidebar toggle
   if act == "sidebar:toggle"
+    ctl.show_app_menu = false
     ctl.sidebar_open = not ctl.sidebar_open
     return ()
 
@@ -373,6 +579,7 @@ def cairn_bridge_dispatch inout ctl:CairnController act:String -> ()
 
   ## Backup & Maintenance operations
   if act.starts_with "backup:"
+    ctl.show_app_menu = false
     pid = act[7:]
     po = core_config.find_plan ctl.cfg pid
     if po.is_some
@@ -390,7 +597,7 @@ def cairn_bridge_dispatch inout ctl:CairnController act:String -> ()
       r = core_restic.run_plan ctl.cfg po.unwrap "manual" true
       controller.refresh_state ctl
       if r.is_ok
-        controller.show_toast ctl "Dry run complete: ${po.unwrap.name}" false
+        controller.show_toast ctl "Dry run complete (nothing saved): ${po.unwrap.name}" false
       else
         controller.show_toast ctl "Dry run failed" true
     return ()
@@ -406,6 +613,21 @@ def cairn_bridge_dispatch inout ctl:CairnController act:String -> ()
           controller.show_toast ctl "Retention policy applied" false
         else
           controller.show_toast ctl "Retention failed" true
+    return ()
+  if act.starts_with "forget_snap_ask:"
+    rest = act[16:]
+    parts = rest.split ":"
+    if parts.length >= 2
+      rid = parts[0]
+      sid = parts[1]
+      mut sh = sid
+      if sh.length > 8
+        sh = sh[0:8]
+      ctl.confirm_title = "Forget snapshot $sh?"
+      ctl.confirm_msg = "Removes snapshot $sh from the repository index. Data is freed on the next prune."
+      ctl.confirm_ok = "Forget Snapshot"
+      ctl.confirm_action = "confirm:forget_snap:$rid:$sid"
+      ctl.active_sheet = "confirm"
     return ()
   if act.starts_with "repo_op:"
     rest = act[8:]
@@ -453,6 +675,7 @@ def cairn_bridge_dispatch inout ctl:CairnController act:String -> ()
 
   ## Btrfs actions
   if act.starts_with "btrfs_snap:"
+    ctl.show_app_menu = false
     bid = act[11:]
     bo = core_config.find_btrfs_plan ctl.cfg bid
     if bo.is_some
@@ -470,6 +693,24 @@ def cairn_bridge_dispatch inout ctl:CairnController act:String -> ()
       removed = core_btrfs.apply_retention bo.unwrap
       controller.refresh_state ctl
       controller.show_toast ctl "Retention removed $removed older snapshot(s)" false
+    return ()
+  if act.starts_with "btrfs_browse:"
+    rest = act[13:]
+    parts = rest.split ":"
+    if parts.length >= 2
+      _open_browser ctl true parts[0] parts[1]
+    return ()
+  if act.starts_with "btrfs_del_snap_ask:"
+    rest = act[19:]
+    parts = rest.split ":"
+    if parts.length >= 2
+      bid = parts[0]
+      sname = parts[1]
+      ctl.confirm_title = "Delete Btrfs snapshot?"
+      ctl.confirm_msg = "Permanently deletes local Btrfs snapshot '$sname' from disk."
+      ctl.confirm_ok = "Delete Snapshot"
+      ctl.confirm_action = "confirm:btrfs_del_snap:$bid:$sname"
+      ctl.active_sheet = "confirm"
     return ()
 
   ## Activity / Schedules / Detail tabs / OpLog / Console / Browser
@@ -558,8 +799,33 @@ def cairn_bridge_dispatch inout ctl:CairnController act:String -> ()
     p = act[11:]
     ctl.browser_selected = p
     return ()
+  if act.starts_with "browseopen:"
+    p = act[11:]
+    _load_browser_dir ctl p
+    return ()
+  if act == "browseup"
+    mut cur = ctl.browser_path
+    if cur != "/" and not cur.is_empty
+      mut par = fs.parent_dir cur
+      if par.is_empty
+        par = "/"
+      _load_browser_dir ctl par
+    return ()
   if act == "browser:restore"
-    if not ctl.browser_is_btrfs and not ctl.browser_repo_id.is_empty
+    if ctl.browser_is_btrfs and not ctl.browser_repo_id.is_empty
+      bo = core_config.find_btrfs_plan ctl.cfg ctl.browser_repo_id
+      if bo.is_some
+        mut rels: Array[String] = []
+        if not ctl.browser_selected.is_empty
+          rels.push ctl.browser_selected
+        r = core_btrfs.restore_files bo.unwrap ctl.browser_snap_id ctl.browser_target rels
+        ctl.active_sheet = ""
+        ctl.focused_field = ""
+        if r.is_ok
+          controller.show_toast ctl "Restored Btrfs snapshot to ${ctl.browser_target}" false
+        else
+          controller.show_toast ctl "Btrfs restore failed" true
+    elif not ctl.browser_repo_id.is_empty
       ro = core_config.find_repo ctl.cfg ctl.browser_repo_id
       if ro.is_some
         mut incs: Array[String] = []
@@ -568,6 +834,7 @@ def cairn_bridge_dispatch inout ctl:CairnController act:String -> ()
         r = core_restic.restore_snapshot ctl.cfg ro.unwrap ctl.browser_snap_id ctl.browser_target incs "gui"
         controller.refresh_state ctl
         ctl.active_sheet = ""
+        ctl.focused_field = ""
         if r.is_ok
           controller.show_toast ctl "Restored to ${ctl.browser_target}" false
         else
@@ -602,6 +869,7 @@ def cairn_bridge_dispatch inout ctl:CairnController act:String -> ()
   if act == "confirm:ok"
     ca = ctl.confirm_action
     ctl.active_sheet = ""
+    ctl.focused_field = ""
     if ca == "confirm:clear_history"
       mut db = core_db.open_db
       n = core_db.clear_operations db
@@ -617,6 +885,7 @@ def cairn_bridge_dispatch inout ctl:CairnController act:String -> ()
         _ = core_systemd.sync_timers ctl.cfg
       ctl.active_page = "overview"
       ctl.selected_id = ""
+      ctl.scroll_y = 0
       controller.refresh_state ctl
       controller.show_toast ctl "Repository removed" false
     elif ca.starts_with "confirm:del_plan:"
@@ -627,6 +896,7 @@ def cairn_bridge_dispatch inout ctl:CairnController act:String -> ()
         _ = core_systemd.sync_timers ctl.cfg
       ctl.active_page = "overview"
       ctl.selected_id = ""
+      ctl.scroll_y = 0
       controller.refresh_state ctl
       controller.show_toast ctl "Backup plan deleted" false
     elif ca.starts_with "confirm:del_btrfs:"
@@ -637,25 +907,53 @@ def cairn_bridge_dispatch inout ctl:CairnController act:String -> ()
         _ = core_systemd.sync_timers ctl.cfg
       ctl.active_page = "overview"
       ctl.selected_id = ""
+      ctl.scroll_y = 0
       controller.refresh_state ctl
       controller.show_toast ctl "Btrfs plan deleted" false
+    elif ca.starts_with "confirm:forget_snap:"
+      rest = ca[20:]
+      parts = rest.split ":"
+      if parts.length >= 2
+        ro = core_config.find_repo ctl.cfg parts[0]
+        if ro.is_some
+          r = core_restic.forget_snapshot ctl.cfg ro.unwrap parts[1] false
+          controller.refresh_state ctl
+          if r.is_ok
+            controller.show_toast ctl "Snapshot forgotten" false
+          else
+            controller.show_toast ctl "Failed to forget snapshot" true
+    elif ca.starts_with "confirm:btrfs_del_snap:"
+      rest = ca[23:]
+      parts = rest.split ":"
+      if parts.length >= 2
+        bo = core_config.find_btrfs_plan ctl.cfg parts[0]
+        if bo.is_some
+          r = core_btrfs.delete_snapshot bo.unwrap parts[1]
+          controller.refresh_state ctl
+          if r.is_ok
+            controller.show_toast ctl "Deleted snapshot ${parts[1]}" false
+          else
+            controller.show_toast ctl "Failed to delete snapshot" true
     return ()
 
-  ## Sheet form toggles & saves
-  if act == "repoform:kind:rclone"
-    ctl.repo_kind = "rclone"
+  ## RepoSheet form toggles & saves
+  if act.starts_with "repoform:kind:"
+    ctl.repo_kind = act[14:]
+    ctl.repo_test_msg = ""
     return ()
-  if act == "repoform:kind:local"
-    ctl.repo_kind = "local"
+  if act.starts_with "repoform:remote:"
+    ctl.repo_rclone_remote = act[16:]
+    if ctl.repo_name.trim.is_empty
+      ctl.repo_name = ctl.repo_rclone_remote
     return ()
-  if act == "repoform:kind:s3"
-    ctl.repo_kind = "s3"
-    return ()
-  if act == "repoform:kind:b2"
-    ctl.repo_kind = "b2"
+  if act.starts_with "repoform:pwsrc:"
+    ctl.repo_pw_source = act[15:]
     return ()
   if act == "repoform:genpw"
     ctl.repo_pw = core_secrets.generate_password
+    return ()
+  if act == "repoform:init_on_save"
+    ctl.repo_init_on_save = not ctl.repo_init_on_save
     return ()
   if act == "repoform:auto_unlock"
     ctl.repo_auto_unlock = not ctl.repo_auto_unlock
@@ -666,12 +964,36 @@ def cairn_bridge_dispatch inout ctl:CairnController act:String -> ()
   if act == "repoform:check_on"
     ctl.repo_check_on = not ctl.repo_check_on
     return ()
+  if act == "repoform:test"
+    r = _build_repo_from_form ctl
+    tr = core_restic.test_repo ctl.cfg r ctl.repo_pw
+    ctl.repo_test_ok = tr.ok
+    ctl.repo_test_msg = tr.message
+    if tr.ok
+      ctl.repo_init_on_save = not tr.initialized
+    return ()
   if act == "repoform:save"
     _save_repo ctl
     return ()
 
+  ## PlanSheet form toggles & saves
+  if act.starts_with "planform:repo:"
+    ctl.plan_repo_id = act[14:]
+    return ()
+  if act.starts_with "planform:expreset:"
+    _toggle_exclude_preset ctl (act[18:].to_i64 ?? -1)
+    return ()
+  if act == "planform:exclude_caches"
+    ctl.plan_exclude_caches = not ctl.plan_exclude_caches
+    return ()
+  if act == "planform:one_fs"
+    ctl.plan_one_fs = not ctl.plan_one_fs
+    return ()
   if act.starts_with "planform:sched:"
     ctl.plan_sched_preset = act[15:]
+    return ()
+  if act.starts_with "planform:weekday:"
+    ctl.plan_sched_weekday = act[17:]
     return ()
   if act == "planform:prune_after"
     ctl.plan_prune_after = not ctl.plan_prune_after
@@ -680,6 +1002,15 @@ def cairn_bridge_dispatch inout ctl:CairnController act:String -> ()
     _save_plan ctl
     return ()
 
+  ## BtrfsSheet form toggles & saves
+  if act.starts_with "btrfsform:mount:"
+    mp = act[16:]
+    ctl.btrfs_source = mp
+    if mp == "/"
+      ctl.btrfs_dest = "/.snapshots"
+    else
+      ctl.btrfs_dest = "$mp/.snapshots"
+    return ()
   if act.starts_with "btrfsform:sched:"
     ctl.btrfs_sched = act[16:]
     return ()
@@ -693,6 +1024,7 @@ def cairn_bridge_dispatch inout ctl:CairnController act:String -> ()
     _save_btrfs ctl
     return ()
 
+  ## SettingsSheet form toggles & saves
   if act.starts_with "setform:app:"
     ctl.set_appearance = act[12:]
     return ()
@@ -709,7 +1041,12 @@ def cairn_bridge_dispatch inout ctl:CairnController act:String -> ()
     _save_settings ctl
     return ()
 
-def cairn_bridge_key_input inout ctl:CairnController kc:i64 ch:String -> ()
+def cairn_bridge_key_input_mods inout ctl:CairnController kc:i64 ch:String mods:i64 -> ()
+  shift = (mods & 1) != 0
+  ctrl = (mods & 4) != 0
+  alt = (mods & 8) != 0
+
+  ## Escape dismisses menu or modal sheet
   if kc == 1 or kc == 27
     if ctl.show_app_menu
       ctl.show_app_menu = false
@@ -719,7 +1056,65 @@ def cairn_bridge_key_input inout ctl:CairnController kc:i64 ch:String -> ()
       ctl.active_sheet = ""
       ctl.focused_field = ""
       return ()
-  if ctl.focused_field.is_empty
+
+  ## Always-active global shortcuts (Main.qml: Ctrl+Q, F1, Ctrl+/)
+  if ctrl and (kc == 16 or ch == "q" or ch == "Q")
+    ctl.should_quit = true
+    return ()
+  if kc == 59
+    cairn_bridge_dispatch ctl "action:help"
+    return ()
+  if ctrl and (kc == 53 or ch == "/")
+    cairn_bridge_dispatch ctl "action:shortcuts"
+    return ()
+
+  ## Enter submits Console or Confirm sheet
+  if kc == 28 or kc == 10 or kc == 13
+    if ctl.active_sheet == "console"
+      cairn_bridge_dispatch ctl "console:run"
+      return ()
+    if ctl.active_sheet == "confirm"
+      cairn_bridge_dispatch ctl "confirm:ok"
+      return ()
+
+  ## Window shortcuts when no modal sheet is open (Main.qml lines 264-274)
+  if ctl.active_sheet.is_empty
+    if kc == 63
+      cairn_bridge_dispatch ctl "action:refresh"
+      return ()
+    if ctrl and alt and (kc == 31 or ch == "s" or ch == "S")
+      cairn_bridge_dispatch ctl "sidebar:toggle"
+      return ()
+    if ctrl and shift and (kc == 19 or ch == "R")
+      cairn_bridge_dispatch ctl "action:add_repo"
+      return ()
+    if ctrl and shift and (kc == 20 or ch == "T")
+      cairn_bridge_dispatch ctl "action:sync_timers"
+      return ()
+    if ctrl and not shift and not alt
+      if kc == 2 or ch == "1"
+        cairn_bridge_dispatch ctl "nav:overview"
+        return ()
+      if kc == 3 or ch == "2"
+        cairn_bridge_dispatch ctl "nav:activity"
+        return ()
+      if kc == 4 or ch == "3"
+        cairn_bridge_dispatch ctl "nav:schedules"
+        return ()
+      if (kc == 49 or ch == "n") and not ctl.cfg.repos.is_empty
+        cairn_bridge_dispatch ctl "action:new_plan"
+        return ()
+      if (kc == 48 or ch == "b") and ctl.active_page == "plan" and not ctl.selected_id.is_empty
+        cairn_bridge_dispatch ctl "backup:${ctl.selected_id}"
+        return ()
+      if kc == 19 or ch == "r"
+        cairn_bridge_dispatch ctl "action:refresh"
+        return ()
+      if kc == 51 or ch == ","
+        cairn_bridge_dispatch ctl "action:settings"
+        return ()
+
+  if ctl.focused_field.is_empty or ctrl or alt
     return ()
   match ctl.focused_field
     "activity_search" -> ctl.activity_search = ui.ui_key_edit ctl.activity_search kc ch
@@ -729,16 +1124,40 @@ def cairn_bridge_key_input inout ctl:CairnController kc:i64 ch:String -> ()
     "repo_uri" -> ctl.repo_uri = ui.ui_key_edit ctl.repo_uri kc ch
     "repo_pw" -> ctl.repo_pw = ui.ui_key_edit ctl.repo_pw kc ch
     "repo_pw_file" -> ctl.repo_pw_file = ui.ui_key_edit ctl.repo_pw_file kc ch
+    "repo_prune_cal" -> ctl.repo_prune_cal = ui.ui_key_edit ctl.repo_prune_cal kc ch
+    "repo_prune_unused" -> ctl.repo_prune_unused = ui.ui_key_edit ctl.repo_prune_unused kc ch
+    "repo_check_cal" -> ctl.repo_check_cal = ui.ui_key_edit ctl.repo_check_cal kc ch
+    "repo_check_subset" -> ctl.repo_check_subset = ui.ui_key_edit ctl.repo_check_subset kc ch
+    "repo_flags" -> ctl.repo_flags = ui.ui_key_edit ctl.repo_flags kc ch
     "plan_name" -> ctl.plan_name = ui.ui_key_edit ctl.plan_name kc ch
     "plan_repo_id" -> ctl.plan_repo_id = ui.ui_key_edit ctl.plan_repo_id kc ch
     "plan_paths_csv" -> ctl.plan_paths_csv = ui.ui_key_edit ctl.plan_paths_csv kc ch
     "plan_excludes_csv" -> ctl.plan_excludes_csv = ui.ui_key_edit ctl.plan_excludes_csv kc ch
+    "plan_tags_csv" -> ctl.plan_tags_csv = ui.ui_key_edit ctl.plan_tags_csv kc ch
     "plan_sched_time" -> ctl.plan_sched_time = ui.ui_key_edit ctl.plan_sched_time kc ch
+    "plan_sched_custom" -> ctl.plan_sched_custom = ui.ui_key_edit ctl.plan_sched_custom kc ch
+    "plan_sched_delay" -> ctl.plan_sched_delay = ui.ui_key_edit ctl.plan_sched_delay kc ch
+    "plan_keep_last" -> ctl.plan_keep_last = ui.ui_key_edit ctl.plan_keep_last kc ch
+    "plan_keep_hourly" -> ctl.plan_keep_hourly = ui.ui_key_edit ctl.plan_keep_hourly kc ch
+    "plan_keep_daily" -> ctl.plan_keep_daily = ui.ui_key_edit ctl.plan_keep_daily kc ch
+    "plan_keep_weekly" -> ctl.plan_keep_weekly = ui.ui_key_edit ctl.plan_keep_weekly kc ch
+    "plan_keep_monthly" -> ctl.plan_keep_monthly = ui.ui_key_edit ctl.plan_keep_monthly kc ch
+    "plan_keep_yearly" -> ctl.plan_keep_yearly = ui.ui_key_edit ctl.plan_keep_yearly kc ch
+    "plan_keep_within" -> ctl.plan_keep_within = ui.ui_key_edit ctl.plan_keep_within kc ch
     "btrfs_name" -> ctl.btrfs_name = ui.ui_key_edit ctl.btrfs_name kc ch
     "btrfs_source" -> ctl.btrfs_source = ui.ui_key_edit ctl.btrfs_source kc ch
     "btrfs_dest" -> ctl.btrfs_dest = ui.ui_key_edit ctl.btrfs_dest kc ch
+    "btrfs_keep_last" -> ctl.btrfs_keep_last = ui.ui_key_edit ctl.btrfs_keep_last kc ch
+    "btrfs_keep_hourly" -> ctl.btrfs_keep_hourly = ui.ui_key_edit ctl.btrfs_keep_hourly kc ch
+    "btrfs_keep_daily" -> ctl.btrfs_keep_daily = ui.ui_key_edit ctl.btrfs_keep_daily kc ch
+    "btrfs_keep_weekly" -> ctl.btrfs_keep_weekly = ui.ui_key_edit ctl.btrfs_keep_weekly kc ch
+    "btrfs_keep_monthly" -> ctl.btrfs_keep_monthly = ui.ui_key_edit ctl.btrfs_keep_monthly kc ch
     "set_restic_bin" -> ctl.set_restic_bin = ui.ui_key_edit ctl.set_restic_bin kc ch
     "set_rclone_bin" -> ctl.set_rclone_bin = ui.ui_key_edit ctl.set_rclone_bin kc ch
     "console_cmd" -> ctl.console_cmd = ui.ui_key_edit ctl.console_cmd kc ch
+    "browser_filter" -> ctl.browser_filter = ui.ui_key_edit ctl.browser_filter kc ch
     "browser_target" -> ctl.browser_target = ui.ui_key_edit ctl.browser_target kc ch
     _ -> ()
+
+def cairn_bridge_key_input inout ctl:CairnController kc:i64 ch:String -> ()
+  cairn_bridge_key_input_mods ctl kc ch 0

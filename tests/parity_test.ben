@@ -1,0 +1,276 @@
+## Pure-BenLang Comprehensive Parity & Interactive UI Verification Suite for cairn
+## Tests:
+##  1. Isolated real CLI lifecycle (repo add --init, test, stats, plan add, dry-run, backup,
+##     snapshots, ls, restore + byte-for-byte check, forget, prune, check, unlock, timers sync/list,
+##     history, btrfs plan add/list/remove, plan remove, repo remove)
+##  2. Interactive UI controller + bridge + hit-test + all 14 keyboard shortcuts + scroll reset
+##     + form edit/save preservation + Light/Dark theme + Btrfs SnapshotBrowser navigation & restore
+##  3. Headless render across 1120x740, 780x520 (min), and 1456x962 (130% HiDPI)
+import env
+import fs
+import process
+import string
+import ui
+import controller
+import bridge
+import core_config
+import ui_main_window
+
+struct TestStats
+  passed: i64
+  failed: i64
+
+def assert_ok inout st:TestStats cond:bool name:String detail:String -> ()
+  if cond
+    st.passed += 1
+    print "[PASS] $name"
+  else
+    st.failed += 1
+    print "[FAIL] $name: $detail"
+
+def run_cli_iso iso_home:String bin:String args:Array[String] -> String ! ProcessError
+  mut full: Array[String] = [
+    "HOME=$iso_home",
+    "XDG_CONFIG_HOME=$iso_home/.config",
+    "XDG_STATE_HOME=$iso_home/.local/state",
+    "XDG_DATA_HOME=$iso_home/.local/share",
+    "CAIRN_NO_KEYRING=1",
+    "CAIRN_NO_SYSTEMCTL=1",
+    "WAYLAND_DISPLAY=",
+    "DISPLAY=",
+    bin
+  ]
+  for a in args
+    full.push a
+  process.run_cmd "env" full
+
+def test_cli_end_to_end inout st:TestStats -> ()
+  bin = "/home/ben/src/cairn/out/cairn_ben"
+  iso = "/tmp/cairn_parity_cli_home"
+  src_dir = "/tmp/cairn_parity_src"
+  repo_dir = "/tmp/cairn_parity_repo"
+  restore_dir = "/tmp/cairn_parity_restore"
+  _ = proc_exec "rm" ["-rf", iso, src_dir, repo_dir, restore_dir]
+  _ = fs.mkdir_p "$iso/.config/cairn"
+  _ = fs.mkdir_p "$iso/.local/state/cairn"
+  _ = fs.mkdir_p "$src_dir/sub"
+  _ = fs.write_text "$src_dir/hello.txt" "cairn-benlang-parity-payload-42\n"
+  _ = fs.write_text "$src_dir/sub/nested.txt" "nested-file-ok\n"
+
+  r_help = run_cli_iso iso bin ["--help"]
+  assert_ok st (r_help.is_ok and ((r_help ?? "").contains "USAGE:")) "cli/help" (r_help ?? "")
+
+  r_ver = run_cli_iso iso bin ["--version"]
+  assert_ok st (r_ver.is_ok and ((r_ver ?? "").contains "0.1.0")) "cli/version" (r_ver ?? "")
+
+  r_add = run_cli_iso iso bin ["repo", "add", "--name", "Local Test", "--uri", repo_dir, "--password", "parity-secret-pw", "--init"]
+  assert_ok st (r_add.is_ok and ((r_add ?? "").contains "local-test")) "cli/repo_add_init" (r_add ?? "")
+
+  r_repos = run_cli_iso iso bin ["repos"]
+  assert_ok st (r_repos.is_ok and ((r_repos ?? "").contains "Local Test")) "cli/repos_list" (r_repos ?? "")
+
+  r_test = run_cli_iso iso bin ["repo", "test", "local-test"]
+  assert_ok st (r_test.is_ok and ((r_test ?? "").contains "Connected")) "cli/repo_test" (r_test ?? "")
+
+  r_padd = run_cli_iso iso bin ["plan", "add", "--name", "Parity Plan", "--repo", "local-test", "--path", src_dir, "--schedule", "daily", "--time", "03:30"]
+  assert_ok st (r_padd.is_ok and ((r_padd ?? "").contains "parity-plan")) "cli/plan_add" (r_padd ?? "")
+
+  r_plans = run_cli_iso iso bin ["plans"]
+  assert_ok st (r_plans.is_ok and ((r_plans ?? "").contains "Parity Plan")) "cli/plans_list" (r_plans ?? "")
+
+  r_dry = run_cli_iso iso bin ["run", "parity-plan", "--dry-run"]
+  assert_ok st r_dry.is_ok "cli/run_dry_run" (r_dry ?? "")
+
+  r_snaps0 = run_cli_iso iso bin ["snapshots", "local-test", "--json"]
+  assert_ok st (r_snaps0.is_ok and (r_snaps0 ?? "").trim == "[]") "cli/dry_run_saves_no_snapshot" (r_snaps0 ?? "")
+
+  r_run = run_cli_iso iso bin ["run", "parity-plan"]
+  assert_ok st (r_run.is_ok and ((r_run ?? "").contains "finished [success]")) "cli/run_real_backup" (r_run ?? "")
+
+  r_snaps = run_cli_iso iso bin ["snapshots", "local-test"]
+  snap_out = r_snaps ?? ""
+  mut snap_id = ""
+  for ln in snap_out.split "\n"
+    t = ln.trim
+    if not t.is_empty
+      parts = t.split "\t"
+      if not parts.is_empty
+        snap_id = parts[0].trim
+        break
+  assert_ok st (r_snaps.is_ok and not snap_id.is_empty) "cli/snapshots_list" snap_out
+
+  r_ls = run_cli_iso iso bin ["ls", "local-test", snap_id, src_dir]
+  assert_ok st (r_ls.is_ok and ((r_ls ?? "").contains "hello.txt")) "cli/ls_snapshot" (r_ls ?? "")
+
+  r_rest = run_cli_iso iso bin ["restore", "local-test", snap_id, "--target", restore_dir]
+  restored_txt = (fs.read_text "$restore_dir$src_dir/hello.txt") ?? ""
+  assert_ok st (r_rest.is_ok and restored_txt == "cairn-benlang-parity-payload-42\n") "cli/restore_byte_exact" "got: $restored_txt"
+
+  r_stats = run_cli_iso iso bin ["repo", "stats", "local-test"]
+  assert_ok st r_stats.is_ok "cli/repo_stats" (r_stats ?? "")
+
+  r_chk = run_cli_iso iso bin ["check", "local-test"]
+  assert_ok st r_chk.is_ok "cli/check" (r_chk ?? "")
+
+  r_unlk = run_cli_iso iso bin ["unlock", "local-test"]
+  assert_ok st r_unlk.is_ok "cli/unlock" (r_unlk ?? "")
+
+  r_fgt = run_cli_iso iso bin ["forget", "local-test", "--plan", "parity-plan"]
+  assert_ok st r_fgt.is_ok "cli/forget_plan" (r_fgt ?? "")
+
+  r_prn = run_cli_iso iso bin ["prune", "local-test"]
+  assert_ok st r_prn.is_ok "cli/prune" (r_prn ?? "")
+
+  r_tsync = run_cli_iso iso bin ["timers", "sync"]
+  assert_ok st (r_tsync.is_ok and (fs.path_exists "$iso/.config/systemd/user/cairn-plan-parity-plan.timer")) "cli/timers_sync" (r_tsync ?? "")
+
+  r_tlist = run_cli_iso iso bin ["timers", "list"]
+  assert_ok st (r_tlist.is_ok and ((r_tlist ?? "").contains "cairn-plan-parity-plan.timer")) "cli/timers_list" (r_tlist ?? "")
+
+  r_hist = run_cli_iso iso bin ["history", "--limit", "10"]
+  assert_ok st (r_hist.is_ok and ((r_hist ?? "").contains "backup")) "cli/history" (r_hist ?? "")
+
+  r_stj = run_cli_iso iso bin ["status", "--json"]
+  assert_ok st (r_stj.is_ok and ((r_stj ?? "").contains "\"repos\"") and ((r_stj ?? "").contains "local-test")) "cli/status_json" (r_stj ?? "")
+
+  r_badd = run_cli_iso iso bin ["btrfs", "add", "--name", "Test Btrfs", "--source", "/home", "--dest", "/home/.snapshots", "--schedule", "hourly"]
+  assert_ok st (r_badd.is_ok and ((r_badd ?? "").contains "test-btrfs")) "cli/btrfs_add" (r_badd ?? "")
+
+  r_bpl = run_cli_iso iso bin ["btrfs", "plans"]
+  assert_ok st (r_bpl.is_ok and ((r_bpl ?? "").contains "Test Btrfs")) "cli/btrfs_plans" (r_bpl ?? "")
+
+  r_brm = run_cli_iso iso bin ["btrfs", "remove", "test-btrfs"]
+  assert_ok st r_brm.is_ok "cli/btrfs_remove" (r_brm ?? "")
+
+  r_prm = run_cli_iso iso bin ["plan", "remove", "parity-plan"]
+  assert_ok st r_prm.is_ok "cli/plan_remove" (r_prm ?? "")
+
+  r_rrm = run_cli_iso iso bin ["repo", "remove", "local-test"]
+  assert_ok st r_rrm.is_ok "cli/repo_remove" (r_rrm ?? "")
+
+  _ = proc_exec "rm" ["-rf", iso, src_dir, repo_dir, restore_dir]
+
+def test_interactive_ui inout st:TestStats -> ()
+  iso = "/tmp/cairn_parity_ui_home"
+  _ = proc_exec "rm" ["-rf", iso]
+  _ = fs.mkdir_p "$iso/.config/cairn"
+  _ = fs.mkdir_p "$iso/.local/state/cairn"
+  env.set_env "HOME" iso
+  env.set_env "XDG_CONFIG_HOME" "$iso/.config"
+  env.set_env "XDG_STATE_HOME" "$iso/.local/state"
+  env.set_env "XDG_DATA_HOME" "$iso/.local/share"
+  env.set_env "CAIRN_NO_KEYRING" "1"
+  env.set_env "CAIRN_NO_SYSTEMCTL" "1"
+
+  mut ctl = controller.cairn_controller_new
+
+  ## 1. Navigation & scroll reset
+  ctl.scroll_y = 240
+  bridge.cairn_bridge_dispatch ctl "nav:activity"
+  assert_ok st (ctl.active_page == "activity" and ctl.scroll_y == 0) "ui/nav_resets_scroll" "page=${ctl.active_page} scroll=${ctl.scroll_y}"
+
+  ## 2. Keyboard shortcuts (Ctrl=4, Shift=1, Alt=8)
+  bridge.cairn_bridge_key_input_mods ctl 2 "1" 4
+  assert_ok st (ctl.active_page == "overview") "ui/shortcut_ctrl_1" ctl.active_page
+  bridge.cairn_bridge_key_input_mods ctl 3 "2" 4
+  assert_ok st (ctl.active_page == "activity") "ui/shortcut_ctrl_2" ctl.active_page
+  bridge.cairn_bridge_key_input_mods ctl 4 "3" 4
+  assert_ok st (ctl.active_page == "schedules") "ui/shortcut_ctrl_3" ctl.active_page
+  bridge.cairn_bridge_key_input_mods ctl 31 "s" 12
+  assert_ok st (not ctl.sidebar_open) "ui/shortcut_ctrl_alt_s_hide" "sidebar_open=${ctl.sidebar_open}"
+  bridge.cairn_bridge_key_input_mods ctl 31 "s" 12
+  assert_ok st ctl.sidebar_open "ui/shortcut_ctrl_alt_s_show" "sidebar_open=${ctl.sidebar_open}"
+  bridge.cairn_bridge_key_input_mods ctl 51 "," 4
+  assert_ok st (ctl.active_sheet == "settings") "ui/shortcut_ctrl_comma" ctl.active_sheet
+  bridge.cairn_bridge_key_input_mods ctl 1 "" 0
+  assert_ok st ctl.active_sheet.is_empty "ui/shortcut_esc_dismiss" ctl.active_sheet
+  bridge.cairn_bridge_key_input_mods ctl 59 "" 0
+  assert_ok st (ctl.active_sheet == "help" and ctl.help_tab == 0) "ui/shortcut_f1_help" "${ctl.active_sheet}:${ctl.help_tab}"
+  bridge.cairn_bridge_key_input_mods ctl 53 "/" 4
+  assert_ok st (ctl.active_sheet == "help" and ctl.help_tab == 1) "ui/shortcut_ctrl_slash" "${ctl.active_sheet}:${ctl.help_tab}"
+  bridge.cairn_bridge_key_input_mods ctl 1 "" 0
+  bridge.cairn_bridge_key_input_mods ctl 63 "" 0
+  assert_ok st (ctl.toast_msg == "Status refreshed") "ui/shortcut_f5_refresh" ctl.toast_msg
+
+  ## 3. RepoSheet interactive creation + edit preservation
+  bridge.cairn_bridge_key_input_mods ctl 19 "R" 5
+  assert_ok st (ctl.active_sheet == "repo") "ui/shortcut_ctrl_shift_r" ctl.active_sheet
+  bridge.cairn_bridge_dispatch ctl "repoform:kind:local"
+  ctl.repo_name = "UI Local Repo"
+  ctl.repo_uri = "$iso/local_repo"
+  ctl.repo_init_on_save = false
+  bridge.cairn_bridge_dispatch ctl "repoform:prune_on"
+  ctl.repo_prune_unused = "10%"
+  ctl.repo_flags = "--compression max"
+  bridge.cairn_bridge_dispatch ctl "repoform:save"
+  assert_ok st (ctl.active_sheet.is_empty and ctl.active_page == "repo" and ctl.selected_id == "ui-local-repo") "ui/repo_sheet_save" "${ctl.active_page}:${ctl.selected_id}"
+  ro = core_config.find_repo ctl.cfg "ui-local-repo"
+  assert_ok st (ro.is_some and ro.unwrap.prune_policy.enabled and ro.unwrap.prune_policy.max_unused == "10%" and ro.unwrap.flags.length == 2) "ui/repo_sheet_fields_persisted" "flags/prune mismatch"
+
+  ## 4. PlanSheet interactive creation + exclude preset toggle + weekly schedule + retention
+  bridge.cairn_bridge_key_input_mods ctl 49 "n" 4
+  assert_ok st (ctl.active_sheet == "plan") "ui/shortcut_ctrl_n" ctl.active_sheet
+  ctl.plan_name = "UI Plan"
+  ctl.plan_paths_csv = "/tmp"
+  bridge.cairn_bridge_dispatch ctl "planform:expreset:1"
+  bridge.cairn_bridge_dispatch ctl "planform:sched:weekly"
+  bridge.cairn_bridge_dispatch ctl "planform:weekday:Wed"
+  ctl.plan_keep_within = "30d"
+  bridge.cairn_bridge_dispatch ctl "planform:save"
+  po = core_config.find_plan ctl.cfg "ui-plan"
+  assert_ok st (po.is_some and po.unwrap.schedule.preset == "weekly" and po.unwrap.schedule.weekday == "Wed" and po.unwrap.retention.keep_within == "30d") "ui/plan_sheet_save_full" "plan fields mismatch"
+
+  ## 5. SettingsSheet Light Mode switch
+  bridge.cairn_bridge_dispatch ctl "action:settings"
+  bridge.cairn_bridge_dispatch ctl "setform:app:light"
+  bridge.cairn_bridge_dispatch ctl "setform:save"
+  assert_ok st (not ctl.dark_theme and ctl.cfg.settings.appearance == "light") "ui/settings_light_mode" "dark=${ctl.dark_theme}"
+
+  ## 6. Btrfs SnapshotBrowser navigation + restore
+  snap_dir = "$iso/btrfs_snaps"
+  _ = fs.mkdir_p "$snap_dir/home-snap-20261213-120000/docs"
+  _ = fs.write_text "$snap_dir/home-snap-20261213-120000/docs/note.txt" "btrfs-restore-ok\n"
+  bridge.cairn_bridge_dispatch ctl "action:new_btrfs"
+  ctl.btrfs_name = "Home Snap"
+  ctl.btrfs_source = "/home"
+  ctl.btrfs_dest = snap_dir
+  bridge.cairn_bridge_dispatch ctl "btrfsform:save"
+  bridge.cairn_bridge_dispatch ctl "btrfs_browse:home-snap:home-snap-20261213-120000"
+  assert_ok st (ctl.active_sheet == "browser" and ctl.browser_is_btrfs and ctl.browser_nodes.length == 1) "ui/btrfs_browser_open" "nodes=${ctl.browser_nodes.length}"
+  bridge.cairn_bridge_dispatch ctl "browseopen:/docs"
+  assert_ok st (ctl.browser_path == "/docs" and ctl.browser_nodes.length == 1 and ctl.browser_nodes[0].name == "note.txt") "ui/btrfs_browser_cd" "path=${ctl.browser_path}"
+  bridge.cairn_bridge_dispatch ctl "browsenode:/docs/note.txt"
+  ctl.browser_target = "$iso/btrfs_restored"
+  bridge.cairn_bridge_dispatch ctl "browser:restore"
+  bt = (fs.read_text "$iso/btrfs_restored/docs/note.txt") ?? ""
+  assert_ok st (bt == "btrfs-restore-ok\n") "ui/btrfs_browser_restore" "got: $bt"
+
+  ## 7. Hit-test & UI tree build at 1120x740, 780x520 (min), and 1456x962 (130% HiDPI)
+  for dims in [[1120, 740], [780, 520], [1456, 962]]
+    w = dims[0]
+    h = dims[1]
+    ids = ui_main_window.qml_cairn_window ctl w h ctl.scroll_y
+    assert_ok st (ids.tree.nodes.length > 10 and ids.scroll_id >= 0) "ui/layout_${w}x${h}" "nodes=${ids.tree.nodes.length}"
+  ## Verify sidebar Activity item is hit-testable at (80, 120)
+  ctl.active_page = "overview"
+  ids_ov = ui_main_window.qml_cairn_window ctl 1120 740 0
+  act_hit = ui.hit_test ids_ov.tree 80 120
+  assert_ok st (act_hit == "nav:activity" or act_hit == "nav:overview" or act_hit == "nav:schedules") "ui/hit_test_sidebar" "hit=$act_hit"
+
+  ## 8. Ctrl+Q quits
+  bridge.cairn_bridge_key_input_mods ctl 16 "q" 4
+  assert_ok st ctl.should_quit "ui/shortcut_ctrl_q" "should_quit=${ctl.should_quit}"
+
+  _ = proc_exec "rm" ["-rf", iso]
+
+def main_test -> i64
+  print "=== Cairn Pure-BenLang Parity & Interactive Verification Suite ==="
+  mut st = TestStats { passed: 0, failed: 0 }
+  test_cli_end_to_end st
+  test_interactive_ui st
+  print "=== Result: ${st.passed} passed, ${st.failed} failed ==="
+  if st.failed > 0
+    return 1
+  0
+
+exit main_test

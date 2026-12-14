@@ -46,21 +46,41 @@ struct CairnController
   repo_rclone_remote: String
   repo_rclone_path: String
   repo_uri: String
+  repo_pw_source: String
   repo_pw: String
   repo_pw_file: String
+  repo_init_on_save: bool
   repo_auto_unlock: bool
   repo_prune_on: bool
+  repo_prune_cal: String
+  repo_prune_unused: String
   repo_check_on: bool
+  repo_check_cal: String
+  repo_check_subset: String
+  repo_flags: String
+  repo_test_msg: String
+  repo_test_ok: bool
   ## PlanSheet form state
   plan_edit_id: String
   plan_name: String
   plan_repo_id: String
   plan_paths_csv: String
   plan_excludes_csv: String
+  plan_exclude_caches: bool
+  plan_one_fs: bool
+  plan_tags_csv: String
   plan_sched_preset: String
   plan_sched_time: String
-  plan_keep_daily: i64
-  plan_keep_weekly: i64
+  plan_sched_weekday: String
+  plan_sched_custom: String
+  plan_sched_delay: String
+  plan_keep_last: String
+  plan_keep_hourly: String
+  plan_keep_daily: String
+  plan_keep_weekly: String
+  plan_keep_monthly: String
+  plan_keep_yearly: String
+  plan_keep_within: String
   plan_prune_after: bool
   ## BtrfsSheet form state
   btrfs_edit_id: String
@@ -70,6 +90,11 @@ struct CairnController
   btrfs_sched: String
   btrfs_ro: bool
   btrfs_pkexec: bool
+  btrfs_keep_last: String
+  btrfs_keep_hourly: String
+  btrfs_keep_daily: String
+  btrfs_keep_weekly: String
+  btrfs_keep_monthly: String
   ## SettingsSheet form state
   set_appearance: String
   set_restic_bin: String
@@ -83,6 +108,7 @@ struct CairnController
   browser_repo_id: String
   browser_snap_id: String
   browser_path: String
+  browser_filter: String
   browser_target: String
   browser_selected: String
   browser_nodes: Array[SnapshotNode]
@@ -171,20 +197,40 @@ def cairn_controller_new -> CairnController
     repo_rclone_remote: "",
     repo_rclone_path: "Backups/cairn",
     repo_uri: "",
+    repo_pw_source: "keyring",
     repo_pw: "",
     repo_pw_file: "",
+    repo_init_on_save: true,
     repo_auto_unlock: true,
     repo_prune_on: false,
+    repo_prune_cal: "Sun *-*-* 03:30:00",
+    repo_prune_unused: "5%",
     repo_check_on: false,
+    repo_check_cal: "Mon *-*-* 04:00:00",
+    repo_check_subset: "5%",
+    repo_flags: "",
+    repo_test_msg: "",
+    repo_test_ok: false,
     plan_edit_id: "",
     plan_name: "",
     plan_repo_id: "",
     plan_paths_csv: "",
     plan_excludes_csv: "**/.cache/**,**/node_modules/**",
+    plan_exclude_caches: true,
+    plan_one_fs: false,
+    plan_tags_csv: "",
     plan_sched_preset: "daily",
     plan_sched_time: "02:00",
-    plan_keep_daily: 14,
-    plan_keep_weekly: 8,
+    plan_sched_weekday: "Sun",
+    plan_sched_custom: "",
+    plan_sched_delay: "300",
+    plan_keep_last: "5",
+    plan_keep_hourly: "24",
+    plan_keep_daily: "14",
+    plan_keep_weekly: "8",
+    plan_keep_monthly: "12",
+    plan_keep_yearly: "3",
+    plan_keep_within: "",
     plan_prune_after: false,
     btrfs_edit_id: "",
     btrfs_name: "",
@@ -193,6 +239,11 @@ def cairn_controller_new -> CairnController
     btrfs_sched: "hourly",
     btrfs_ro: true,
     btrfs_pkexec: false,
+    btrfs_keep_last: "5",
+    btrfs_keep_hourly: "24",
+    btrfs_keep_daily: "7",
+    btrfs_keep_weekly: "4",
+    btrfs_keep_monthly: "6",
     set_appearance: cfg.settings.appearance,
     set_restic_bin: cfg.settings.restic_binary,
     set_rclone_bin: cfg.settings.rclone_binary,
@@ -204,6 +255,7 @@ def cairn_controller_new -> CairnController
     browser_repo_id: "",
     browser_snap_id: "",
     browser_path: "/",
+    browser_filter: "",
     browser_target: "/tmp/cairn-restore",
     browser_selected: "",
     browser_nodes: [],

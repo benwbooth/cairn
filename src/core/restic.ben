@@ -304,6 +304,8 @@ def forget_plan cfg:CairnConfig repo:Repo plan:Plan trigger:String -> () ! Proce
 
 def prune_repo cfg:CairnConfig repo:Repo trigger:String -> () ! ProcessError
   pw = _require_pw repo "" ?
+  if repo.auto_unlock
+    _ = _run_restic_with_env cfg repo pw ["unlock"]
   mut db = core_db.open_db
   op_id = core_db.start_operation db "prune" repo.id "" "" trigger
   mut args: Array[String] = ["prune"]
@@ -322,6 +324,8 @@ def prune_repo cfg:CairnConfig repo:Repo trigger:String -> () ! ProcessError
 
 def check_repo cfg:CairnConfig repo:Repo subset:String trigger:String -> () ! ProcessError
   pw = _require_pw repo "" ?
+  if repo.auto_unlock
+    _ = _run_restic_with_env cfg repo pw ["unlock"]
   mut db = core_db.open_db
   op_id = core_db.start_operation db "check" repo.id "" "" trigger
   mut args: Array[String] = ["check"]
@@ -376,8 +380,18 @@ def run_plan cfg:CairnConfig plan:Plan trigger:String dry_run:bool -> BackupOutc
     fail "Repository '${plan.repo_id}' not found"
   repo = repo_opt.unwrap
   pw = _require_pw repo "" ?
+  if repo.auto_unlock and not dry_run
+    _ = _run_restic_with_env cfg repo pw ["unlock"]
   mut db = core_db.open_db
   op_id = core_db.start_operation db "backup" repo.id plan.id "" trigger
+  if not dry_run
+    for hk in plan.hooks
+      if (hk.phase == "pre_backup" or hk.phase == "before_backup") and not hk.command.trim.is_empty
+        hr = process.run_sh hk.command
+        if hr.is_err and hk.on_error != "ignore"
+          core_db.finish_operation db (OperationFinish { op_id: op_id, status: "error", error_message: "pre-backup hook failed", log_text: "Hook failed: ${hk.command}", percent_done: 0 })
+          sqlite.close db
+          fail "pre-backup hook failed"
   core_live.write_live (LiveOp {
     op_id: op_id,
     kind: "backup",
@@ -438,6 +452,9 @@ def run_plan cfg:CairnConfig plan:Plan trigger:String dry_run:bool -> BackupOutc
       bytes_added = core_util.val_as_i64 (core_util.entry_lookup es "data_added") 0
       total_bytes = core_util.val_as_i64 (core_util.entry_lookup es "total_bytes_processed") 0
 
+  if dry_run
+    snap_id = ""
+
   mut status = "success"
   mut err_msg = ""
   if not res.is_ok
@@ -445,6 +462,10 @@ def run_plan cfg:CairnConfig plan:Plan trigger:String dry_run:bool -> BackupOutc
     err_msg = err_txt.trim
     if err_msg.is_empty
       err_msg = "restic backup failed"
+  elif not dry_run
+    for hk in plan.hooks
+      if (hk.phase == "post_backup" or hk.phase == "after_backup") and not hk.command.trim.is_empty
+        _ = process.run_sh hk.command
 
   mut pct_done: i64 = 0
   if res.is_ok

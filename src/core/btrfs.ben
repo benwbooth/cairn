@@ -6,6 +6,7 @@ import sqlite
 import string
 import core_config
 import core_db
+import core_restic
 import core_util
 
 struct BtrfsMount
@@ -207,3 +208,25 @@ def restore_files plan:BtrfsPlan snap_name:String target:String rel_paths:Array[
     _ = fs.mkdir_p (fs.parent_dir dst)
     _ = process.run_cmd "cp" ["-a", "--reflink=auto", src, dst] ?
   ()
+
+def ls_snapshot plan:BtrfsPlan snap_name:String dir_path:String -> Array[SnapshotNode]
+  mut out: Array[SnapshotNode] = []
+  snap_root = "${plan.snapshot_dir}/$snap_name"
+  mut rel = string.strip_prefix (dir_path.trim) "/"
+  mut target_dir = snap_root
+  if not rel.is_empty
+    target_dir = "$snap_root/$rel"
+  if not (fs.path_exists target_dir)
+    return out
+  for nm in fs.list_dir target_dir
+    if nm.is_empty or nm == "." or nm == ".."
+      continue
+    full = "$target_dir/$nm"
+    mut vpath = "/$nm"
+    if not rel.is_empty
+      vpath = "/$rel/$nm"
+    mut kind = "file"
+    if fs_is_dir full
+      kind = "dir"
+    out.push (SnapshotNode { name: nm, path: vpath, kind: kind, size: 0, mtime: "" })
+  out

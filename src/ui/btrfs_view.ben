@@ -32,7 +32,9 @@ def qml_cairn_btrfs ctl:CairnController scroll_y:i64 th:CairnTheme -> El
       ui.Column spacing=2 flex=1 children=[
         ui.Label text=sn.name size=13 bold=true mono=true fg=th.fg height=18,
         ui.Label text=sn.path size=11 fg=th.fg_muted height=16
-      ]
+      ],
+      ui.Button text="Browse & Restore…" width=156 height=28 radius=14 size=12 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="btrfs_browse:${bp.id}:${sn.name}",
+      ui.Button text="Delete" width=68 height=28 radius=14 size=12 has_bg=true bg=(ui.rgba 255 69 58 38) has_fg=true fg=th.danger action="btrfs_del_snap_ask:${bp.id}:${sn.name}"
     ])
   if srows.is_empty
     srows.push (ui.Label text="No snapshots found in ${bp.snapshot_dir}. Click Snapshot Now to create one." size=13 fg=th.fg_muted height=48 align=1)
@@ -46,10 +48,10 @@ def qml_cairn_btrfs ctl:CairnController scroll_y:i64 th:CairnTheme -> El
         ],
         ui.Label text="${bp.source_subvolume}  →  ${bp.snapshot_dir}" size=12 mono=true fg=th.fg_muted height=16
       ],
-      ui.Button text="Snapshot Now" width=116 height=32 radius=16 primary=true action="btrfs_snap:${bp.id}",
-      ui.Button text="Apply Retention" width=118 height=32 radius=16 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="btrfs_ret:${bp.id}",
-      ui.Button text="Edit…" width=74 height=32 radius=16 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="action:edit_btrfs:${bp.id}",
-      ui.Button text="Delete" width=74 height=32 radius=16 has_bg=true bg=(ui.rgba 255 69 58 45) has_fg=true fg=th.danger action="del_btrfs_ask:${bp.id}"
+      ui.Button text="Snapshot Now" width=124 height=32 radius=16 primary=true action="btrfs_snap:${bp.id}",
+      ui.Button text="Apply Retention" width=126 height=32 radius=16 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="btrfs_ret:${bp.id}",
+      ui.Button text="Edit…" width=76 height=32 radius=16 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="action:edit_btrfs:${bp.id}",
+      ui.Button text="Delete" width=76 height=32 radius=16 has_bg=true bg=(ui.rgba 255 69 58 45) has_fg=true fg=th.danger action="del_btrfs_ask:${bp.id}"
     ],
     ui.Row spacing=12 height=82 children=[
       ui.Card pad=14 spacing=4 height=82 flex=1 radius=12 bg=th.card_bg border=th.card_border children=[

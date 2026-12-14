@@ -10,7 +10,7 @@ def qml_cairn_confirm_sheet ctl:CairnController win_w:i64 win_h:i64 th:CairnThem
     ui.WrapLabel text=ctl.confirm_msg size=13 fg=th.fg_muted,
     ui.Row spacing=8 height=34 children=[
       ui.Spacer flex=1,
-      ui.Button text="Cancel" width=86 height=32 radius=16 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="sheet:close",
+      ui.Button text="Cancel" width=86 height=32 radius=16 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="sheet:close",
       ui.Button text=ctl.confirm_ok width=140 height=32 radius=16 has_bg=true bg=th.danger has_fg=true fg=(ui.rgb 255 255 255) action="confirm:ok"
     ]
   ]

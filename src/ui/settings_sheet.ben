@@ -5,7 +5,7 @@ import ui_theme
 import ui_modal
 
 def _app_pill label:String k:String cur:String th:CairnTheme -> El
-  mut bg = ui.rgb 54 55 59
+  mut bg = th.btn_bg
   mut fg = th.fg
   if cur == k
     bg = th.accent
@@ -33,7 +33,7 @@ def qml_cairn_settings_sheet ctl:CairnController win_w:i64 win_h:i64 th:CairnThe
     ui.Checkbox label="Automatically sync systemd --user timers on config save" checked=ctl.set_auto_sync action="setform:auto_sync",
     ui.Row spacing=8 height=34 children=[
       ui.Spacer flex=1,
-      ui.Button text="Cancel" width=86 height=32 radius=16 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="sheet:close",
+      ui.Button text="Cancel" width=86 height=32 radius=16 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="sheet:close",
       ui.Button text="Save Settings" width=124 height=32 radius=16 primary=true action="setform:save"
     ]
   ]

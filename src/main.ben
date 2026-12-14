@@ -4,6 +4,7 @@ import env
 import fs
 import string
 import ui
+import wayland
 import cli
 import controller
 import bridge
@@ -23,6 +24,71 @@ def _detect_dark_theme ctl:CairnController -> bool
     if txt.contains "\"light\""
       return false
   true
+
+def _render_ppm ctl:CairnController win_w:i64 win_h:i64 path:String -> ()
+  c = ui.canvas_new win_w win_h
+  ids = ui_main_window.qml_cairn_window ctl win_w win_h ctl.scroll_y
+  ui.render_tree_hovered c ids.tree ""
+  _ = ui.save_ppm c path
+
+def _run_cairn_test inout ctl:CairnController steps_raw:String inout win_w:i64 inout win_h:i64 -> ()
+  for raw_step in steps_raw.split ";"
+    step = raw_step.trim
+    if step.is_empty
+      continue
+    if step.starts_with "page="
+      rest = step[5:]
+      if rest.contains ":"
+        bridge.cairn_bridge_dispatch ctl "nav:$rest"
+      else
+        bridge.cairn_bridge_dispatch ctl "nav:$rest"
+    elif step == "light"
+      ctl.dark_theme = false
+    elif step == "dark"
+      ctl.dark_theme = true
+    elif step == "sheet=repo"
+      bridge.cairn_bridge_dispatch ctl "action:add_repo"
+    elif step == "sheet=plan"
+      bridge.cairn_bridge_dispatch ctl "action:new_plan"
+    elif step == "sheet=btrfs"
+      bridge.cairn_bridge_dispatch ctl "action:new_btrfs"
+    elif step == "sheet=settings"
+      bridge.cairn_bridge_dispatch ctl "action:settings"
+    elif step == "sheet=help"
+      bridge.cairn_bridge_dispatch ctl "action:help"
+    elif step == "sheet=shortcuts"
+      bridge.cairn_bridge_dispatch ctl "action:shortcuts"
+    elif step == "sheet=menu"
+      ctl.show_app_menu = true
+    elif step.starts_with "edit=repo:"
+      bridge.cairn_bridge_dispatch ctl "action:edit_repo:${step[10:]}"
+    elif step.starts_with "edit=plan:"
+      bridge.cairn_bridge_dispatch ctl "action:edit_plan:${step[10:]}"
+    elif step.starts_with "edit=btrfs:"
+      bridge.cairn_bridge_dispatch ctl "action:edit_btrfs:${step[11:]}"
+    elif step.starts_with "size="
+      wh = step[5:].split "x"
+      if wh.length == 2
+        nw = wh[0].to_i64 ?? 0
+        nh = wh[1].to_i64 ?? 0
+        if nw >= 640 and nh >= 480
+          win_w = nw
+          win_h = nh
+    elif step.starts_with "scroll="
+      ctl.scroll_y = step[7:].to_i64 ?? 0
+      if ctl.scroll_y < 0
+        ctl.scroll_y = 0
+    elif step.starts_with "act="
+      bridge.cairn_bridge_dispatch ctl step[4:]
+    elif step.starts_with "key="
+      parts = step[4:].split ":"
+      if parts.length >= 3
+        kc = parts[0].to_i64 ?? 0
+        ch = parts[1]
+        md = parts[2].to_i64 ?? 0
+        bridge.cairn_bridge_key_input_mods ctl kc ch md
+    elif step.starts_with "shot="
+      _render_ppm ctl win_w win_h step[5:]
 
 def main_run -> i64
   args = cli_args
@@ -76,20 +142,35 @@ def main_run -> i64
   if not open_sheet.is_empty
     if open_sheet == "repo"
       bridge.cairn_bridge_dispatch ctl "action:add_repo"
+    elif open_sheet == "plan"
+      bridge.cairn_bridge_dispatch ctl "action:new_plan"
+    elif open_sheet == "btrfs"
+      bridge.cairn_bridge_dispatch ctl "action:new_btrfs"
     elif open_sheet == "settings"
       bridge.cairn_bridge_dispatch ctl "action:settings"
+    elif open_sheet == "help"
+      bridge.cairn_bridge_dispatch ctl "action:help"
     elif open_sheet == "menu"
       ctl.show_app_menu = true
 
-  mut win_w: i64 = 1120
-  mut win_h: i64 = 740
-  mut scroll_y: i64 = (env.get "BENUI_SCROLL_Y" ?? "0").to_i64 ?? 0
+  mut win_w: i64 = (env.get "BENUI_WIDTH" ?? "1120").to_i64 ?? 1120
+  mut win_h: i64 = (env.get "BENUI_HEIGHT" ?? "740").to_i64 ?? 740
+  if win_w < 640
+    win_w = 1120
+  if win_h < 480
+    win_h = 740
+  ctl.scroll_y = (env.get "BENUI_SCROLL_Y" ?? "0").to_i64 ?? 0
+
+  test_steps = (env.get "CAIRN_TEST") ?? ""
+  if not test_steps.is_empty
+    _run_cairn_test ctl test_steps win_w win_h
+    if not screenshot_arg.is_empty
+      _render_ppm ctl win_w win_h screenshot_arg
+    core_mount_browse.unmount_all
+    return 0
 
   if not screenshot_arg.is_empty
-    c = ui.canvas_new win_w win_h
-    ids = ui_main_window.qml_cairn_window ctl win_w win_h scroll_y
-    ui.render_tree_hovered c ids.tree ""
-    _ = ui.save_ppm c screenshot_arg
+    _render_ppm ctl win_w win_h screenshot_arg
     core_mount_browse.unmount_all
     return 0
 
@@ -104,14 +185,16 @@ def main_run -> i64
     canvas = ui.canvas_new win_w win_h
     mut dirty = true
     mut hovered = ""
-    mut ids = ui_main_window.qml_cairn_window ctl win_w win_h scroll_y
+    mut dragging_sb = false
+    mut sb_grab_off: i64 = 0
+    mut ids = ui_main_window.qml_cairn_window ctl win_w win_h ctl.scroll_y
 
     while not ctl.should_quit
       if dirty
-        ids = ui_main_window.qml_cairn_window ctl win_w win_h scroll_y
+        ids = ui_main_window.qml_cairn_window ctl win_w win_h ctl.scroll_y
         if ids.scroll_id >= 0 and ids.scroll_id < ids.tree.nodes.length
           if ids.tree.nodes[ids.scroll_id].kind == "scroll"
-            scroll_y = ids.tree.nodes[ids.scroll_id].value
+            ctl.scroll_y = ids.tree.nodes[ids.scroll_id].value
         ui.render_tree_hovered canvas ids.tree hovered
         _ = ui.window_present canvas
         dirty = false
@@ -119,17 +202,32 @@ def main_run -> i64
       mut ev: i64 = -1
       if is_shot
         ev = ui.window_wait_event
-      else
+      elif not ctl.live_ops.is_empty
         ev = ui.window_wait_event_timeout 250
+      else
+        ev = ui.window_wait_event
 
       if ev < 0
         if ev == -1
           ctl.should_quit = true
-      elif ev == 1
-        act = ui.hit_test ids.tree ui.mouse_x ui.mouse_y
-        if not act.is_empty
-          bridge.cairn_bridge_dispatch ctl act
+      elif ev == 0
+        if not ctl.live_ops.is_empty
+          controller.refresh_state ctl
           dirty = true
+      elif ev == 1
+        mx = ui.mouse_x
+        my = ui.mouse_y
+        if ids.scroll_id >= 0 and (ui.scrollbar_hit ids.tree ids.scroll_id mx my)
+          dragging_sb = true
+          sb_grab_off = ui.scrollbar_thumb_offset ids.tree ids.scroll_id my
+          ui.set_scrollbar_dragging true
+          ctl.scroll_y = ui.scrollbar_y_for_mouse ids.tree ids.scroll_id my sb_grab_off
+          dirty = true
+        else
+          act = ui.hit_test ids.tree mx my
+          if not act.is_empty
+            bridge.cairn_bridge_dispatch ctl act
+            dirty = true
       elif ev == 2
         nw = ui.window_width
         nh = ui.window_height
@@ -139,17 +237,27 @@ def main_run -> i64
           ui.canvas_resize canvas win_w win_h
           dirty = true
       elif ev == 3
-        scroll_y += ui.ui_scroll_dy
-        if scroll_y < 0
-          scroll_y = 0
+        ctl.scroll_y += ui.ui_scroll_dy
+        if ctl.scroll_y < 0
+          ctl.scroll_y = 0
         dirty = true
       elif ev == 4
-        bridge.cairn_bridge_key_input ctl ui.key_code ui.key_char
+        mods = wayland.sget wayland.wl_state 36
+        bridge.cairn_bridge_key_input_mods ctl ui.key_code ui.key_char mods
         dirty = true
       elif ev == 5
-        nhov = ui.hit_test ids.tree ui.mouse_x ui.mouse_y
-        if nhov != hovered
-          hovered = nhov
+        if dragging_sb
+          ctl.scroll_y = ui.scrollbar_y_for_mouse ids.tree ids.scroll_id ui.mouse_y sb_grab_off
+          dirty = true
+        else
+          nhov = ui.hit_test ids.tree ui.mouse_x ui.mouse_y
+          if nhov != hovered
+            hovered = nhov
+            dirty = true
+      elif ev == 6
+        if dragging_sb
+          dragging_sb = false
+          ui.set_scrollbar_dragging false
           dirty = true
     core_mount_browse.unmount_all
   else

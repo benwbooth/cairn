@@ -20,4 +20,4 @@ def modal_sheet win_w:i64 win_h:i64 card_w:i64 th:CairnTheme kids:Array[El] -> E
   ]
 
 def sheet_close_btn th:CairnTheme -> El
-  ui.Button text="@icon:dialog-close-symbolic|edit-delete-symbolic" width=28 height=28 pad=6 radius=14 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="sheet:close"
+  ui.Button text="@icon:dialog-close-symbolic|edit-delete-symbolic" width=28 height=28 pad=6 radius=14 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="sheet:close"

@@ -66,16 +66,16 @@ def qml_cairn_repo ctl:CairnController scroll_y:i64 th:CairnTheme -> El
         ],
         ui.Label text=rp.uri size=12 mono=true fg=th.fg_muted height=16
       ],
-      ui.Button text="Refresh" width=84 height=32 radius=16 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="repo_op:refresh:${rp.id}",
-      ui.Button text="Console…" width=102 height=32 radius=16 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="console:${rp.id}",
-      ui.Button text="Edit…" width=76 height=32 radius=16 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="action:edit_repo:${rp.id}",
+      ui.Button text="Refresh" width=86 height=32 radius=16 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="repo_op:refresh:${rp.id}",
+      ui.Button text="Console…" width=104 height=32 radius=16 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="console:${rp.id}",
+      ui.Button text="Edit…" width=76 height=32 radius=16 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="action:edit_repo:${rp.id}",
       ui.Button text="Delete" width=76 height=32 radius=16 has_bg=true bg=(ui.rgba 255 69 58 45) has_fg=true fg=th.danger action="del_repo_ask:${rp.id}"
     ],
     ui.Flow spacing=8 children=[
-      ui.Button text="Check Integrity" height=30 pad=12 radius=15 size=12 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="repo_op:check:${rp.id}",
-      ui.Button text="Prune Unused Data" height=30 pad=12 radius=15 size=12 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="repo_op:prune:${rp.id}",
-      ui.Button text="Recalculate Stats" height=30 pad=12 radius=15 size=12 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="repo_op:stats:${rp.id}",
-      ui.Button text="Unlock" height=30 pad=12 radius=15 size=12 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="repo_op:unlock:${rp.id}",
+      ui.Button text="Check Integrity" height=30 pad=12 radius=15 size=12 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="repo_op:check:${rp.id}",
+      ui.Button text="Prune Unused Data" height=30 pad=12 radius=15 size=12 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="repo_op:prune:${rp.id}",
+      ui.Button text="Recalculate Stats" height=30 pad=12 radius=15 size=12 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="repo_op:stats:${rp.id}",
+      ui.Button text="Unlock" height=30 pad=12 radius=15 size=12 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="repo_op:unlock:${rp.id}",
       ui.Button text="New Plan for Repo…" height=30 pad=14 radius=15 size=12 primary=true action="action:new_plan_repo:${rp.id}"
     ],
     ui.Row spacing=12 height=82 children=[
@@ -118,7 +118,8 @@ def qml_cairn_repo ctl:CairnController scroll_y:i64 th:CairnTheme -> El
           ui.Label text=sn.time size=12 bold=true fg=th.fg height=18,
           ui.Label text=(string.join sn.paths ", ") size=11 fg=th.fg_muted height=16
         ],
-        ui.Button text="Browse & Restore…" width=140 height=28 radius=14 size=12 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="browse:${rp.id}:${sn.snapshot_id}"
+        ui.Button text="Browse & Restore…" width=156 height=28 radius=14 size=12 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="browse:${rp.id}:${sn.snapshot_id}",
+        ui.Button text="Forget" width=68 height=28 radius=14 size=12 has_bg=true bg=(ui.rgba 255 69 58 38) has_fg=true fg=th.danger action="forget_snap_ask:${rp.id}:${sn.snapshot_id}"
       ])
     if srows.is_empty
       srows.push (ui.Label text="No cached snapshots yet. Click Refresh or run a backup plan." size=13 fg=th.fg_muted height=44 align=1)

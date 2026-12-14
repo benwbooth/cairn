@@ -6,14 +6,19 @@ import ui_theme
 def qml_cairn_toast ctl:CairnController win_w:i64 win_h:i64 th:CairnTheme -> El
   mut bg = ui.rgba 32 34 40 245
   mut rim = th.glass_rim
-  mut fg = th.fg
+  mut fg = ui.rgb 245 245 247
+  if not th.dark
+    bg = ui.rgba 248 248 250 248
+    rim = th.card_border
+    fg = th.fg
   if ctl.toast_err
     bg = ui.rgba 78 24 24 245
     rim = ui.rgba 255 69 58 140
+    fg = ui.rgb 255 245 245
   tw: i64 = 460
   tx = (win_w - tw) / 2
   ty = win_h - 64
-  ui.Popup x=tx y=ty width=tw dismiss_action="toast:close" children=[
+  ui.Popup x=tx y=ty width=tw dismiss_action="" children=[
     ui.Card pad=10 spacing=10 width=tw radius=16 bg=bg border=rim action="toast:close" children=[
       ui.Row spacing=10 height=24 children=[
         ui.Label text=ctl.toast_msg size=12 bold=true fg=fg height=20 flex=1,

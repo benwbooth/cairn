@@ -56,10 +56,10 @@ def qml_cairn_plan ctl:CairnController scroll_y:i64 th:CairnTheme -> El
         ui.Label text=pl.name size=22 bold=true fg=th.fg height=26,
         ui.Label text="Destination: $rname  ·  $sched_sum" size=12 fg=th.fg_muted height=16
       ],
-      ui.Button text="Back Up Now" width=116 height=32 radius=16 primary=true action="backup:${pl.id}",
-      ui.Button text="Dry Run" width=84 height=32 radius=16 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="dryrun:${pl.id}",
-      ui.Button text="Edit…" width=74 height=32 radius=16 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="action:edit_plan:${pl.id}",
-      ui.Button text="Delete" width=74 height=32 radius=16 has_bg=true bg=(ui.rgba 255 69 58 45) has_fg=true fg=th.danger action="del_plan_ask:${pl.id}"
+      ui.Button text="Back Up Now" width=122 height=32 radius=16 primary=true action="backup:${pl.id}",
+      ui.Button text="Dry Run" width=86 height=32 radius=16 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="dryrun:${pl.id}",
+      ui.Button text="Edit…" width=76 height=32 radius=16 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="action:edit_plan:${pl.id}",
+      ui.Button text="Delete" width=76 height=32 radius=16 has_bg=true bg=(ui.rgba 255 69 58 45) has_fg=true fg=th.danger action="del_plan_ask:${pl.id}"
     ],
     ui.Row spacing=12 height=92 children=[
       ui.Card pad=14 spacing=4 height=92 flex=1 radius=12 bg=th.card_bg border=th.card_border children=[
@@ -70,7 +70,7 @@ def qml_cairn_plan ctl:CairnController scroll_y:i64 th:CairnTheme -> El
       ui.Card pad=14 spacing=4 height=92 flex=1 radius=12 bg=th.card_bg border=th.card_border children=[
         ui.Row spacing=8 height=24 children=[
           ui.Label text="Retention Policy" size=12 fg=th.fg_muted flex=1,
-          ui.Button text="Apply Now" width=98 height=24 radius=12 size=11 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="forget_plan:${pl.id}"
+          ui.Button text="Apply Now" width=98 height=24 radius=12 size=11 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="forget_plan:${pl.id}"
         ],
         ui.Label text=ret_sum size=14 bold=true fg=th.fg height=20,
         ui.Label text=prune_note size=11 fg=th.fg_dim height=16
@@ -99,7 +99,8 @@ def qml_cairn_plan ctl:CairnController scroll_y:i64 th:CairnTheme -> El
           ui.Label text=sn.time size=12 bold=true fg=th.fg height=18,
           ui.Label text=(string.join sn.paths ", ") size=11 fg=th.fg_muted height=16
         ],
-        ui.Button text="Browse & Restore…" width=140 height=28 radius=14 size=12 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="browse:${pl.repo_id}:${sn.snapshot_id}"
+        ui.Button text="Browse & Restore…" width=156 height=28 radius=14 size=12 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="browse:${pl.repo_id}:${sn.snapshot_id}",
+        ui.Button text="Forget" width=68 height=28 radius=14 size=12 has_bg=true bg=(ui.rgba 255 69 58 38) has_fg=true fg=th.danger action="forget_snap_ask:${pl.repo_id}:${sn.snapshot_id}"
       ])
     if srows.is_empty
       srows.push (ui.Label text="No cached snapshots for this plan yet. Run Back Up Now or refresh repo." size=13 fg=th.fg_muted height=44 align=1)

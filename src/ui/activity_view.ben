@@ -50,9 +50,9 @@ def qml_cairn_activity ctl:CairnController scroll_y:i64 th:CairnTheme -> El
       has_errs = true
       break
   if has_errs
-    hdr_kids.push (ui.Button text="Clear Errors" width=96 height=30 radius=15 size=12 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="act:clear_errors")
+    hdr_kids.push (ui.Button text="Clear Errors" width=102 height=30 radius=15 size=12 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="act:clear_errors")
   if not ctl.operations.is_empty
-    hdr_kids.push (ui.Button text="Clear" width=64 height=30 radius=15 size=12 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="act:clear_history_ask")
+    hdr_kids.push (ui.Button text="Clear" width=68 height=30 radius=15 size=12 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="act:clear_history_ask")
 
   items.push (ui.Row spacing=8 height=36 children=hdr_kids)
 

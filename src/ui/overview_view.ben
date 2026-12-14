@@ -72,8 +72,8 @@ def qml_cairn_overview ctl:CairnController scroll_y:i64 th:CairnTheme -> El
       ui.Label text="Overview" size=22 bold=true fg=th.fg height=26,
       ui.Label text=sub_line size=12 fg=th.fg_muted height=16
     ],
-    ui.Button text="Add Repository…" width=140 height=32 radius=16 primary=false has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="action:add_repo",
-    ui.Button text="New Plan…" width=106 height=32 radius=16 primary=true action="action:new_plan"
+    ui.Button text="Add Repository…" width=148 height=32 radius=16 primary=false has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="action:add_repo",
+    ui.Button text="New Plan…" width=112 height=32 radius=16 primary=true action="action:new_plan"
   ])
 
   ## Live operations if active
@@ -142,7 +142,7 @@ def qml_cairn_overview ctl:CairnController scroll_y:i64 th:CairnTheme -> El
             ui.Label text="${pl.name}  →  $rname" size=14 bold=true fg=th.fg height=20,
             ui.Label text=meta size=12 fg=th.fg_muted height=16
           ],
-          ui.Button text="Back Up Now" width=118 height=32 radius=16 primary=false has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="backup:${pl.id}"
+          ui.Button text="Back Up Now" width=122 height=32 radius=16 primary=false has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="backup:${pl.id}"
         ]
       ])
 

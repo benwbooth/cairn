@@ -346,7 +346,8 @@ def _cmd_plan args:Array[String] -> i64
       repo_id: rid,
       paths: ps,
       tags: tags,
-      schedule: Schedule { enabled: preset != "manual", preset: preset, time: tm }
+      schedule: Schedule { enabled: preset != "manual", preset: preset, time: tm },
+      retention: Retention { keep_last: 5, keep_hourly: 24, keep_daily: 14, keep_weekly: 8, keep_monthly: 12, keep_yearly: 3 }
     })
     _ = core_config.save cfg
     if cfg.settings.systemd_auto_sync
@@ -715,7 +716,12 @@ def _cmd_btrfs args:Array[String] -> i64
       snapshot_dir: dst,
       read_only: not (_has_flag rest "--writable"),
       use_pkexec: _has_flag rest "--pkexec",
-      schedule: Schedule { enabled: preset != "manual", preset: preset, time: tm }
+      schedule: Schedule { enabled: preset != "manual", preset: preset, time: tm },
+      keep_last: 5,
+      keep_hourly: 24,
+      keep_daily: 7,
+      keep_weekly: 4,
+      keep_monthly: 6
     })
     _ = core_config.save cfg
     if cfg.settings.systemd_auto_sync

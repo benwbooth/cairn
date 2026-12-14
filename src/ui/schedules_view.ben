@@ -50,7 +50,7 @@ def qml_cairn_schedules ctl:CairnController scroll_y:i64 th:CairnTheme -> El
       ui.Button text=pill_txt height=22 pad=8 radius=11 size=11 enabled=false has_bg=true bg=pill_bg has_fg=true fg=pill_fg
     ]
     if tm.enabled
-      r_kids.push (ui.Button text="Inspect" width=78 height=28 radius=14 size=12 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="inspect_timer:${tm.unit}")
+      r_kids.push (ui.Button text="Inspect" width=80 height=28 radius=14 size=12 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="inspect_timer:${tm.unit}")
     rows.push (ui.Row spacing=10 pad=4 height=52 children=r_kids)
 
   if rows.is_empty
@@ -62,7 +62,7 @@ def qml_cairn_schedules ctl:CairnController scroll_y:i64 th:CairnTheme -> El
     items.push (ui.Card pad=14 spacing=10 radius=12 bg=th.card_bg border=th.card_border children=[
       ui.Row spacing=8 height=28 children=[
         ui.Label text="Generated timer definition — ${ctl.inspected_unit_title}" size=13 bold=true fg=th.fg flex=1,
-        ui.Button text="Close" width=70 height=26 radius=13 size=12 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="inspect_timer_close"
+        ui.Button text="Close" width=72 height=26 radius=13 size=12 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="inspect_timer_close"
       ],
       ui.Card pad=10 spacing=4 radius=8 bg=th.bg border=th.card_border children=[
         ui.WrapLabel text=ctl.inspected_unit_text size=11 fg=th.fg

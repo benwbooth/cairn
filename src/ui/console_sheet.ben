@@ -25,6 +25,6 @@ def qml_cairn_console_sheet ctl:CairnController win_w:i64 win_h:i64 th:CairnThem
     ],
     ui.Row spacing=8 height=34 children=[
       ui.Spacer flex=1,
-      ui.Button text="Close" width=86 height=32 radius=16 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="sheet:close"
+      ui.Button text="Close" width=86 height=32 radius=16 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="sheet:close"
     ]
   ]

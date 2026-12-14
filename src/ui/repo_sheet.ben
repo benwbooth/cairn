@@ -5,12 +5,20 @@ import ui_theme
 import ui_modal
 
 def _kind_pill label:String k:String cur:String th:CairnTheme -> El
-  mut bg = ui.rgb 54 55 59
+  mut bg = th.btn_bg
   mut fg = th.fg
   if cur == k
     bg = th.accent
     fg = ui.rgb 255 255 255
-  ui.Button text=label height=26 pad=12 radius=13 size=12 bold=(cur == k) has_bg=true bg=bg has_fg=true fg=fg action="repoform:kind:$k"
+  ui.Button text=label height=26 pad=11 radius=13 size=12 bold=(cur == k) has_bg=true bg=bg has_fg=true fg=fg action="repoform:kind:$k"
+
+def _pwsrc_pill label:String k:String cur:String th:CairnTheme -> El
+  mut bg = th.btn_bg
+  mut fg = th.fg
+  if cur == k
+    bg = th.accent
+    fg = ui.rgb 255 255 255
+  ui.Button text=label height=24 pad=10 radius=12 size=11 bold=(cur == k) has_bg=true bg=bg has_fg=true fg=fg action="repoform:pwsrc:$k"
 
 def qml_cairn_repo_sheet ctl:CairnController win_w:i64 win_h:i64 th:CairnTheme -> El
   mut title = "Add Repository"
@@ -22,40 +30,103 @@ def qml_cairn_repo_sheet ctl:CairnController win_w:i64 win_h:i64 th:CairnTheme -
       ui.Label text=title size=17 bold=true fg=th.fg flex=1,
       ui_modal.sheet_close_btn th
     ],
-    ui.Label text="Name" size=12 fg=th.fg_muted height=16,
-    ui.TextField text=ctl.repo_name placeholder="Backblaze B2 / Home NAS" focused=(ctl.focused_field == "repo_name") width=480 action="focus:repo_name",
-    ui.Label text="Backend" size=12 fg=th.fg_muted height=16,
-    ui.Row spacing=8 height=28 children=[
-      _kind_pill "rclone" "rclone" ctl.repo_kind th,
+    ui.Row spacing=6 height=28 children=[
+      _kind_pill "Hearth / rclone" "rclone" ctl.repo_kind th,
       _kind_pill "Local" "local" ctl.repo_kind th,
+      _kind_pill "SFTP" "sftp" ctl.repo_kind th,
       _kind_pill "S3" "s3" ctl.repo_kind th,
-      _kind_pill "Backblaze B2" "b2" ctl.repo_kind th
-    ]
+      _kind_pill "Backblaze B2" "b2" ctl.repo_kind th,
+      _kind_pill "Other URI" "custom" ctl.repo_kind th
+    ],
+    ui.Label text="Repository Name" size=12 fg=th.fg_muted height=16,
+    ui.TextField text=ctl.repo_name placeholder="Backblaze B2 / Home NAS" focused=(ctl.focused_field == "repo_name") width=560 action="focus:repo_name"
   ]
 
-  if ctl.repo_kind == "rclone"
-    kids.push (ui.Label text="rclone Remote" size=12 fg=th.fg_muted height=16)
-    kids.push (ui.TextField text=ctl.repo_rclone_remote placeholder="remote-name" focused=(ctl.focused_field == "repo_rclone_remote") width=480 action="focus:repo_rclone_remote")
-    kids.push (ui.Label text="Folder Path inside Remote" size=12 fg=th.fg_muted height=16)
-    kids.push (ui.TextField text=ctl.repo_rclone_path placeholder="Backups/cairn" focused=(ctl.focused_field == "repo_rclone_path") width=480 action="focus:repo_rclone_path")
+  if ctl.repo_kind == "rclone" or ctl.repo_kind == "hearth_google"
+    if not ctl.rclone.remotes.is_empty
+      mut r_pills: Array[El] = []
+      for rm in ctl.rclone.remotes
+        mut rbg = th.btn_bg
+        mut rfg = th.fg
+        if ctl.repo_rclone_remote == rm.name
+          rbg = th.accent
+          rfg = ui.rgb 255 255 255
+        r_pills.push (ui.Button text=rm.name height=24 pad=10 radius=12 size=11 bold=(ctl.repo_rclone_remote == rm.name) has_bg=true bg=rbg has_fg=true fg=rfg action="repoform:remote:${rm.name}")
+      kids.push (ui.Flow spacing=6 children=r_pills)
+    kids.push (ui.Row spacing=10 height=48 children=[
+      ui.Column spacing=3 flex=1 children=[
+        ui.Label text="rclone Remote" size=12 fg=th.fg_muted height=16,
+        ui.TextField text=ctl.repo_rclone_remote placeholder="remote-name" focused=(ctl.focused_field == "repo_rclone_remote") width=270 action="focus:repo_rclone_remote"
+      ],
+      ui.Column spacing=3 flex=1 children=[
+        ui.Label text="Folder Path inside Remote" size=12 fg=th.fg_muted height=16,
+        ui.TextField text=ctl.repo_rclone_path placeholder="Backups/cairn" focused=(ctl.focused_field == "repo_rclone_path") width=270 action="focus:repo_rclone_path"
+      ]
+    ])
   else
     kids.push (ui.Label text="Repository URI" size=12 fg=th.fg_muted height=16)
-    kids.push (ui.TextField text=ctl.repo_uri placeholder="/mnt/backup/cairn or b2:bucket" focused=(ctl.focused_field == "repo_uri") width=480 action="focus:repo_uri")
+    kids.push (ui.TextField text=ctl.repo_uri placeholder="/mnt/backup/cairn, sftp:user@host:/path, or b2:bucket" focused=(ctl.focused_field == "repo_uri") width=560 action="focus:repo_uri")
 
-  kids.push (ui.Label text="Repository Password (or Password File)" size=12 fg=th.fg_muted height=16)
-  kids.push (ui.Row spacing=8 height=30 children=[
-    ui.TextField text=ctl.repo_pw placeholder="Generated or existing passphrase" focused=(ctl.focused_field == "repo_pw") width=376 action="focus:repo_pw",
-    ui.Button text="Generate" width=96 height=30 radius=15 size=12 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="repoform:genpw"
+  kids.push (ui.Row spacing=8 height=24 children=[
+    ui.Label text="Encryption Password" size=12 fg=th.fg_muted flex=1,
+    _pwsrc_pill "Keyring" "keyring" ctl.repo_pw_source th,
+    _pwsrc_pill "Password File" "file" ctl.repo_pw_source th
   ])
-  kids.push (ui.Row spacing=14 height=24 children=[
+  if ctl.repo_pw_source == "file"
+    kids.push (ui.TextField text=ctl.repo_pw_file placeholder="/path/to/restic-password.txt" focused=(ctl.focused_field == "repo_pw_file") width=560 action="focus:repo_pw_file")
+  else
+    kids.push (ui.Row spacing=8 height=30 children=[
+      ui.TextField text=ctl.repo_pw placeholder="Generated or existing passphrase" focused=(ctl.focused_field == "repo_pw") width=456 action="focus:repo_pw",
+      ui.Button text="Generate" width=96 height=30 radius=15 size=12 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="repoform:genpw"
+    ])
+
+  mut chk_row: Array[El] = [
     ui.Checkbox label="Auto-unlock stale locks" checked=ctl.repo_auto_unlock action="repoform:auto_unlock",
-    ui.Checkbox label="Weekly Prune" checked=ctl.repo_prune_on action="repoform:prune_on",
-    ui.Checkbox label="Weekly Check" checked=ctl.repo_check_on action="repoform:check_on"
-  ])
+    ui.Checkbox label="Scheduled Prune" checked=ctl.repo_prune_on action="repoform:prune_on",
+    ui.Checkbox label="Scheduled Check" checked=ctl.repo_check_on action="repoform:check_on"
+  ]
+  if ctl.repo_edit_id.is_empty
+    chk_row.push (ui.Checkbox label="Initialize repo" checked=ctl.repo_init_on_save action="repoform:init_on_save")
+  kids.push (ui.Flow spacing=10 children=chk_row)
+
+  if ctl.repo_prune_on
+    kids.push (ui.Row spacing=10 height=48 children=[
+      ui.Column spacing=3 flex=1 children=[
+        ui.Label text="Prune OnCalendar" size=11 fg=th.fg_muted height=14,
+        ui.TextField text=ctl.repo_prune_cal placeholder="Sun *-*-* 03:30:00" focused=(ctl.focused_field == "repo_prune_cal") width=360 action="focus:repo_prune_cal"
+      ],
+      ui.Column spacing=3 width=180 children=[
+        ui.Label text="Max Unused Threshold" size=11 fg=th.fg_muted height=14,
+        ui.TextField text=ctl.repo_prune_unused placeholder="5%" focused=(ctl.focused_field == "repo_prune_unused") width=180 action="focus:repo_prune_unused"
+      ]
+    ])
+
+  if ctl.repo_check_on
+    kids.push (ui.Row spacing=10 height=48 children=[
+      ui.Column spacing=3 flex=1 children=[
+        ui.Label text="Check OnCalendar" size=11 fg=th.fg_muted height=14,
+        ui.TextField text=ctl.repo_check_cal placeholder="Mon *-*-* 04:00:00" focused=(ctl.focused_field == "repo_check_cal") width=360 action="focus:repo_check_cal"
+      ],
+      ui.Column spacing=3 width=180 children=[
+        ui.Label text="Read Data Subset" size=11 fg=th.fg_muted height=14,
+        ui.TextField text=ctl.repo_check_subset placeholder="5%" focused=(ctl.focused_field == "repo_check_subset") width=180 action="focus:repo_check_subset"
+      ]
+    ])
+
+  kids.push (ui.Label text="Extra restic Flags (optional, space-separated)" size=11 fg=th.fg_muted height=14)
+  kids.push (ui.TextField text=ctl.repo_flags placeholder="--limit-upload 5000" focused=(ctl.focused_field == "repo_flags") width=560 action="focus:repo_flags")
+
+  if not ctl.repo_test_msg.is_empty
+    mut tc = th.danger
+    if ctl.repo_test_ok
+      tc = th.green
+    kids.push (ui.Label text=ctl.repo_test_msg size=12 bold=true fg=tc height=18)
+
   kids.push (ui.Row spacing=8 height=34 children=[
+    ui.Button text="Test Connection" width=148 height=32 radius=16 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="repoform:test",
     ui.Spacer flex=1,
-    ui.Button text="Cancel" width=86 height=32 radius=16 has_bg=true bg=(ui.rgb 54 55 59) has_fg=true fg=th.fg action="sheet:close",
+    ui.Button text="Cancel" width=86 height=32 radius=16 has_bg=true bg=th.btn_bg has_fg=true fg=th.fg action="sheet:close",
     ui.Button text="Save Repository" width=136 height=32 radius=16 primary=true action="repoform:save"
   ])
 
-  ui_modal.modal_sheet win_w win_h 520 th kids
+  ui_modal.modal_sheet win_w win_h 600 th kids

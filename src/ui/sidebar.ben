@@ -2,6 +2,7 @@
 import fs
 import ui
 import controller
+import core_btrfs
 import core_config
 import ui_theme
 
@@ -120,12 +121,17 @@ def qml_cairn_sidebar ctl:CairnController th:CairnTheme -> El
   if ctl.cfg.plans.is_empty and not ctl.cfg.repos.is_empty
     col_items.push (_nav_row "list-add" "Add Backup Plan…" false th.fg_dim false "" false "action:new_plan" th)
 
-  col_items.push (ui.Row height=6)
-  col_items.push (_section_hdr "Btrfs Snapshots" "action:new_btrfs" th)
-  for bp in ctl.cfg.btrfs_plans
-    col_items.push (_nav_row "drive-harddisk-symbolic|drive-harddisk" bp.name (ctl.active_page == "btrfs" and ctl.selected_id == bp.id) th.green false "" false "nav:btrfs:${bp.id}" th)
-  if ctl.cfg.btrfs_plans.is_empty
-    col_items.push (_nav_row "list-add" "Add Btrfs Plan…" false th.fg_dim false "" false "action:new_btrfs" th)
+  if ctl.btrfs_info.available or not ctl.cfg.btrfs_plans.is_empty
+    col_items.push (ui.Row height=6)
+    col_items.push (_section_hdr "Btrfs Snapshots" "action:new_btrfs" th)
+    for bp in ctl.cfg.btrfs_plans
+      bsnaps = core_btrfs.list_snapshots bp
+      mut bbadge = ""
+      if not bsnaps.is_empty
+        bbadge = "${bsnaps.length}"
+      col_items.push (_nav_row "drive-harddisk-symbolic|drive-harddisk" bp.name (ctl.active_page == "btrfs" and ctl.selected_id == bp.id) th.green false bbadge false "nav:btrfs:${bp.id}" th)
+    if ctl.cfg.btrfs_plans.is_empty
+      col_items.push (_nav_row "list-add" "Add Btrfs Plan…" false th.fg_dim false "" false "action:new_btrfs" th)
 
   col_items.push (ui.Row height=6)
   col_items.push (_section_hdr "Repositories" "action:add_repo" th)

@@ -7,6 +7,7 @@ struct CairnTheme
   sidebar_bg: Color
   card_bg: Color
   card_border: Color
+  btn_bg: Color
   field_bg: Color
   divider: Color
   accent: Color
@@ -26,6 +27,7 @@ def cairn_theme_dark -> CairnTheme
     sidebar_bg: ui.rgb 51 53 56,
     card_bg: ui.rgb 48 48 49,
     card_border: ui.rgb 62 63 66,
+    btn_bg: ui.rgb 54 55 59,
     field_bg: ui.rgb 36 37 40,
     divider: ui.rgb 52 53 57,
     accent: ui.rgb 10 132 255,
@@ -46,6 +48,7 @@ def cairn_theme_light -> CairnTheme
     sidebar_bg: ui.rgb 244 244 246,
     card_bg: ui.rgb 245 245 247,
     card_border: ui.rgb 224 224 228,
+    btn_bg: ui.rgb 232 233 238,
     field_bg: ui.rgb 255 255 255,
     divider: ui.rgb 226 226 230,
     accent: ui.rgb 0 122 255,

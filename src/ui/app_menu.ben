@@ -23,23 +23,29 @@ def qml_cairn_app_menu ctl:CairnController win_w:i64 th:CairnTheme -> El
   mut kids: Array[El] = [
     _mitem "Add Repository…" "action:add_repo" false th,
     _mitem "New Backup Plan…" "action:new_plan" false th,
-    _mitem "New Btrfs Plan…" "action:new_btrfs" false th,
-    ui.Divider,
-    _mitem "Refresh Status" "action:refresh" false th,
-    _mitem "Sync Timers" "action:sync_timers" false th,
-    ui.Divider,
-    _mitem "Overview" "nav:overview" (ctl.active_page == "overview") th,
-    _mitem "Activity" "nav:activity" (ctl.active_page == "activity") th,
-    _mitem "Schedules" "nav:schedules" (ctl.active_page == "schedules") th,
-    _mitem "Show Sidebar" "sidebar:toggle" ctl.sidebar_open th,
-    ui.Divider,
-    _mitem "Settings…" "action:settings" false th,
-    _mitem "Cairn Help" "action:help" false th,
-    _mitem "Keyboard Shortcuts" "action:shortcuts" false th,
-    _mitem "About Cairn" "action:about" false th,
-    ui.Divider,
-    _mitem "Quit Cairn" "window:close" false th
+    _mitem "New Btrfs Plan…" "action:new_btrfs" false th
   ]
+  if ctl.rclone.hearth_available
+    kids.push (_mitem "Cloud Drives in Hearth…" "action:hearth_drives" false th)
+  kids.push ui.Divider
+  if ctl.active_page == "plan" and not ctl.selected_id.is_empty
+    kids.push (_mitem "Back Up Selected Plan Now" "backup:${ctl.selected_id}" false th)
+  if ctl.active_page == "btrfs" and not ctl.selected_id.is_empty
+    kids.push (_mitem "Take Btrfs Snapshot Now" "btrfs_snap:${ctl.selected_id}" false th)
+  kids.push (_mitem "Refresh Status" "action:refresh" false th)
+  kids.push (_mitem "Sync Timers" "action:sync_timers" false th)
+  kids.push ui.Divider
+  kids.push (_mitem "Overview" "nav:overview" (ctl.active_page == "overview") th)
+  kids.push (_mitem "Activity" "nav:activity" (ctl.active_page == "activity") th)
+  kids.push (_mitem "Schedules" "nav:schedules" (ctl.active_page == "schedules") th)
+  kids.push (_mitem "Show Sidebar" "sidebar:toggle" ctl.sidebar_open th)
+  kids.push ui.Divider
+  kids.push (_mitem "Settings…" "action:settings" false th)
+  kids.push (_mitem "Cairn Help" "action:help" false th)
+  kids.push (_mitem "Keyboard Shortcuts" "action:shortcuts" false th)
+  kids.push (_mitem "About Cairn" "action:about" false th)
+  kids.push ui.Divider
+  kids.push (_mitem "Quit Cairn" "window:close" false th)
 
   ui.Popup x=mx y=my width=mw dismiss_action="menu:close" children=[
     ui.Card pad=6 spacing=2 width=mw radius=12 bg=glass_bg border=th.glass_rim action="focus:keep" children=kids
