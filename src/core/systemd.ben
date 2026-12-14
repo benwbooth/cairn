@@ -1,8 +1,8 @@
 ## Direct 1-to-1 port of cairn/core/src/systemd.rs
 ## Manages systemd --user timers (~/.config/systemd/user/cairn-*.{service,timer}).
 import env
+import ffi
 import fs
-import process
 import string
 import core_paths
 import core_config
@@ -70,6 +70,325 @@ def _timer_unit desc:String calendar:String persistent:bool delay_sec:i64 -> Str
   if delay_sec > 0
     r_line = "RandomizedDelaySec=${delay_sec}s\n"
   "[Unit]\nDescription=$desc\n\n[Timer]\nOnCalendar=$calendar\nPersistent=$p_str\n${r_line}\n[Install]\nWantedBy=timers.target\n"
+
+def _dbus_open_lib -> i64
+  unsafe
+    h1 = ffi.dlopen "libdbus-1.so.3"
+    if h1 != 0
+      return h1
+    ffi.dlopen "libdbus-1.so"
+
+def _systemd_dbus_reload -> bool
+  mut ok = false
+  unsafe
+    h = _dbus_open_lib
+    if h != 0
+      fn_bus = ffi.dlsym h "dbus_bus_get"
+      fn_new_call = ffi.dlsym h "dbus_message_new_method_call"
+      fn_call = ffi.dlsym h "dbus_connection_send_with_reply_and_block"
+      fn_msg_type = ffi.dlsym h "dbus_message_get_type"
+      fn_unref = ffi.dlsym h "dbus_message_unref"
+      fn_err_init = ffi.dlsym h "dbus_error_init"
+      fn_err_free = ffi.dlsym h "dbus_error_free"
+      if fn_bus != 0 and fn_new_call != 0 and fn_call != 0
+        err = ffi.alloc 64
+        ffi.memset err 0 64
+        if fn_err_init != 0
+          _ = ffi.call1 fn_err_init err
+        conn = ffi.call2 fn_bus 0 err
+        if fn_err_free != 0
+          _ = ffi.call1 fn_err_free err
+        if conn != 0
+          msg = ffi.call4 fn_new_call (ffi.cstr "org.freedesktop.systemd1") (ffi.cstr "/org/freedesktop/systemd1") (ffi.cstr "org.freedesktop.systemd1.Manager") (ffi.cstr "Reload")
+          if msg != 0
+            ffi.memset err 0 64
+            if fn_err_init != 0
+              _ = ffi.call1 fn_err_init err
+            reply = ffi.call4 fn_call conn msg 5000 err
+            if fn_err_free != 0
+              _ = ffi.call1 fn_err_free err
+            if reply != 0
+              if fn_msg_type != 0
+                ok = ((ffi.call1 fn_msg_type reply) & 4294967295) == 2
+              else
+                ok = true
+              if fn_unref != 0
+                _ = ffi.call1 fn_unref reply
+            if fn_unref != 0
+              _ = ffi.call1 fn_unref msg
+        ffi.free err
+  ok
+
+def _systemd_dbus_unit_action method:String unit:String -> bool
+  mut ok = false
+  unsafe
+    h = _dbus_open_lib
+    if h != 0
+      fn_bus = ffi.dlsym h "dbus_bus_get"
+      fn_new_call = ffi.dlsym h "dbus_message_new_method_call"
+      fn_iter_app = ffi.dlsym h "dbus_message_iter_init_append"
+      fn_app_basic = ffi.dlsym h "dbus_message_iter_append_basic"
+      fn_call = ffi.dlsym h "dbus_connection_send_with_reply_and_block"
+      fn_msg_type = ffi.dlsym h "dbus_message_get_type"
+      fn_unref = ffi.dlsym h "dbus_message_unref"
+      fn_err_init = ffi.dlsym h "dbus_error_init"
+      fn_err_free = ffi.dlsym h "dbus_error_free"
+      if fn_bus != 0 and fn_new_call != 0 and fn_iter_app != 0 and fn_app_basic != 0 and fn_call != 0
+        err = ffi.alloc 64
+        ffi.memset err 0 64
+        if fn_err_init != 0
+          _ = ffi.call1 fn_err_init err
+        conn = ffi.call2 fn_bus 0 err
+        if fn_err_free != 0
+          _ = ffi.call1 fn_err_free err
+        if conn != 0
+          msg = ffi.call4 fn_new_call (ffi.cstr "org.freedesktop.systemd1") (ffi.cstr "/org/freedesktop/systemd1") (ffi.cstr "org.freedesktop.systemd1.Manager") (ffi.cstr method)
+          if msg != 0
+            iter = ffi.alloc 128
+            str_ptr = ffi.alloc 8
+            mode_s = "replace"
+            _ = ffi.call2 fn_iter_app msg iter
+            ffi.write_i64 str_ptr 0 (ffi.cstr unit)
+            _ = ffi.call3 fn_app_basic iter 115 str_ptr
+            ffi.write_i64 str_ptr 0 (ffi.cstr mode_s)
+            _ = ffi.call3 fn_app_basic iter 115 str_ptr
+            ffi.free str_ptr
+            ffi.free iter
+            ffi.memset err 0 64
+            if fn_err_init != 0
+              _ = ffi.call1 fn_err_init err
+            reply = ffi.call4 fn_call conn msg 5000 err
+            if fn_err_free != 0
+              _ = ffi.call1 fn_err_free err
+            if reply != 0
+              if fn_msg_type != 0
+                ok = ((ffi.call1 fn_msg_type reply) & 4294967295) == 2
+              else
+                ok = true
+              if fn_unref != 0
+                _ = ffi.call1 fn_unref reply
+            if fn_unref != 0
+              _ = ffi.call1 fn_unref msg
+        ffi.free err
+  ok
+
+def _systemd_dbus_enable_unit unit:String -> bool
+  mut ok = false
+  unsafe
+    h = _dbus_open_lib
+    if h != 0
+      fn_bus = ffi.dlsym h "dbus_bus_get"
+      fn_new_call = ffi.dlsym h "dbus_message_new_method_call"
+      fn_iter_app = ffi.dlsym h "dbus_message_iter_init_append"
+      fn_app_basic = ffi.dlsym h "dbus_message_iter_append_basic"
+      fn_open_cont = ffi.dlsym h "dbus_message_iter_open_container"
+      fn_close_cont = ffi.dlsym h "dbus_message_iter_close_container"
+      fn_call = ffi.dlsym h "dbus_connection_send_with_reply_and_block"
+      fn_msg_type = ffi.dlsym h "dbus_message_get_type"
+      fn_unref = ffi.dlsym h "dbus_message_unref"
+      fn_err_init = ffi.dlsym h "dbus_error_init"
+      fn_err_free = ffi.dlsym h "dbus_error_free"
+      if fn_bus != 0 and fn_new_call != 0 and fn_iter_app != 0 and fn_app_basic != 0 and fn_open_cont != 0 and fn_close_cont != 0 and fn_call != 0
+        err = ffi.alloc 64
+        ffi.memset err 0 64
+        if fn_err_init != 0
+          _ = ffi.call1 fn_err_init err
+        conn = ffi.call2 fn_bus 0 err
+        if fn_err_free != 0
+          _ = ffi.call1 fn_err_free err
+        if conn != 0
+          msg = ffi.call4 fn_new_call (ffi.cstr "org.freedesktop.systemd1") (ffi.cstr "/org/freedesktop/systemd1") (ffi.cstr "org.freedesktop.systemd1.Manager") (ffi.cstr "EnableUnitFiles")
+          if msg != 0
+            iter = ffi.alloc 128
+            sub = ffi.alloc 128
+            str_ptr = ffi.alloc 8
+            b_ptr = ffi.alloc 4
+            _ = ffi.call2 fn_iter_app msg iter
+            _ = ffi.call4 fn_open_cont iter 97 (ffi.cstr "s") sub
+            ffi.write_i64 str_ptr 0 (ffi.cstr unit)
+            _ = ffi.call3 fn_app_basic sub 115 str_ptr
+            _ = ffi.call2 fn_close_cont iter sub
+            ## runtime = false (0)
+            ffi.write_i32 b_ptr 0 0
+            _ = ffi.call3 fn_app_basic iter 98 b_ptr
+            ## force = true (1)
+            ffi.write_i32 b_ptr 0 1
+            _ = ffi.call3 fn_app_basic iter 98 b_ptr
+            ffi.free b_ptr
+            ffi.free str_ptr
+            ffi.free sub
+            ffi.free iter
+            ffi.memset err 0 64
+            if fn_err_init != 0
+              _ = ffi.call1 fn_err_init err
+            reply = ffi.call4 fn_call conn msg 5000 err
+            if fn_err_free != 0
+              _ = ffi.call1 fn_err_free err
+            if reply != 0
+              if fn_msg_type != 0
+                ok = ((ffi.call1 fn_msg_type reply) & 4294967295) == 2
+              else
+                ok = true
+              if fn_unref != 0
+                _ = ffi.call1 fn_unref reply
+            if fn_unref != 0
+              _ = ffi.call1 fn_unref msg
+        ffi.free err
+  if not ok
+    return false
+  _ = _systemd_dbus_reload
+  _systemd_dbus_unit_action "StartUnit" unit
+
+def _systemd_dbus_disable_unit unit:String -> bool
+  _ = _systemd_dbus_unit_action "StopUnit" unit
+  mut ok = false
+  unsafe
+    h = _dbus_open_lib
+    if h != 0
+      fn_bus = ffi.dlsym h "dbus_bus_get"
+      fn_new_call = ffi.dlsym h "dbus_message_new_method_call"
+      fn_iter_app = ffi.dlsym h "dbus_message_iter_init_append"
+      fn_app_basic = ffi.dlsym h "dbus_message_iter_append_basic"
+      fn_open_cont = ffi.dlsym h "dbus_message_iter_open_container"
+      fn_close_cont = ffi.dlsym h "dbus_message_iter_close_container"
+      fn_call = ffi.dlsym h "dbus_connection_send_with_reply_and_block"
+      fn_msg_type = ffi.dlsym h "dbus_message_get_type"
+      fn_unref = ffi.dlsym h "dbus_message_unref"
+      fn_err_init = ffi.dlsym h "dbus_error_init"
+      fn_err_free = ffi.dlsym h "dbus_error_free"
+      if fn_bus != 0 and fn_new_call != 0 and fn_iter_app != 0 and fn_app_basic != 0 and fn_open_cont != 0 and fn_close_cont != 0 and fn_call != 0
+        err = ffi.alloc 64
+        ffi.memset err 0 64
+        if fn_err_init != 0
+          _ = ffi.call1 fn_err_init err
+        conn = ffi.call2 fn_bus 0 err
+        if fn_err_free != 0
+          _ = ffi.call1 fn_err_free err
+        if conn != 0
+          msg = ffi.call4 fn_new_call (ffi.cstr "org.freedesktop.systemd1") (ffi.cstr "/org/freedesktop/systemd1") (ffi.cstr "org.freedesktop.systemd1.Manager") (ffi.cstr "DisableUnitFiles")
+          if msg != 0
+            iter = ffi.alloc 128
+            sub = ffi.alloc 128
+            str_ptr = ffi.alloc 8
+            b_ptr = ffi.alloc 4
+            _ = ffi.call2 fn_iter_app msg iter
+            _ = ffi.call4 fn_open_cont iter 97 (ffi.cstr "s") sub
+            ffi.write_i64 str_ptr 0 (ffi.cstr unit)
+            _ = ffi.call3 fn_app_basic sub 115 str_ptr
+            _ = ffi.call2 fn_close_cont iter sub
+            ## runtime = false (0)
+            ffi.write_i32 b_ptr 0 0
+            _ = ffi.call3 fn_app_basic iter 98 b_ptr
+            ffi.free b_ptr
+            ffi.free str_ptr
+            ffi.free sub
+            ffi.free iter
+            ffi.memset err 0 64
+            if fn_err_init != 0
+              _ = ffi.call1 fn_err_init err
+            reply = ffi.call4 fn_call conn msg 5000 err
+            if fn_err_free != 0
+              _ = ffi.call1 fn_err_free err
+            if reply != 0
+              if fn_msg_type != 0
+                ok = ((ffi.call1 fn_msg_type reply) & 4294967295) == 2
+              else
+                ok = true
+              if fn_unref != 0
+                _ = ffi.call1 fn_unref reply
+            if fn_unref != 0
+              _ = ffi.call1 fn_unref msg
+        ffi.free err
+  ok
+
+def _format_usec_realtime usec:i64 -> String
+  if usec <= 0
+    return ""
+  mut out = ""
+  secs = usec / 1000000
+  unsafe
+    h = ffi.dlopen ""
+    fn_lt = ffi.dlsym h "localtime_r"
+    fn_sf = ffi.dlsym h "strftime"
+    if fn_lt != 0 and fn_sf != 0
+      t_ptr = ffi.alloc 8
+      tm_ptr = ffi.alloc 64
+      buf = ffi.alloc 64
+      ffi.write_i64 t_ptr 0 secs
+      ffi.memset tm_ptr 0 64
+      ffi.memset buf 0 64
+      res = ffi.call2 fn_lt t_ptr tm_ptr
+      if res != 0
+        fmt = "%a %Y-%m-%d %H:%M:%S %Z"
+        n = ffi.call4 fn_sf buf 64 (ffi.cstr fmt) tm_ptr
+        if n > 0
+          out = ffi.read_cstr buf
+      ffi.free buf
+      ffi.free tm_ptr
+      ffi.free t_ptr
+  out
+
+def _systemd_get_timer_u64 h:i64 conn:i64 obj_path:String prop:String -> i64
+  mut val: i64 = 0
+  if h == 0 or conn == 0 or obj_path.is_empty
+    return 0
+  unsafe
+    fn_new_call = ffi.dlsym h "dbus_message_new_method_call"
+    fn_iter_app = ffi.dlsym h "dbus_message_iter_init_append"
+    fn_app_basic = ffi.dlsym h "dbus_message_iter_append_basic"
+    fn_call = ffi.dlsym h "dbus_connection_send_with_reply_and_block"
+    fn_msg_type = ffi.dlsym h "dbus_message_get_type"
+    fn_iter_init = ffi.dlsym h "dbus_message_iter_init"
+    fn_arg_type = ffi.dlsym h "dbus_message_iter_get_arg_type"
+    fn_recurse = ffi.dlsym h "dbus_message_iter_recurse"
+    fn_get_basic = ffi.dlsym h "dbus_message_iter_get_basic"
+    fn_unref = ffi.dlsym h "dbus_message_unref"
+    fn_err_init = ffi.dlsym h "dbus_error_init"
+    fn_err_free = ffi.dlsym h "dbus_error_free"
+    if fn_new_call != 0 and fn_iter_app != 0 and fn_app_basic != 0 and fn_call != 0 and fn_iter_init != 0 and fn_arg_type != 0 and fn_recurse != 0 and fn_get_basic != 0
+      msg = ffi.call4 fn_new_call (ffi.cstr "org.freedesktop.systemd1") (ffi.cstr obj_path) (ffi.cstr "org.freedesktop.DBus.Properties") (ffi.cstr "Get")
+      if msg != 0
+        iter = ffi.alloc 128
+        str_ptr = ffi.alloc 8
+        iface_s = "org.freedesktop.systemd1.Timer"
+        _ = ffi.call2 fn_iter_app msg iter
+        ffi.write_i64 str_ptr 0 (ffi.cstr iface_s)
+        _ = ffi.call3 fn_app_basic iter 115 str_ptr
+        ffi.write_i64 str_ptr 0 (ffi.cstr prop)
+        _ = ffi.call3 fn_app_basic iter 115 str_ptr
+        ffi.free str_ptr
+        ffi.free iter
+        err = ffi.alloc 64
+        ffi.memset err 0 64
+        if fn_err_init != 0
+          _ = ffi.call1 fn_err_init err
+        reply = ffi.call4 fn_call conn msg 2000 err
+        if fn_err_free != 0
+          _ = ffi.call1 fn_err_free err
+        ffi.free err
+        if reply != 0
+          mut is_ret = true
+          if fn_msg_type != 0
+            is_ret = ((ffi.call1 fn_msg_type reply) & 4294967295) == 2
+          if is_ret
+            riter = ffi.alloc 128
+            viter = ffi.alloc 128
+            if ((ffi.call2 fn_iter_init reply riter) & 4294967295) != 0
+              if ((ffi.call1 fn_arg_type riter) & 4294967295) == 118
+                _ = ffi.call2 fn_recurse riter viter
+                if ((ffi.call1 fn_arg_type viter) & 4294967295) == 116
+                  u64_ptr = ffi.alloc 8
+                  ffi.memset u64_ptr 0 8
+                  _ = ffi.call2 fn_get_basic viter u64_ptr
+                  val = ffi.read_i64 u64_ptr 0
+                  ffi.free u64_ptr
+            ffi.free viter
+            ffi.free riter
+          if fn_unref != 0
+            _ = ffi.call1 fn_unref reply
+        if fn_unref != 0
+          _ = ffi.call1 fn_unref msg
+  val
 
 def sync_timers cfg:CairnConfig -> SyncReport
   dir = core_paths.systemd_user_dir
@@ -142,7 +461,7 @@ def sync_timers cfg:CairnConfig -> SyncReport
           break
       if not keep
         if not _scheduler_disabled
-          _ = process.run_cmd "systemctl" ["--user", "disable", "--now", fname]
+          _ = _systemd_dbus_disable_unit fname
         _ = fs.remove_file "$dir/$fname"
         sf = fname.replace ".timer" ".service"
         if fs.path_exists "$dir/$sf"
@@ -150,16 +469,14 @@ def sync_timers cfg:CairnConfig -> SyncReport
         removed.push fname
 
   mut systemctl_used = false
-  if not _scheduler_disabled and not (process.which "systemctl").is_empty
-    r_rl = process.run_cmd "systemctl" ["--user", "daemon-reload"]
-    if r_rl.is_ok
+  if not _scheduler_disabled
+    if _systemd_dbus_reload
       systemctl_used = true
       for tname in enabled
-        r_en = process.run_cmd "systemctl" ["--user", "enable", "--now", tname]
-        if r_en.is_err
+        if not (_systemd_dbus_enable_unit tname)
           warnings.push "Could not enable $tname"
     else
-      warnings.push "systemctl --user daemon-reload unavailable"
+      warnings.push "systemd --user D-Bus Reload unavailable"
 
   SyncReport {
     enabled: enabled,
@@ -170,13 +487,125 @@ def sync_timers cfg:CairnConfig -> SyncReport
 
 def _query_active_units -> Array[String]
   mut out: Array[String] = []
-  if _scheduler_disabled or (process.which "systemctl").is_empty
+  if _scheduler_disabled
     return out
-  r = process.run_cmd "systemctl" ["--user", "list-timers", "--all", "--no-pager", "--plain"]
-  if r.is_ok
-    for ln in (r ?? "").split "\n"
-      if ln.contains "cairn-"
-        out.push ln
+  unsafe
+    h = _dbus_open_lib
+    if h != 0
+      fn_bus = ffi.dlsym h "dbus_bus_get"
+      fn_new_call = ffi.dlsym h "dbus_message_new_method_call"
+      fn_iter_app = ffi.dlsym h "dbus_message_iter_init_append"
+      fn_app_basic = ffi.dlsym h "dbus_message_iter_append_basic"
+      fn_open_cont = ffi.dlsym h "dbus_message_iter_open_container"
+      fn_close_cont = ffi.dlsym h "dbus_message_iter_close_container"
+      fn_call = ffi.dlsym h "dbus_connection_send_with_reply_and_block"
+      fn_msg_type = ffi.dlsym h "dbus_message_get_type"
+      fn_iter_init = ffi.dlsym h "dbus_message_iter_init"
+      fn_arg_type = ffi.dlsym h "dbus_message_iter_get_arg_type"
+      fn_recurse = ffi.dlsym h "dbus_message_iter_recurse"
+      fn_get_basic = ffi.dlsym h "dbus_message_iter_get_basic"
+      fn_iter_next = ffi.dlsym h "dbus_message_iter_next"
+      fn_unref = ffi.dlsym h "dbus_message_unref"
+      fn_err_init = ffi.dlsym h "dbus_error_init"
+      fn_err_free = ffi.dlsym h "dbus_error_free"
+      if fn_bus != 0 and fn_new_call != 0 and fn_iter_app != 0 and fn_app_basic != 0 and fn_open_cont != 0 and fn_close_cont != 0 and fn_call != 0 and fn_iter_init != 0 and fn_arg_type != 0 and fn_recurse != 0 and fn_get_basic != 0 and fn_iter_next != 0
+        err = ffi.alloc 64
+        ffi.memset err 0 64
+        if fn_err_init != 0
+          _ = ffi.call1 fn_err_init err
+        conn = ffi.call2 fn_bus 0 err
+        if fn_err_free != 0
+          _ = ffi.call1 fn_err_free err
+        if conn != 0
+          msg = ffi.call4 fn_new_call (ffi.cstr "org.freedesktop.systemd1") (ffi.cstr "/org/freedesktop/systemd1") (ffi.cstr "org.freedesktop.systemd1.Manager") (ffi.cstr "ListUnitsByPatterns")
+          if msg != 0
+            iter = ffi.alloc 128
+            sub1 = ffi.alloc 128
+            sub2 = ffi.alloc 128
+            str_ptr = ffi.alloc 8
+            pat = "cairn-*.timer"
+            _ = ffi.call2 fn_iter_app msg iter
+            ## states: as (empty)
+            _ = ffi.call4 fn_open_cont iter 97 (ffi.cstr "s") sub1
+            _ = ffi.call2 fn_close_cont iter sub1
+            ## patterns: as (["cairn-*.timer"])
+            _ = ffi.call4 fn_open_cont iter 97 (ffi.cstr "s") sub2
+            ffi.write_i64 str_ptr 0 (ffi.cstr pat)
+            _ = ffi.call3 fn_app_basic sub2 115 str_ptr
+            _ = ffi.call2 fn_close_cont iter sub2
+            ffi.free str_ptr
+            ffi.free sub2
+            ffi.free sub1
+            ffi.free iter
+            ffi.memset err 0 64
+            if fn_err_init != 0
+              _ = ffi.call1 fn_err_init err
+            reply = ffi.call4 fn_call conn msg 3000 err
+            if fn_err_free != 0
+              _ = ffi.call1 fn_err_free err
+            if reply != 0
+              mut is_ret = true
+              if fn_msg_type != 0
+                is_ret = ((ffi.call1 fn_msg_type reply) & 4294967295) == 2
+              if is_ret
+                riter = ffi.alloc 128
+                aiter = ffi.alloc 128
+                siter = ffi.alloc 128
+                sptr = ffi.alloc 8
+                if ((ffi.call2 fn_iter_init reply riter) & 4294967295) != 0
+                  if ((ffi.call1 fn_arg_type riter) & 4294967295) == 97
+                    _ = ffi.call2 fn_recurse riter aiter
+                    while ((ffi.call1 fn_arg_type aiter) & 4294967295) == 114
+                      _ = ffi.call2 fn_recurse aiter siter
+                      mut uname = ""
+                      mut astate = ""
+                      mut opath = ""
+                      ## 0: unit name (s)
+                      if ((ffi.call1 fn_arg_type siter) & 4294967295) == 115
+                        _ = ffi.call2 fn_get_basic siter sptr
+                        p0 = ffi.read_i64 sptr 0
+                        if p0 != 0
+                          uname = ffi.read_cstr p0
+                      ## 1: description, 2: load_state, 3: active_state
+                      _ = ffi.call1 fn_iter_next siter
+                      _ = ffi.call1 fn_iter_next siter
+                      _ = ffi.call1 fn_iter_next siter
+                      if ((ffi.call1 fn_arg_type siter) & 4294967295) == 115
+                        _ = ffi.call2 fn_get_basic siter sptr
+                        p3 = ffi.read_i64 sptr 0
+                        if p3 != 0
+                          astate = ffi.read_cstr p3
+                      ## 4: sub_state, 5: following, 6: object_path (o = 111)
+                      _ = ffi.call1 fn_iter_next siter
+                      _ = ffi.call1 fn_iter_next siter
+                      _ = ffi.call1 fn_iter_next siter
+                      if ((ffi.call1 fn_arg_type siter) & 4294967295) == 111
+                        _ = ffi.call2 fn_get_basic siter sptr
+                        p6 = ffi.read_i64 sptr 0
+                        if p6 != 0
+                          opath = ffi.read_cstr p6
+                      if not uname.is_empty and (astate == "active" or astate == "activating")
+                        next_u = _systemd_get_timer_u64 h conn opath "NextElapseUSecRealtime"
+                        last_u = _systemd_get_timer_u64 h conn opath "LastTriggerUSec"
+                        ns = _format_usec_realtime next_u
+                        ls = _format_usec_realtime last_u
+                        mut left_col = "-"
+                        if not ns.is_empty
+                          left_col = ns
+                        mut right_col = "-"
+                        if not ls.is_empty
+                          right_col = ls
+                        out.push "${left_col} - ${right_col} - ${uname}"
+                      _ = ffi.call1 fn_iter_next aiter
+                ffi.free sptr
+                ffi.free siter
+                ffi.free aiter
+                ffi.free riter
+              if fn_unref != 0
+                _ = ffi.call1 fn_unref reply
+            if fn_unref != 0
+              _ = ffi.call1 fn_unref msg
+        ffi.free err
   out
 
 def _is_iso_date s:String -> bool

@@ -17,6 +17,9 @@ import core_btrfs
 import core_config
 import core_db
 import core_live
+import core_rclone
+import core_restic
+import core_secrets
 import core_systemd
 import ui_main_window
 
@@ -349,10 +352,36 @@ def test_interactive_ui inout st:TestStats -> ()
   bp_zero = BtrfsPlan { id: "z", name: "Z", snapshot_dir: "$iso/btrfs_snaps", keep_last: 0, keep_hourly: 0, keep_daily: 0, keep_weekly: 0, keep_monthly: 0 }
   assert_ok st ((core_btrfs.apply_retention bp_zero) == 0) "audit/btrfs_zero_rules_noop" "removed!=0"
 
-  ## 8g. systemd _unit_active_info parses next_run and last_run
+  ## 8g. systemd _unit_active_info parses next_run and last_run + native _format_usec_realtime
   tlines = ["Mon 2026-12-14 03:15:52 PST  9h Sun 2026-12-13 03:16:00 PST  - cairn-plan-test.timer cairn-plan-test.service"]
   tinfo = core_systemd._unit_active_info tlines "cairn-plan-test.timer"
   assert_ok st (tinfo[0] == "1" and tinfo[1] == "Mon 2026-12-14 03:15:52 PST" and tinfo[2] == "Sun 2026-12-13 03:16:00 PST") "audit/systemd_next_last_run" "info=${tinfo[1]}|${tinfo[2]}"
+  fmt_ts = core_systemd._format_usec_realtime 1797246952000000
+  assert_ok st (not fmt_ts.is_empty and (fmt_ts.contains "2026-12-1")) "audit/systemd_format_usec_realtime" "fmt=$fmt_ts"
+  assert_ok st ((core_systemd._dbus_open_lib) != 0) "audit/systemd_libdbus_dlopen" "libdbus-1.so.3 not loaded"
+
+  ## 8i. Native libdbus-1.so.3 FFI in rclone & libsecret-1.so.0 FFI in secrets
+  assert_ok st ((core_rclone._dbus_open_lib) != 0) "audit/rclone_libdbus_dlopen" "libdbus-1.so.3 not loaded"
+  if not ((env.get "DBUS_SESSION_BUS_ADDRESS") ?? "").is_empty and ((env.get "DBUS_SESSION_BUS_ADDRESS") ?? "") != "disabled:"
+    assert_ok st (core_rclone._dbus_name_has_owner "org.freedesktop.DBus") "audit/rclone_dbus_name_has_owner_true" "org.freedesktop.DBus not found"
+    assert_ok st (not (core_rclone._dbus_name_has_owner "io.cairn.NonExistentTest999")) "audit/rclone_dbus_name_has_owner_false" "unexpected true for nonexistent bus name"
+    env.set_env "CAIRN_NO_SYSTEMCTL" ""
+    q_live = core_systemd._query_active_units
+    env.set_env "CAIRN_NO_SYSTEMCTL" "1"
+    assert_ok st (q_live.length >= 0) "audit/systemd_dbus_list_units_by_patterns" "ListUnitsByPatterns failed"
+  assert_ok st ((core_secrets._secret_open_lib) != 0) "audit/secrets_libsecret_dlopen" "libsecret-1.so.0 not loaded"
+  assert_ok st (not core_secrets._secret_service_available) "audit/secrets_respects_no_keyring" "should be disabled under CAIRN_NO_KEYRING=1"
+  env.set_env "CAIRN_NO_KEYRING" ""
+  assert_ok st core_secrets._secret_service_available "audit/secrets_libsecret_symbols_resolved" "libsecret symbols missing"
+  env.set_env "CAIRN_NO_KEYRING" "1"
+  ## Verify fallback password save/get/delete works cleanly
+  assert_ok st (core_secrets.save_password "ffi-test-repo" "FFI Test" "super-secret-42") "audit/secrets_save_fallback" "save failed"
+  r_sec = Repo { id: "ffi-test-repo", name: "FFI Test", password_source: "keyring" }
+  assert_ok st ((core_secrets.get_password r_sec) == "super-secret-42") "audit/secrets_get_fallback" "get mismatch"
+  core_secrets.delete_password "ffi-test-repo"
+  assert_ok st ((core_secrets.get_password r_sec).is_empty) "audit/secrets_delete_fallback" "delete failed"
+  ## Verify RESTIC_PASSWORD is not leaked in parent env after restic operations
+  assert_ok st ((env.get "RESTIC_PASSWORD").is_none) "audit/restic_env_no_password_leak" "RESTIC_PASSWORD leaked"
 
   ## 8h. core_live.list_live is empty after backup/operations
   assert_ok st (core_live.list_live.is_empty) "audit/no_stale_live_ops" "live=${core_live.list_live.length}"

@@ -2,6 +2,7 @@
 ## Real restic JSON execution engine: backup (--json), snapshots, ls, restore,
 ## forget, prune, check, unlock, stats, test_repo, init_repo, and raw commands.
 import env
+import ffi
 import fs
 import process
 import sqlite
@@ -67,25 +68,45 @@ def cairn_restic_available -> bool
 def cairn_rclone_available -> bool
   not (core_rclone.rclone_version "").is_empty
 
+def _unset_env key:String -> ()
+  unsafe
+    h = ffi.dlopen ""
+    fn_unsetenv = ffi.dlsym h "unsetenv"
+    if fn_unsetenv != 0
+      _ = ffi.call1 fn_unsetenv (ffi.cstr key)
+
+def _restore_env key:String prev:Option[String] -> ()
+  if prev.is_some
+    env.set_env key prev.unwrap
+  else
+    _unset_env key
+
 def _run_restic_with_env cfg:CairnConfig repo:Repo pw:String args:Array[String] -> String ! ProcessError
-  mut full: Array[String] = []
   rc = core_rclone.rclone_binary cfg.settings.rclone_binary
   rc_dir = fs.parent_dir rc
-  old_path = (env.get "PATH") ?? "/usr/bin:/bin"
+  prev_repo = env.get "RESTIC_REPOSITORY"
+  prev_pw = env.get "RESTIC_PASSWORD"
+  prev_cache = env.get "RESTIC_CACHE_DIR"
+  prev_path = env.get "PATH"
+  old_path = prev_path ?? "/usr/bin:/bin"
   mut path_val = old_path
   if not rc_dir.is_empty and not (old_path.contains rc_dir)
     path_val = "${rc_dir}:${old_path}"
-  full.push "RESTIC_REPOSITORY=${repo.uri}"
-  full.push "RESTIC_PASSWORD=${pw}"
-  full.push "RESTIC_CACHE_DIR=${core_paths.restic_cache_dir}"
-  full.push "PATH=${path_val}"
-  full.push (restic_binary cfg)
+  env.set_env "RESTIC_REPOSITORY" repo.uri
+  env.set_env "RESTIC_PASSWORD" pw
+  env.set_env "RESTIC_CACHE_DIR" core_paths.restic_cache_dir
+  env.set_env "PATH" path_val
+  mut cmd_args: Array[String] = []
   for f in repo.flags
     if not f.trim.is_empty
-      full.push f.trim
+      cmd_args.push f.trim
   for a in args
-    full.push a
-  r = proc_exec "env" full
+    cmd_args.push a
+  r = proc_exec (restic_binary cfg) cmd_args
+  _restore_env "RESTIC_REPOSITORY" prev_repo
+  _restore_env "RESTIC_PASSWORD" prev_pw
+  _restore_env "RESTIC_CACHE_DIR" prev_cache
+  _restore_env "PATH" prev_path
   if r.is_err
     fail "restic command failed"
   r ?? ""

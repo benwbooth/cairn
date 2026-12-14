@@ -1,5 +1,6 @@
 ## Direct 1-to-1 port of cairn/core/src/rclone.rs & hearth.rs
 import env
+import ffi
 import fs
 import process
 import string
@@ -47,24 +48,140 @@ def rclone_version override_bin:String -> String
     return ""
   lines[0].trim
 
+def _dbus_open_lib -> i64
+  unsafe
+    h1 = ffi.dlopen "libdbus-1.so.3"
+    if h1 != 0
+      return h1
+    ffi.dlopen "libdbus-1.so"
+
+def _dbus_name_has_owner bus_name:String -> bool
+  mut found = false
+  unsafe
+    h = _dbus_open_lib
+    if h != 0
+      fn_bus = ffi.dlsym h "dbus_bus_get"
+      fn_new_call = ffi.dlsym h "dbus_message_new_method_call"
+      fn_iter_app = ffi.dlsym h "dbus_message_iter_init_append"
+      fn_app_basic = ffi.dlsym h "dbus_message_iter_append_basic"
+      fn_call = ffi.dlsym h "dbus_connection_send_with_reply_and_block"
+      fn_msg_type = ffi.dlsym h "dbus_message_get_type"
+      fn_iter_init = ffi.dlsym h "dbus_message_iter_init"
+      fn_arg_type = ffi.dlsym h "dbus_message_iter_get_arg_type"
+      fn_get_basic = ffi.dlsym h "dbus_message_iter_get_basic"
+      fn_unref = ffi.dlsym h "dbus_message_unref"
+      fn_err_init = ffi.dlsym h "dbus_error_init"
+      fn_err_free = ffi.dlsym h "dbus_error_free"
+      if fn_bus != 0 and fn_new_call != 0 and fn_iter_app != 0 and fn_app_basic != 0 and fn_call != 0 and fn_iter_init != 0 and fn_arg_type != 0 and fn_get_basic != 0
+        err = ffi.alloc 64
+        ffi.memset err 0 64
+        if fn_err_init != 0
+          _ = ffi.call1 fn_err_init err
+        conn = ffi.call2 fn_bus 0 err
+        if fn_err_free != 0
+          _ = ffi.call1 fn_err_free err
+        if conn != 0
+          msg = ffi.call4 fn_new_call (ffi.cstr "org.freedesktop.DBus") (ffi.cstr "/org/freedesktop/DBus") (ffi.cstr "org.freedesktop.DBus") (ffi.cstr "NameHasOwner")
+          if msg != 0
+            iter = ffi.alloc 128
+            str_ptr = ffi.alloc 8
+            _ = ffi.call2 fn_iter_app msg iter
+            ffi.write_i64 str_ptr 0 (ffi.cstr bus_name)
+            _ = ffi.call3 fn_app_basic iter 115 str_ptr
+            ffi.free str_ptr
+            ffi.free iter
+            ffi.memset err 0 64
+            if fn_err_init != 0
+              _ = ffi.call1 fn_err_init err
+            reply = ffi.call4 fn_call conn msg 1500 err
+            if fn_err_free != 0
+              _ = ffi.call1 fn_err_free err
+            if reply != 0
+              mut is_ret = true
+              if fn_msg_type != 0
+                is_ret = ((ffi.call1 fn_msg_type reply) & 4294967295) == 2
+              if is_ret
+                riter = ffi.alloc 128
+                if ((ffi.call2 fn_iter_init reply riter) & 4294967295) != 0
+                  atype = (ffi.call1 fn_arg_type riter) & 4294967295
+                  if atype == 98
+                    bptr = ffi.alloc 8
+                    ffi.memset bptr 0 8
+                    _ = ffi.call2 fn_get_basic riter bptr
+                    found = (ffi.read_u32 bptr 0) != 0
+                    ffi.free bptr
+                ffi.free riter
+              if fn_unref != 0
+                _ = ffi.call1 fn_unref reply
+            if fn_unref != 0
+              _ = ffi.call1 fn_unref msg
+        ffi.free err
+  found
+
+def _dbus_call_string_method dest:String obj_path:String iface:String method:String arg:String -> bool
+  mut ok = false
+  unsafe
+    h = _dbus_open_lib
+    if h != 0
+      fn_bus = ffi.dlsym h "dbus_bus_get"
+      fn_new_call = ffi.dlsym h "dbus_message_new_method_call"
+      fn_iter_app = ffi.dlsym h "dbus_message_iter_init_append"
+      fn_app_basic = ffi.dlsym h "dbus_message_iter_append_basic"
+      fn_call = ffi.dlsym h "dbus_connection_send_with_reply_and_block"
+      fn_msg_type = ffi.dlsym h "dbus_message_get_type"
+      fn_unref = ffi.dlsym h "dbus_message_unref"
+      fn_err_init = ffi.dlsym h "dbus_error_init"
+      fn_err_free = ffi.dlsym h "dbus_error_free"
+      if fn_bus != 0 and fn_new_call != 0 and fn_iter_app != 0 and fn_app_basic != 0 and fn_call != 0
+        err = ffi.alloc 64
+        ffi.memset err 0 64
+        if fn_err_init != 0
+          _ = ffi.call1 fn_err_init err
+        conn = ffi.call2 fn_bus 0 err
+        if fn_err_free != 0
+          _ = ffi.call1 fn_err_free err
+        if conn != 0
+          msg = ffi.call4 fn_new_call (ffi.cstr dest) (ffi.cstr obj_path) (ffi.cstr iface) (ffi.cstr method)
+          if msg != 0
+            iter = ffi.alloc 128
+            str_ptr = ffi.alloc 8
+            _ = ffi.call2 fn_iter_app msg iter
+            ffi.write_i64 str_ptr 0 (ffi.cstr arg)
+            _ = ffi.call3 fn_app_basic iter 115 str_ptr
+            ffi.free str_ptr
+            ffi.free iter
+            ffi.memset err 0 64
+            if fn_err_init != 0
+              _ = ffi.call1 fn_err_init err
+            reply = ffi.call4 fn_call conn msg 2000 err
+            if fn_err_free != 0
+              _ = ffi.call1 fn_err_free err
+            if reply != 0
+              if fn_msg_type != 0
+                ok = ((ffi.call1 fn_msg_type reply) & 4294967295) == 2
+              else
+                ok = true
+              if fn_unref != 0
+                _ = ffi.call1 fn_unref reply
+            if fn_unref != 0
+              _ = ffi.call1 fn_unref msg
+        ffi.free err
+  ok
+
 def hearth_available -> bool
   dbus = (env.get "DBUS_SESSION_BUS_ADDRESS") ?? ""
   if dbus == "disabled:"
     return false
   if not (process.which "hearth-ipc").is_empty
     return true
-  r = process.run_cmd "gdbus" ["call", "--session", "--dest", "org.freedesktop.DBus", "--object-path", "/org/freedesktop/DBus", "--method", "org.freedesktop.DBus.NameHasOwner", "io.github.benwbooth.Accounts"]
-  if r.is_ok and ((r ?? "").contains "true")
-    return true
-  false
+  _dbus_name_has_owner "io.github.benwbooth.Accounts"
 
 def open_hearth_cloud_drives arg:String -> bool
   if not (process.which "hearth-ipc").is_empty
     r = process.run_cmd "hearth-ipc" ["call", "settings", "open", "accounts:$arg"]
     if r.is_ok
       return true
-  r2 = process.run_cmd "gdbus" ["call", "--session", "--dest", "io.github.benwbooth.Accounts", "--object-path", "/io/github/benwbooth/Accounts", "--method", "io.github.benwbooth.Accounts1.OpenSettings", arg]
-  r2.is_ok
+  _dbus_call_string_method "io.github.benwbooth.Accounts" "/io/github/benwbooth/Accounts" "io.github.benwbooth.Accounts1" "OpenSettings" arg
 
 def _remote_title rtype:String -> String
   match rtype
