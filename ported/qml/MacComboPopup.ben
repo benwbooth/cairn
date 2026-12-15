@@ -1,4 +1,4 @@
-## Auto-ported from MacComboPopup.qml via ben-port (QML -> BenUI).
+## Auto-ported from MacComboPopup.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -10,7 +10,7 @@ ui.Dialog
   mut dark: Any = style.dark
   mut accent: Any = style.appAccent
   macStyle: MacMenuStyle = MacMenuStyle { id : style window : pop.combo ? pop.combo.palette.window : "#2a2a2e" highlight : pop.combo ? pop.combo.palette.highlight : "#0a84ff" }
-  mut textX: i64 = combo ? combo.leftPadding : 0
+  mut textX: f64 = combo ? combo.leftPadding : 0
   popupType = Popup.Item
   padding = style.padding
   topPadding = style.padding + 0.001

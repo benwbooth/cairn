@@ -1,4 +1,4 @@
-## Auto-ported from PlanView.qml via ben-port (QML -> BenUI).
+## Auto-ported from PlanView.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -12,13 +12,13 @@ ui.Box
   entry: Any = win.planEntry(win.selectedId)
   plan: Any = entry ? entry.plan : null
   liveOp: Any = plan ? win.liveForPlan(plan.id) : null
-  planSnaps: Any = { if(!plan) return[] const r = win.repoEntry(plan.repo_id) if(!r or !r.snapshots) return[] return r.snapshots.filter(s => s.plan_id == = plan.id or(s.tags or[]).indexOf("cairn:plan:" + plan.id) >= 0) }
-  planOps: Any = plan ? win.operations.filter(o => o.plan_id == = plan.id) :[]
+  planSnaps: Any = { if(!plan) return[] const r = win.repoEntry(plan.repo_id) if(!r or !r.snapshots) return[] return r.snapshots.filter(s => s.plan_id == plan.id or(s.tags or[]).indexOf("cairn:plan:" + plan.id) >= 0) }
+  planOps: Any = plan ? win.operations.filter(o => o.plan_id == plan.id) :[]
   # qml:PlanView.qml:23 (Flickable)
   ui.Scroll
     id = flick
     anchors.fill = parent
-    visible = pv.plan != = null
+    visible = pv.plan != null
     contentWidth = width
     contentHeight = body.implicitHeight + 36
     clip = true
@@ -259,8 +259,7 @@ ui.Box
         ui.Segmented
           current = pv.tab
           model = [{ text : "Snapshots (" + pv.planSnaps.length + ")", tip : "Snapshots created by this backup plan" }
-          ,:
-            text = "History (" + pv.planOps.length + ")", tip : "Recent runs of this plan"
+          ,.text = "History (" + pv.planOps.length + ")", tip : "Recent runs of this plan"
           onPicked = i => pv.tab = i
         # qml:PlanView.qml:210 (Item)
         ui.Box
@@ -273,7 +272,7 @@ ui.Box
           onClicked = pv.win.refreshRepoSnapshots(pv.plan.repo_id)
       # qml:PlanView.qml:220 (Rectangle)
       ui.Rect
-        visible = pv.tab == = 0
+        visible = pv.tab == 0
         Layout.fillWidth = true
         implicitHeight = snapCol.implicitHeight + 8
         radius = Theme.glassRadius
@@ -287,7 +286,7 @@ ui.Box
           y = 4
           # qml:PlanView.qml:230 (GLabel)
           ui.GLabel
-            visible = pv.planSnaps.length == = 0
+            visible = pv.planSnaps.length == 0
             width = parent.width
             height = 52
             horizontalAlignment = Text.AlignHCenter
@@ -355,7 +354,7 @@ ui.Box
                   onClicked = pv.win.confirmSheet("Forget snapshot " + modelData.short_id + "?", "This removes the snapshot from restic's index. Run Prune to reclaim disk space.", "Forget Snapshot",() => pv.win.forgetSnapshot(pv.plan.repo_id, modelData.snapshot_id, false))
       # qml:PlanView.qml:281 (Rectangle)
       ui.Rect
-        visible = pv.tab == = 1
+        visible = pv.tab == 1
         Layout.fillWidth = true
         implicitHeight = histCol.implicitHeight + 8
         radius = Theme.glassRadius
@@ -369,7 +368,7 @@ ui.Box
           y = 4
           # qml:PlanView.qml:291 (GLabel)
           ui.GLabel
-            visible = pv.planOps.length == = 0
+            visible = pv.planOps.length == 0
             width = parent.width
             height = 48
             horizontalAlignment = Text.AlignHCenter
@@ -427,7 +426,7 @@ ui.Box
                 ui.GLabel
                   Layout.fillWidth = true
                   text = modelData.error_message ? modelData.error_message :(modelData.files_new + " new, " + modelData.files_changed + " changed  ·  +" + Theme.fmtBytes(modelData.bytes_added))
-                  color = modelData.status == = "error" ? Theme.danger : Theme.fg
+                  color = modelData.status == "error" ? Theme.danger : Theme.fg
                 # qml:PlanView.qml:316 (GLabel)
                 ui.GLabel
                   font.pixelSize = Theme.small

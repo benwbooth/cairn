@@ -1,18 +1,12 @@
-## Auto-ported from demo.rs via ben-port (Rust -> BenLang).
-## Preserves 100% of original logic; fill missing shims/deps iteratively.
-import ansi
-import rs_compat
-import unicode_width
-from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+## Auto-ported from demo.rs via ben-port v3 (Rust -> BenLang LLVM 21 + Ownership/borrow/inout + C++ importer).
 
-## Demo dataset seeded when `CAIRN_DEMO=1` is set (for headless UI tests
-## and screenshots without touching real backups or cloud drives).
+/// Demo dataset seeded when `CAIRN_DEMO=1` is set (for headless UI tests
+/// and screenshots without touching real backups or cloud drives).
 # use crate::config::{BtrfsPlan,CheckSchedule,Config,MaintenanceSchedule,Plan,Repo,RetentionPolicy,Schedule}
 # use crate::db::Db
 # use crate::secrets
 # use anyhow::Result
-# rs:demo.rs:9
-def ensure_demo_setup -> Result[Config]
+pub def ensure_demo_setup -> Result[Config]
   mut cfg = Config_load?
   if not cfg.repos.is_empty
     return Ok cfg
@@ -97,6 +91,6 @@ def ensure_demo_setup -> Result[Config]
   secrets_save_password r1.id r1.name "demo-password-1"
   secrets_save_password r2.id r2.name "demo-password-2"
   mut db = Db_open?
-  db.seed_demo_if_empty [r1.id, r2.id] [p1.id, p2.id]?
+  (db.seed_demo_if_empty [r1.id, r2.id] [p1.id, p2.id])?
   Ok cfg
 

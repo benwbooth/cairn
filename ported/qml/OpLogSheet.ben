@@ -1,4 +1,4 @@
-## Auto-ported from OpLogSheet.qml via ben-port (QML -> BenUI).
+## Auto-ported from OpLogSheet.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -40,7 +40,7 @@ ui.Sheet
         text = sh.op ?(Theme.fmtDateTime(sh.op.started_at) + " (" + Theme.fmtDuration(sh.op.started_at, sh.op.finished_at) + ")") : ""
     # qml:OpLogSheet.qml:33 (RowLayout)
     ui.Row
-      visible = sh.op and sh.op.kind == = "backup"
+      visible = sh.op and sh.op.kind == "backup"
       Layout.fillWidth = true
       spacing = 12
       # qml:OpLogSheet.qml:36 (GLabel)
@@ -58,7 +58,7 @@ ui.Sheet
         text = sh.op ?("Added: " + Theme.fmtBytes(sh.op.bytes_added) +(sh.op.snapshot_id ? "  ·  " + sh.op.snapshot_id.slice(0, 8) : "")) : ""
     # qml:OpLogSheet.qml:41 (Rectangle)
     ui.Rect
-      visible = sh.op and sh.op.error_message != = ""
+      visible = sh.op and sh.op.error_message != ""
       Layout.fillWidth = true
       implicitHeight = errLbl.implicitHeight + 16
       radius = Theme.radius
@@ -112,7 +112,7 @@ ui.Sheet
       spacing = 8
       # qml:OpLogSheet.qml:77 (PushButton)
       ui.PushButton
-        visible = !!(sh.op and sh.op.status != = "running")
+        visible = !!(sh.op and sh.op.status != "running")
         text = "Dismiss Entry"
         destructive = true
         tip = "Remove this entry from activity history"

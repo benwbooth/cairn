@@ -1,4 +1,4 @@
-## Auto-ported from ConsoleSheet.qml via ben-port (QML -> BenUI).
+## Auto-ported from ConsoleSheet.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -19,7 +19,7 @@ ui.Sheet
     { repo = r; running = false; outputText = ""; exitCode = 0 cmdField.text = "snapshots" open() cmdField.forceActiveFocus() }
   # qml:ConsoleSheet.qml:24
   def runCmd text:Any -> Any
-    { const c =(text != = undefined ? text : cmdField.text).trim() if(!c or !repo) return cmdField.text = c running = true; outputText = "Running `restic " + c + "`…" sh.win.api("raw_command", { repo_id : repo.id, command : c }, r => { sh.running = false sh.exitCode = r.code or 0 sh.outputText = r.output or "(no output)" }, err => { sh.running = false sh.exitCode = 1 sh.outputText = "Error: " + err }) }
+    { const c =(text != undefined ? text : cmdField.text).trim() if(!c or !repo) return cmdField.text = c running = true; outputText = "Running `restic " + c + "`…" sh.win.api("raw_command", { repo_id : repo.id, command : c }, r => { sh.running = false sh.exitCode = r.code or 0 sh.outputText = r.output or "(no output)" }, err => { sh.running = false sh.exitCode = 1 sh.outputText = "Error: " + err }) }
   # qml:ConsoleSheet.qml:40 (ColumnLayout)
   ui.Column
     width = parent.width
@@ -96,7 +96,7 @@ ui.Sheet
           wrapMode = TextEdit.Wrap
           font.family = Theme.mono
           font.pixelSize = Theme.small
-          color = sh.exitCode == = 0 ? Theme.fg : Theme.danger
+          color = sh.exitCode == 0 ? Theme.fg : Theme.danger
           renderType = Text.NativeRendering
           text = sh.outputText or "Pick a preset command above or type any restic arguments and press Run."
     # qml:ConsoleSheet.qml:105 (RowLayout)
@@ -113,7 +113,7 @@ ui.Sheet
       # qml:ConsoleSheet.qml:109 (PushButton)
       ui.PushButton
         text = "Copy Output"
-        enabled = sh.outputText != = ""
+        enabled = sh.outputText != ""
         onClicked = { sh.win.cn.copyText(sh.outputText); sh.win.toast.show("Copied console output") }
       # qml:ConsoleSheet.qml:110 (PushButton)
       ui.PushButton

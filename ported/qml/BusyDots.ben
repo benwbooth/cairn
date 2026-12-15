@@ -1,4 +1,4 @@
-## Auto-ported from BusyDots.qml via ben-port (QML -> BenUI).
+## Auto-ported from BusyDots.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -20,10 +20,9 @@ ui.Row
       radius = 3
       color = d.color
       opacity = 0.3 SequentialAnimation on
-      opacity:
-        running = d.running
-        loops = Animation.Infinite
-        duration = index * 160
+      opacity.running = d.running
+      opacity.loops = Animation.Infinite
+      opacity.duration = index * 160
       # qml:BusyDots.qml:21 (NumberAnimation)
       ui.NumberAnimation
         to = 1

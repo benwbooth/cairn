@@ -1,4 +1,4 @@
-## Auto-ported from SettingsSheet.qml via ben-port (QML -> BenUI).
+## Auto-ported from SettingsSheet.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -13,10 +13,10 @@ ui.Sheet
   width = Math.min(parent ? parent.width - 40 : 560, Math.round(520 * Theme.pt))
   # qml:SettingsSheet.qml:15
   def openSettings -> Any
-    { const s =(sh.win.status.config or { }).settings or { } const a = s.appearance or "auto" appSeg.current = a == = "dark" ? 1 : a == = "light" ? 2 : 0 notifErrSwitch.checked = s.notify_error != = false notifOkSwitch.checked = s.notify_success == = true autoSyncSwitch.checked = s.systemd_auto_sync != = false resticField.text = s.restic_binary or "" rcloneField.text = s.rclone_binary or "" saving = false open() }
+    { const s =(sh.win.status.config or { }).settings or { } const a = s.appearance or "auto" appSeg.current = a == "dark" ? 1 : a == "light" ? 2 : 0 notifErrSwitch.checked = s.notify_error != false notifOkSwitch.checked = s.notify_success == true autoSyncSwitch.checked = s.systemd_auto_sync != false resticField.text = s.restic_binary or "" rcloneField.text = s.rclone_binary or "" saving = false open() }
   # qml:SettingsSheet.qml:28
   def save -> Any
-    { saving = true const settings = { appearance : appSeg.current == = 1 ? "dark" : appSeg.current == = 2 ? "light" : "auto", notify_error : notifErrSwitch.checked, notify_success : notifOkSwitch.checked, systemd_auto_sync : autoSyncSwitch.checked, restic_binary : resticField.text.trim(), rclone_binary : rcloneField.text.trim() } sh.win.api("save_settings", { settings : settings },() => { sh.saving = false sh.close() sh.win.toast.show("Settings saved") }, err => { sh.saving = false sh.win.toast.show(err,[], true) }) }
+    { saving = true const settings = { appearance : appSeg.current == 1 ? "dark" : appSeg.current == 2 ? "light" : "auto", notify_error : notifErrSwitch.checked, notify_success : notifOkSwitch.checked, systemd_auto_sync : autoSyncSwitch.checked, restic_binary : resticField.text.trim(), rclone_binary : rcloneField.text.trim() } sh.win.api("save_settings", { settings : settings },() => { sh.saving = false sh.close() sh.win.toast.show("Settings saved") }, err => { sh.saving = false sh.win.toast.show(err,[], true) }) }
   # qml:SettingsSheet.qml:48 (ColumnLayout)
   ui.Column
     width = parent.width
@@ -41,10 +41,8 @@ ui.Sheet
       ui.Segmented
         id = appSeg
         model = [{ text : "Hearth", tip : "Match Hearth's current light/dark setting" }
-        ,:
-          text = "Dark", tip : "Always dark"
-        ,:
-          text = "Light", tip : "Always light"
+        ,.text = "Dark", tip : "Always dark"
+        ,.text = "Light", tip : "Always light"
         onPicked = i => appSeg.current = i
     # qml:SettingsSheet.qml:71 (Rectangle)
     ui.Rect

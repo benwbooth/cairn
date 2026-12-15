@@ -1,4 +1,4 @@
-## Auto-ported from GCombo.qml via ben-port (QML -> BenUI).
+## Auto-ported from GCombo.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -44,5 +44,5 @@ ui.Select
       textX = 12
   # qml:GCombo.qml:33 (GTip)
   ui.GTip
-    visible = c.hovered and c.tip != = "" and !c.popup.visible
+    visible = c.hovered and c.tip != "" and !c.popup.visible
     text = c.tip

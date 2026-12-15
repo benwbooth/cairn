@@ -1,4 +1,4 @@
-## Auto-ported from MacMenuBackground.qml via ben-port (QML -> BenUI).
+## Auto-ported from MacMenuBackground.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -12,8 +12,8 @@ ui.Box
   implicitHeight = style.rowHeight + 2 * style.padding
   win: Any = Window.window
   behind: Item = win ? win.contentItem : null
-  behindBack: Item = win and win.background != = undefined ? win.background : null
-  vibrancy: bool = behind != = null and visible and width > 0 and GraphicsInfo.api != = GraphicsInfo.Software and GraphicsInfo.api != = GraphicsInfo.Unknown
+  behindBack: Item = win and win.background != undefined ? win.background : null
+  vibrancy: bool = behind != null and visible and width > 0 and GraphicsInfo.api != GraphicsInfo.Software and GraphicsInfo.api != GraphicsInfo.Unknown
   mut area: rect = Qt.rect(0, 0, 0, 0)
   mut backArea: rect = Qt.rect(0, 0, 0, 0)
   # qml:MacMenuBackground.qml:28

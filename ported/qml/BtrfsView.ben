@@ -1,4 +1,4 @@
-## Auto-ported from BtrfsView.qml via ben-port (QML -> BenUI).
+## Auto-ported from BtrfsView.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -15,7 +15,7 @@ ui.Box
   ui.Scroll
     id = flick
     anchors.fill = parent
-    visible = bv.plan != = null
+    visible = bv.plan != null
     contentWidth = width
     contentHeight = body.implicitHeight + 36
     clip = true
@@ -147,7 +147,7 @@ ui.Box
             ui.GLabel
               font.pixelSize = Theme.small
               color = Theme.fgSecondary
-              text = bv.snaps.length + " local snapshot" +(bv.snaps.length == = 1 ? "" : "s") + " on disk"
+              text = bv.snaps.length + " local snapshot" +(bv.snaps.length == 1 ? "" : "s") + " on disk"
       # qml:BtrfsView.qml:108 (GLabel)
       ui.GLabel
         text = "Local Btrfs Snapshots"
@@ -168,7 +168,7 @@ ui.Box
           y = 4
           # qml:BtrfsView.qml:118 (GLabel)
           ui.GLabel
-            visible = bv.snaps.length == = 0
+            visible = bv.snaps.length == 0
             width = parent.width
             height = 54
             horizontalAlignment = Text.AlignHCenter

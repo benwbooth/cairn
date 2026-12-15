@@ -1,4 +1,4 @@
-## Auto-ported from MacMenuIcon.qml via ben-port (QML -> BenUI).
+## Auto-ported from MacMenuIcon.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -7,10 +7,10 @@ import ui
 ui.Box
   id = ci
   mut name: String = ""
-  mut size: i64 = 16
+  mut size: f64 = 16
   mut iconUrl: Any = null
   mut color: String = "transparent"
-  dpr: i64 = { const w = ci.Window.window return w and w.devicePixelRatio > 0 ? w.devicePixelRatio :(Screen.devicePixelRatio or 1) }
+  dpr: f64 = { const w = ci.Window.window return w and w.devicePixelRatio > 0 ? w.devicePixelRatio :(Screen.devicePixelRatio or 1) }
   px: i64 = { const want = size * dpr let best = 0 for(const d of[16, 22, 24, 32]) { const pt = d / dpr if(Math.abs(pt - Math.round(pt)) > 0.01) continue if(!best or Math.abs(d - want) < Math.abs(best - want)) best = d } return best }
   pt: i64 = px > 0 ? Math.round(px / dpr) : Math.round(size)
   width = px > 0 ? px / dpr : size
@@ -18,7 +18,7 @@ ui.Box
   # qml:MacMenuIcon.qml:44 (Loader)
   ui.Loader
     anchors.fill = parent
-    active = ci.name != = ""
+    active = ci.name != ""
     sourceComponent = ci.iconUrl ? providerIcon : themeIcon
   # qml:MacMenuIcon.qml:49 (Component)
   ui.Component
@@ -27,9 +27,8 @@ ui.Box
     ui.IconImage
       name = ci.name.split("|")[0]
       sourceSize = Qt.size(ci.pt, ci.pt) Binding on
-      color:
-        when = ci.color.a > 0
-        value = ci.color
+      color.when = ci.color.a > 0
+      color.value = ci.color
   # qml:MacMenuIcon.qml:58 (Component)
   ui.Component
     id = providerIcon

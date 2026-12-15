@@ -1,4 +1,4 @@
-## Auto-ported from GButton.qml via ben-port (QML -> BenUI).
+## Auto-ported from GButton.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -22,8 +22,7 @@ ui.AbstractButton
     ui.Rect
       radius = b.capsule ? height / 2 : Theme.radius
       color = b.down or b.checked ? Theme.pressed : b.hovered ? Theme.hover :(b.flat ? "transparent" : Theme.field) Behavior on
-      color:
-        duration = 90
+      color.duration = 90
 # qml:GButton.qml:25 (contentItem)
 ui.contentItem
 # qml:GButton.qml:25 (:)
@@ -36,7 +35,7 @@ ui.Box
     spacing = 6
     # qml:GButton.qml:29 (GIcon)
     ui.GIcon
-      visible = b.iconName != = ""
+      visible = b.iconName != ""
       name = Theme.glyph(b.iconName)
       tint = b.tint
       size = b.iconSize
@@ -44,13 +43,13 @@ ui.Box
     # qml:GButton.qml:36 (GLabel)
     ui.GLabel
       id = label
-      visible = b.text != = ""
+      visible = b.text != ""
       text = b.text
       color = b.tint
       anchors.verticalCenter = parent.verticalCenter
 # qml:GButton.qml:45 (GTip)
 ui.GTip
-  visible = b.hovered and b.tip != = ""
+  visible = b.hovered and b.tip != ""
   text = b.tip
 # qml:GButton.qml:46 (})
 ui.}

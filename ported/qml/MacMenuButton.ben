@@ -1,4 +1,4 @@
-## Auto-ported from MacMenuButton.qml via ben-port (QML -> BenUI).
+## Auto-ported from MacMenuButton.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -11,7 +11,7 @@ ui.AbstractButton
   mut tip: String = qsTr("Menu")
   mut menu: Any = null
   mut menuOpen: bool = !!menu and menu.visible
-  pt: i64 = 1.125
+  pt: f64 = 1.125
   implicitHeight = Math.round(28 * pt)
   implicitWidth = implicitHeight + 4
   hoverEnabled = true
@@ -28,15 +28,14 @@ ui.AbstractButton
   # signal aboutToOpen()
   # qml:MacMenuButton.qml:35
   def toggle -> Any
-    { if(!menu) return if(menu.visible or Date.now() - _closedAt < 250) { menu.close(); return } aboutToOpen() if(typeof menu.openBelow == = "function") menu.openBelow(b) else menu.popup(b, 0, b.height) }
+    { if(!menu) return if(menu.visible or Date.now() - _closedAt < 250) { menu.close(); return } aboutToOpen() if(typeof menu.openBelow == "function") menu.openBelow(b) else menu.popup(b, 0, b.height) }
   onClicked = if(menu) toggle()
   background:
     # qml:MacMenuButton.qml:44 (Rectangle)
     ui.Rect
       radius = Math.round(6 * b.pt)
       color = b.down or b.menuOpen ?(b.dark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.10)) : b.hovered ?(b.dark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.05)) : "transparent" Behavior on
-      color:
-        duration = 90
+      color.duration = 90
 # qml:MacMenuButton.qml:51 (contentItem)
 ui.contentItem
 # qml:MacMenuButton.qml:51 (:)
@@ -46,7 +45,7 @@ ui.Box
   # qml:MacMenuButton.qml:55 (Item)
   ui.Box
     id = icon
-    dpr: i64 = { const w = b.Window.window return w and w.devicePixelRatio > 0 ? w.devicePixelRatio :(Screen.devicePixelRatio or 1) }
+    dpr: f64 = { const w = b.Window.window return w and w.devicePixelRatio > 0 ? w.devicePixelRatio :(Screen.devicePixelRatio or 1) }
     dot: i64 = Math.max(2, Math.round(2.25 * dpr))
     step: i64 = 2 * dot
     width = dot / dpr
@@ -78,11 +77,11 @@ ui.onXChanged
 # qml:MacMenuButton.qml:92 (:)
 ui.:
 # qml:MacMenuButton.qml:92 (Qt.callLater)
-ui.Qt.callLater
+ui.callLater
 # qml:MacMenuButton.qml:92 (()
 ui.(
 # qml:MacMenuButton.qml:92 (icon.snap)
-ui.icon.snap
+ui.snap
 # qml:MacMenuButton.qml:92 ())
 ui.)
 # qml:MacMenuButton.qml:93 (onYChanged)
@@ -90,11 +89,11 @@ ui.onYChanged
 # qml:MacMenuButton.qml:93 (:)
 ui.:
 # qml:MacMenuButton.qml:93 (Qt.callLater)
-ui.Qt.callLater
+ui.callLater
 # qml:MacMenuButton.qml:93 (()
 ui.(
 # qml:MacMenuButton.qml:93 (icon.snap)
-ui.icon.snap
+ui.snap
 # qml:MacMenuButton.qml:93 ())
 ui.)
 # qml:MacMenuButton.qml:94 (onWidthChanged)
@@ -102,11 +101,11 @@ ui.onWidthChanged
 # qml:MacMenuButton.qml:94 (:)
 ui.:
 # qml:MacMenuButton.qml:94 (Qt.callLater)
-ui.Qt.callLater
+ui.callLater
 # qml:MacMenuButton.qml:94 (()
 ui.(
 # qml:MacMenuButton.qml:94 (icon.snap)
-ui.icon.snap
+ui.snap
 # qml:MacMenuButton.qml:94 ())
 ui.)
 # qml:MacMenuButton.qml:95 (onHoveredChanged)
@@ -114,13 +113,13 @@ ui.onHoveredChanged
 # qml:MacMenuButton.qml:95 (:)
 ui.:
 # qml:MacMenuButton.qml:95 (icon.snap)
-ui.icon.snap
+ui.snap
 # qml:MacMenuButton.qml:95 (()
 ui.(
 # qml:MacMenuButton.qml:95 ())
 ui.)
 # qml:MacMenuButton.qml:97 (ToolTip.visible)
-ui.ToolTip.visible
+ui.visible
 # qml:MacMenuButton.qml:97 (:)
 ui.:
 # qml:MacMenuButton.qml:97 (hovered)
@@ -129,10 +128,8 @@ ui.hovered
 ui.&&
 # qml:MacMenuButton.qml:97 (tip)
 ui.tip
-# qml:MacMenuButton.qml:97 (!=)
-ui.!=
-# qml:MacMenuButton.qml:97 (=)
-ui.=
+# qml:MacMenuButton.qml:97 (!==)
+ui.!==
 # qml:MacMenuButton.qml:97 ()
 ui.
 # qml:MacMenuButton.qml:97 (&&)
@@ -142,13 +139,13 @@ ui.!
 # qml:MacMenuButton.qml:97 (menuOpen)
 ui.menuOpen
 # qml:MacMenuButton.qml:98 (ToolTip.delay)
-ui.ToolTip.delay
+ui.delay
 # qml:MacMenuButton.qml:98 (:)
 ui.:
 # qml:MacMenuButton.qml:98 (700)
 ui.700
 # qml:MacMenuButton.qml:99 (ToolTip.text)
-ui.ToolTip.text
+ui.text
 # qml:MacMenuButton.qml:99 (:)
 ui.:
 # qml:MacMenuButton.qml:99 (tip)

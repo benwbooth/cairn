@@ -1,4 +1,4 @@
-## Auto-ported from PlanSheet.qml via ben-port (QML -> BenUI).
+## Auto-ported from PlanSheet.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -19,32 +19,26 @@ ui.Sheet
   title = editing ? "Edit Backup Plan" : "New Backup Plan"
   width = Math.min(parent ? parent.width - 40 : 700, Math.round(660 * Theme.pt))
   presets: Any = [{ id : "daily", label : "Daily" }
-  ,:
-    id = "hourly", label : "Hourly"
-  ,:
-    id = "weekly", label : "Weekly"
-  ,:
-    id = "monthly", label : "Monthly"
-  ,:
-    id = "interval", label : "Every N hours"
-  ,:
-    id = "calendar", label : "Custom OnCalendar"
-  ,:
-    id = "manual", label : "Manual only"
+  ,.id = "hourly", label : "Hourly"
+  ,.id = "weekly", label : "Weekly"
+  ,.id = "monthly", label : "Monthly"
+  ,.id = "interval", label : "Every N hours"
+  ,.id = "calendar", label : "Custom OnCalendar"
+  ,.id = "manual", label : "Manual only"
   weekdays: Any = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
   exPresets: Any = (win and win.status and win.status.exclude_presets) ? win.status.exclude_presets :[]
   # qml:PlanSheet.qml:37
   def openNew preselectRepoId:Any -> Any
-    { editing = false; planId = ""; errorText = ""; calPreview = ""; saving = false nameField.text = "" const repos = sh.win.repos or[] const ridx = preselectRepoId ? repos.findIndex(r => r.repo.id == = preselectRepoId) : 0 repoCombo.currentIndex = ridx >= 0 ? ridx : 0 pathsList =[] excludesList =["**/.cache/**", "**/node_modules/**", "**/target/debug/**", "**/target/release/**", "**/.Trash*/**"] exCachesCheck.checked = true oneFsCheck.checked = false schedSwitch.checked = true presetCombo.currentIndex = 0 timeField.text = "02:00" weekdayCombo.currentIndex = 0 domField.text = "1" intervalField.text = "4" customCalField.text = "" persistCheck.checked = true retSwitch.checked = true keepLastField.text = "5" keepHourlyField.text = "24" keepDailyField.text = "14" keepWeeklyField.text = "8" keepMonthlyField.text = "12" keepYearlyField.text = "3" pruneAfterCheck.checked = false preHookField.text = "" postHookField.text = "" tagsField.text = "" delayField.text = "300" keepWithinField.text = "" planFlagsField.text = "" extraHooks =[] open() nameField.forceActiveFocus() }
+    { editing = false; planId = ""; errorText = ""; calPreview = ""; saving = false nameField.text = "" const repos = sh.win.repos or[] const ridx = preselectRepoId ? repos.findIndex(r => r.repo.id == preselectRepoId) : 0 repoCombo.currentIndex = ridx >= 0 ? ridx : 0 pathsList =[] excludesList =["**/.cache/**", "**/node_modules/**", "**/target/debug/**", "**/target/release/**", "**/.Trash*/**"] exCachesCheck.checked = true oneFsCheck.checked = false schedSwitch.checked = true presetCombo.currentIndex = 0 timeField.text = "02:00" weekdayCombo.currentIndex = 0 domField.text = "1" intervalField.text = "4" customCalField.text = "" persistCheck.checked = true retSwitch.checked = true keepLastField.text = "5" keepHourlyField.text = "24" keepDailyField.text = "14" keepWeeklyField.text = "8" keepMonthlyField.text = "12" keepYearlyField.text = "3" pruneAfterCheck.checked = false preHookField.text = "" postHookField.text = "" tagsField.text = "" delayField.text = "300" keepWithinField.text = "" planFlagsField.text = "" extraHooks =[] open() nameField.forceActiveFocus() }
   # qml:PlanSheet.qml:74
   def openEdit p:Any -> Any
-    { editing = true; planId = p.id; errorText = ""; calPreview = ""; saving = false nameField.text = p.name or "" const repos = sh.win.repos or[] const ridx = repos.findIndex(r => r.repo.id == = p.repo_id) repoCombo.currentIndex = ridx >= 0 ? ridx : 0 pathsList =(p.paths or[]).slice() excludesList =(p.excludes or[]).slice() exCachesCheck.checked = p.exclude_caches != = false oneFsCheck.checked = p.one_file_system == = true const sc = p.schedule or { } schedSwitch.checked = sc.enabled != = false const pidx = presets.findIndex(x => x.id == =(sc.preset or "daily")) presetCombo.currentIndex = pidx >= 0 ? pidx : 0 timeField.text = sc.time or "02:00" const widx = weekdays.indexOf(sc.weekday or "Sun") weekdayCombo.currentIndex = widx >= 0 ? widx : 0 domField.text = String(sc.day_of_month or 1) intervalField.text = String(sc.interval_hours or 4) customCalField.text = sc.on_calendar or "" persistCheck.checked = sc.persistent != = false const rt = p.retention or { } retSwitch.checked = rt.enabled != = false keepLastField.text = rt.keep_last ? String(rt.keep_last) : "" keepHourlyField.text = rt.keep_hourly ? String(rt.keep_hourly) : "" keepDailyField.text = rt.keep_daily ? String(rt.keep_daily) : "" keepWeeklyField.text = rt.keep_weekly ? String(rt.keep_weekly) : "" keepMonthlyField.text = rt.keep_monthly ? String(rt.keep_monthly) : "" keepYearlyField.text = rt.keep_yearly ? String(rt.keep_yearly) : "" pruneAfterCheck.checked = rt.prune_after_forget == = true const hooks = p.hooks or[] const hPre = hooks.find(h => h.condition == = "before_backup") const hPost = hooks.find(h => h.condition == = "after_backup") preHookField.text = hPre ? hPre.command : "" postHookField.text = hPost ? hPost.command : "" tagsField.text =(p.tags or[]).filter(t => !t.startsWith("cairn:plan:")).join(", ") delayField.text = String(sc.randomized_delay_sec != = undefined ? sc.randomized_delay_sec : 300) keepWithinField.text = rt.keep_within or "" planFlagsField.text =(p.flags or[]).join(" ") extraHooks = hooks.filter(h => h.condition != = "before_backup" and h.condition != = "after_backup") open() }
+    { editing = true; planId = p.id; errorText = ""; calPreview = ""; saving = false nameField.text = p.name or "" const repos = sh.win.repos or[] const ridx = repos.findIndex(r => r.repo.id == p.repo_id) repoCombo.currentIndex = ridx >= 0 ? ridx : 0 pathsList =(p.paths or[]).slice() excludesList =(p.excludes or[]).slice() exCachesCheck.checked = p.exclude_caches != false oneFsCheck.checked = p.one_file_system == true const sc = p.schedule or { } schedSwitch.checked = sc.enabled != false const pidx = presets.findIndex(x => x.id ==(sc.preset or "daily")) presetCombo.currentIndex = pidx >= 0 ? pidx : 0 timeField.text = sc.time or "02:00" const widx = weekdays.indexOf(sc.weekday or "Sun") weekdayCombo.currentIndex = widx >= 0 ? widx : 0 domField.text = String(sc.day_of_month or 1) intervalField.text = String(sc.interval_hours or 4) customCalField.text = sc.on_calendar or "" persistCheck.checked = sc.persistent != false const rt = p.retention or { } retSwitch.checked = rt.enabled != false keepLastField.text = rt.keep_last ? String(rt.keep_last) : "" keepHourlyField.text = rt.keep_hourly ? String(rt.keep_hourly) : "" keepDailyField.text = rt.keep_daily ? String(rt.keep_daily) : "" keepWeeklyField.text = rt.keep_weekly ? String(rt.keep_weekly) : "" keepMonthlyField.text = rt.keep_monthly ? String(rt.keep_monthly) : "" keepYearlyField.text = rt.keep_yearly ? String(rt.keep_yearly) : "" pruneAfterCheck.checked = rt.prune_after_forget == true const hooks = p.hooks or[] const hPre = hooks.find(h => h.condition == "before_backup") const hPost = hooks.find(h => h.condition == "after_backup") preHookField.text = hPre ? hPre.command : "" postHookField.text = hPost ? hPost.command : "" tagsField.text =(p.tags or[]).filter(t => !t.startsWith("cairn:plan:")).join(", ") delayField.text = String(sc.randomized_delay_sec != undefined ? sc.randomized_delay_sec : 300) keepWithinField.text = rt.keep_within or "" planFlagsField.text =(p.flags or[]).join(" ") extraHooks = hooks.filter(h => h.condition != "before_backup" and h.condition != "after_backup") open() }
   # qml:PlanSheet.qml:117
   def addPath p:Any -> Any
     { p =(p or "").trim() if(!p or pathsList.indexOf(p) >= 0) return const next = pathsList.slice(); next.push(p); pathsList = next }
   # qml:PlanSheet.qml:122
   def removePath p:Any -> Any
-    { pathsList = pathsList.filter(x => x != = p) }
+    { pathsList = pathsList.filter(x => x != p) }
   # qml:PlanSheet.qml:124
   def togglePresetPatterns pats:Any -> Any
     { const allPresent = pats.every(x => excludesList.indexOf(x) >= 0) if(allPresent) excludesList = excludesList.filter(x => pats.indexOf(x) < 0) else { const next = excludesList.slice() for(const x of pats) if(next.indexOf(x) < 0) next.push(x) excludesList = next } }
@@ -53,7 +47,7 @@ ui.Sheet
     { const n = parseInt((s or "").trim()) return(!isNaN(n) and n > 0) ? n : null }
   # qml:PlanSheet.qml:139
   def save -> Any
-    { errorText = "" const repos = sh.win.repos or[] if(!repos.length or repoCombo.currentIndex < 0) { errorText = "Add a repository first."; return } if(!nameField.text.trim()) { errorText = "Enter a backup plan name."; return } if(!pathsList.length) { errorText = "Add at least one folder to back up."; return } saving = true const preset = presets[presetCombo.currentIndex].id const hooks =[] if(preHookField.text.trim()) hooks.push({ condition : "before_backup", command : preHookField.text.trim() }) if(postHookField.text.trim()) hooks.push({ condition : "after_backup", command : postHookField.text.trim() }) const tags = tagsField.text.split(",").map(s => s.trim()).filter(s => s.length > 0) const plan = { id : editing ? planId : "", name : nameField.text.trim(), repo_id : repos[repoCombo.currentIndex].repo.id, paths : pathsList, excludes : excludesList, exclude_caches : exCachesCheck.checked, one_file_system : oneFsCheck.checked, tags : tags, schedule : { enabled : schedSwitch.checked and preset != = "manual", preset : preset, time : timeField.text.trim() or "02:00", weekday : weekdays[weekdayCombo.currentIndex] or "Sun", day_of_month : parseInt(domField.text) or 1, interval_hours : parseInt(intervalField.text) or 4, on_calendar : customCalField.text.trim(), persistent : persistCheck.checked, randomized_delay_sec :(() => { const d = parseInt(delayField.text); return isNaN(d) or d < 0 ? 300 : d })() }, retention : { enabled : retSwitch.checked, mode : "time_bucketed", keep_last : optInt(keepLastField.text), keep_hourly : optInt(keepHourlyField.text), keep_daily : optInt(keepDailyField.text), keep_weekly : optInt(keepWeeklyField.text), keep_monthly : optInt(keepMonthlyField.text), keep_yearly : optInt(keepYearlyField.text), keep_within : keepWithinField.text.trim() or null, prune_after_forget : pruneAfterCheck.checked }, hooks : hooks.concat(extraHooks), flags : planFlagsField.text.trim().split(/ \ s + /).filter(f => f.length > 0) } sh.win.api("save_plan", { plan : plan }, r => { sh.saving = false sh.close() sh.win.toast.show("Saved backup plan “" + r.plan.name + "”") sh.win.go("plan", r.plan.id) }, err => { sh.saving = false sh.errorText = err }) }
+    { errorText = "" const repos = sh.win.repos or[] if(!repos.length or repoCombo.currentIndex < 0) { errorText = "Add a repository first."; return } if(!nameField.text.trim()) { errorText = "Enter a backup plan name."; return } if(!pathsList.length) { errorText = "Add at least one folder to back up."; return } saving = true const preset = presets[presetCombo.currentIndex].id const hooks =[] if(preHookField.text.trim()) hooks.push({ condition : "before_backup", command : preHookField.text.trim() }) if(postHookField.text.trim()) hooks.push({ condition : "after_backup", command : postHookField.text.trim() }) const tags = tagsField.text.split(",").map(s => s.trim()).filter(s => s.length > 0) const plan = { id : editing ? planId : "", name : nameField.text.trim(), repo_id : repos[repoCombo.currentIndex].repo.id, paths : pathsList, excludes : excludesList, exclude_caches : exCachesCheck.checked, one_file_system : oneFsCheck.checked, tags : tags, schedule : { enabled : schedSwitch.checked and preset != "manual", preset : preset, time : timeField.text.trim() or "02:00", weekday : weekdays[weekdayCombo.currentIndex] or "Sun", day_of_month : parseInt(domField.text) or 1, interval_hours : parseInt(intervalField.text) or 4, on_calendar : customCalField.text.trim(), persistent : persistCheck.checked, randomized_delay_sec :(() => { const d = parseInt(delayField.text); return isNaN(d) or d < 0 ? 300 : d })() }, retention : { enabled : retSwitch.checked, mode : "time_bucketed", keep_last : optInt(keepLastField.text), keep_hourly : optInt(keepHourlyField.text), keep_daily : optInt(keepDailyField.text), keep_weekly : optInt(keepWeeklyField.text), keep_monthly : optInt(keepMonthlyField.text), keep_yearly : optInt(keepYearlyField.text), keep_within : keepWithinField.text.trim() or null, prune_after_forget : pruneAfterCheck.checked }, hooks : hooks.concat(extraHooks), flags : planFlagsField.text.trim().split(/ \ s + /).filter(f => f.length > 0) } sh.win.api("save_plan", { plan : plan }, r => { sh.saving = false sh.close() sh.win.toast.show("Saved backup plan “" + r.plan.name + "”") sh.win.go("plan", r.plan.id) }, err => { sh.saving = false sh.errorText = err }) }
   # qml:PlanSheet.qml:199 (Flickable)
   ui.Scroll
     id = sf
@@ -266,7 +260,7 @@ ui.Sheet
                   anchors.fill = parent
                   anchors.margins = - 4
                   cursorShape = Qt.PointingHandCursor
-                  onClicked = sh.excludesList = sh.excludesList.filter(x => x != = modelData)
+                  onClicked = sh.excludesList = sh.excludesList.filter(x => x != modelData)
                 # qml:PlanSheet.qml:327 (GTip)
                 ui.GTip
                   text = "Stop excluding " + modelData
@@ -301,25 +295,25 @@ ui.Sheet
         # qml:PlanSheet.qml:342 (GCombo)
         ui.GCombo
           id = weekdayCombo
-          visible = schedSwitch.checked and presetCombo.currentIndex == = 2
+          visible = schedSwitch.checked and presetCombo.currentIndex == 2
           model = sh.weekdays
           implicitWidth = 82
         # qml:PlanSheet.qml:347 (GField)
         ui.GField
           id = domField
-          visible = schedSwitch.checked and presetCombo.currentIndex == = 3
+          visible = schedSwitch.checked and presetCombo.currentIndex == 3
           implicitWidth = 56
           placeholderText = "Day"
         # qml:PlanSheet.qml:352 (GField)
         ui.GField
           id = timeField
-          visible = schedSwitch.checked and(presetCombo.currentIndex == = 0 or presetCombo.currentIndex == = 2 or presetCombo.currentIndex == = 3)
+          visible = schedSwitch.checked and(presetCombo.currentIndex == 0 or presetCombo.currentIndex == 2 or presetCombo.currentIndex == 3)
           implicitWidth = 74
           placeholderText = "02:00"
         # qml:PlanSheet.qml:357 (GField)
         ui.GField
           id = intervalField
-          visible = schedSwitch.checked and presetCombo.currentIndex == = 4
+          visible = schedSwitch.checked and presetCombo.currentIndex == 4
           implicitWidth = 64
           placeholderText = "4h"
         # qml:PlanSheet.qml:362 (Item)
@@ -333,7 +327,7 @@ ui.Sheet
           tip = "Run missed backup after sleep/reboot (Persistent=true)"
       # qml:PlanSheet.qml:365 (RowLayout)
       ui.Row
-        visible = schedSwitch.checked and presetCombo.currentIndex == = 5
+        visible = schedSwitch.checked and presetCombo.currentIndex == 5
         Layout.fillWidth = true
         spacing = 8
         # qml:PlanSheet.qml:368 (GField)
@@ -369,7 +363,7 @@ ui.Sheet
           color = Theme.fgSecondary
       # qml:PlanSheet.qml:382 (GLabel)
       ui.GLabel
-        visible = sh.calPreview != = ""
+        visible = sh.calPreview != ""
         font.pixelSize = Theme.small
         color = Theme.fgSecondary
         text = sh.calPreview
@@ -567,7 +561,7 @@ ui.Sheet
           tip = "Flags added to this plan's restic backup command, separated by spaces"
   # qml:PlanSheet.qml:425 (GLabel)
   ui.GLabel
-    visible = sh.errorText != = ""
+    visible = sh.errorText != ""
     width = parent.width
     wrapMode = Text.WordWrap
     elide = Text.ElideNone

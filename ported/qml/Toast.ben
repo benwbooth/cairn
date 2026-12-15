@@ -1,4 +1,4 @@
-## Auto-ported from Toast.qml via ben-port (QML -> BenUI).
+## Auto-ported from Toast.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -13,8 +13,7 @@ ui.Box
   height = box.implicitHeight
   visible = opacity > 0
   opacity = 0 Behavior on
-  opacity:
-    duration = 180
+  opacity.duration = 180
 # qml:Toast.qml:17 (function)
 ui.function
 # qml:Toast.qml:17 (show)

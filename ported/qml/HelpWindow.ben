@@ -1,4 +1,4 @@
-## Auto-ported from HelpWindow.qml via ben-port (QML -> BenUI).
+## Auto-ported from HelpWindow.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -14,14 +14,14 @@ ui.Sheet
   def openAt p:Any -> Any
     { page = p; search.text = ""; current = 0; open(); search.forceActiveFocus() }
   q: String = search.text.trim().toLowerCase()
-  topics: Any = Help.topics.filter(t => q == = "" or(t.title + " " + t.body).toLowerCase().indexOf(q) >= 0)
-  keys: Any = Help.shortcuts.filter(s => q == = "" or(s.action + " " + s.keys.join(" ") + " " + s.group).toLowerCase().indexOf(q) >= 0)
-  keyGroups: Any = { const out =[] for(const s of keys) { if(!out.length or out[out.length - 1].group != = s.group) out.push({ group : s.group, rows :[] }) out[out.length - 1].rows.push(s) } return out }
+  topics: Any = Help.topics.filter(t => q == "" or(t.title + " " + t.body).toLowerCase().indexOf(q) >= 0)
+  keys: Any = Help.shortcuts.filter(s => q == "" or(s.action + " " + s.keys.join(" ") + " " + s.group).toLowerCase().indexOf(q) >= 0)
+  keyGroups: Any = { const out =[] for(const s of keys) { if(!out.length or out[out.length - 1].group != s.group) out.push({ group : s.group, rows :[] }) out[out.length - 1].rows.push(s) } return out }
   topic: Any = topics.length ? topics[Math.min(current, topics.length - 1)] : null
   onQChanged = current = 0
   # qml:HelpWindow.qml:34
   def blocks body:Any -> Any
-    { const out =[] const last =() => out.length ? out[out.length - 1] : null for(const line of body.split("\n")) { let m if(line.startsWith("  ")) { const p = line.trim().split(/ \ s { 2, } /) if(!last() or last().kind != = "code") out.push({ kind : "code", rows :[] }) last().rows.push({ cmd : p[0], desc : p.slice(1).join(" ") }) } else if((m = line.match(/ ^ • \ s *(.*) $ /)) or(m = line.match(/ ^(\ d + \.) \ s +(.*) $ /))) { const item = m.length > 2 ? { mark : m[1], text : m[2] } : { mark : "•", text : m[1] } if(!last() or last().kind != = "list") out.push({ kind : "list", items :[] }) last().items.push(item) } else if(line.trim() != = "") { out.push({ kind : "para", text : line.trim() }) } } return out }
+    { const out =[] const last =() => out.length ? out[out.length - 1] : null for(const line of body.split("\n")) { let m if(line.startsWith("  ")) { const p = line.trim().split(/ \ s { 2, } /) if(!last() or last().kind != "code") out.push({ kind : "code", rows :[] }) last().rows.push({ cmd : p[0], desc : p.slice(1).join(" ") }) } else if((m = line.match(/ ^ • \ s *(.*) $ /)) or(m = line.match(/ ^(\ d + \.) \ s +(.*) $ /))) { const item = m.length > 2 ? { mark : m[1], text : m[2] } : { mark : "•", text : m[1] } if(!last() or last().kind != "list") out.push({ kind : "list", items :[] }) last().items.push(item) } else if(line.trim() != "") { out.push({ kind : "para", text : line.trim() }) } } return out }
   # qml:HelpWindow.qml:54 (Item)
   ui.Box
     width = parent.width
@@ -31,8 +31,7 @@ ui.Sheet
       id = seg
       anchors.verticalCenter = parent.verticalCenter
       model = [{ text : "Help", tip : "How Cairn backs up with restic, rclone, and systemd timers" }
-      ,:
-        text = "Keyboard Shortcuts", tip : "Every shortcut"
+      ,.text = "Keyboard Shortcuts", tip : "Every shortcut"
       current = hw.page
       onPicked = i => hw.page = i
     # qml:HelpWindow.qml:64 (GField)
@@ -43,11 +42,11 @@ ui.Sheet
       anchors.right = parent.right
       anchors.verticalCenter = parent.verticalCenter
       iconName = "edit-find|system-search"
-      placeholderText = hw.page == = 0 ? "Search help" : "Search shortcuts"
+      placeholderText = hw.page == 0 ? "Search help" : "Search shortcuts"
       clearable = true
       tip = "Find help topics and shortcuts"
-      Keys.onDownPressed = if(hw.page == = 0) hw.current = Math.min(hw.current + 1, hw.topics.length - 1)
-      Keys.onUpPressed = if(hw.page == = 0) hw.current = Math.max(hw.current - 1, 0)
+      Keys.onDownPressed = if(hw.page == 0) hw.current = Math.min(hw.current + 1, hw.topics.length - 1)
+      Keys.onUpPressed = if(hw.page == 0) hw.current = Math.max(hw.current - 1, 0)
   # qml:HelpWindow.qml:80 (Item)
   ui.Box
     id = pages
@@ -56,7 +55,7 @@ ui.Sheet
     # qml:HelpWindow.qml:86 (Item)
     ui.Box
       anchors.fill = parent
-      visible = hw.page == = 0
+      visible = hw.page == 0
       # qml:HelpWindow.qml:89 (Rectangle)
       ui.Rect
         id = listPane
@@ -95,7 +94,7 @@ ui.Sheet
                 # qml:HelpWindow.qml:113 (Rectangle)
                 ui.Rect
                   radius = Theme.radius
-                  color = tb.index == = hw.current ? Theme.accent : tb.hovered ? Theme.hover : "transparent"
+                  color = tb.index == hw.current ? Theme.accent : tb.hovered ? Theme.hover : "transparent"
               contentItem:
                 # qml:HelpWindow.qml:117 (GLabel)
                 ui.GLabel
@@ -105,12 +104,12 @@ ui.Sheet
                   text = tb.modelData.title
                   wrapMode = Text.Wrap
                   elide = Text.ElideNone
-                  color = tb.index == = hw.current ? Theme.accentText : Theme.fg
+                  color = tb.index == hw.current ? Theme.accentText : Theme.fg
         # qml:HelpWindow.qml:128 (GLabel)
         ui.GLabel
           anchors.centerIn = parent
           width = parent.width - 24
-          visible = hw.topics.length == = 0
+          visible = hw.topics.length == 0
           horizontalAlignment = Text.AlignHCenter
           wrapMode = Text.Wrap
           elide = Text.ElideNone
@@ -163,7 +162,7 @@ ui.Sheet
                 mut modelData: Any = None
                 width = topicCol.width
                 mut b: Any = modelData
-                sourceComponent = modelData.kind == = "list" ? listC : modelData.kind == = "code" ? codeC : paraC
+                sourceComponent = modelData.kind == "list" ? listC : modelData.kind == "code" ? codeC : paraC
     # qml:HelpWindow.qml:180 (Flickable)
     ui.Scroll
       id = keyView
@@ -172,7 +171,7 @@ ui.Sheet
         flickable = keyView
         notch = 120
       anchors.fill = parent
-      visible = hw.page == = 1
+      visible = hw.page == 1
       clip = true
       contentHeight = keyCol.implicitHeight + 8
       boundsBehavior = Flickable.StopAtBounds
@@ -248,7 +247,7 @@ ui.Sheet
                           spacing = 6
                           # qml:HelpWindow.qml:243 (GLabel)
                           ui.GLabel
-                            visible = kr.modelData.keys.length == = 0
+                            visible = kr.modelData.keys.length == 0
                             text = "No shortcut"
                             color = Theme.fgTertiary
                             font.pixelSize = Theme.small
@@ -270,7 +269,7 @@ ui.Sheet
                                   anchors.verticalCenter = parent.verticalCenter
                                 # qml:HelpWindow.qml:262 (Repeater)
                                 ui.List
-                                  model = modelData == = "+" ?["+"] : modelData.split(/ \ +(? !$) /)
+                                  model = modelData == "+" ?["+"] : modelData.split(/ \ +(? !$) /)
                                   delegate:
                                     # qml:HelpWindow.qml:265 (Rectangle)
                                     ui.Rect
@@ -292,7 +291,7 @@ ui.Sheet
       # qml:HelpWindow.qml:293 (GLabel)
       ui.GLabel
         anchors.centerIn = parent
-        visible = hw.keys.length == = 0
+        visible = hw.keys.length == 0
         text = "Nothing matches “" + search.text + "”."
         color = Theme.fgSecondary
   # qml:HelpWindow.qml:303 (Component)
@@ -364,10 +363,10 @@ ui.Sheet
             ui.GLabel
               mut index: i64 = None
               r: Any = grid.parent.b.rows[Math.floor(index / 2)]
-              text = index % 2 == = 0 ? r.cmd : r.desc
-              font.family = index % 2 == = 0 ? Theme.mono : Theme.family
-              font.pixelSize = index % 2 == = 0 ? Theme.small + 0.5 : Theme.body
-              color = index % 2 == = 0 ? Theme.fg : Theme.fgSecondary
+              text = index % 2 == 0 ? r.cmd : r.desc
+              font.family = index % 2 == 0 ? Theme.mono : Theme.family
+              font.pixelSize = index % 2 == 0 ? Theme.small + 0.5 : Theme.body
+              color = index % 2 == 0 ? Theme.fg : Theme.fgSecondary
               width = Math.max(1, implicitWidth)
               height = Math.round(18 * Theme.pt)
   buttons = [PushButton { primary : true; text : "Done"; onClicked : hw.close() }

@@ -1,4 +1,4 @@
-## Auto-ported from Sidebar.qml via ben-port (QML -> BenUI).
+## Auto-ported from Sidebar.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -88,7 +88,7 @@ ui.Rect
         onClicked = r.clicked()
       # qml:Sidebar.qml:77 (GTip)
       ui.GTip
-        visible = ma.containsMouse and r.tip != = ""
+        visible = ma.containsMouse and r.tip != ""
         text = r.tip
   SectionHeader:
     # qml:Sidebar.qml:80 (Item)
@@ -145,7 +145,7 @@ ui.Rect
       ui.NavRow
         label = "Overview"
         icon = "view-dashboard|go-home|computer"
-        selected = sb.win.page == = "overview"
+        selected = sb.win.page == "overview"
         count = sb.win.liveOps.length
         tip = Help.tip("Backup health, active runs, and upcoming schedules", "overview")
         onClicked = sb.win.go("overview")
@@ -153,7 +153,7 @@ ui.Rect
       ui.NavRow
         label = "Activity"
         icon = "document-open-recent|view-history|appointment-soon"
-        selected = sb.win.page == = "activity"
+        selected = sb.win.page == "activity"
         count = sb.win.recentErrorCount
         alert = sb.win.recentErrorCount > 0
         tip = Help.tip("Backup, restore, prune, and check history", "activity")
@@ -162,7 +162,7 @@ ui.Rect
       ui.NavRow
         label = "Schedules"
         icon = "clock|preferences-system-time|appointment-soon"
-        selected = sb.win.page == = "schedules"
+        selected = sb.win.page == "schedules"
         count = sb.win.activeTimerCount
         tip = Help.tip("Manage systemd --user backup timers", "schedules")
         onClicked = sb.win.go("schedules")
@@ -183,16 +183,16 @@ ui.Rect
         ui.NavRow
           mut modelData: Any = None
           p: Any = modelData.plan
-          isRunning: bool = sb.win.liveForPlan(p.id) != = null
+          isRunning: bool = sb.win.liveForPlan(p.id) != null
           label = p.name
           icon = "document-save|folder-sync|folder"
-          selected = sb.win.page == = "plan" and sb.win.selectedId == = p.id
+          selected = sb.win.page == "plan" and sb.win.selectedId == p.id
           dotColor = isRunning ? Theme.accent : modelData.last_backup ? Theme.statusColor(modelData.last_backup.status) : Theme.fgTertiary
           tip = p.name + " — " +(modelData.schedule_summary or "Manual")
           onClicked = sb.win.go("plan", p.id)
       # qml:Sidebar.qml:171 (NavRow)
       ui.NavRow
-        visible = sb.win.plans.length == = 0 and sb.win.repos.length > 0
+        visible = sb.win.plans.length == 0 and sb.win.repos.length > 0
         label = "Add Backup Plan…"
         icon = "list-add"
         tip = "Create your first scheduled backup plan"
@@ -218,12 +218,12 @@ ui.Rect
           bp: Any = modelData.plan
           label = bp.name
           icon = "drive-harddisk|camera-photo|view-history"
-          selected = sb.win.page == = "btrfs" and sb.win.selectedId == = bp.id
+          selected = sb.win.page == "btrfs" and sb.win.selectedId == bp.id
           count = modelData.snapshots_count or 0
           tip = bp.source_subvolume + " → " + bp.snapshot_dir + " (" +(modelData.schedule_summary or "Manual") + ")" onClicked : sb.win.go("btrfs", bp.id)
       # qml:Sidebar.qml:200 (NavRow)
       ui.NavRow
-        visible = sb.win.btrfsVisible and sb.win.btrfsPlans.length == = 0
+        visible = sb.win.btrfsVisible and sb.win.btrfsPlans.length == 0
         label = "Add Btrfs Plan…"
         icon = "list-add"
         tip = "Schedule local instant Btrfs snapshots for a subvolume"
@@ -246,13 +246,13 @@ ui.Rect
           mut modelData: Any = None
           r: Any = modelData.repo
           label = r.name
-          icon = r.kind == = "hearth_google" ? "folder-gdrive|folder-cloud" : r.kind == = "rclone" ? "folder-cloud|network-server" : r.kind == = "local" ? "drive-harddisk|folder" : "network-server|folder-remote"
-          selected = sb.win.page == = "repo" and sb.win.selectedId == = r.id
+          icon = r.kind == "hearth_google" ? "folder-gdrive|folder-cloud" : r.kind == "rclone" ? "folder-cloud|network-server" : r.kind == "local" ? "drive-harddisk|folder" : "network-server|folder-remote"
+          selected = sb.win.page == "repo" and sb.win.selectedId == r.id
           tip = r.uri
           onClicked = sb.win.go("repo", r.id)
       # qml:Sidebar.qml:227 (NavRow)
       ui.NavRow
-        visible = sb.win.repos.length == = 0
+        visible = sb.win.repos.length == 0
         label = "Add Repository…"
         icon = "list-add"
         tip = "Connect a Hearth Cloud Drive or local folder as a restic repository"

@@ -1,4 +1,4 @@
-## Auto-ported from KineticWheel.qml via ben-port (QML -> BenUI).
+## Auto-ported from KineticWheel.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -7,7 +7,7 @@ ui.Box
   id = kw
   mut flickable: Flickable = None
   mut horizontal: bool = false
-  mut notch: i64 = 60
+  mut notch: f64 = 60
   anchors.fill = parent
   z = - 1
   # qml:KineticWheel.qml:14 (Kinetic)

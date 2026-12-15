@@ -1,4 +1,4 @@
-## Auto-ported from SchedulesView.qml via ben-port (QML -> BenUI).
+## Auto-ported from SchedulesView.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -72,7 +72,7 @@ ui.Box
           y = 4
           # qml:SchedulesView.qml:70 (GLabel)
           ui.GLabel
-            visible = sv.win.timers.length == = 0
+            visible = sv.win.timers.length == 0
             width = parent.width
             height = 56
             horizontalAlignment = Text.AlignHCenter
@@ -152,7 +152,7 @@ ui.Box
                   onClicked = sv.inspectTimer(modelData)
       # qml:SchedulesView.qml:128 (Rectangle)
       ui.Rect
-        visible = sv.inspectedUnitText != = ""
+        visible = sv.inspectedUnitText != ""
         Layout.fillWidth = true
         implicitHeight = unitCol.implicitHeight + 24
         radius = Theme.glassRadius

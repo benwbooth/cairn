@@ -1,4 +1,4 @@
-## Auto-ported from Sheet.qml via ben-port (QML -> BenUI).
+## Auto-ported from Sheet.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -34,7 +34,7 @@ ui.Dialog
       # qml:Sheet.qml:23 (GLabel)
       ui.GLabel
         width = parent.width
-        visible = sh.title != = ""
+        visible = sh.title != ""
         text = sh.title
         font.bold = true
         font.pixelSize = Theme.title
@@ -43,7 +43,7 @@ ui.Dialog
       # qml:Sheet.qml:32 (GLabel)
       ui.GLabel
         width = parent.width
-        visible = sh.message != = ""
+        visible = sh.message != ""
         text = sh.message
         wrapMode = Text.Wrap
         elide = Text.ElideNone

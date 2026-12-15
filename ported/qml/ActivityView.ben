@@ -1,4 +1,4 @@
-## Auto-ported from ActivityView.qml via ben-port (QML -> BenUI).
+## Auto-ported from ActivityView.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -9,7 +9,7 @@ ui.Box
   id = av
   mut win: Any = None
   mut filterIdx: i64 = 0
-  filtered: Any = { const q = searchBox.text.trim().toLowerCase() return(win.operations or[]).filter(op => { if(filterIdx == = 1 and op.kind != = "backup") return false if(filterIdx == = 2 and op.kind != = "restore") return false if(filterIdx == = 3 and["forget", "prune", "check", "unlock", "init", "custom"].indexOf(op.kind) < 0) return false if(filterIdx == = 4 and op.status != = "error" and op.status != = "warning") return false if(!q) return true const hay =(op.kind + " " + op.status + " " + op.repo_id + " " +(op.plan_id or "") + " " +(op.error_message or "") + " " +(op.snapshot_id or "")).toLowerCase() return hay.indexOf(q) >= 0 }) }
+  filtered: Any = { const q = searchBox.text.trim().toLowerCase() return(win.operations or[]).filter(op => { if(filterIdx == 1 and op.kind != "backup") return false if(filterIdx == 2 and op.kind != "restore") return false if(filterIdx == 3 and["forget", "prune", "check", "unlock", "init", "custom"].indexOf(op.kind) < 0) return false if(filterIdx == 4 and op.status != "error" and op.status != "warning") return false if(!q) return true const hay =(op.kind + " " + op.status + " " + op.repo_id + " " +(op.plan_id or "") + " " +(op.error_message or "") + " " +(op.snapshot_id or "")).toLowerCase() return hay.indexOf(q) >= 0 }) }
   # qml:ActivityView.qml:24 (ColumnLayout)
   ui.Column
     anchors.fill = parent
@@ -35,18 +35,14 @@ ui.Box
       ui.Segmented
         current = av.filterIdx
         model = [{ text : "All", tip : "Every operation" }
-        ,:
-          text = "Backups", tip : "Backup plan runs"
-        ,:
-          text = "Restores", tip : "File restores"
-        ,:
-          text = "Maintenance", tip : "Forget, prune, check, unlock, console"
-        ,:
-          text = "Issues", tip : "Errors and warnings"
+        ,.text = "Backups", tip : "Backup plan runs"
+        ,.text = "Restores", tip : "File restores"
+        ,.text = "Maintenance", tip : "Forget, prune, check, unlock, console"
+        ,.text = "Issues", tip : "Errors and warnings"
         onPicked = i => av.filterIdx = i
       # qml:ActivityView.qml:55 (PushButton)
       ui.PushButton
-        visible = av.win.operations.some(o => o.status == = "error" or o.status == = "warning" or o.status == = "cancelled")
+        visible = av.win.operations.some(o => o.status == "error" or o.status == "warning" or o.status == "cancelled")
         text = "Clear Errors"
         tip = "Remove all failed, warning, and cancelled entries from activity history"
         onClicked = av.win.clearErrors()
@@ -67,7 +63,7 @@ ui.Box
       # qml:ActivityView.qml:82 (GLabel)
       ui.GLabel
         anchors.centerIn = parent
-        visible = av.filtered.length == = 0
+        visible = av.filtered.length == 0
         color = Theme.fgSecondary
         text = "No matching operations."
       # qml:ActivityView.qml:89 (ListView)
@@ -152,9 +148,9 @@ ui.Box
                 ui.GLabel
                   Layout.fillWidth = true
                   font.pixelSize = Theme.small
-                  color = modelData.status == = "error" ? Theme.danger : Theme.fgSecondary
+                  color = modelData.status == "error" ? Theme.danger : Theme.fgSecondary
                   text = modelData.error_message ?
-                  modelData.error_message = modelData.kind == = "backup" ?(modelData.files_new + " new, " + modelData.files_changed + " changed  ·  +" + Theme.fmtBytes(modelData.bytes_added) +(modelData.snapshot_id ? "  ·  " + modelData.snapshot_id.slice(0, 8) : "")) :(modelData.snapshot_id ? "Snapshot " + modelData.snapshot_id.slice(0, 8) : "Completed (" + modelData.status + ")")
+                  modelData.error_message = modelData.kind == "backup" ?(modelData.files_new + " new, " + modelData.files_changed + " changed  ·  +" + Theme.fmtBytes(modelData.bytes_added) +(modelData.snapshot_id ? "  ·  " + modelData.snapshot_id.slice(0, 8) : "")) :(modelData.snapshot_id ? "Snapshot " + modelData.snapshot_id.slice(0, 8) : "Completed (" + modelData.status + ")")
               # qml:ActivityView.qml:137 (GLabel)
               ui.GLabel
                 font.pixelSize = Theme.small
@@ -167,7 +163,7 @@ ui.Box
                 text = Theme.fmtDateTime(modelData.started_at)
               # qml:ActivityView.qml:139 (GButton)
               ui.GButton
-                visible = modelData.status != = "running"
+                visible = modelData.status != "running"
                 iconName = "window-close|edit-delete"
                 iconSize = 13
                 tip = "Dismiss this entry from history"

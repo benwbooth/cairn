@@ -1,20 +1,18 @@
-## Auto-ported from systemd.rs via ben-port (Rust -> BenLang).
-## Preserves 100% of original logic; fill missing shims/deps iteratively.
-import ansi
+## Auto-ported from systemd.rs via ben-port v3 (Rust -> BenLang LLVM 21 + Ownership/borrow/inout + C++ importer).
 import rs_compat
-import unicode_width
 from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import dbus
 import libc
 
-## Native cross-platform OS timer management for scheduled backups,
-## repository prunes, integrity checks, and (on Linux) Btrfs snapshots:
-## 
-## - **Linux**: `systemd --user` timers (`~/.config/systemd/user/cairn-*.{service,timer}`)
-## - **macOS**: LaunchAgents (`~/Library/LaunchAgents/io.github.benwbooth.cairn.*.plist` via `launchctl`)
-## - **Windows**: Windows Task Scheduler (`\Cairn\cairn-*` via `schtasks.exe` + Task Scheduler XML)
-## 
-## Zero background daemon — the OS scheduler invokes `cairn run --scheduled <id>`
-## directly even when the Cairn window is closed.
+/// Native cross-platform OS timer management for scheduled backups,
+/// repository prunes, integrity checks, and (on Linux) Btrfs snapshots:
+/// 
+/// - **Linux**: `systemd --user` timers (`~/.config/systemd/user/cairn-*.{service,timer}`)
+/// - **macOS**: LaunchAgents (`~/Library/LaunchAgents/io.github.benwbooth.cairn.*.plist` via `launchctl`)
+/// - **Windows**: Windows Task Scheduler (`\Cairn\cairn-*` via `schtasks.exe` + Task Scheduler XML)
+/// 
+/// Zero background daemon — the OS scheduler invokes `cairn run --scheduled <id>`
+/// directly even when the Cairn window is closed.
 # use crate::config::{BtrfsPlan,Config,Plan,Repo,Schedule}
 # use crate::paths
 # use anyhow::Result
@@ -25,8 +23,7 @@ import libc
 # use std::fs
 # use std::path::PathBuf
 # use std::process::{Command,Stdio}
-# rs:systemd.rs:24
-def scheduler_backend_name -> String
+pub def scheduler_backend_name -> String
   if true
     "macOS LaunchAgents (launchd)"
   if true
@@ -34,8 +31,8 @@ def scheduler_backend_name -> String
   if true
     "systemd --user timers"
 
-# rs:systemd.rs:40
-struct TimerStatus
+@derive(Json, Debug)
+pub struct TimerStatus
   unit: String
   kind: String
   target_id: String
@@ -66,8 +63,8 @@ def TimerStatus_default -> TimerStatus
     timer_file: ""
     service_file: ""
 
-# rs:systemd.rs:57
-struct SyncReport
+@derive(Json, Debug)
+pub struct SyncReport
   enabled: Array[String]
   removed: Array[String]
   systemctl_used: bool
@@ -80,40 +77,32 @@ def SyncReport_default -> SyncReport
     systemctl_used: false
     warnings: []
 
-## Platform-independent parsed schedule trigger (used for macOS LaunchAgents,
-## Windows Task Scheduler XML, and cross-platform next-run calculation).
-# rs:systemd.rs:67
-enum ParsedTrigger
-  Hourly { minute: i64 }
-  IntervalHours { hours: i64 }
-  Daily { hour: i64, minute: i64 }
-  Weekly { weekday: i64, hour: i64, minute: i64 }
-  Monthly { day: i64, hour: i64, minute: i64 }
+/// Platform-independent parsed schedule trigger (used for macOS LaunchAgents,
+/// Windows Task Scheduler XML, and cross-platform next-run calculation).
+pub enum ParsedTrigger
+  Hourly { minute: u32 }
+  IntervalHours { hours: u32 }
+  Daily { hour: u32, minute: u32 }
+  # `weekday`: 0 = Sun, 1 = Mon, ..., 6 = Sat
+  Weekly { weekday: u32, hour: u32, minute: u32 }
+  # `day`: 1..=28
+  Monthly { day: u32, hour: u32, minute: u32 }
 
-# rs:systemd.rs:77
 def scheduler_disabled -> bool
-  ((var_os "CAIRN_NO_SYSTEMCTL").is_some or (var_os "CAIRN_SYSTEMD_DIR").is_some) or ((var "DBUS_SESSION_BUS_ADDRESS") |> map (fn (v) = v == "disabled:")) ?? false
+  ((var_os "CAIRN_NO_SYSTEMCTL").is_some or (var_os "CAIRN_SYSTEMD_DIR").is_some) or ((var "DBUS_SESSION_BUS_ADDRESS").map (fn (v) = v == "disabled:")) ?? false
 
-## Resolve the executable path to embed in generated native timers.
-## Prefers a bundled zero-Qt `cairn-cli` binary next to `cairn` when present.
-# rs:systemd.rs:87
-def cairn_bin_path -> String
-  _if0 = var "CAIRN_BIN"
-  if _if0.is_some
-    mut p = _if0.unwrap
+/// Resolve the executable path to embed in generated native timers.
+/// Prefers a bundled zero-Qt `cairn-cli` binary next to `cairn` when present.
+pub def cairn_bin_path -> String
+  if let Ok(p) = var "CAIRN_BIN"
     if not p.trim.is_empty
       return p
-  _if1 = paths_find_bundled_tool "cairn-cli"
-  if _if1.is_some
-    mut cli = _if1.unwrap
+  if let Some(cli) = paths_find_bundled_tool "cairn-cli"
     return cli.to_string_lossy.into_owned
-  _if2 = current_exe
-  if _if2.is_some
-    mut exe = _if2.unwrap
+  if let Ok(exe) = current_exe
     return exe.to_string_lossy.into_owned
   "cairn"
 
-# rs:systemd.rs:102
 def current_path_env -> String
   (var "PATH").unwrap_or_else fn (_)
     if true
@@ -121,32 +110,25 @@ def current_path_env -> String
     if true
       "/run/current-system/sw/bin:/usr/local/bin:/usr/bin:/bin"
 
-# rs:systemd.rs:115
-def plan_unit_base plan_id:String -> String
+pub def plan_unit_base borrow plan_id:String -> String
   "cairn-plan-$plan_id"
 
-# rs:systemd.rs:119
-def prune_unit_base repo_id:String -> String
+pub def prune_unit_base borrow repo_id:String -> String
   "cairn-prune-$repo_id"
 
-# rs:systemd.rs:123
-def check_unit_base repo_id:String -> String
+pub def check_unit_base borrow repo_id:String -> String
   "cairn-check-$repo_id"
 
-# rs:systemd.rs:127
-def btrfs_unit_base plan_id:String -> String
+pub def btrfs_unit_base borrow plan_id:String -> String
   "cairn-btrfs-$plan_id"
 
-# rs:systemd.rs:131
-def launchd_label base:String -> String
+pub def launchd_label borrow base:String -> String
   "io.github.benwbooth.$base"
 
-# rs:systemd.rs:135
-def windows_task_name base:String -> String
+pub def windows_task_name borrow base:String -> String
   "\\Cairn\\$base"
 
-# rs:systemd.rs:143
-def parse_weekday_num s:String -> Option[i64]
+def parse_weekday_num borrow s:String -> Option[u32]
   mut low = s.trim.to_lower
   if low.starts_with "sun"
     Some 0
@@ -165,22 +147,18 @@ def parse_weekday_num s:String -> Option[i64]
   else
     None
 
-# rs:systemd.rs:164
-def parse_hhmm_tuple s:String -> Array[i64]
+def parse_hhmm_tuple borrow s:String -> (u32, u32)
   mut parts = s.trim.split ":"
   mut h = ((parts.next.and_then (fn (v) = v.parse.ok)) ?? 2).rs_compat.min_i64 23
   mut m = ((parts.next.and_then (fn (v) = v.parse.ok)) ?? 0).rs_compat.min_i64 59
-  [h, m]
+  (h, m)
 
-# rs:systemd.rs:179
-def parse_schedule sched:Schedule -> Option[ParsedTrigger]
+pub def parse_schedule borrow sched:Schedule -> Option[ParsedTrigger]
   if not sched.enabled or (sched.preset == "manual")
     return None
-  _tup3 = parse_hhmm_tuple sched.time
-  mut hour = _tup3[0]
-  mut minute = _tup3[1]
-  _m4 = sched.preset
-  match _m4
+  (hour, minute) = parse_hhmm_tuple sched.time
+  _m0 = sched.preset
+  match _m0
     "hourly" -> Some (ParsedTrigger.Hourly { minute: 0 })
     "daily" -> Some (ParsedTrigger.Daily { hour: hour, minute: minute })
     "weekly" -> Some (ParsedTrigger.Weekly { weekday: ((parse_weekday_num sched.weekday) ?? 0), hour: hour, minute: minute })
@@ -199,15 +177,14 @@ def parse_schedule sched:Schedule -> Option[ParsedTrigger]
         Some (parse_calendar_expr cal)
     _ -> None
 
-## Parse common systemd `OnCalendar=` strings (e.g. `"hourly"`, `"daily"`,
-## `"Sun *-*-* 03:30:00"`, `"*-*-01 04:00:00"`, `"*-*-* 00/4:00:00"`,
-## `"*-*-* 02:00:00"`) into a portable `ParsedTrigger`.
-# rs:systemd.rs:220
-def parse_calendar_expr expr:String -> ParsedTrigger
+/// Parse common systemd `OnCalendar=` strings (e.g. `"hourly"`, `"daily"`,
+/// `"Sun *-*-* 03:30:00"`, `"*-*-01 04:00:00"`, `"*-*-* 00/4:00:00"`,
+/// `"*-*-* 02:00:00"`) into a portable `ParsedTrigger`.
+pub def parse_calendar_expr borrow expr:String -> ParsedTrigger
   mut trimmed = expr.trim
   mut low = trimmed.to_lower
-  _m5 = low
-  match _m5
+  _m1 = low
+  match _m1
     "hourly" -> return ParsedTrigger.Hourly { minute: 0 }
     "daily" -> return ParsedTrigger.Daily { hour: 0, minute: 0 }
     "weekly" ->
@@ -216,112 +193,85 @@ def parse_calendar_expr expr:String -> ParsedTrigger
       return ParsedTrigger.Monthly { day: 1, hour: 0, minute: 0 }
     _ ->
       0
-  mut tokens = trimmed.split_whitespace
+  tokens: Array[String] = trimmed.split_whitespace
   if tokens.is_empty
     return ParsedTrigger.Daily { hour: 3, minute: 0 }
-  mut weekday: Option[i64] = None
+  mut weekday: Option[u32] = None
   mut date_tok: Option[String] = None
   mut time_tok: Option[String] = None
   for tok in tokens
     if weekday.is_none
-      _if6 = parse_weekday_num tok
-      if _if6.is_some
-        mut w = _if6.unwrap
+      if let Some(w) = parse_weekday_num tok
         weekday = Some w
         continue
     if tok.contains ":"
       time_tok = Some tok
     elif tok.contains "-"
       date_tok = Some tok
-  _if7 = time_tok
-  if _if7.is_some
-    mut tt = _if7.unwrap
-    _if8 = tt.split_once ":"
-    if _if8.is_some
-      _tu9 = _if8.unwrap
-      mut h_part = _tu9[0]
-      _if10 = h_part.split_once "/"
-      if _if10.is_some
-        _tu11 = _if10.unwrap
-        mut step_s = _tu11[1]
-        _if12 = step_s.parse
-        if _if12.is_some
-          mut hours = _if12.unwrap
+  if let Some(tt) = time_tok
+    _if2 = tt.split_once ":"
+    if _if2.is_some
+      _tu3 = _if2.unwrap
+      mut h_part = _tu3.0
+      _if4 = h_part.split_once "/"
+      if _if4.is_some
+        _tu5 = _if4.unwrap
+        mut step_s = _tu5.1
+        if let Ok(hours) = step_s.parse
           mut h = hours.rs_compat.clamp_i64 1 24
           return rs_compat.if_else (h == 1) (ParsedTrigger.Hourly { minute: 0 }) (ParsedTrigger.IntervalHours { hours: h })
-  _tup13 = (time_tok |> map parse_hhmm_tuple) ?? [3, 0]
-  mut hour = _tup13[0]
-  mut minute = _tup13[1]
-  _if14 = weekday
-  if _if14.is_some
-    mut w = _if14.unwrap
+  (hour, minute) = (time_tok.map parse_hhmm_tuple) ?? (3, 0)
+  if let Some(w) = weekday
     return ParsedTrigger.Weekly { weekday: w, hour: hour, minute: minute }
-  _if15 = date_tok
-  if _if15.is_some
-    mut dt = _if15.unwrap
-    _if16 = (dt.rsplit "-").next
-    if _if16.is_some
-      mut day_s = _if16.unwrap
-      _if17 = day_s.parse
-      if _if17.is_some
-        mut day = _if17.unwrap
+  if let Some(dt) = date_tok
+    if let Some(day_s) = (dt.rsplit "-").next
+      if let Ok(day) = day_s.parse
         return ParsedTrigger.Monthly { day: (day.rs_compat.clamp_i64 1 28), hour: hour, minute: minute }
   ParsedTrigger.Daily { hour: hour, minute: minute }
 
-## Compute the next local wall-clock occurrence for `trigger` (used on macOS &
-## Windows where `systemd-analyze` is not present).
-# rs:systemd.rs:309
-def compute_next_run trigger:ParsedTrigger -> String
+/// Compute the next local wall-clock occurrence for `trigger` (used on macOS &
+/// Windows where `systemd-analyze` is not present).
+pub def compute_next_run borrow trigger:ParsedTrigger -> String
   mut now = Local_now
   mut next = match_expr trigger
   next.format "%Y-%m-%d %H:%M"
 
-# rs:systemd.rs:385
-def render_btrfs_service plan:BtrfsPlan bin:String -> String
+pub def render_btrfs_service borrow plan:BtrfsPlan borrow bin:String -> String
   mut path_env = current_path_env
   "[Unit]\n\\n         Description=Cairn Btrfs snapshot: $name\n\\n         \n\\n         [Service]\n\\n         Type=oneshot\n\\n         Nice=10\n\\n         IOSchedulingClass=idle\n\\n         Environment=\"PATH=$path_env\"\n\\n         ExecStart=$bin btrfs snap --scheduled $id\n"
 
-# rs:systemd.rs:396
-def render_btrfs_timer plan:BtrfsPlan calendar:String -> String
+pub def render_btrfs_timer borrow plan:BtrfsPlan borrow calendar:String -> String
   mut s = "[Unit]\n\\n         Description=Schedule for Cairn Btrfs snapshot: $name\n\\n         \n\\n         [Timer]\n\\n         OnCalendar=$calendar\n\\n         Persistent=$persistent\n\\n         Unit=$unit.service\n"
   if plan.schedule.randomized_delay_sec > 0
     s += "RandomizedDelaySec=${plan.schedule.randomized_delay_sec}\n"
   s += "\n[Install]\nWantedBy=timers.target\n"
   s
 
-# rs:systemd.rs:418
-def render_plan_service plan:Plan bin:String -> String
+pub def render_plan_service borrow plan:Plan borrow bin:String -> String
   mut path_env = current_path_env
   "[Unit]\n\\n         Description=Cairn backup plan: $name\n\\n         After=network-online.target\n\\n         Wants=network-online.target\n\\n         \n\\n         [Service]\n\\n         Type=oneshot\n\\n         Nice=10\n\\n         IOSchedulingClass=idle\n\\n         Environment=\"PATH=$path_env\"\n\\n         ExecStart=$bin run --scheduled $id\n"
 
-# rs:systemd.rs:429
-def render_plan_timer plan:Plan calendar:String -> String
+pub def render_plan_timer borrow plan:Plan borrow calendar:String -> String
   mut s = "[Unit]\n\\n         Description=Schedule for Cairn backup plan: $name\n\\n         \n\\n         [Timer]\n\\n         OnCalendar=$calendar\n\\n         Persistent=$persistent\n\\n         Unit=$unit.service\n"
   if plan.schedule.randomized_delay_sec > 0
     s += "RandomizedDelaySec=${plan.schedule.randomized_delay_sec}\n"
   s += "\n[Install]\nWantedBy=timers.target\n"
   s
 
-# rs:systemd.rs:451
-def render_maintenance_service repo:Repo kind:String bin:String -> String
+pub def render_maintenance_service borrow repo:Repo borrow kind:String borrow bin:String -> String
   mut path_env = current_path_env
-  _tup18 = rs_compat.if_else (kind == "prune") ["prune", "prune --scheduled ${repo.id}"] ["integrity check", "check --scheduled ${repo.id}"]
-  mut label = _tup18[0]
-  mut subcmd = _tup18[1]
+  (label, subcmd) = rs_compat.if_else (kind == "prune") ("prune", "prune --scheduled ${repo.id}") ("integrity check", "check --scheduled ${repo.id}")
   "[Unit]\n\\n         Description=Cairn repository $label: $name\n\\n         After=network-online.target\n\\n         Wants=network-online.target\n\\n         \n\\n         [Service]\n\\n         Type=oneshot\n\\n         Nice=15\n\\n         IOSchedulingClass=idle\n\\n         Environment=\"PATH=$path_env\"\n\\n         ExecStart=$bin $subcmd\n"
 
-# rs:systemd.rs:466
-def render_maintenance_timer repo:Repo kind:String calendar:String -> String
+pub def render_maintenance_timer borrow repo:Repo borrow kind:String borrow calendar:String -> String
   mut unit = rs_compat.if_else (kind == "prune") (prune_unit_base repo.id) (check_unit_base repo.id)
   mut label = rs_compat.if_else (kind == "prune") "prune" "check"
   "[Unit]\n\\n         Description=Schedule for Cairn repository $label: $name\n\\n         \n\\n         [Timer]\n\\n         OnCalendar=$calendar\n\\n         Persistent=true\n\\n         RandomizedDelaySec=600\n\\n         Unit=$unit.service\n\\n         \n\\n         [Install]\n\\n         WantedBy=timers.target\n"
 
-# rs:systemd.rs:483
-def xml_escape s:String -> String
+def xml_escape borrow s:String -> String
   ((((s.replace ["&", "&amp;"]).replace ["<", "&lt;"]).replace [">", "&gt;"]).replace ["\"", "&quot;"]).replace ["'", "&apos;"]
 
-# rs:systemd.rs:491
-def render_launchd_plist label:String bin:String args:Array[String] trigger:ParsedTrigger log_path:String -> String
+pub def render_launchd_plist borrow label:String borrow bin:String borrow args:Array[String] borrow trigger:ParsedTrigger borrow log_path:String -> String
   mut prog_args = "    <string>${xml_escape bin}</string>\n"
   for a in args
     prog_args += "    <string>${xml_escape a}</string>\n"
@@ -332,36 +282,31 @@ def render_launchd_plist label:String bin:String args:Array[String] trigger:Pars
       path_env = "$extra:$path_env"
   "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\\n         <!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n\\n         <plist version=\"1.0\">\n\\n         <dict>\n\\n           <key>Label</key>\n\\n           <string>$label</string>\n\\n           <key>ProgramArguments</key>\n\\n           <array>\n\\n         $prog_args\\n           </array>\n\\n         $schedule_block\\n           <key>EnvironmentVariables</key>\n\\n           <dict>\n\\n             <key>PATH</key>\n\\n             <string>$path_env</string>\n\\n           </dict>\n\\n           <key>ProcessType</key>\n\\n           <string>Background</string>\n\\n           <key>LowPriorityIO</key>\n\\n           <true/>\n\\n           <key>StandardOutPath</key>\n\\n           <string>$log</string>\n\\n           <key>StandardErrorPath</key>\n\\n           <string>$log</string>\n\\n         </dict>\n\\n         </plist>\n"
 
-# rs:systemd.rs:545
-def render_windows_task_xml description:String bin:String args:Array[String] trigger:ParsedTrigger persistent:bool -> String
+pub def render_windows_task_xml borrow description:String borrow bin:String borrow args:Array[String] borrow trigger:ParsedTrigger persistent:bool -> String
   mut trigger_xml = match_expr trigger
-  mut arg_str = (args |> map fn (a)
+  mut arg_str = (args.map fn (a)
     if a.contains " "
       "\"" + (a.replace ["\"", "\\\""]) + "\""
     else
       a).join " "
   "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\\n         <Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\n\\n           <RegistrationInfo>\n\\n             <Description>$desc</Description>\n\\n           </RegistrationInfo>\n\\n           <Triggers>\n\\n         $trigger_xml\n\\n           </Triggers>\n\\n           <Settings>\n\\n             <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>\n\\n             <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>\n\\n             <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>\n\\n             <StartWhenAvailable>$persistent</StartWhenAvailable>\n\\n             <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>\n\\n             <Enabled>true</Enabled>\n\\n             <Hidden>true</Hidden>\n\\n           </Settings>\n\\n           <Actions Context=\"Author\">\n\\n             <Exec>\n\\n               <Command>$cmd</Command>\n\\n               <Arguments>$args</Arguments>\n\\n             </Exec>\n\\n           </Actions>\n\\n         </Task>\n"
 
-# rs:systemd.rs:616
-def sanitize_desc s:String -> String
+def sanitize_desc borrow s:String -> String
   s.replace [["\r", "\n"], " "]
 
-# rs:systemd.rs:620
-def quote_exec s:String -> String
+def quote_exec borrow s:String -> String
   if s.contains " "
     "\"" + (s.replace ["\"", "\\\""]) + "\""
   else
     s
 
-# rs:systemd.rs:628
-def write_if_changed path:Path content:String -> Result[bool]
+def write_if_changed borrow path:Path borrow content:String -> Result[bool]
   if (fs_read_to_string path).ok.as_deref == Some content
     return Ok false
-  fs_write path content?
+  (fs_write path content)?
   Ok true
 
-# rs:systemd.rs:637
-def run_schtasks args:Array[String] -> Result[String]
+def run_schtasks borrow args:Array[String] -> Result[String]
   mut out = ((((Command_new "schtasks").args args).creation_flags 0x08000000).stdin Stdio_null).output?
   if not out.status.success
     mut err = String_from_utf8_lossy out.stderr
@@ -369,26 +314,22 @@ def run_schtasks args:Array[String] -> Result[String]
     bail_macro "{msg}"
   Ok (String_from_utf8_lossy out.stdout).into_owned
 
-# rs:systemd.rs:657
 def launchctl_domain -> String
   mut uid = libc.geteuid
   "gui/$uid"
 
-# rs:systemd.rs:663
-def run_launchctl args:Array[String] -> Result[String]
+def run_launchctl borrow args:Array[String] -> Result[String]
   mut out = (((Command_new "launchctl").args args).stdin Stdio_null).output?
   if not out.status.success
     mut err = String_from_utf8_lossy out.stderr
     bail_macro "{}" err.trim
   Ok (String_from_utf8_lossy out.stdout).into_owned
 
-## Validate a calendar expression: (normalized form, next elapse), parsed
-## in process (crate::calendar; no `systemd-analyze calendar`).
-# rs:systemd.rs:677
-def validate_calendar expr:String -> Result[Array[String]]
+/// Validate a calendar expression: (normalized form, next elapse), parsed
+/// in process (crate::calendar; no `systemd-analyze calendar`).
+pub def validate_calendar borrow expr:String -> Result[(String, String)]
   (crate_calendar_validate expr).map_err (fn (e) = anyhow_macro e)
 
-# rs:systemd.rs:686
 struct DesiredJob
   base: String
   description: String
@@ -396,20 +337,10 @@ struct DesiredJob
   trigger: ParsedTrigger
   persistent: bool
 
-def DesiredJob_default -> DesiredJob
-  DesiredJob
-    base: ""
-    description: ""
-    args: []
-    persistent: false
-
-# rs:systemd.rs:695
-def collect_desired_jobs cfg:Config -> Array[DesiredJob]
+def collect_desired_jobs borrow cfg:Config -> Array[DesiredJob]
   mut jobs = []
   for plan in cfg.plans
-    _if19 = parse_schedule plan.schedule
-    if _if19.is_some
-      mut trigger = _if19.unwrap
+    if let Some(trigger) = parse_schedule plan.schedule
       jobs.push (DesiredJob
         base: (plan_unit_base plan.id)
         description: "Cairn backup plan: ${plan.name}"
@@ -433,10 +364,9 @@ def collect_desired_jobs cfg:Config -> Array[DesiredJob]
         persistent: true)
   jobs
 
-## Synchronize native OS timers (`systemd --user` on Linux, `launchd`
-## LaunchAgents on macOS, Windows Task Scheduler on Windows) to match `cfg`.
-# rs:systemd.rs:733
-def sync_timers cfg:Config -> Result[SyncReport]
+/// Synchronize native OS timers (`systemd --user` on Linux, `launchd`
+/// LaunchAgents on macOS, Windows Task Scheduler on Windows) to match `cfg`.
+pub def sync_timers borrow cfg:Config -> Result[SyncReport]
   if true
     sync_timers_macos cfg
   if true
@@ -444,10 +374,9 @@ def sync_timers cfg:Config -> Result[SyncReport]
   if true
     sync_timers_linux cfg
 
-# rs:systemd.rs:749
-def sync_timers_macos cfg:Config -> Result[SyncReport]
+def sync_timers_macos borrow cfg:Config -> Result[SyncReport]
   mut dir = paths_systemd_user_dir
-  fs_create_dir_all dir?
+  (fs_create_dir_all dir)?
   mut log_dir = paths_home_dir.join "Library/Logs/Cairn"
   fs_create_dir_all log_dir
   mut bin = cairn_bin_path
@@ -455,20 +384,16 @@ def sync_timers_macos cfg:Config -> Result[SyncReport]
   mut desired: Map[String, String] = Dict {}
   for job in jobs
     mut label = launchd_label job.base
-    mut arg_refs = job.args |> map (fn (s) = s)
+    arg_refs: Array[String] = job.args.map (fn (s) = s)
     mut log_path = log_dir.join "${job.base}.log"
     mut plist = render_launchd_plist label bin arg_refs job.trigger log_path.to_string_lossy
     desired.insert label plist
   mut existing: Array[String] = Set {}
-  _if20 = fs_read_dir dir
-  if _if20.is_some
-    mut rd = _if20.unwrap
+  if let Ok(rd) = fs_read_dir dir
     for e in rd.flatten
       mut name = e.file_name.to_string_lossy.into_owned
       if name.starts_with "io.github.benwbooth.cairn-" and name.ends_with ".plist"
-        _if21 = name.rs_compat.str_strip_suffix ".plist"
-        if _if21.is_some
-          mut label = _if21.unwrap
+        if let Some(label) = name.rs_compat.str_strip_suffix ".plist"
           existing.insert label
   mut active_ctl = not scheduler_disabled
   mut domain = launchctl_domain
@@ -485,46 +410,39 @@ def sync_timers_macos cfg:Config -> Result[SyncReport]
         run_launchctl ["bootout", target]
       fs_remove_file plist_path
       report.removed.push "$old.plist"
-  for _for22 in desired
-    mut label = _for22[0]
-    mut plist = _for22[1]
+  for _for6 in desired
+    mut label = _for6.0
+    mut plist = _for6.1
     mut plist_path = dir.join "$label.plist"
-    mut changed = write_if_changed plist_path plist?
+    mut changed = (write_if_changed plist_path plist)?
     if active_ctl
       mut p_str = plist_path.to_string_lossy.into_owned
       mut target = "$domain/$label"
-      mut already_loaded = (run_launchctl ["print", target]).is_some
+      mut already_loaded = (run_launchctl ["print", target]).is_ok
       if changed and already_loaded
         run_launchctl ["bootout", target]
       if changed or not already_loaded
-        match run_launchctl ["bootstrap", domain, p_str]
-          Err e ->
-            report.warnings.push "launchctl bootstrap $label: $e"
-          _ -> 0
+        if let Err(e) = run_launchctl ["bootstrap", domain, p_str]
+          report.warnings.push "launchctl bootstrap $label: $e"
     report.enabled.push "$label.plist"
   Ok report
 
-# rs:systemd.rs:830
-def sync_timers_windows cfg:Config -> Result[SyncReport]
+def sync_timers_windows borrow cfg:Config -> Result[SyncReport]
   mut dir = paths_systemd_user_dir
-  fs_create_dir_all dir?
+  (fs_create_dir_all dir)?
   mut bin = cairn_bin_path
   mut jobs = collect_desired_jobs cfg
   mut desired: Map[String, String] = Dict {}
   for job in jobs
-    mut arg_refs = job.args |> map (fn (s) = s)
+    arg_refs: Array[String] = job.args.map (fn (s) = s)
     mut xml = render_windows_task_xml job.description bin arg_refs job.trigger job.persistent
     desired.insert job.base xml
   mut existing: Array[String] = Set {}
-  _if23 = fs_read_dir dir
-  if _if23.is_some
-    mut rd = _if23.unwrap
+  if let Ok(rd) = fs_read_dir dir
     for e in rd.flatten
       mut name = e.file_name.to_string_lossy.into_owned
       if name.starts_with "cairn-" and name.ends_with ".xml"
-        _if24 = name.rs_compat.str_strip_suffix ".xml"
-        if _if24.is_some
-          mut base = _if24.unwrap
+        if let Some(base) = name.rs_compat.str_strip_suffix ".xml"
           existing.insert base
   mut active_ctl = not scheduler_disabled
   if active_ctl
@@ -542,56 +460,45 @@ def sync_timers_windows cfg:Config -> Result[SyncReport]
         run_schtasks ["/Delete", "/F", "/TN", tn]
       fs_remove_file (dir.join "$old.xml")
       report.removed.push tn
-  for _for25 in desired
-    mut base = _for25[0]
-    mut xml = _for25[1]
+  for _for7 in desired
+    mut base = _for7.0
+    mut xml = _for7.1
     mut xml_path = dir.join "$base.xml"
-    write_if_changed xml_path xml?
+    (write_if_changed xml_path xml)?
     mut tn = windows_task_name base
     if active_ctl
       mut xml_s = xml_path.to_string_lossy.into_owned
-      match run_schtasks ["/Create", "/F", "/TN", tn, "/XML", xml_s]
-        Err e ->
-          report.warnings.push "schtasks $tn: $e"
-        _ -> 0
+      if let Err(e) = run_schtasks ["/Create", "/F", "/TN", tn, "/XML", xml_s]
+        report.warnings.push "schtasks $tn: $e"
     report.enabled.push tn
   Ok report
 
-# rs:systemd.rs:903
-def sync_timers_linux cfg:Config -> Result[SyncReport]
+def sync_timers_linux borrow cfg:Config -> Result[SyncReport]
   mut dir = paths_systemd_user_dir
-  fs_create_dir_all dir?
+  (fs_create_dir_all dir)?
   mut bin = cairn_bin_path
-  mut desired: Map[String, Array[String]] = Dict {}
+  mut desired: Map[String, (String, String)] = Dict {}
   for plan in cfg.plans
-    _if26 = plan.schedule.to_on_calendar
-    if _if26.is_some
-      mut cal = _if26.unwrap
+    if let Some(cal) = plan.schedule.to_on_calendar
       mut base = plan_unit_base plan.id
-      desired.insert base [render_plan_service plan bin, render_plan_timer plan cal]
+      desired.insert base (render_plan_service plan bin, render_plan_timer plan cal)
   for bp in cfg.btrfs_plans
-    _if27 = bp.schedule.to_on_calendar
-    if _if27.is_some
-      mut cal = _if27.unwrap
+    if let Some(cal) = bp.schedule.to_on_calendar
       mut base = btrfs_unit_base bp.id
-      desired.insert base [render_btrfs_service bp bin, render_btrfs_timer bp cal]
+      desired.insert base (render_btrfs_service bp bin, render_btrfs_timer bp cal)
   for repo in cfg.repos
     if repo.prune_policy.enabled and not repo.prune_policy.calendar.trim.is_empty
       mut base = prune_unit_base repo.id
-      desired.insert base [render_maintenance_service repo "prune" bin, render_maintenance_timer repo "prune" repo.prune_policy.calendar.trim]
+      desired.insert base (render_maintenance_service repo "prune" bin, render_maintenance_timer repo "prune" repo.prune_policy.calendar.trim)
     if repo.check_policy.enabled and not repo.check_policy.calendar.trim.is_empty
       mut base = check_unit_base repo.id
-      desired.insert base [render_maintenance_service repo "check" bin, render_maintenance_timer repo "check" repo.check_policy.calendar.trim]
+      desired.insert base (render_maintenance_service repo "check" bin, render_maintenance_timer repo "check" repo.check_policy.calendar.trim)
   mut existing_bases: Array[String] = Set {}
-  _if28 = fs_read_dir dir
-  if _if28.is_some
-    mut rd = _if28.unwrap
+  if let Ok(rd) = fs_read_dir dir
     for e in rd.flatten
       mut name = e.file_name.to_string_lossy.into_owned
       if ((name.starts_with "cairn-plan-" or name.starts_with "cairn-prune-") or name.starts_with "cairn-check-") or name.starts_with "cairn-btrfs-"
-        _if29 = (name.rs_compat.str_strip_suffix ".timer").or_else (fn () = name.rs_compat.str_strip_suffix ".service")
-        if _if29.is_some
-          mut base = _if29.unwrap
+        if let Some(base) = (name.rs_compat.str_strip_suffix ".timer").or_else (fn () = name.rs_compat.str_strip_suffix ".service")
           existing_bases.insert base
   mut report = SyncReport
     enabled: []
@@ -603,42 +510,37 @@ def sync_timers_linux cfg:Config -> Result[SyncReport]
       mut timer_name = "$old.timer"
       if report.systemctl_used
         user_systemd fn (m)
-          m.call_method "StopUnit" [timer_name, "replace"]
-          (m.call_method "DisableUnitFiles" [[timer_name], false]) |> map (fn (_) = )
+          m.call_method "StopUnit" (timer_name, "replace")
+          (m.call_method "DisableUnitFiles" ([timer_name], false)).map (fn (_) = )
       fs_remove_file (dir.join timer_name)
       fs_remove_file (dir.join "$old.service")
       report.removed.push timer_name
-  for _for30 in desired
-    mut base = _for30[0]
-    mut svc = _for30[1][0]
-    mut tmr = _for30[1][1]
-    write_if_changed (dir.join "$base.service") svc?
-    write_if_changed (dir.join "$base.timer") tmr?
+  for _for8 in desired
+    mut base = _for8.0
+    mut svc = _for8.1.0
+    mut tmr = _for8.1.1
+    (write_if_changed (dir.join "$base.service") svc)?
+    (write_if_changed (dir.join "$base.timer") tmr)?
     report.enabled.push "$base.timer"
   if report.systemctl_used
-    match user_systemd (fn (m) = (m.call_method "Reload" ) |> map (fn (_) = ))
-      Err e ->
-        report.warnings.push "systemctl daemon-reload: $e"
-      _ ->
-        for base in desired.keys
-          mut timer_name = "$base.timer"
-          match user_systemd fn (m)
-            m.call_method "EnableUnitFiles" [[timer_name], false, true]?
-            m.call_method "Reload" ?
-            (m.call_method "StartUnit" [timer_name, "replace"]) |> map (fn (_) = )
-            Err e ->
-              report.warnings.push "enable $timer_name: $e"
-            _ -> 0
+    if let Err(e) = user_systemd (fn (m) = (m.call_method "Reload" ).map (fn (_) = ))
+      report.warnings.push "systemctl daemon-reload: $e"
+    else
+      for base in desired.keys
+        mut timer_name = "$base.timer"
+        if let Err(e) = user_systemd fn (m)
+          (m.call_method "EnableUnitFiles" ([timer_name], false, true))?
+          (m.call_method "Reload" )?
+          (m.call_method "StartUnit" (timer_name, "replace")).map (fn (_) = )
+          report.warnings.push "enable $timer_name: $e"
   Ok report
 
-## The user's systemd manager over D-Bus (no systemctl): runs `f` with it.
-# rs:systemd.rs:1020
-def user_systemd f:Any -> Result[i64]
+/// The user's systemd manager over D-Bus (no systemctl): runs `f` with it.
+def user_systemd f:Any -> Result[()]
   mut c = zbus_blocking_Connection_session?
-  mut m = zbus_blocking_Proxy_new c "org.freedesktop.systemd1" "/org/freedesktop/systemd1" "org.freedesktop.systemd1.Manager"?
+  mut m = (zbus_blocking_Proxy_new c "org.freedesktop.systemd1" "/org/freedesktop/systemd1" "org.freedesktop.systemd1.Manager")?
   (f m).map_err (fn (e) = anyhow_macro "{e}")
 
-# rs:systemd.rs:1030
 struct LiveTimerInfo
   next: String
   last: String
@@ -648,37 +550,32 @@ def LiveTimerInfo_default -> LiveTimerInfo
     next: ""
     last: ""
 
-# rs:systemd.rs:1035
-def unit_display_and_paths dir:Path base:String -> Array[String]
+def unit_display_and_paths borrow dir:Path borrow base:String -> (String, String, String)
   if true
     mut label = launchd_label base
     mut plist = dir.join "$label.plist"
-    [label, plist.to_string_lossy.into_owned, ""]
+    (label, plist.to_string_lossy.into_owned, "")
   if true
     mut tn = windows_task_name base
     mut xml = dir.join "$base.xml"
-    [tn, xml.to_string_lossy.into_owned, ""]
+    (tn, xml.to_string_lossy.into_owned, "")
   if true
     mut unit = "$base.timer"
-    [unit, (dir.join unit).to_string_lossy.into_owned, (dir.join "$base.service").to_string_lossy.into_owned]
+    (unit, (dir.join unit).to_string_lossy.into_owned, (dir.join "$base.service").to_string_lossy.into_owned)
 
-## Inspect all configured schedules alongside live OS scheduler state.
-# rs:systemd.rs:1062
-def list_timer_statuses cfg:Config -> Array[TimerStatus]
+/// Inspect all configured schedules alongside live OS scheduler state.
+pub def list_timer_statuses borrow cfg:Config -> Array[TimerStatus]
   mut live_map = query_live_timers
   mut dir = paths_systemd_user_dir
   mut out = []
   for plan in cfg.plans
     mut base = plan_unit_base plan.id
-    _tup31 = unit_display_and_paths dir base
-    mut unit = _tup31[0]
-    mut timer_file = _tup31[1]
-    mut service_file = _tup31[2]
+    (unit, timer_file, service_file) = unit_display_and_paths dir base
     mut cal = plan.schedule.to_on_calendar.unwrap_or_default
     mut live = live_map.get base
-    mut next_run = (((live |> map (fn (l) = l.next)) |> filter (fn (s) = not s.is_empty)).or_else fn ()
+    mut next_run = (((live.map (fn (l) = l.next)).filter (fn (s) = not s.is_empty)).or_else fn ()
       if not cal.is_empty
-        (validate_calendar cal).ok |> map (fn (_, n) = n)
+        (validate_calendar cal).ok.map (fn (_, n) = n)
       else
         None).unwrap_or_default
     out.push (TimerStatus
@@ -691,21 +588,18 @@ def list_timer_statuses cfg:Config -> Array[TimerStatus]
       enabled: (plan.schedule.enabled and not cal.is_empty)
       active: live.is_some
       next_run: next_run
-      last_run: (live |> map (fn (l) = l.last)).unwrap_or_default
+      last_run: (live.map (fn (l) = l.last)).unwrap_or_default
       persistent: plan.schedule.persistent
       timer_file: timer_file
       service_file: service_file)
   for bp in cfg.btrfs_plans
     mut base = btrfs_unit_base bp.id
-    _tup32 = unit_display_and_paths dir base
-    mut unit = _tup32[0]
-    mut timer_file = _tup32[1]
-    mut service_file = _tup32[2]
+    (unit, timer_file, service_file) = unit_display_and_paths dir base
     mut cal = bp.schedule.to_on_calendar.unwrap_or_default
     mut live = live_map.get base
-    mut next_run = (((live |> map (fn (l) = l.next)) |> filter (fn (s) = not s.is_empty)).or_else fn ()
+    mut next_run = (((live.map (fn (l) = l.next)).filter (fn (s) = not s.is_empty)).or_else fn ()
       if not cal.is_empty
-        (validate_calendar cal).ok |> map (fn (_, n) = n)
+        (validate_calendar cal).ok.map (fn (_, n) = n)
       else
         None).unwrap_or_default
     out.push (TimerStatus
@@ -718,17 +612,14 @@ def list_timer_statuses cfg:Config -> Array[TimerStatus]
       enabled: (bp.schedule.enabled and not cal.is_empty)
       active: live.is_some
       next_run: next_run
-      last_run: (live |> map (fn (l) = l.last)).unwrap_or_default
+      last_run: (live.map (fn (l) = l.last)).unwrap_or_default
       persistent: bp.schedule.persistent
       timer_file: timer_file
       service_file: service_file)
   for repo in cfg.repos
     if repo.prune_policy.enabled
       mut base = prune_unit_base repo.id
-      _tup33 = unit_display_and_paths dir base
-      mut unit = _tup33[0]
-      mut timer_file = _tup33[1]
-      mut service_file = _tup33[2]
+      (unit, timer_file, service_file) = unit_display_and_paths dir base
       mut cal = repo.prune_policy.calendar
       mut live = live_map.get base
       out.push (TimerStatus
@@ -740,17 +631,14 @@ def list_timer_statuses cfg:Config -> Array[TimerStatus]
         summary: "Prune ($cal)"
         enabled: true
         active: live.is_some
-        next_run: (((live |> map (fn (l) = l.next)) |> filter (fn (s) = not s.is_empty)).or_else (fn () = (validate_calendar cal).ok |> map (fn (_, n) = n))).unwrap_or_default
-        last_run: (live |> map (fn (l) = l.last)).unwrap_or_default
+        next_run: (((live.map (fn (l) = l.next)).filter (fn (s) = not s.is_empty)).or_else (fn () = (validate_calendar cal).ok.map (fn (_, n) = n))).unwrap_or_default
+        last_run: (live.map (fn (l) = l.last)).unwrap_or_default
         persistent: true
         timer_file: timer_file
         service_file: service_file)
     if repo.check_policy.enabled
       mut base = check_unit_base repo.id
-      _tup34 = unit_display_and_paths dir base
-      mut unit = _tup34[0]
-      mut timer_file = _tup34[1]
-      mut service_file = _tup34[2]
+      (unit, timer_file, service_file) = unit_display_and_paths dir base
       mut cal = repo.check_policy.calendar
       mut live = live_map.get base
       out.push (TimerStatus
@@ -762,15 +650,14 @@ def list_timer_statuses cfg:Config -> Array[TimerStatus]
         summary: "Check ($cal)"
         enabled: true
         active: live.is_some
-        next_run: (((live |> map (fn (l) = l.next)) |> filter (fn (s) = not s.is_empty)).or_else (fn () = (validate_calendar cal).ok |> map (fn (_, n) = n))).unwrap_or_default
-        last_run: (live |> map (fn (l) = l.last)).unwrap_or_default
+        next_run: (((live.map (fn (l) = l.next)).filter (fn (s) = not s.is_empty)).or_else (fn () = (validate_calendar cal).ok.map (fn (_, n) = n))).unwrap_or_default
+        last_run: (live.map (fn (l) = l.last)).unwrap_or_default
         persistent: true
         timer_file: timer_file
         service_file: service_file)
   out
 
-## Returns live timers keyed by unit `base` (e.g. `cairn-plan-docs`).
-# rs:systemd.rs:1190
+/// Returns live timers keyed by unit `base` (e.g. `cairn-plan-docs`).
 def query_live_timers -> Map[String, LiveTimerInfo]
   if scheduler_disabled
     return Dict {}
@@ -781,58 +668,47 @@ def query_live_timers -> Map[String, LiveTimerInfo]
   if true
     query_linux_live_timers
 
-# rs:systemd.rs:1209
 def query_macos_live_agents -> Map[String, LiveTimerInfo]
   mut map = Dict {}
-  _opt35 = run_launchctl ["list"]
-  if _opt35.is_none
+  _opt9 = run_launchctl ["list"]
+  if _opt9.is_none
     return map
-  mut out = _opt35.unwrap
+  mut out = _opt9.unwrap
   for line in out.lines.skip 1
-    _if36 = line.split_whitespace.last
-    if _if36.is_some
-      mut label = _if36.unwrap
-      _if37 = label.rs_compat.str_strip_prefix "io.github.benwbooth."
-      if _if37.is_some
-        mut base = _if37.unwrap
+    if let Some(label) = line.split_whitespace.last
+      if let Some(base) = label.rs_compat.str_strip_prefix "io.github.benwbooth."
         if base.starts_with "cairn-"
           map.insert base (LiveTimerInfo { next: "", last: "" })
   map
 
-# rs:systemd.rs:1233
 def query_windows_live_tasks -> Map[String, LiveTimerInfo]
   mut map = Dict {}
-  _opt38 = run_schtasks ["/Query", "/FO", "CSV", "/NH"]
-  if _opt38.is_none
+  _opt10 = run_schtasks ["/Query", "/FO", "CSV", "/NH"]
+  if _opt10.is_none
     return map
-  mut out = _opt38.unwrap
+  mut out = _opt10.unwrap
   for line in out.lines
     mut cols = parse_csv_line line
-    _opt39 = cols.first
-    if _opt39.is_none
+    _opt11 = cols.first
+    if _opt11.is_none
       continue
-    mut name = _opt39.unwrap
-    _opt40 = name.rs_compat.str_strip_prefix "\\Cairn\\"
-    if _opt40.is_none
+    mut name = _opt11.unwrap
+    _opt12 = name.rs_compat.str_strip_prefix "\\Cairn\\"
+    if _opt12.is_none
       continue
-    mut base = _opt40.unwrap
+    mut base = _opt12.unwrap
     if not (base.starts_with "cairn-")
       continue
-    mut next = ((cols.get 1) |> filter (fn (s) = not (s.eq_ignore_ascii_case "N/A"))).unwrap_or_default
+    mut next = ((cols.get 1).filter (fn (s) = not (s.eq_ignore_ascii_case "N/A"))).unwrap_or_default
     map.insert base (LiveTimerInfo { next: next, last: "" })
   map
 
-# rs:systemd.rs:1264
-def parse_csv_line line:String -> Array[String]
+def parse_csv_line borrow line:String -> Array[String]
   mut cols = []
   mut cur = ""
   mut in_quotes = false
   mut chars = line.rs_compat.str_chars.peekable
-  while true
-    _wl41 = chars.next
-    if _wl41.is_none
-      break
-    mut c = _wl41.unwrap
+  while let Some(c) = chars.next
     if c == "\""
       if in_quotes and (chars.peek == Some "\"")
         cur.push "\""
@@ -846,57 +722,54 @@ def parse_csv_line line:String -> Array[String]
   cols.push cur
   cols
 
-# rs:systemd.rs:1288
 def query_linux_live_timers -> Map[String, LiveTimerInfo]
   mut map = Dict {}
   r_type
-  Row = [String, String, String, String, String, String, zbus_zvariant_OwnedObjectPath, u32, String, zbus_zvariant_OwnedObjectPath]
-  _opt42 = zbus_blocking_Connection_session
-  if _opt42.is_none
+  Row = (String, String, String, String, String, String, zbus_zvariant_OwnedObjectPath, u32, String, zbus_zvariant_OwnedObjectPath)
+  _opt13 = zbus_blocking_Connection_session
+  if _opt13.is_none
     return map
-  mut c = _opt42.unwrap
-  _opt43 = zbus_blocking_Proxy_new c "org.freedesktop.systemd1" "/org/freedesktop/systemd1" "org.freedesktop.systemd1.Manager"
-  if _opt43.is_none
+  mut c = _opt13.unwrap
+  _opt14 = zbus_blocking_Proxy_new c "org.freedesktop.systemd1" "/org/freedesktop/systemd1" "org.freedesktop.systemd1.Manager"
+  if _opt14.is_none
     return map
-  mut m = _opt43.unwrap
-  mut rows = (m.call "ListUnitsByPatterns" [[], ["cairn-*.timer"]]).unwrap_or_default
+  mut m = _opt14.unwrap
+  rows: Array[Row] = (m.call "ListUnitsByPatterns" ([], ["cairn-*.timer"])).unwrap_or_default
   for r in rows
-    _opt44 = zbus_blocking_Proxy_new c "org.freedesktop.systemd1" r[6] "org.freedesktop.systemd1.Timer"
-    if _opt44.is_none
+    _opt15 = zbus_blocking_Proxy_new c "org.freedesktop.systemd1" r.6 "org.freedesktop.systemd1.Timer"
+    if _opt15.is_none
       continue
-    mut t = _opt44.unwrap
+    mut t = _opt15.unwrap
     mut next = (t.get_property "NextElapseUSecRealtime").ok
     mut last = (t.get_property "LastTriggerUSec").ok
-    mut base = (r[0].rs_compat.str_strip_suffix ".timer") ?? r[0]
+    mut base = (r.0.rs_compat.str_strip_suffix ".timer") ?? r.0
     map.insert base (LiveTimerInfo { next: (format_usec next), last: (format_usec last) })
   map
 
-# rs:systemd.rs:1307
-def format_usec us:Option[i64] -> String
-  _opt45 = us |> filter (fn (v) = v > 0)
-  if _opt45.is_none
+def format_usec us:Option[u64] -> String
+  _opt16 = us.filter (fn (v) = v > 0)
+  if _opt16.is_none
     return ""
-  mut us = _opt45.unwrap
-  mut secs = us / 1000000
-  ((chrono_DateTime_from_timestamp secs 0) |> map (fn (dt) = (dt.with_timezone chrono.Local).format "%Y-%m-%d %H:%M")).unwrap_or_default
+  mut us = _opt16.unwrap
+  mut secs = (us / 1000000) as i64
+  ((chrono_DateTime_from_timestamp secs 0).map (fn (dt) = (dt.with_timezone chrono.Local).format "%Y-%m-%d %H:%M")).unwrap_or_default
 
 # --- mod tests (rs:systemd.rs:1322) ---
 # use super::*
-# rs:systemd.rs:1326
-def parses_calendar_expressions_and_renders_native_timers -> i64
-  assert_eq_macro (parse_calendar_expr "Sun *-*-* 03:30:00") (ParsedTrigger.Weekly { weekday: 0, hour: 3, minute: 30 })
-  assert_eq_macro (parse_calendar_expr "*-*-01 04:00:00") (ParsedTrigger.Monthly { day: 1, hour: 4, minute: 0 })
-  assert_eq_macro (parse_calendar_expr "*-*-* 00/4:00:00") (ParsedTrigger.IntervalHours { hours: 4 })
-  assert_eq_macro (parse_calendar_expr "*-*-* 02:15:00") (ParsedTrigger.Daily { hour: 2, minute: 15 })
+test "parses_calendar_expressions_and_renders_native_timers"
+  assert_eq (parse_calendar_expr "Sun *-*-* 03:30:00") (ParsedTrigger.Weekly { weekday: 0, hour: 3, minute: 30 })
+  assert_eq (parse_calendar_expr "*-*-01 04:00:00") (ParsedTrigger.Monthly { day: 1, hour: 4, minute: 0 })
+  assert_eq (parse_calendar_expr "*-*-* 00/4:00:00") (ParsedTrigger.IntervalHours { hours: 4 })
+  assert_eq (parse_calendar_expr "*-*-* 02:15:00") (ParsedTrigger.Daily { hour: 2, minute: 15 })
   mut plist = render_launchd_plist "io.github.benwbooth.cairn-plan-docs" "/Applications/Cairn.app/Contents/MacOS/cairn" ["run", "--scheduled", "docs"] (ParsedTrigger.Daily { hour: 2, minute: 15 }) "/Users/test/Library/Logs/Cairn/cairn-plan-docs.log"
-  assert_macro (plist.contains "<string>io.github.benwbooth.cairn-plan-docs</string>")
-  assert_macro (plist.contains "<key>StartCalendarInterval</key>")
-  assert_macro (plist.contains "<integer>15</integer>")
-  mut xml = render_windows_task_xml "Cairn backup plan: Docs" "C:\\Program Files\\Cairn\\cairn.exe" ["run", "--scheduled", "docs"] (ParsedTrigger.Weekly { weekday: 0, hour: 3, minute: 30 }) true
-  assert_macro (xml.contains "<Sunday />")
-  assert_macro (xml.contains "<StartWhenAvailable>true</StartWhenAvailable>")
-  assert_macro (xml.contains "run --scheduled docs")
+  assert (plist.contains "<string>io.github.benwbooth.cairn-plan-docs</string>")
+  assert (plist.contains "<key>StartCalendarInterval</key>")
+  assert (plist.contains "<integer>15</integer>")
+  mut xml = render_windows_task_xml "Cairn backup plan: Docs" r"C:\Program Files\Cairn\cairn.exe" ["run", "--scheduled", "docs"] (ParsedTrigger.Weekly { weekday: 0, hour: 3, minute: 30 }) true
+  assert (xml.contains "<Sunday />")
+  assert (xml.contains "<StartWhenAvailable>true</StartWhenAvailable>")
+  assert (xml.contains "run --scheduled docs")
   mut cols = parse_csv_line "\"\\Cairn\\cairn-plan-docs\",\"11/28/2026 2:00:00 AM\",\"Ready\""
-  assert_eq_macro cols[0] "\\Cairn\\cairn-plan-docs"
-  assert_eq_macro cols[1] "11/28/2026 2:00:00 AM"
+  assert_eq cols[0] r"\Cairn\cairn-plan-docs"
+  assert_eq cols[1] "11/28/2026 2:00:00 AM"
 

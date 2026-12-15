@@ -1,4 +1,4 @@
-## Auto-ported from GCheck.qml via ben-port (QML -> BenUI).
+## Auto-ported from GCheck.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -36,5 +36,5 @@ ui.CheckBox
       elide = Text.ElideNone
   # qml:GCheck.qml:24 (GTip)
   ui.GTip
-    visible = c.hovered and c.tip != = ""
+    visible = c.hovered and c.tip != ""
     text = c.tip

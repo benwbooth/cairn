@@ -1,4 +1,4 @@
-## Auto-ported from EmptyState.qml via ben-port (QML -> BenUI).
+## Auto-ported from EmptyState.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -60,4 +60,4 @@ ui.Box
       elide = Text.ElideNone
       font.pixelSize = Theme.small
       color = Theme.fgTertiary
-      text = { const ga =((es.win.status.hearth_accounts or { }).google_accounts or[]).length const rc =((es.win.status.rclone or { }).remotes or[]).length const parts =[] if(ga > 0) parts.push(ga + " Hearth Google Drive account" +(ga == = 1 ? "" : "s")) if(rc > 0) parts.push(rc + " rclone cloud drive" +(rc == = 1 ? "" : "s")) if(parts.length > 0) return parts.join(" and ") + " ready to use." return "Step 1: Add a destination repository.  Step 2: Create a backup plan with a schedule." }
+      text = { const ga =((es.win.status.hearth_accounts or { }).google_accounts or[]).length const rc =((es.win.status.rclone or { }).remotes or[]).length const parts =[] if(ga > 0) parts.push(ga + " Hearth Google Drive account" +(ga == 1 ? "" : "s")) if(rc > 0) parts.push(rc + " rclone cloud drive" +(rc == 1 ? "" : "s")) if(parts.length > 0) return parts.join(" and ") + " ready to use." return "Step 1: Add a destination repository.  Step 2: Create a backup plan with a schedule." }

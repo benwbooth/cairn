@@ -1,4 +1,4 @@
-## Auto-ported from Main.qml via ben-port (QML -> BenUI).
+## Auto-ported from Main.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -21,7 +21,7 @@ ui.Window
   # qml:Main.qml:22 (Cairn)
   ui.Cairn
     id = cairn
-    onActivateRequested = json => { let r = { } try { r = JSON.parse(json) or { } } catch(e) { } if(r.page and r.page != = "") win.go(r.page, r.id or "") if(win.visibility == = Window.Minimized) win.showNormal() win.raise() win.requestActivate() }
+    onActivateRequested = json => { let r = { } try { r = JSON.parse(json) or { } } catch(e) { } if(r.page and r.page != "") win.go(r.page, r.id or "") if(win.visibility == Window.Minimized) win.showNormal() win.raise() win.requestActivate() }
   cn: Any = cairn
   toast: Any = toast
   status: Any = { try { return JSON.parse(cairn.statusJson or "{}") } catch(e) { return { } } }
@@ -34,8 +34,8 @@ ui.Window
   appSettings: Any = (status.config and status.config.settings) ? status.config.settings : { }
   btrfsVisible: bool = ((status.btrfs or { }
   activeTimerCount: i64 = timers.filter(t => t.enabled).length
-  recentErrorCount: i64 = operations.slice(0, 20).filter(o => o.status == = "error").length
-  totalStoredBytes: i64 = repos.reduce((acc, r) => acc +((r.stats and r.stats.total_size) ? r.stats.total_size : 0), 0)
+  recentErrorCount: i64 = operations.slice(0, 20).filter(o => o.status == "error").length
+  totalStoredBytes: f64 = repos.reduce((acc, r) => acc +((r.stats and r.stats.total_size) ? r.stats.total_size : 0), 0)
   totalSnapshots: i64 = repos.reduce((acc, r) => acc +(r.snapshots_count or 0), 0)
   mut page: String = "overview"
   mut selectedId: String = ""
@@ -46,7 +46,7 @@ ui.Window
     target = Theme
     mut mode: : = None
     value = win.appSettings.appearance or "auto"
-  Component.onCompleted = { try { Theme.hearth = JSON.parse(cairn.env("CAIRN_HEARTH") or "{}") or { } } catch(e) { } Theme.wheelDebug = cairn.env("CAIRN_WHEEL_DEBUG") != = "" const initPage = cairn.env("CAIRN_OPEN_PAGE") if(initPage != = "") win.go(initPage, cairn.env("CAIRN_OPEN_ID") or "") cairn.setIconTheme(Theme.dark) cairn.start() if(testing) testTimer.start() }
+  Component.onCompleted = { try { Theme.hearth = JSON.parse(cairn.env("CAIRN_HEARTH") or "{}") or { } } catch(e) { } Theme.wheelDebug = cairn.env("CAIRN_WHEEL_DEBUG") != "" const initPage = cairn.env("CAIRN_OPEN_PAGE") if(initPage != "") win.go(initPage, cairn.env("CAIRN_OPEN_ID") or "") cairn.setIconTheme(Theme.dark) cairn.start() if(testing) testTimer.start() }
   # qml:Main.qml:68 (Connections)
   ui.Connections
     target = Theme
@@ -55,13 +55,13 @@ ui.Window
       { cairn.setIconTheme(Theme.dark) }
   # qml:Main.qml:71
   def repoEntry id:Any -> Any
-    { return repos.find(r => r.repo.id == = id) or null }
+    { return repos.find(r => r.repo.id == id) or null }
   # qml:Main.qml:72
   def planEntry id:Any -> Any
-    { return plans.find(p => p.plan.id == = id) or null }
+    { return plans.find(p => p.plan.id == id) or null }
   # qml:Main.qml:73
   def btrfsEntry id:Any -> Any
-    { return btrfsPlans.find(b => b.plan.id == = id) or null }
+    { return btrfsPlans.find(b => b.plan.id == id) or null }
   # qml:Main.qml:74
   def repoName id:Any -> Any
     { const r = repoEntry(id); return r ? r.repo.name : id }
@@ -70,10 +70,10 @@ ui.Window
     { const p = planEntry(id); if(p) return p.plan.name; const b = btrfsEntry(id); return b ? b.plan.name : id }
   # qml:Main.qml:76
   def liveForPlan id:Any -> Any
-    { return liveOps.find(o => o.plan_id == = id) or null }
+    { return liveOps.find(o => o.plan_id == id) or null }
   # qml:Main.qml:78
   def go p:Any id:Any -> Any
-    { page = p if(id != = undefined) selectedId = id }
+    { page = p if(id != undefined) selectedId = id }
   # qml:Main.qml:84
   def api cmd:Any args:Any done:Any failed:Any -> Any
     { Async.call(cairn, k => cairn.call(k, cmd, JSON.stringify(args or { })), r => { if(r and r.ok) { if(done) done(r.result) } else if(failed) failed(r ? r.error : "Cairn error") else toast.show(r ? r.error : "Cairn error",[], true) }) }
@@ -121,16 +121,16 @@ ui.Window
     { api("delete_operation", { op_id : opId },() => toast.show("Removed activity entry")) }
   # qml:Main.qml:117
   def clearErrors -> Any
-    { api("clear_errors", { }, r => toast.show("Cleared " +(r.removed or 0) + " error" +((r.removed or 0) == = 1 ? "" : "s"))) }
+    { api("clear_errors", { }, r => toast.show("Cleared " +(r.removed or 0) + " error" +((r.removed or 0) == 1 ? "" : "s"))) }
   # qml:Main.qml:120
   def clearHistory -> Any
-    { api("clear_operations", { }, r => toast.show("Cleared " +(r.removed or 0) + " history entr" +((r.removed or 0) == = 1 ? "y" : "ies"))) }
+    { api("clear_operations", { }, r => toast.show("Cleared " +(r.removed or 0) + " history entr" +((r.removed or 0) == 1 ? "y" : "ies"))) }
   # qml:Main.qml:123
   def deleteRepo id:Any -> Any
-    { api("delete_repo", { id : id },() => { toast.show("Repository removed"); if(page == = "repo" and selectedId == = id) go("overview") }) }
+    { api("delete_repo", { id : id },() => { toast.show("Repository removed"); if(page == "repo" and selectedId == id) go("overview") }) }
   # qml:Main.qml:126
   def deletePlan id:Any -> Any
-    { api("delete_plan", { id : id },() => { toast.show("Backup plan deleted"); if(page == = "plan" and selectedId == = id) go("overview") }) }
+    { api("delete_plan", { id : id },() => { toast.show("Backup plan deleted"); if(page == "plan" and selectedId == id) go("overview") }) }
   # qml:Main.qml:129
   def forgetPlanNow id:Any -> Any
     { toast.show("Applying retention policy…") api("forget_plan", { plan_id : id },() => toast.show("Retention applied")) }
@@ -148,7 +148,7 @@ ui.Window
     { toast.show("Working…") api(cmd, args,() => toast.show(okMsg)) }
   # qml:Main.qml:150
   def syncTimers -> Any
-    { api("sync_timers", { }, r => { const n =(r.enabled or[]).length const w =(r.warnings or[]).length toast.show("Synced " + n + " scheduled timer" +(n == = 1 ? "" : "s") +(w ? " (" + w + " warning)" : "")) }) }
+    { api("sync_timers", { }, r => { const n =(r.enabled or[]).length const w =(r.warnings or[]).length toast.show("Synced " + n + " scheduled timer" +(n == 1 ? "" : "s") +(w ? " (" + w + " warning)" : "")) }) }
   # qml:Main.qml:157
   def btrfsSnapNow id:Any -> Any
     { toast.show("Taking Btrfs snapshot…") api("btrfs_snap", { id : id }, s => toast.show("Snapshot created: " + s.name)) }
@@ -160,49 +160,36 @@ ui.Window
     { api("btrfs_delete_snapshot", { plan_id : planId, snapshot : snapName },() => toast.show("Deleted snapshot " + snapName)) }
   # qml:Main.qml:167
   def deleteBtrfsPlan id:Any -> Any
-    { api("delete_btrfs_plan", { id : id },() => { toast.show("Btrfs plan deleted"); if(page == = "btrfs" and selectedId == = id) go("overview") }) }
+    { api("delete_btrfs_plan", { id : id },() => { toast.show("Btrfs plan deleted"); if(page == "btrfs" and selectedId == id) go("overview") }) }
   menuModel: Any = [{ title : "Cairn", items :[{ id : "about", text : "About Cairn", icon : "help-about" }, { separator : true }, { id : "settings", text : "Settings…", shortcut : Help.key("settings"), icon : "configure|preferences-system" }, { separator : true }, { id : "quit", text : "Quit Cairn", shortcut : Help.key("quit"), icon : "application-exit" }] }
-  ,:
-    title = "File",
-    items = [{ id : "newrepo", text : "Add Repository…", shortcut : Help.key("newrepo"), icon : "list-add" }
-    id = "newplan", text : "New Backup Plan…", shortcut : Help.key("newplan"), enabled : win.repos.length > 0, icon : "document-new"
-  ,:
-    id = "newbtrfs", text : "New Btrfs Snapshot Plan…", enabled : win.btrfsVisible, icon : "drive-harddisk"
-  ,:
-    separator = true
-  ,:
-    id = "hearthdrives", text : "Cloud Drives in Hearth Settings…", enabled :(win.status.rclone or { }
-    icon = "folder-cloud"
+  ,.title = "File",
+  ,.items = [{ id : "newrepo", text : "Add Repository…", shortcut : Help.key("newrepo"), icon : "list-add" }
+  ,.id = "newplan", text : "New Backup Plan…", shortcut : Help.key("newplan"), enabled : win.repos.length > 0, icon : "document-new"
+  ,.id = "newbtrfs", text : "New Btrfs Snapshot Plan…", enabled : win.btrfsVisible, icon : "drive-harddisk"
+  ,.separator = true
+  ,.id = "hearthdrives", text : "Cloud Drives in Hearth Settings…", enabled :(win.status.rclone or { }
+  ,.icon = "folder-cloud"
 # qml:Main.qml:192 (,)
 ui.,
   title = "Backups",
-  items = [{ id : "backupnow", text : "Back Up Selected Plan Now", shortcut : Help.key("backupnow"), enabled : win.page == = "plan" and win.selectedId != = "", icon : "media-playback-start" }
-  ,:
-    id = "btrfssnap", text : "Take Btrfs Snapshot Now", enabled : win.page == = "btrfs" and win.selectedId != = "", icon : "camera-photo"
-  ,:
-    separator = true
-  ,:
-    id = "refresh", text : "Refresh Status", shortcut : Help.key("refresh"), icon : "view-refresh"
-  ,:
-    id = "synctimers", text : "Sync Scheduled Timers", shortcut : Help.key("synctimers"), icon : "clock|appointment-soon"
+  items = [{ id : "backupnow", text : "Back Up Selected Plan Now", shortcut : Help.key("backupnow"), enabled : win.page == "plan" and win.selectedId != "", icon : "media-playback-start" }
+  ,.id = "btrfssnap", text : "Take Btrfs Snapshot Now", enabled : win.page == "btrfs" and win.selectedId != "", icon : "camera-photo"
+  ,.separator = true
+  ,.id = "refresh", text : "Refresh Status", shortcut : Help.key("refresh"), icon : "view-refresh"
+  ,.id = "synctimers", text : "Sync Scheduled Timers", shortcut : Help.key("synctimers"), icon : "clock|appointment-soon"
 # qml:Main.qml:202 (,)
 ui.,
   title = "View",
-  items = [{ id : "overview", text : "Overview", shortcut : Help.key("overview"), checkable : true, checked : win.page == = "overview", icon : "go-home" }
-  ,:
-    id = "activity", text : "Activity", shortcut : Help.key("activity"), checkable : true, checked : win.page == = "activity", icon : "view-history"
-  ,:
-    id = "schedules", text : "Schedules", shortcut : Help.key("schedules"), checkable : true, checked : win.page == = "schedules", icon : "clock"
-  ,:
-    separator = true
-  ,:
-    id = "sidebar", text : "Show Sidebar", shortcut : Help.key("sidebar"), checkable : true, checked : win.sidebarShown, icon : "view-sidetree"
+  items = [{ id : "overview", text : "Overview", shortcut : Help.key("overview"), checkable : true, checked : win.page == "overview", icon : "go-home" }
+  ,.id = "activity", text : "Activity", shortcut : Help.key("activity"), checkable : true, checked : win.page == "activity", icon : "view-history"
+  ,.id = "schedules", text : "Schedules", shortcut : Help.key("schedules"), checkable : true, checked : win.page == "schedules", icon : "clock"
+  ,.separator = true
+  ,.id = "sidebar", text : "Show Sidebar", shortcut : Help.key("sidebar"), checkable : true, checked : win.sidebarShown, icon : "view-sidetree"
 # qml:Main.qml:212 (,)
 ui.,
   title = "Help",
   items = [{ id : "help", text : "Cairn Help", shortcut : Help.key("help"), icon : "help-contents" }
-  ,:
-    id = "shortcuts", text : "Keyboard Shortcuts", shortcut : Help.key("shortcutlist"), icon : "preferences-desktop-keyboard"
+  ,.id = "shortcuts", text : "Keyboard Shortcuts", shortcut : Help.key("shortcutlist"), icon : "preferences-desktop-keyboard"
 # qml:Main.qml:220 (])
 ui.]
 # qml:Main.qml:222 (function)
@@ -215,24 +202,23 @@ ui.(
 ui.id
 # qml:Main.qml:222 ())
 ui.)
-  ):
-    about = toast.show("Cairn — Restic, Hearth rclone, and Btrfs backup manager")
-    settings = settingsSheet.openSettings()
-    quit = Qt.quit()
-    newrepo = openNewRepo()
-    newplan = openNewPlan()
-    newbtrfs = openNewBtrfs()
-    hearthdrives = api("open_hearth_cloud_drives", { arg : "clouddrives:add" }
-    backupnow = if(page == = "plan" and selectedId) runPlanNow(selectedId, false)
-    btrfssnap = if(page == = "btrfs" and selectedId) btrfsSnapNow(selectedId)
-    refresh = cairn.refresh()
-    synctimers = syncTimers()
-    overview = go("overview")
-    activity = go("activity")
-    schedules = go("schedules")
-    sidebar = sidebarShown = !sidebarShown
-    help = helpWindow.openAt(0)
-    shortcuts = helpWindow.openAt(1)
+  ).about = toast.show("Cairn — Restic, Hearth rclone, and Btrfs backup manager")
+  ).settings = settingsSheet.openSettings()
+  ).quit = Qt.quit()
+  ).newrepo = openNewRepo()
+  ).newplan = openNewPlan()
+  ).newbtrfs = openNewBtrfs()
+  ).hearthdrives = api("open_hearth_cloud_drives", { arg : "clouddrives:add" }
+  ).backupnow = if(page == "plan" and selectedId) runPlanNow(selectedId, false)
+  ).btrfssnap = if(page == "btrfs" and selectedId) btrfsSnapNow(selectedId)
+  ).refresh = cairn.refresh()
+  ).synctimers = syncTimers()
+  ).overview = go("overview")
+  ).activity = go("activity")
+  ).schedules = go("schedules")
+  ).sidebar = sidebarShown = !sidebarShown
+  ).help = helpWindow.openAt(0)
+  ).shortcuts = helpWindow.openAt(1)
 # qml:Main.qml:245 (GlobalMenuBar)
 ui.GlobalMenuBar
   id = globalMenu
@@ -276,7 +262,7 @@ ui.Shortcut
 # qml:Main.qml:269 (Shortcut)
 ui.Shortcut
   sequence = "Ctrl+B"
-  enabled = !win.anySheet and win.page == = "plan" and win.selectedId != = ""
+  enabled = !win.anySheet and win.page == "plan" and win.selectedId != ""
   onActivated = win.runPlanNow(win.selectedId, false)
 # qml:Main.qml:270 (Shortcut)
 ui.Shortcut
@@ -417,7 +403,7 @@ ui.Box
           ui.GLabel
             font.weight = Font.DemiBold
             font.pixelSize = Theme.title
-            text = { if(win.page == = "overview") return "Overview" if(win.page == = "activity") return "Activity" if(win.page == = "schedules") return "Schedules" if(win.page == = "plan") return win.planName(win.selectedId) if(win.page == = "repo") return win.repoName(win.selectedId) if(win.page == = "btrfs") return win.planName(win.selectedId) return "Cairn" }
+            text = { if(win.page == "overview") return "Overview" if(win.page == "activity") return "Activity" if(win.page == "schedules") return "Schedules" if(win.page == "plan") return win.planName(win.selectedId) if(win.page == "repo") return win.repoName(win.selectedId) if(win.page == "btrfs") return win.planName(win.selectedId) return "Cairn" }
           # qml:Main.qml:368 (Rectangle)
           ui.Rect
             visible = win.liveOps.length > 0
@@ -486,32 +472,32 @@ ui.Box
         # qml:Main.qml:420 (OverviewView)
         ui.OverviewView
           anchors.fill = parent
-          visible = win.page == = "overview"
+          visible = win.page == "overview"
           win = win
         # qml:Main.qml:421 (ActivityView)
         ui.ActivityView
           anchors.fill = parent
-          visible = win.page == = "activity"
+          visible = win.page == "activity"
           win = win
         # qml:Main.qml:422 (SchedulesView)
         ui.SchedulesView
           anchors.fill = parent
-          visible = win.page == = "schedules"
+          visible = win.page == "schedules"
           win = win
         # qml:Main.qml:423 (PlanView)
         ui.PlanView
           anchors.fill = parent
-          visible = win.page == = "plan"
+          visible = win.page == "plan"
           win = win
         # qml:Main.qml:424 (RepoView)
         ui.RepoView
           anchors.fill = parent
-          visible = win.page == = "repo"
+          visible = win.page == "repo"
           win = win
         # qml:Main.qml:425 (BtrfsView)
         ui.BtrfsView
           anchors.fill = parent
-          visible = win.page == = "btrfs"
+          visible = win.page == "btrfs"
           win = win
   # qml:Main.qml:431 (Rectangle)
   ui.Rect
@@ -575,7 +561,7 @@ ui.shotPath
 # qml:Main.qml:457 (:)
 ui.:
 # qml:Main.qml:457 (cairn.env)
-ui.cairn.env
+ui.env
 # qml:Main.qml:457 (()
 ui.(
 # qml:Main.qml:457 (CAIRN_SCREENSHOT)
@@ -593,7 +579,7 @@ ui.testSteps
 # qml:Main.qml:458 (:)
 ui.:
 # qml:Main.qml:458 (cairn.env)
-ui.cairn.env
+ui.env
 # qml:Main.qml:458 (()
 ui.(
 # qml:Main.qml:458 (CAIRN_TEST)
@@ -612,20 +598,16 @@ ui.testing
 ui.:
 # qml:Main.qml:459 (shotPath)
 ui.shotPath
-# qml:Main.qml:459 (!=)
-ui.!=
-# qml:Main.qml:459 (=)
-ui.=
+# qml:Main.qml:459 (!==)
+ui.!==
 # qml:Main.qml:459 ()
 ui.
 # qml:Main.qml:459 (||)
 ui.||
 # qml:Main.qml:459 (testSteps)
 ui.testSteps
-# qml:Main.qml:459 (!=)
-ui.!=
-# qml:Main.qml:459 (=)
-ui.=
+# qml:Main.qml:459 (!==)
+ui.!==
 # qml:Main.qml:459 ()
 ui.
 # qml:Main.qml:460 (property)
@@ -650,6 +632,6 @@ ui.Timer
   id = stepRunner
   interval = 260
   repeat = true
-  onTriggered = { if(pendingSteps.length == = 0) { stepRunner.stop() if(win.shotPath != = "") { cairn.grabWindows(win.shotPath) Qt.quit() } return } const step = pendingSteps.shift() if(step.startsWith("page=")) { const rest = step.slice(5) const parts = rest.split(":") win.go(parts[0], parts[1] or "") } else if(step == = "light") { Theme.mode = "light" } else if(step == = "dark") { Theme.mode = "dark" } else if(step == = "sheet=repo") { win.openNewRepo() } else if(step == = "sheet=plan") { win.openNewPlan() } else if(step.startsWith("size=")) { const wh = step.slice(5).split("x").map(n => parseInt(n)) if(wh.length == = 2 and wh[0] > 0 and wh[1] > 0) { win.width = wh[0]; win.height = wh[1] } } else if(step.startsWith("edit=repo:")) { const r = win.repos.find(x => x.repo.id == = step.slice(10)) if(r) repoSheet.openEdit(r.repo) } else if(step.startsWith("edit=plan:")) { const pl = win.plans.find(x =>(x.plan ? x.plan.id : x.id) == = step.slice(10)) if(pl) planSheet.openEdit(pl.plan ? pl.plan : pl) } else if(step == = "sheet=btrfs") { win.openNewBtrfs() } else if(step == = "sheet=settings") { settingsSheet.openSettings() } else if(step == = "sheet=help") { helpWindow.openAt(0) } else if(step.startsWith("shot=")) { cairn.grabWindows(step.slice(5)) } }
+  onTriggered = { if(pendingSteps.length == 0) { stepRunner.stop() if(win.shotPath != "") { cairn.grabWindows(win.shotPath) Qt.quit() } return } const step = pendingSteps.shift() if(step.startsWith("page=")) { const rest = step.slice(5) const parts = rest.split(":") win.go(parts[0], parts[1] or "") } else if(step == "light") { Theme.mode = "light" } else if(step == "dark") { Theme.mode = "dark" } else if(step == "sheet=repo") { win.openNewRepo() } else if(step == "sheet=plan") { win.openNewPlan() } else if(step.startsWith("size=")) { const wh = step.slice(5).split("x").map(n => parseInt(n)) if(wh.length == 2 and wh[0] > 0 and wh[1] > 0) { win.width = wh[0]; win.height = wh[1] } } else if(step.startsWith("edit=repo:")) { const r = win.repos.find(x => x.repo.id == step.slice(10)) if(r) repoSheet.openEdit(r.repo) } else if(step.startsWith("edit=plan:")) { const pl = win.plans.find(x =>(x.plan ? x.plan.id : x.id) == step.slice(10)) if(pl) planSheet.openEdit(pl.plan ? pl.plan : pl) } else if(step == "sheet=btrfs") { win.openNewBtrfs() } else if(step == "sheet=settings") { settingsSheet.openSettings() } else if(step == "sheet=help") { helpWindow.openAt(0) } else if(step.startsWith("shot=")) { cairn.grabWindows(step.slice(5)) } }
 # qml:Main.qml:516 (})
 ui.}

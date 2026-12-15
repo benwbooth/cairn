@@ -1,4 +1,4 @@
-## Auto-ported from BtrfsSheet.qml via ben-port (QML -> BenUI).
+## Auto-ported from BtrfsSheet.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -16,23 +16,19 @@ ui.Sheet
   width = Math.min(parent ? parent.width - 40 : 620, Math.round(580 * Theme.pt))
   mounts: Any = (win and win.status and win.status.btrfs ? win.status.btrfs.mounts :[]) or[]
   presetList: Any = [{ id : "hourly", label : "Hourly" }
-  ,:
-    id = "daily", label : "Daily"
-  ,:
-    id = "weekly", label : "Weekly"
-  ,:
-    id = "interval", label : "Every N hours"
-  ,:
-    id = "manual", label : "Manual only"
+  ,.id = "daily", label : "Daily"
+  ,.id = "weekly", label : "Weekly"
+  ,.id = "interval", label : "Every N hours"
+  ,.id = "manual", label : "Manual only"
   # qml:BtrfsSheet.qml:27
   def openNew -> Any
-    { editing = false; planId = ""; errorText = ""; saving = false nameField.text = "Home Snapshots" const firstMount = mounts.length ?(mounts.find(m => m.mount_point == = "/home") or mounts[0]).mount_point : "/home" sourceField.text = firstMount destField.text = firstMount == = "/" ? "/.snapshots" : firstMount + "/.snapshots" roSwitch.checked = true pkexecSwitch.checked = firstMount == = "/" schedEnabled.checked = true presetCombo.currentIndex = 0 timeField.text = "00:00" keepLastField.text = "5" keepHourlyField.text = "24" keepDailyField.text = "7" keepWeeklyField.text = "4" keepMonthlyField.text = "6" open() nameField.forceActiveFocus() }
+    { editing = false; planId = ""; errorText = ""; saving = false nameField.text = "Home Snapshots" const firstMount = mounts.length ?(mounts.find(m => m.mount_point == "/home") or mounts[0]).mount_point : "/home" sourceField.text = firstMount destField.text = firstMount == "/" ? "/.snapshots" : firstMount + "/.snapshots" roSwitch.checked = true pkexecSwitch.checked = firstMount == "/" schedEnabled.checked = true presetCombo.currentIndex = 0 timeField.text = "00:00" keepLastField.text = "5" keepHourlyField.text = "24" keepDailyField.text = "7" keepWeeklyField.text = "4" keepMonthlyField.text = "6" open() nameField.forceActiveFocus() }
   # qml:BtrfsSheet.qml:47
   def openEdit bp:Any -> Any
-    { editing = true; planId = bp.id; errorText = ""; saving = false nameField.text = bp.name or "" sourceField.text = bp.source_subvolume or "" destField.text = bp.snapshot_dir or "" roSwitch.checked = bp.read_only != = false pkexecSwitch.checked = bp.use_pkexec == = true schedEnabled.checked = bp.schedule ? bp.schedule.enabled != = false : true const pidx = presetList.findIndex(x => x.id == =((bp.schedule or { }).preset or "hourly")) presetCombo.currentIndex = pidx >= 0 ? pidx : 0 timeField.text =(bp.schedule or { }).time or "00:00" keepLastField.text = String(bp.keep_last != = undefined ? bp.keep_last : 5) keepHourlyField.text = String(bp.keep_hourly != = undefined ? bp.keep_hourly : 24) keepDailyField.text = String(bp.keep_daily != = undefined ? bp.keep_daily : 7) keepWeeklyField.text = String(bp.keep_weekly != = undefined ? bp.keep_weekly : 4) keepMonthlyField.text = String(bp.keep_monthly != = undefined ? bp.keep_monthly : 6) open() }
+    { editing = true; planId = bp.id; errorText = ""; saving = false nameField.text = bp.name or "" sourceField.text = bp.source_subvolume or "" destField.text = bp.snapshot_dir or "" roSwitch.checked = bp.read_only != false pkexecSwitch.checked = bp.use_pkexec == true schedEnabled.checked = bp.schedule ? bp.schedule.enabled != false : true const pidx = presetList.findIndex(x => x.id ==((bp.schedule or { }).preset or "hourly")) presetCombo.currentIndex = pidx >= 0 ? pidx : 0 timeField.text =(bp.schedule or { }).time or "00:00" keepLastField.text = String(bp.keep_last != undefined ? bp.keep_last : 5) keepHourlyField.text = String(bp.keep_hourly != undefined ? bp.keep_hourly : 24) keepDailyField.text = String(bp.keep_daily != undefined ? bp.keep_daily : 7) keepWeeklyField.text = String(bp.keep_weekly != undefined ? bp.keep_weekly : 4) keepMonthlyField.text = String(bp.keep_monthly != undefined ? bp.keep_monthly : 6) open() }
   # qml:BtrfsSheet.qml:66
   def save -> Any
-    { errorText = "" saving = true const preset = presetList[presetCombo.currentIndex].id const plan = { id : editing ? planId : "", name : nameField.text.trim(), source_subvolume : sourceField.text.trim(), snapshot_dir : destField.text.trim(), read_only : roSwitch.checked, use_pkexec : pkexecSwitch.checked, schedule : { enabled : schedEnabled.checked and preset != = "manual", preset : preset, time : timeField.text.trim() or "00:00", weekday : "Sun", day_of_month : 1, interval_hours : 4, on_calendar : "", persistent : true, randomized_delay_sec : 120 }, keep_last : parseInt(keepLastField.text) or 0, keep_hourly : parseInt(keepHourlyField.text) or 0, keep_daily : parseInt(keepDailyField.text) or 0, keep_weekly : parseInt(keepWeeklyField.text) or 0, keep_monthly : parseInt(keepMonthlyField.text) or 0 } sh.win.api("save_btrfs_plan", { plan : plan }, r => { sh.saving = false sh.close() sh.win.toast.show("Saved Btrfs plan “" + r.plan.name + "”") sh.win.go("btrfs", r.plan.id) }, err => { sh.saving = false sh.errorText = err }) }
+    { errorText = "" saving = true const preset = presetList[presetCombo.currentIndex].id const plan = { id : editing ? planId : "", name : nameField.text.trim(), source_subvolume : sourceField.text.trim(), snapshot_dir : destField.text.trim(), read_only : roSwitch.checked, use_pkexec : pkexecSwitch.checked, schedule : { enabled : schedEnabled.checked and preset != "manual", preset : preset, time : timeField.text.trim() or "00:00", weekday : "Sun", day_of_month : 1, interval_hours : 4, on_calendar : "", persistent : true, randomized_delay_sec : 120 }, keep_last : parseInt(keepLastField.text) or 0, keep_hourly : parseInt(keepHourlyField.text) or 0, keep_daily : parseInt(keepDailyField.text) or 0, keep_weekly : parseInt(keepWeeklyField.text) or 0, keep_monthly : parseInt(keepMonthlyField.text) or 0 } sh.win.api("save_btrfs_plan", { plan : plan }, r => { sh.saving = false sh.close() sh.win.toast.show("Saved Btrfs plan “" + r.plan.name + "”") sh.win.go("btrfs", r.plan.id) }, err => { sh.saving = false sh.errorText = err }) }
   # qml:BtrfsSheet.qml:105 (ColumnLayout)
   ui.Column
     width = parent.width
@@ -64,7 +60,7 @@ ui.Sheet
         # qml:BtrfsSheet.qml:119 (PushButton)
         ui.PushButton
           mut modelData: Any = None
-          text = modelData.mount_point + "  (" + modelData.subvol + ")" tip : "Device " + modelData.device onClicked : { sourceField.text = modelData.mount_point destField.text = modelData.mount_point == = "/" ? "/.snapshots" : modelData.mount_point + "/.snapshots" if(modelData.mount_point == = "/") pkexecSwitch.checked = true }
+          text = modelData.mount_point + "  (" + modelData.subvol + ")" tip : "Device " + modelData.device onClicked : { sourceField.text = modelData.mount_point destField.text = modelData.mount_point == "/" ? "/.snapshots" : modelData.mount_point + "/.snapshots" if(modelData.mount_point == "/") pkexecSwitch.checked = true }
     # qml:BtrfsSheet.qml:132 (RowLayout)
     ui.Row
       Layout.fillWidth = true
@@ -150,7 +146,7 @@ ui.Sheet
       # qml:BtrfsSheet.qml:173 (GField)
       ui.GField
         id = timeField
-        visible = schedEnabled.checked and(presetCombo.currentIndex == = 1 or presetCombo.currentIndex == = 2)
+        visible = schedEnabled.checked and(presetCombo.currentIndex == 1 or presetCombo.currentIndex == 2)
         implicitWidth = 80
         placeholderText = "02:00"
       # qml:BtrfsSheet.qml:179 (Item)
@@ -232,7 +228,7 @@ ui.Sheet
           Layout.fillWidth = true
     # qml:BtrfsSheet.qml:193 (GLabel)
     ui.GLabel
-      visible = sh.errorText != = ""
+      visible = sh.errorText != ""
       Layout.fillWidth = true
       wrapMode = Text.WordWrap
       elide = Text.ElideNone

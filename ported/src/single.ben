@@ -1,13 +1,11 @@
-## Auto-ported from single.rs via ben-port (Rust -> BenLang).
-## Preserves 100% of original logic; fill missing shims/deps iteratively.
-import ansi
+## Auto-ported from single.rs via ben-port v3 (Rust -> BenLang LLVM 21 + Ownership/borrow/inout + C++ importer).
 import rs_compat
-import unicode_width
 from rs_compat import stdout, stdin, Instant_now, now, var, String_from, String_new, String_as_str, PathBuf_new, unix_epoch, UNIX_EPOCH, temp_dir, null, piped, Value, char_is_whitespace, char_len_utf8, Equal, Less, Greater, into, vars, windows, assert_macro, assert_eq_macro
+import dbus
 
-## Single-instance coordination:
-## - Linux: session D-Bus (`io.github.benwbooth.Cairn`)
-## - macOS / Windows: pass-through (OS window manager handles app activation)
+/// Single-instance coordination:
+/// - Linux: session D-Bus (`io.github.benwbooth.Cairn`)
+/// - macOS / Windows: pass-through (OS window manager handles app activation)
 # use crate::bridge::ffi
 # use cxx_qt::CxxQtThread
 # type Qt = CxxQtThread[Cairn]
@@ -20,7 +18,6 @@ def NAME -> String
 # rs:single.rs:16
 def PATH -> String
   "/io/github/benwbooth/Cairn"
-# rs:single.rs:18
 struct State
   qt: Option[Qt]
   pending: Array[String]
@@ -36,16 +33,13 @@ def STATE -> State
 # rs:single.rs:26
 def CONN -> OnceLock[Connection]
   OnceLock_new
-# rs:single.rs:28
 struct Own
 
 # --- impl Own (rs:single.rs:31) ---
-# rs:single.rs:32
-def Own_activate self:Own request:String -> i64
+def Own_activate borrow self:Own borrow request:String -> ()
   deliver request
 
-# rs:single.rs:37
-def deliver req:String -> i64
+def deliver req:String -> ()
   mut st = STATE.lock.unwrap
   _m0 = st.qt
   match _m0
@@ -54,15 +48,13 @@ def deliver req:String -> i64
       qt.queue (fn (s) = crate_controller_activate s req)
     None -> st.pending.push req
 
-# rs:single.rs:47
-def attach qt:Qt -> i64
+pub def attach qt:Qt -> ()
   mut st = STATE.lock.unwrap
   for req in st.pending.drain rs_compat.range_full
     qt.queue (fn (s) = crate_controller_activate s req)
   st.qt = Some qt
 
-# rs:single.rs:55
-def claim_or_forward request:Value -> bool
+pub def claim_or_forward borrow request:Value -> bool
   mut conn = (zbus_blocking_connection_Builder_session.and_then (fn (b) = b.serve_at PATH Own)).and_then (fn (b) = b.build)
   _opt1 = conn
   if _opt1.is_none
@@ -73,24 +65,20 @@ def claim_or_forward request:Value -> bool
     Ok ->
       CONN.set c
       true
-    Ok -> (c.call_method (Some NAME) PATH (Some NAME) "Activate" request).is_none
+    Ok -> (c.call_method (Some NAME) PATH (Some NAME) "Activate" request).is_err
     Err -> true
 
 # --- mod inner (rs:single.rs:75) ---
 # use super::Qt
-# rs:single.rs:77
-def attach _qt:Qt -> i64
+pub def attach _qt:Qt -> ()
   0
 
-# rs:single.rs:78
-def claim_or_forward _request:Value -> bool
+pub def claim_or_forward borrow _request:Value -> bool
   true
 
-# rs:single.rs:83
-def attach qt:Qt -> i64
+pub def attach qt:Qt -> ()
   inner_attach qt
 
-# rs:single.rs:87
-def claim_or_forward request:Value -> bool
+pub def claim_or_forward borrow request:Value -> bool
   inner_claim_or_forward request
 

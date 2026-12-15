@@ -1,4 +1,4 @@
-## Auto-ported from MacMenuItem.qml via ben-port (QML -> BenUI).
+## Auto-ported from MacMenuItem.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -25,21 +25,21 @@ ui.MenuItem
     id = ownStyleMaker
     # qml:MacMenuItem.qml:42 (MacMenuStyle)
     ui.MacMenuStyle
-  gutter: bool = menu and menu.gutter != = undefined ? menu.gutter : true
+  gutter: bool = menu and menu.gutter != undefined ? menu.gutter : true
   label: String = text.split("\t")[0]
   tabKey: String = text.indexOf("\t") >= 0 ? text.split("\t")[1] : ""
-  keyText: String = subMenu ? "" : st.pcShortcut(shortcutText != = "" ? shortcutText : tabKey != = "" ? tabKey : keyReader.item ? keyReader.item.nativeText : "")
-  _key: Any = shortcut != = undefined and shortcut != = null and shortcut != = "" ? shortcut : action and action.shortcut != = undefined and action.shortcut != = null and action.shortcut != = "" ?
+  keyText: String = subMenu ? "" : st.pcShortcut(shortcutText != "" ? shortcutText : tabKey != "" ? tabKey : keyReader.item ? keyReader.item.nativeText : "")
+  _key: Any = shortcut != undefined and shortcut != null and shortcut != "" ? shortcut : action and action.shortcut != undefined and action.shortcut != null and action.shortcut != "" ?
   action.shortcut = undefined
   # qml:MacMenuItem.qml:54 (Loader)
   ui.Loader
     id = keyReader
-    active = mi._key != = undefined and mi.shortcutText == = "" and mi.tabKey == = ""
+    active = mi._key != undefined and mi.shortcutText == "" and mi.tabKey == ""
     sourceComponent:
       # qml:MacMenuItem.qml:57 (Shortcut)
       ui.Shortcut
         enabled = false
-        sequences = mi._key == = undefined ?[] :[mi._key]
+        sequences = mi._key == undefined ?[] :[mi._key]
   mut chosen: bool = false
   mut blinkOff: bool = false
   lit: bool = enabled and !blinkOff and(highlighted or chosen)
@@ -69,7 +69,7 @@ ui.MenuItem
       mut chosen: : = None
       value = false
   textColor: String = !enabled ? st.fgDisabled : lit ? st.accentText : st.fg
-  implicitWidth = Math.max(st.minWidth - 2 * st.padding,(gutter ? st.gutter : st.textInset) + label.implicitWidth +(keyText != = "" ? key.implicitWidth + Math.round(28 * st.pt) : 0) +(subMenu ? Math.round(26 * st.pt) : 0) + st.textInset)
+  implicitWidth = Math.max(st.minWidth - 2 * st.padding,(gutter ? st.gutter : st.textInset) + label.implicitWidth +(keyText != "" ? key.implicitWidth + Math.round(28 * st.pt) : 0) +(subMenu ? Math.round(26 * st.pt) : 0) + st.textInset)
   padding = 0
   leftPadding = 0
   rightPadding = 0
@@ -91,9 +91,8 @@ ui.MenuItem
       radius = mi.st.selectionRadius
       color = mi.st.accent
       opacity = mi.lit ? 1 : 0 Behavior on
-      opacity:
-        enabled = !mi.lit and !mi.blinkOff
-        duration = 70
+      opacity.enabled = !mi.lit and !mi.blinkOff
+      opacity.duration = 70
 # qml:MacMenuItem.qml:102 (contentItem)
 ui.contentItem
 # qml:MacMenuItem.qml:102 (:)
@@ -115,13 +114,13 @@ ui.Box
       height = 22
       radius = 5
       color = mi.lit ? Qt.rgba(1, 1, 1, 0.25) : mi.st.accentDim
-      visible = mi.checkable and mi.checked and mi.iconName != = ""
+      visible = mi.checkable and mi.checked and mi.iconName != ""
     # qml:MacMenuItem.qml:118 (Text)
     ui.Label
       x = (parent.width - width) / 2 - 2
       anchors.verticalCenter = parent.verticalCenter
       anchors.verticalCenterOffset = 0.001
-      visible = mi.checkable and mi.checked and mi.iconName == = "" and mi.swatch.a == = 0
+      visible = mi.checkable and mi.checked and mi.iconName == "" and mi.swatch.a == 0
       text = mi.radio ? "●" : "✓"
       color = mi.textColor
       font.family = mi.st.family
@@ -142,7 +141,7 @@ ui.Box
     # qml:MacMenuItem.qml:140 (Loader)
     ui.Loader
       anchors.fill = parent
-      active = mi.iconName != = "" and mi.swatch.a == = 0
+      active = mi.iconName != "" and mi.swatch.a == 0
       sourceComponent:
         # qml:MacMenuItem.qml:143 (MacMenuIcon)
         ui.MacMenuIcon
@@ -189,7 +188,7 @@ ui.Box
     anchors.rightMargin = mi.st.textInset
     anchors.verticalCenter = parent.verticalCenter
     anchors.verticalCenterOffset = 0.001
-    visible = mi.keyText != = ""
+    visible = mi.keyText != ""
     text = mi.keyText
     color = !mi.enabled ? mi.st.fgDisabled : mi.lit ? mi.st.accentText : mi.st.fgSecondary
     font.family = mi.st.family
@@ -199,7 +198,7 @@ ui.Box
     renderType = Text.NativeRendering
   # qml:MacMenuItem.qml:198 (Loader)
   ui.Loader
-    active = mi.subMenu != = null
+    active = mi.subMenu != null
     anchors.right = parent.right
     anchors.rightMargin = mi.st.textInset
     anchors.verticalCenter = parent.verticalCenter

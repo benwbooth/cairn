@@ -1,4 +1,4 @@
-## Auto-ported from GField.qml via ben-port (QML -> BenUI).
+## Auto-ported from GField.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -30,7 +30,7 @@ ui.TextField
       border.color = Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.7)
       # qml:GField.qml:27 (GIcon)
       ui.GIcon
-        visible = f.iconName != = ""
+        visible = f.iconName != ""
         name = Theme.glyph(f.iconName)
         tint = Theme.fgSecondary
         size = 14
@@ -39,7 +39,7 @@ ui.TextField
         opacity = 0.7
   # qml:GField.qml:37 (GButton)
   ui.GButton
-    visible = f.clearable and f.text != = ""
+    visible = f.clearable and f.text != ""
     anchors.right = parent.right
     anchors.rightMargin = 3
     anchors.verticalCenter = parent.verticalCenter
@@ -51,5 +51,5 @@ ui.TextField
     onClicked = { f.clear(); f.forceActiveFocus() }
   # qml:GField.qml:48 (GTip)
   ui.GTip
-    visible = f.hovered and f.tip != = "" and !f.activeFocus
+    visible = f.hovered and f.tip != "" and !f.activeFocus
     text = f.tip

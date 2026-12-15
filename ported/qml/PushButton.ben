@@ -1,4 +1,4 @@
-## Auto-ported from PushButton.qml via ben-port (QML -> BenUI).
+## Auto-ported from PushButton.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -32,5 +32,5 @@ ui.AbstractButton
   Keys.onSpacePressed = clicked()
   # qml:PushButton.qml:29 (GTip)
   ui.GTip
-    visible = b.hovered and b.tip != = ""
+    visible = b.hovered and b.tip != ""
     text = b.tip

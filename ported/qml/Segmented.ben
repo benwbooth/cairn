@@ -1,4 +1,4 @@
-## Auto-ported from Segmented.qml via ben-port (QML -> BenUI).
+## Auto-ported from Segmented.qml via ben-port v2 (QML -> BenUI, exact style fidelity).
 import ui
 
 # qml_import QtQuick
@@ -35,8 +35,8 @@ ui.Rect
             # qml:Segmented.qml:27 (Rectangle)
             ui.Rect
               radius = height / 2
-              color = b.index == = seg.current ?(Theme.dark ? Qt.rgba(1, 1, 1, 0.18) : "#ffffff") : b.hovered ? Theme.hover : "transparent"
-              border.width = b.index == = seg.current and !Theme.dark ? 1 : 0
+              color = b.index == seg.current ?(Theme.dark ? Qt.rgba(1, 1, 1, 0.18) : "#ffffff") : b.hovered ? Theme.hover : "transparent"
+              border.width = b.index == seg.current and !Theme.dark ? 1 : 0
               border.color = Theme.separator
           contentItem:
             # qml:Segmented.qml:33 (GLabel)
@@ -44,9 +44,9 @@ ui.Rect
               id = lbl
               text = b.modelData.text
               horizontalAlignment = Text.AlignHCenter
-              font.weight = b.index == = seg.current ? Font.DemiBold : Font.Normal
+              font.weight = b.index == seg.current ? Font.DemiBold : Font.Normal
           onClicked = seg.picked(b.index)
           # qml:Segmented.qml:40 (GTip)
           ui.GTip
-            visible = b.hovered and(b.modelData.tip or "") != = ""
+            visible = b.hovered and(b.modelData.tip or "") != ""
             text = b.modelData.tip or ""
