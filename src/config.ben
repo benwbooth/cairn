@@ -1,0 +1,687 @@
+## Auto-ported from config.rs via ben-port v3 (AST-based Rust/cxx-qt/Leptos -> BenLang LLVM 21).
+import json
+import fs
+import path
+import datetime
+import paths
+import hearth
+from datetime import Utc
+
+def _ben_fmt_dec val:i64 width:i64 -> String
+  mut neg = false
+  mut v = val
+  if v < 0
+    neg = true
+    v = -v
+  mut s = "$v"
+  target_w = if neg == true then (width - 1) else width
+  while s.length < target_w
+    s = "0$s"
+  if neg
+    return "-$s"
+  s
+def _ben_trim_start_matches s:String pat:String -> String
+  if pat.is_empty
+    return s
+  mut cur = s
+  while cur.starts_with pat
+    cur = cur[pat.length:]
+  cur
+def _ben_trim_end_matches s:String pat:String -> String
+  if pat.is_empty
+    return s
+  mut cur = s
+  while cur.ends_with pat
+    cur = cur[0:(cur.length - pat.length)]
+  cur
+def _ben_utf8_chars s:String -> Array[String]
+  mut out: Array[String] = []
+  n = s.length
+  mut i: i64 = 0
+  while i < n
+    b = str_byte_at s i
+    mut step: i64 = 1
+    if (b & 248) == 240
+      step = 4
+    elif (b & 240) == 224
+      step = 3
+    elif (b & 224) == 192
+      step = 2
+    mut end = i + step
+    if end > n
+      end = n
+    out.push s[i:end]
+    i = end
+  out
+@derive(Debug, Json, FromJson)
+@serde(default)
+pub struct Config
+  version: u32
+  repos: Array[Repo]
+  plans: Array[Plan]
+  btrfs_plans: Array[BtrfsPlan]
+  settings: Settings
+
+impl Config
+  pub def default -> Config
+    Config { version: 1, repos: [], plans: [], btrfs_plans: [], settings: Settings.default_val }
+
+  pub def default_val -> Config = Config.default
+
+@derive(Debug, Json, FromJson)
+@serde(default)
+pub struct BtrfsPlan
+  id: String
+  name: String
+  ## Mounted Btrfs subvolume path (e.g. "/home" or "/").
+  source_subvolume: String
+  ## Destination directory on the same Btrfs filesystem where snapshots are stored.
+  snapshot_dir: String
+  ## Create read-only snapshots (`btrfs subvolume snapshot -r`).
+  read_only: bool
+  ## Use `pkexec` when root privileges are needed to create/delete/restore snapshots.
+  use_pkexec: bool
+  schedule: Schedule
+  keep_last: u32
+  keep_hourly: u32
+  keep_daily: u32
+  keep_weekly: u32
+  keep_monthly: u32
+  created_at: String
+
+impl BtrfsPlan
+  pub def default -> BtrfsPlan
+    BtrfsPlan { id: "", name: "", source_subvolume: "/home", snapshot_dir: "/home/.snapshots", read_only: true, use_pkexec: false, schedule: Schedule { enabled: true, preset: "hourly", time: "00:00", weekday: "", day_of_month: 0, interval_hours: 0, on_calendar: "", persistent: true, randomized_delay_sec: 120 }, keep_last: 5, keep_hourly: 24, keep_daily: 7, keep_weekly: 4, keep_monthly: 6, created_at: datetime.Utc.now.to_rfc3339 }
+
+  pub def default_val -> BtrfsPlan = BtrfsPlan.default
+
+impl BtrfsPlan
+  pub def normalize inout self -> ()
+    self.name = self.name.trim
+    if self.id.trim.is_empty
+      self.id = slugify self.name
+    else
+      self.id = slugify self.id
+    self.source_subvolume = self.source_subvolume.trim
+    self.snapshot_dir = self.snapshot_dir.trim
+    if self.created_at.is_empty
+      self.created_at = datetime.Utc.now.to_rfc3339
+
+  pub def retention_summary self -> String
+    mut parts = []
+    for _for0 in [("last", self.keep_last), ("hourly", self.keep_hourly), ("daily", self.keep_daily), ("weekly", self.keep_weekly), ("monthly", self.keep_monthly)]
+      mut label = _for0.0
+      mut n = _for0.1
+      if n > 0
+        parts.push "$n $label"
+    if parts.is_empty
+      "Keep all snapshots"
+    else
+      _fmt1 = parts.join ", "
+      "Keep $_fmt1"
+
+
+@derive(Debug, Json, FromJson)
+@serde(default)
+pub struct Settings
+  ## "auto" (follow Hearth), "dark", or "light".
+  appearance: String
+  ## Optional explicit path to restic binary.
+  restic_binary: String
+  ## Optional explicit path to rclone binary.
+  rclone_binary: String
+  ## Send desktop notification on successful scheduled backup.
+  notify_success: bool
+  ## Send desktop notification on backup failure or warning.
+  notify_error: bool
+  ## Automatically sync systemd --user timers when config changes.
+  systemd_auto_sync: bool
+
+impl Settings
+  pub def default -> Settings
+    Settings { appearance: "auto", restic_binary: "", rclone_binary: "", notify_success: false, notify_error: true, systemd_auto_sync: true }
+
+  pub def default_val -> Settings = Settings.default
+
+@derive(Debug, FromJson)
+@serde(default)
+pub struct Repo
+  id: String
+  name: String
+  ## "hearth_google" | "rclone" | "local" | "sftp" | "rest" | "s3" | "b2" | "custom"
+  kind: String
+  ## When kind == "hearth_google", the Hearth Internet Accounts id & email.
+  hearth_account_id: String
+  hearth_email: String
+  ## When kind == "rclone", the rclone remote name (from Hearth Cloud Drives).
+  rclone_remote: String
+  ## When kind == "rclone" or "hearth_google", the folder path inside the remote.
+  rclone_path: String
+  ## Full restic repository URI (e.g. "rclone:gdrive:Backups/cairn" or "/mnt/backup/repo").
+  uri: String
+  ## "keyring" | "file" | "env"
+  password_source: String
+  ## Path to password file when password_source == "file".
+  password_file: String
+  ## Extra environment variables (e.g. RESTIC_COMPRESSION, AWS_DEFAULT_REGION).
+  env: Dict[String, String]
+  ## Extra CLI flags passed to restic commands on this repo.
+  flags: Array[String]
+  ## Automatically run `restic unlock` if a stale lock blocks a scheduled job.
+  auto_unlock: bool
+  ## Optional scheduled prune policy.
+  prune_policy: MaintenanceSchedule
+  ## Optional scheduled integrity check policy.
+  check_policy: CheckSchedule
+  created_at: String
+
+impl Repo
+  pub def default -> Repo
+    Repo { id: "", name: "", kind: "rclone", hearth_account_id: "", hearth_email: "", rclone_remote: "", rclone_path: "Backups/cairn", uri: "", password_source: "keyring", password_file: "", env: Dict {}, flags: [], auto_unlock: true, prune_policy: MaintenanceSchedule { enabled: false, calendar: "Sun *-*-* 03:30:00", max_unused: "5%" }, check_policy: CheckSchedule { enabled: false, calendar: "Mon *-*-* 04:00:00", read_data_subset: "5%" }, created_at: datetime.Utc.now.to_rfc3339 }
+
+  pub def default_val -> Repo = Repo.default
+
+  pub def to_json_obj self -> json.Json
+    mut env_entries: Array[(String, json.Json)] = []
+    for k in self.env.keys
+      env_entries.push (k, json.from_str self.env[k])
+    mut flags_j: Array[json.Json] = []
+    for f in self.flags
+      flags_j.push (json.from_str f)
+    json.from_entries [
+      ("id", json.from_str self.id),
+      ("name", json.from_str self.name),
+      ("kind", json.from_str self.kind),
+      ("hearth_account_id", json.from_str self.hearth_account_id),
+      ("hearth_email", json.from_str self.hearth_email),
+      ("rclone_remote", json.from_str self.rclone_remote),
+      ("rclone_path", json.from_str self.rclone_path),
+      ("uri", json.from_str self.uri),
+      ("password_source", json.from_str self.password_source),
+      ("password_file", json.from_str self.password_file),
+      ("env", json.from_entries env_entries),
+      ("flags", json.from_array flags_j),
+      ("auto_unlock", json.from_bool self.auto_unlock),
+      ("prune_policy", json.parse self.prune_policy.to_json),
+      ("check_policy", json.parse self.check_policy.to_json),
+      ("created_at", json.from_str self.created_at)
+    ]
+
+impl Repo
+  ## Normalize URI from kind/rclone fields when kind is "rclone".
+  pub def normalize inout self -> ()
+    self.name = self.name.trim
+    if self.id.trim.is_empty
+      self.id = slugify self.name
+    else
+      self.id = slugify self.id
+    if (self.kind == "hearth_google") and (not self.hearth_account_id.trim.is_empty)
+      mut path = _ben_trim_start_matches self.rclone_path.trim "/"
+      self.hearth_account_id = self.hearth_account_id.trim
+      self.hearth_email = self.hearth_email.trim
+      self.uri = if (path.is_empty) == true then "rclone:${hearth.VIRTUAL_REMOTE}:" else "rclone:${hearth.VIRTUAL_REMOTE}:$path"
+      self.rclone_path = path
+    elif (self.kind == "rclone") and (not self.rclone_remote.trim.is_empty)
+      mut remote = _ben_trim_end_matches self.rclone_remote.trim ":"
+      mut path = _ben_trim_start_matches self.rclone_path.trim "/"
+      self.uri = if (path.is_empty) == true then "rclone:$remote:" else "rclone:$remote:$path"
+      self.rclone_remote = remote
+      self.rclone_path = path
+    else
+      self.uri = self.uri.trim
+    if self.created_at.is_empty
+      self.created_at = datetime.Utc.now.to_rfc3339
+
+
+@derive(Debug, Json, FromJson)
+@serde(default)
+pub struct MaintenanceSchedule
+  enabled: bool
+  calendar: String
+  max_unused: String
+
+impl MaintenanceSchedule
+  pub def default -> MaintenanceSchedule
+    MaintenanceSchedule { enabled: false, calendar: "Sun *-*-* 03:30:00", max_unused: "5%" }
+
+  pub def default_val -> MaintenanceSchedule = MaintenanceSchedule.default
+
+@derive(Debug, Json, FromJson)
+@serde(default)
+pub struct CheckSchedule
+  enabled: bool
+  calendar: String
+  read_data_subset: String
+
+impl CheckSchedule
+  pub def default -> CheckSchedule
+    CheckSchedule { enabled: false, calendar: "Mon *-*-* 04:00:00", read_data_subset: "5%" }
+
+  pub def default_val -> CheckSchedule = CheckSchedule.default
+
+@derive(Debug, Json, FromJson)
+@serde(default)
+pub struct Plan
+  id: String
+  name: String
+  repo_id: String
+  paths: Array[String]
+  excludes: Array[String]
+  exclude_caches: bool
+  one_file_system: bool
+  tags: Array[String]
+  schedule: Schedule
+  retention: RetentionPolicy
+  hooks: Array[Hook]
+  flags: Array[String]
+  created_at: String
+
+impl Plan
+  pub def default -> Plan
+    Plan { id: "", name: "", repo_id: "", paths: [], excludes: default_excludes, exclude_caches: true, one_file_system: false, tags: [], schedule: Schedule.default_val, retention: RetentionPolicy.default_val, hooks: [], flags: [], created_at: datetime.Utc.now.to_rfc3339 }
+
+  pub def default_val -> Plan = Plan.default
+
+impl Plan
+  pub def normalize inout self -> ()
+    self.name = self.name.trim
+    if self.id.trim.is_empty
+      self.id = slugify self.name
+    else
+      self.id = slugify self.id
+    self.paths = (self.paths.map (fn (p) = p.trim)).filter (fn (p) = not p.is_empty)
+    self.excludes = (self.excludes.map (fn (p) = p.trim)).filter (fn (p) = not p.is_empty)
+    self.tags = (self.tags.map (fn (t) = t.trim)).filter (fn (t) = not t.is_empty)
+    if self.created_at.is_empty
+      self.created_at = datetime.Utc.now.to_rfc3339
+
+  ## Canonical tag added to every snapshot produced by this plan.
+  pub def plan_tag self -> String
+    "cairn:plan:${self.id}"
+
+
+@derive(Debug, Json, FromJson)
+@serde(default)
+pub struct Schedule
+  enabled: bool
+  ## "manual" | "hourly" | "daily" | "weekly" | "monthly" | "interval" | "calendar"
+  preset: String
+  ## "HH:MM" for daily / weekly / monthly
+  time: String
+  ## "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" for weekly
+  weekday: String
+  ## 1..=28 for monthly
+  day_of_month: u32
+  ## Hours between runs for "interval" preset
+  interval_hours: u32
+  ## Custom systemd OnCalendar= expression for "calendar" preset
+  on_calendar: String
+  ## Catch up missed backups after sleep/reboot (systemd Persistent=true)
+  persistent: bool
+  ## Random jitter in seconds (systemd RandomizedDelaySec=)
+  randomized_delay_sec: u32
+
+impl Schedule
+  pub def default -> Schedule
+    Schedule { enabled: true, preset: "daily", time: "02:00", weekday: "Sun", day_of_month: 1, interval_hours: 4, on_calendar: "", persistent: true, randomized_delay_sec: 300 }
+
+  pub def default_val -> Schedule = Schedule.default
+
+impl Schedule
+  ## Convert this schedule to a systemd `OnCalendar=` expression (or None if manual/disabled).
+  pub def to_on_calendar self -> Option[String]
+    if (not self.enabled) or (self.preset == "manual")
+      return None
+    mut (hh, mm) = parse_hhmm self.time
+    _m2 = self.preset
+    match _m2
+      "hourly" ->
+        Some "hourly"
+      "daily" ->
+        Some "*-*-* ${_ben_fmt_dec (hh as i64) 2}:${_ben_fmt_dec (mm as i64) 2}:00"
+      "weekly" ->
+        mut day = normalize_weekday self.weekday
+        Some "$day *-*-* ${_ben_fmt_dec (hh as i64) 2}:${_ben_fmt_dec (mm as i64) 2}:00"
+      "monthly" ->
+        _cl3 = self.day_of_month
+        mut dom = if (_cl3 < 1) == true then 1 else (if (_cl3 > 28) == true then 28 else _cl3)
+        Some "*-*-${_ben_fmt_dec (dom as i64) 2} ${_ben_fmt_dec (hh as i64) 2}:${_ben_fmt_dec (mm as i64) 2}:00"
+      "interval" ->
+        _cl4 = self.interval_hours
+        mut h = if (_cl4 < 1) == true then 1 else (if (_cl4 > 24) == true then 24 else _cl4)
+        Some "*-*-* 00/$h:00:00"
+      "calendar" ->
+        mut cal = self.on_calendar.trim
+        if cal.is_empty
+          None
+        else
+          Some cal
+      _ ->
+        None
+
+  pub def human_summary self -> String
+    if (not self.enabled) or (self.preset == "manual")
+      return "Manual only"
+    _m5 = self.preset
+    match _m5
+      "hourly" ->
+        "Every hour"
+      "daily" ->
+        "Daily at ${self.time}"
+      "weekly" ->
+        "Weekly on ${normalize_weekday self.weekday} at ${self.time}"
+      "monthly" ->
+        _cl6 = self.day_of_month
+        "Monthly on day ${if (_cl6 < 1) == true then 1 else (if (_cl6 > 28) == true then 28 else _cl6)} at ${self.time}"
+      "interval" ->
+        _cl7 = self.interval_hours
+        mut h = if (_cl7 < 1) == true then 1 else (if (_cl7 > 24) == true then 24 else _cl7)
+        if h == 1
+          "Every hour"
+        else
+          "Every $h hours"
+      "calendar" ->
+        "Custom: ${self.on_calendar.trim}"
+      _ ->
+        "Manual only"
+
+
+@derive(Debug, Json, FromJson)
+@serde(default)
+pub struct RetentionPolicy
+  enabled: bool
+  ## "time_bucketed" | "count" | "none"
+  mode: String
+  keep_last: Option[u32]
+  keep_hourly: Option[u32]
+  keep_daily: Option[u32]
+  keep_weekly: Option[u32]
+  keep_monthly: Option[u32]
+  keep_yearly: Option[u32]
+  keep_within: Option[String]
+  prune_after_forget: bool
+
+impl RetentionPolicy
+  pub def default -> RetentionPolicy
+    RetentionPolicy { enabled: true, mode: "time_bucketed", keep_last: Some 5, keep_hourly: Some 24, keep_daily: Some 14, keep_weekly: Some 8, keep_monthly: Some 12, keep_yearly: Some 3, keep_within: None, prune_after_forget: false }
+
+  pub def default_val -> RetentionPolicy = RetentionPolicy.default
+
+impl RetentionPolicy
+  pub def to_restic_args self -> Array[String]
+    mut args = []
+    if (not self.enabled) or (self.mode == "none")
+      return args
+    if self.mode == "count"
+      if let Some(_ifb8) = self.keep_last.filter (fn (n) = n > 0)
+        mut n = _ifb8
+        args.push "--keep-last"
+        args.push "$n"
+      return args
+    for _for9 in [("--keep-last", self.keep_last), ("--keep-hourly", self.keep_hourly), ("--keep-daily", self.keep_daily), ("--keep-weekly", self.keep_weekly), ("--keep-monthly", self.keep_monthly), ("--keep-yearly", self.keep_yearly)]
+      mut flag = _for9.0
+      mut val = _for9.1
+      if let Some(_ifb10) = val.filter (fn (n) = n > 0)
+        mut n = _ifb10
+        args.push flag
+        args.push "$n"
+    if let Some(_w_raw) = self.keep_within
+      _w_trim = _w_raw.trim
+      if not _w_trim.is_empty
+        args.push "--keep-within"
+        args.push _w_trim
+    args
+
+  pub def human_summary self -> String
+    if (not self.enabled) or (self.mode == "none")
+      return "Keep all snapshots"
+    if self.mode == "count"
+      _mv15 = do
+        _ms12 = self.keep_last
+        mut _mf13 = false
+        mut _mres14: Option[String] = None
+        if not _mf13
+          if (_ms12.is_some)
+            mut n = (_ms12.unwrap)
+            if (n > 0)
+              _mf13 = true
+              _mres14 = Some ("Keep last $n snapshots")
+        if not _mf13
+          _mf13 = true
+          _mres14 = Some ("Keep all snapshots")
+        _mres14.unwrap
+      return _mv15
+    mut parts = []
+    for _for16 in [("last", self.keep_last), ("hourly", self.keep_hourly), ("daily", self.keep_daily), ("weekly", self.keep_weekly), ("monthly", self.keep_monthly), ("yearly", self.keep_yearly)]
+      mut label = _for16.0
+      mut val = _for16.1
+      if let Some(_ifb17) = val.filter (fn (n) = n > 0)
+        mut n = _ifb17
+        parts.push "$n $label"
+    if let Some(_w_raw) = self.keep_within
+      _w_trim = _w_raw.trim
+      if not _w_trim.is_empty
+        parts.push "within $_w_trim"
+    if parts.is_empty
+      "Keep all snapshots"
+    else
+      _fmt19 = parts.join ", "
+      "Keep $_fmt19"
+
+
+@derive(Debug, Json, FromJson)
+@serde(default)
+pub struct Hook
+  ## "before_backup" | "after_backup" | "on_error" | "on_success"
+  condition: String
+  command: String
+
+impl Hook
+  pub def default -> Hook
+    Hook { condition: "after_backup", command: "" }
+
+  pub def default_val -> Hook = Hook.default
+
+pub def default_excludes -> Array[String]
+  ["**/.cache/**", "**/node_modules/**", "**/target/debug/**", "**/target/release/**", "**/.Trash*/**", "**/Trash/**"]
+
+pub def exclude_presets -> Array[(String, String, Array[String])]
+  [("Caches", "Browser, app, and thumbnail caches", ["**/.cache/**", "**/*Cache*/**", "**/Cache/**"]), ("Node.js", "node_modules folders", ["**/node_modules/**"]), ("Rust Builds", "Cargo target directories", ["**/target/debug/**", "**/target/release/**", "**/target/cxxqt/**"]), ("Python", "Virtualenvs and __pycache__", ["**/.venv/**", "**/venv/**", "**/__pycache__/**", "**/*.pyc"]), ("Trash", "Desktop trash folders", ["**/.local/share/Trash/**", "**/.Trash*/**"]), ("VM & Containers", "Large disk images", ["**/*.qcow2", "**/*.vdi", "**/*.vmdk", "**/*.iso"])]
+
+pub def slugify input:String -> String
+  mut out = ""
+  mut prev_dash = false
+  for ch in _ben_utf8_chars input
+    if ((ch >= 48) and (ch <= 57)) or ((ch >= 65) and (ch <= 90)) or ((ch >= 97) and (ch <= 122))
+      out += ch.to_lower
+      prev_dash = false
+    elif (not prev_dash) and (not out.is_empty)
+      out += "-"
+      prev_dash = true
+  _ts20 = _ben_trim_end_matches (_ben_trim_start_matches out "-") "-"
+  mut trimmed = "$_ts20"
+  if trimmed.is_empty
+    "item"
+  else
+    trimmed
+
+def parse_hhmm s:String -> (u32, u32)
+  mut parts = s.trim.split ":"
+  _mn21 = (parts.next.and_then (fn (x) = x.parse[u32].ok)) ?? 2
+  _mn22 = 23
+  mut h = if (_mn21 < _mn22) == true then _mn21 else _mn22
+  _mn23 = (parts.next.and_then (fn (x) = x.parse[u32].ok)) ?? 0
+  _mn24 = 59
+  mut m = if (_mn23 < _mn24) == true then _mn23 else _mn24
+  (h, m)
+
+def normalize_weekday s:String -> String
+  _mv28 = do
+    _ms25 = s.trim.to_lower.get 0..3
+    mut _mf26 = false
+    mut _mres27: Option[String] = None
+    if not _mf26
+      if ((_ms25.is_some) and ((_ms25.unwrap) == "mon"))
+        _mf26 = true
+        _mres27 = Some ("Mon")
+    if not _mf26
+      if ((_ms25.is_some) and ((_ms25.unwrap) == "tue"))
+        _mf26 = true
+        _mres27 = Some ("Tue")
+    if not _mf26
+      if ((_ms25.is_some) and ((_ms25.unwrap) == "wed"))
+        _mf26 = true
+        _mres27 = Some ("Wed")
+    if not _mf26
+      if ((_ms25.is_some) and ((_ms25.unwrap) == "thu"))
+        _mf26 = true
+        _mres27 = Some ("Thu")
+    if not _mf26
+      if ((_ms25.is_some) and ((_ms25.unwrap) == "fri"))
+        _mf26 = true
+        _mres27 = Some ("Fri")
+    if not _mf26
+      if ((_ms25.is_some) and ((_ms25.unwrap) == "sat"))
+        _mf26 = true
+        _mres27 = Some ("Sat")
+    if not _mf26
+      _mf26 = true
+      _mres27 = Some ("Sun")
+    _mres27.unwrap
+  _mv28
+
+impl Config
+  pub def load -> Result[Config, String]
+    Config.load_from paths.config_file
+
+  pub def load_from path:Path -> Result[Config, String]
+    if not path.exists
+      return Ok Config.default_val
+    mut text = match fs.read_to_string path
+      Ok(s) -> s
+      Err(_) -> return Err "reading ${path.display}"
+    mut cfg = match Config_from_json text
+      Ok(c) -> c
+      Err(_) -> return Err "parsing ${path.display}"
+    mut ri: i64 = 0
+    while ri < cfg.repos.length
+      cfg.repos[ri].normalize
+      ri += 1
+    mut pi: i64 = 0
+    while pi < cfg.plans.length
+      cfg.plans[pi].normalize
+      pi += 1
+    mut bi: i64 = 0
+    while bi < cfg.btrfs_plans.length
+      cfg.btrfs_plans[bi].normalize
+      bi += 1
+    Ok cfg
+
+  pub def save self -> Result[(), String]
+    self.save_to paths.config_file
+
+  pub def save_to self path:Path -> Result[(), String]
+    if let Some(_ifb31) = Some (path.parent)
+      mut dir = _ifb31
+      (fs.create_dir_all dir)?
+    mut data = (Ok (self.to_json))?
+    mut tmp = path.with_extension "json.tmp"
+    (fs.write tmp data)?
+    fs.set_permissions tmp (fs.Permissions.from_mode 0o600)
+    (fs.rename tmp path)?
+    Ok ()
+
+  pub def repo self id:String -> Option[Repo]
+    self.repos.find (fn (r) = r.id == id)
+
+  pub def plan self id:String -> Option[Plan]
+    self.plans.find (fn (p) = p.id == id)
+
+  pub def upsert_repo inout self repo_in:Repo -> Result[Repo, String]
+    mut repo = repo_in
+    repo.normalize
+    if repo.name.is_empty
+      return (Err "Repository name cannot be empty.")
+    if repo.uri.is_empty
+      return (Err "Repository destination cannot be empty.")
+    if let Some(_ifb32) = self.repos.find (fn (r) = r.id == repo.id)
+      mut existing = _ifb32
+      existing = repo
+    else
+      mut base = repo.id
+      mut n = 2
+      while self.repos.any (fn (r) = r.id == repo.id)
+        repo.id = "$base-$n"
+        n += 1
+      self.repos.push repo
+    Ok repo
+
+  pub def remove_repo inout self id:String -> Result[(), String]
+    if self.plans.any (fn (p) = p.repo_id == id)
+      return (Err "Remove or reassign backup plans using this repository first.")
+    mut before = self.repos.length
+    self.repos.retain (fn (r) = r.id != id)
+    if self.repos.length == before
+      return (Err "Repository '$id' not found.")
+    Ok ()
+
+  pub def upsert_plan inout self plan_in:Plan -> Result[Plan, String]
+    mut plan = plan_in
+    plan.normalize
+    if plan.name.is_empty
+      return (Err "Plan name cannot be empty.")
+    if (self.repo plan.repo_id).is_none
+      return (Err "Choose a repository for this backup plan.")
+    if plan.paths.is_empty
+      return (Err "Add at least one folder or file to back up.")
+    if let Some(_ifb33) = self.plans.find (fn (p) = p.id == plan.id)
+      mut existing = _ifb33
+      existing = plan
+    else
+      mut base = plan.id
+      mut n = 2
+      while self.plans.any (fn (p) = p.id == plan.id)
+        plan.id = "$base-$n"
+        n += 1
+      self.plans.push plan
+    Ok plan
+
+  pub def remove_plan inout self id:String -> Result[(), String]
+    mut before = self.plans.length
+    self.plans.retain (fn (p) = p.id != id)
+    if self.plans.length == before
+      return (Err "Backup plan '$id' not found.")
+    Ok ()
+
+  pub def btrfs_plan self id:String -> Option[BtrfsPlan]
+    self.btrfs_plans.find (fn (p) = p.id == id)
+
+  pub def upsert_btrfs_plan inout self plan_in:BtrfsPlan -> Result[BtrfsPlan, String]
+    mut plan = plan_in
+    plan.normalize
+    if plan.name.is_empty
+      return (Err "Btrfs snapshot plan name cannot be empty.")
+    if plan.source_subvolume.is_empty
+      return (Err "Source subvolume path cannot be empty.")
+    if plan.snapshot_dir.is_empty
+      return (Err "Snapshot destination folder cannot be empty.")
+    if let Some(_ifb34) = self.btrfs_plans.find (fn (p) = p.id == plan.id)
+      mut existing = _ifb34
+      existing = plan
+    else
+      mut base = plan.id
+      mut n = 2
+      while self.btrfs_plans.any (fn (p) = p.id == plan.id)
+        plan.id = "$base-$n"
+        n += 1
+      self.btrfs_plans.push plan
+    Ok plan
+
+  pub def remove_btrfs_plan inout self id:String -> Result[(), String]
+    mut before = self.btrfs_plans.length
+    self.btrfs_plans.retain (fn (p) = p.id != id)
+    if self.btrfs_plans.length == before
+      return (Err "Btrfs snapshot plan '$id' not found.")
+    Ok ()
+
+

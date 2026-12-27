@@ -1,0 +1,98 @@
+## Auto-ported from demo.rs via ben-port v3 (AST-based Rust/cxx-qt/Leptos -> BenLang LLVM 21).
+import secrets
+from config import BtrfsPlan
+from config import CheckSchedule
+from config import Config
+from config import MaintenanceSchedule
+from config import Plan
+from config import Repo
+from config import RetentionPolicy
+from config import Schedule
+from db import Db
+
+pub def ensure_demo_setup -> Result[Config, String]
+  mut cfg = Config.load?
+  if not cfg.repos.is_empty
+    return Ok cfg
+  mut _su0 = Repo.default
+  _su0.id = "b2-home"
+  _su0.name = "Backblaze B2"
+  _su0.kind = "rclone"
+  _su0.rclone_remote = "b2-backups"
+  _su0.rclone_path = "cairn/workstation"
+  _su0.uri = "rclone:b2-backups:cairn/workstation"
+  _su0.prune_policy = MaintenanceSchedule { enabled: true, calendar: "Sun *-*-* 03:30:00", max_unused: "5%" }
+  _su0.check_policy = CheckSchedule { enabled: true, calendar: "Mon *-*-* 04:00:00", read_data_subset: "5%" }
+  mut r1 = _su0
+  r1.normalize
+  mut _su1 = Repo.default
+  _su1.id = "nas-photos"
+  _su1.name = "Home NAS"
+  _su1.kind = "rclone"
+  _su1.rclone_remote = "nas-sftp"
+  _su1.rclone_path = "backups/photos"
+  _su1.uri = "rclone:nas-sftp:backups/photos"
+  mut r2 = _su1
+  r2.normalize
+  mut _su2 = Plan.default
+  _su2.id = "documents-code"
+  _su2.name = "Documents & Code"
+  _su2.repo_id = r1.id
+  _su2.paths = ["/home/ben/Documents", "/home/ben/src"]
+  mut _su3 = Schedule.default
+  _su3.enabled = true
+  _su3.preset = "daily"
+  _su3.time = "02:00"
+  _su3.persistent = true
+  _su3.randomized_delay_sec = 300
+  _su2.schedule = _su3
+  _su2.retention = RetentionPolicy { enabled: true, mode: "time_bucketed", keep_last: Some 5, keep_hourly: Some 12, keep_daily: Some 14, keep_weekly: Some 8, keep_monthly: Some 12, keep_yearly: Some 2, keep_within: None, prune_after_forget: false }
+  _su2.tags = ["workstation"]
+  mut p1 = _su2
+  p1.normalize
+  mut _su4 = Plan.default
+  _su4.id = "photo-library"
+  _su4.name = "Photo Library"
+  _su4.repo_id = r2.id
+  _su4.paths = ["/home/ben/Pictures"]
+  mut _su5 = Schedule.default
+  _su5.enabled = true
+  _su5.preset = "weekly"
+  _su5.weekday = "Sun"
+  _su5.time = "03:00"
+  _su5.persistent = true
+  _su5.randomized_delay_sec = 600
+  _su4.schedule = _su5
+  _su4.tags = ["photos"]
+  mut p2 = _su4
+  p2.normalize
+  mut _su6 = BtrfsPlan.default
+  _su6.id = "home-hourly"
+  _su6.name = "Home Snapshots"
+  _su6.source_subvolume = "/home"
+  _su6.snapshot_dir = "/home/.snapshots"
+  _su6.read_only = true
+  _su6.use_pkexec = false
+  mut _su7 = Schedule.default
+  _su7.enabled = true
+  _su7.preset = "hourly"
+  _su7.persistent = true
+  _su7.randomized_delay_sec = 120
+  _su6.schedule = _su7
+  _su6.keep_last = 5
+  _su6.keep_hourly = 24
+  _su6.keep_daily = 7
+  _su6.keep_weekly = 4
+  _su6.keep_monthly = 6
+  mut bp1 = _su6
+  bp1.normalize
+  cfg.repos = [r1, r2]
+  cfg.plans = [p1, p2]
+  cfg.btrfs_plans = [bp1]
+  cfg.save?
+  secrets.save_password r1.id r1.name "demo-password-1"
+  secrets.save_password r2.id r2.name "demo-password-2"
+  mut db = Db.open?
+  (db.seed_demo_if_empty [r1.id, r2.id] [p1.id, p2.id])?
+  Ok cfg
+

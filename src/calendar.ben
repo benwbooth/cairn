@@ -1,0 +1,728 @@
+## Auto-ported from calendar.rs via ben-port v3 (AST-based Rust/cxx-qt/Leptos -> BenLang LLVM 21).
+import env
+import datetime
+from datetime import DateTime
+from datetime import Duration
+from datetime import Local
+from datetime import LocalResult
+from datetime import NaiveDate
+from datetime import NaiveDateTime
+from datetime import Utc
+
+def _ben_fmt_dec val:i64 width:i64 -> String
+  mut neg = false
+  mut v = val
+  if v < 0
+    neg = true
+    v = -v
+  mut s = "$v"
+  target_w = if neg == true then (width - 1) else width
+  while s.length < target_w
+    s = "0$s"
+  if neg
+    return "-$s"
+  s
+def _ben_fmt_pad s:String width:i64 fill:String align:i64 -> String
+  if s.length >= width
+    return s
+  ch = if fill.is_empty == true then " " else fill[0:1]
+  need = width - s.length
+  if align < 0
+    mut out = s
+    mut i: i64 = 0
+    while i < need
+      out += ch
+      i += 1
+    return out
+  if align > 0
+    mut pad = ""
+    mut i: i64 = 0
+    while i < need
+      pad += ch
+      i += 1
+    return pad + s
+  left_n = need / 2
+  right_n = need - left_n
+  mut lp = ""
+  mut li: i64 = 0
+  while li < left_n
+    lp += ch
+    li += 1
+  mut rp = ""
+  mut ri: i64 = 0
+  while ri < right_n
+    rp += ch
+    ri += 1
+  lp + s + rp
+def _ben_trim_start_matches s:String pat:String -> String
+  if pat.is_empty
+    return s
+  mut cur = s
+  while cur.starts_with pat
+    cur = cur[pat.length:]
+  cur
+## One `start[..stop][/repeat]` piece of a field.
+@derive(Debug, Eq)
+struct Piece
+  start: u32
+  stop: Option[u32]
+  repeat: u32
+
+impl Piece
+  def matches self v:u32 -> bool
+    if v < self.start
+      return false
+    if let Some(_ifb0) = self.stop
+      mut stop = _ifb0
+      if v > stop
+        return false
+    if self.repeat == 0
+      return self.stop.is_some or (v == self.start)
+    ((v - self.start) % self.repeat) == 0
+
+
+## A field: None = `*` (anything).
+type Field = Option[Array[Piece]]
+def field_matches f:Field v:u32 -> bool
+  _tmp1 = fn (ps)
+    ps.any (fn (p) = p.matches v)
+  f.is_none_or fn (ps)
+    ps.any (fn (p) = p.matches v)
+
+@derive(Debug)
+pub struct Calendar
+  ## Bit 0 = Monday … bit 6 = Sunday; 0 = any day.
+  weekdays: u8
+  year: Field
+  month: Field
+  day: Field
+  ## `~`: days counted back from the month's end.
+  end_of_month: bool
+  hour: Field
+  minute: Field
+  ## In microseconds (fractions allowed).
+  second: Field
+  utc: bool
+
+const DAYS: Array[String] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+const FULL_DAYS: Array[String] = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+def weekday s:String -> Option[u32]
+  mut l = s.to_lower
+  ((0..7).find (fn (i) = (l == DAYS[i].to_lower) or (l == FULL_DAYS[i]))).map (fn (i) = trunc_u32 i)
+
+def parse_weekdays s:String -> Option[u8]
+  mut bits = 0
+  for part in (s.split ",").filter (fn (p) = not p.is_empty)
+    _so2 = part
+    _dlm3 = ".."
+    _soi4 = str_index_of _so2 _dlm3
+    _tmp8 = fn ()
+      _so5 = part
+      _dlm6 = "-"
+      _soi7 = str_index_of _so5 _dlm6
+      if _soi7 >= 0 then Some (_so5[0:_soi7], _so5[(_soi7 + _dlm6.length):]) else None
+    _call9 = (if _soi4 >= 0 then Some (_so2[0:_soi4], _so2[(_soi4 + _dlm3.length):]) else None).or_else fn ()
+      _so5 = part
+      _dlm6 = "-"
+      _soi7 = str_index_of _so5 _dlm6
+      if _soi7 >= 0 then Some (_so5[0:_soi7], _so5[(_soi7 + _dlm6.length):]) else None
+    mut _mf10 = false
+    if not _mf10
+      if (_call9.is_some)
+        mut a = ((_call9.unwrap)).0
+        mut b = ((_call9.unwrap)).1
+        _mf10 = true
+        mut (a, b) = ((weekday a)?, (weekday b)?)
+        if a > b
+          return None
+        for d in a..=b
+          bits = (bits | (1 << d))
+    if not _mf10
+      if (_call9.is_none)
+        _mf10 = true
+        bits = (bits | (1 << (weekday part)?))
+  _tv11 = if ((bits != 0)) == true then Some bits else None
+  _tv11
+
+## A number, or (for seconds, `micro`) a decimal in microseconds.
+def number s:String micro:bool -> Option[u32]
+  if s.is_empty
+    return None
+  if (micro and true)
+    _so12 = s
+    _dlm13 = "."
+    _soi14 = str_index_of _so12 _dlm13
+    mut (int, frac) = (if _soi14 >= 0 then Some (_so12[0:_soi14], _so12[(_soi14 + _dlm13.length):]) else None) ?? (s, "")
+    if ((int.is_empty or (not (int.bytes.all (fn (b) = (b >= 48) and (b <= 57))))) or (not (frac.bytes.all (fn (b) = (b >= 48) and (b <= 57))))) or (frac.length > 6)
+      return None
+    _fmt15 = _ben_fmt_pad "$frac" 6 "0" -1
+    mut f: u32 = "$_fmt15".parse[u32].ok?
+    return (int.parse[u32].ok?.checked_mul 1000000)?.checked_add f
+  if not (s.bytes.all (fn (b) = (b >= 48) and (b <= 57)))
+    return None
+  s.parse[u32].ok
+
+## One field: `*`, or a comma list of `V`, `A..B`, `V/S`, `A..B/S`.
+## `max` is the largest value allowed (in the field's units).
+def parse_field s:String min:u32 max:u32 micro:bool -> Result[Field, String]
+  if s == "*"
+    return Ok None
+  mut bad = fn () = "“$s” isn't a valid value"
+  mut pieces = []
+  for part in s.split ","
+    _mv22 = do
+      _so16 = part
+      _dlm17 = "/"
+      _soi18 = str_index_of _so16 _dlm17
+      _ms19 = if _soi18 >= 0 then Some (_so16[0:_soi18], _so16[(_soi18 + _dlm17.length):]) else None
+      mut _mf20 = false
+      mut _mres21: Option[i64] = None
+      if not _mf20
+        if (_ms19.is_some)
+          mut r = ((_ms19.unwrap)).0
+          mut st = ((_ms19.unwrap)).1
+          _mf20 = true
+          _mres21 = Some ((r, Some (if (((number st micro).filter (fn (v) = v > 0)).is_some) == true then Ok (((number st micro).filter (fn (v) = v > 0)).unwrap) else Err (bad ()))?))
+      if not _mf20
+        if (_ms19.is_none)
+          _mf20 = true
+          _mres21 = Some ((part, None))
+      _mres21.unwrap
+    mut (range, repeat) = _mv22
+    _mv30 = do
+      _so23 = range
+      _dlm24 = ".."
+      _soi25 = str_index_of _so23 _dlm24
+      _ms26 = if _soi25 >= 0 then Some (_so23[0:_soi25], _so23[(_soi25 + _dlm24.length):]) else None
+      mut _mf27 = false
+      mut _mres28: Option[i64] = None
+      if not _mf27
+        if (_ms26.is_some)
+          mut a = ((_ms26.unwrap)).0
+          mut b = ((_ms26.unwrap)).1
+          _mf27 = true
+          mut (a, b) = ((if ((number a micro).is_some) == true then Ok ((number a micro).unwrap) else Err (bad ()))?, (if ((number b micro).is_some) == true then Ok ((number b micro).unwrap) else Err (bad ()))?)
+          if a > b
+            _ca29 = do
+              "“$s” isn't a valid value"
+            return Err _ca29
+          _mres28 = Some ((a, Some b))
+      if not _mf27
+        if (_ms26.is_none)
+          _mf27 = true
+          _mres28 = Some (((if ((number range micro).is_some) == true then Ok ((number range micro).unwrap) else Err (bad ()))?, None))
+      _mres28.unwrap
+    mut (start, stop) = _mv30
+    if ((start < min) or (start > max)) or (stop.is_some_and (fn (b) = b > max))
+      return Err "“$s” is out of range"
+    pieces.push (Piece { start: start, stop: stop, repeat: repeat ?? 0 })
+  Ok (Some pieces)
+
+def shorthand s:String -> Option[String]
+  _mv32 = do
+    _m31 = s.to_lower
+    match _m31
+      "minutely" -> "*-*-* *:*:00"
+      "hourly" -> "*-*-* *:00:00"
+      "daily" -> "*-*-* 00:00:00"
+      "weekly" -> "Mon *-*-* 00:00:00"
+      "monthly" -> "*-*-01 00:00:00"
+      "quarterly" -> "*-01,04,07,10-01 00:00:00"
+      "semiannually" -> "*-01,07-01 00:00:00"
+      "semi-annually" -> "*-01,07-01 00:00:00"
+      "yearly" -> "*-01-01 00:00:00"
+      "annually" -> "*-01-01 00:00:00"
+      _ -> return None
+  Some _mv32
+
+impl Calendar
+  pub def parse expr:String -> Result[Calendar, String]
+    mut expr = expr.trim
+    if expr.is_empty
+      return Err "Calendar expression cannot be empty."
+    mut toks: Array[String] = expr.split_whitespace
+    mut utc = false
+    if (toks.length > 1) and (toks.last.is_some_and (fn (t) = t.eq_ignore_ascii_case "utc"))
+      utc = true
+      toks.pop
+    mut joined = toks.join " "
+    mut base = ((shorthand joined).map (fn (_s) = "$_s")) ?? joined
+    mut toks: Array[String] = base.split_whitespace
+    mut cal = Calendar { weekdays: 0, year: None, month: None, day: None, end_of_month: false, hour: None, minute: None, second: None, utc: utc }
+    if let Some(_ifb33) = toks.first
+      mut first = _ifb33
+      mut _sc37 = ((not (first.contains ":")) and (not (first.contains "*")))
+      if _sc37
+        _tmp35 = fn (c:String)
+          _asc34 = c
+          ((if (_asc34.is_empty) == true then -1 else (str_byte_at _asc34 0)) >= 48) and ((if (_asc34.is_empty) == true then -1 else (str_byte_at _asc34 0)) <= 57)
+        _call36 = first.starts_with fn (c:String)
+          _asc34 = c
+          ((if (_asc34.is_empty) == true then -1 else (str_byte_at _asc34 0)) >= 48) and ((if (_asc34.is_empty) == true then -1 else (str_byte_at _asc34 0)) <= 57)
+        _sc37 = (not _call36)
+      if (_sc37 and true)
+        cal.weekdays = (if ((parse_weekdays first).is_some) == true then Ok ((parse_weekdays first).unwrap) else Err "“$first” isn't a weekday")?
+        toks.remove 0
+    mut (date, time) = (None, None)
+    for t in toks
+      if (t.contains ":") and time.is_none
+        time = Some t
+      elif (((t.contains "-") or (t.contains "~")) and date.is_none) and time.is_none
+        date = Some t
+      elif let Some(_ifb38) = (shorthand t).filter (fn (_) = date.is_none and time.is_none)
+        mut other = _ifb38
+        return Err "“$t” can't be combined (it means $other)"
+      else
+        return Err "“$t” isn't a date or a time"
+    if let Some(_ifb39) = date
+      mut d = _ifb39
+      _mv53 = do
+        _rso40 = d
+        _dlm41 = "~"
+        _rsoi42 = str_rfind _rso40 _dlm41
+        _ms43 = if _rsoi42 >= 0 then Some (_rso40[0:_rsoi42], _rso40[(_rsoi42 + _dlm41.length):]) else None
+        mut _mf44 = false
+        mut _mres45: Option[i64] = None
+        if not _mf44
+          if (_ms43.is_some)
+            mut ym = ((_ms43.unwrap)).0
+            mut dd = ((_ms43.unwrap)).1
+            _mf44 = true
+            _mres45 = Some ((ym, dd, true))
+        if not _mf44
+          if (_ms43.is_none)
+            _mf44 = true
+            _mv52 = do
+              _rso46 = d
+              _dlm47 = "-"
+              _rsoi48 = str_rfind _rso46 _dlm47
+              _ms49 = if _rsoi48 >= 0 then Some (_rso46[0:_rsoi48], _rso46[(_rsoi48 + _dlm47.length):]) else None
+              mut _mf50 = false
+              mut _mres51: Option[i64] = None
+              if not _mf50
+                if (_ms49.is_some)
+                  mut ym = ((_ms49.unwrap)).0
+                  mut dd = ((_ms49.unwrap)).1
+                  _mf50 = true
+                  _mres51 = Some ((ym, dd, false))
+              if not _mf50
+                if (_ms49.is_none)
+                  _mf50 = true
+                  return Err "“$d” isn't a date"
+              _mres51.unwrap
+            _mres45 = Some (_mv52)
+        _mres45.unwrap
+      mut (ym, dd, eom) = _mv53
+      _mv60 = do
+        _so54 = ym
+        _dlm55 = "-"
+        _soi56 = str_index_of _so54 _dlm55
+        _ms57 = if _soi56 >= 0 then Some (_so54[0:_soi56], _so54[(_soi56 + _dlm55.length):]) else None
+        mut _mf58 = false
+        mut _mres59: Option[i64] = None
+        if not _mf58
+          if (_ms57.is_some)
+            mut y = ((_ms57.unwrap)).0
+            mut m = ((_ms57.unwrap)).1
+            _mf58 = true
+            _mres59 = Some ((Some y, m))
+        if not _mf58
+          if (_ms57.is_none)
+            _mf58 = true
+            _mres59 = Some ((None, ym))
+        _mres59.unwrap
+      mut (y, m) = _mv60
+      if let Some(_ifb61) = y
+        mut y = _ifb61
+        cal.year = (parse_field y 1970 2199 false)?
+      cal.month = (parse_field m 1 12 false)?
+      cal.day = (parse_field dd 1 31 false)?
+      cal.end_of_month = eom
+    match time
+      Some(t) ->
+        mut t = t
+        mut parts: Array[String] = t.split ":"
+        if (parts.length < 2) or (parts.length > 3)
+          return Err "“$t” isn't a time"
+        cal.hour = (parse_field parts[0] 0 23 false)?
+        cal.minute = (parse_field parts[1] 0 59 false)?
+        _mv63 = do
+          _m62 = parts.get 2
+          match _m62
+            Some(s) ->
+              mut s = s
+              (parse_field s 0 59999999 true)?
+            None -> Some [Piece { start: 0, stop: None, repeat: 0 }]
+        cal.second = _mv63
+      None ->
+        _ca64 = do
+          Some [Piece { start: 0, stop: None, repeat: 0 }]
+        _ca65 = do
+          Some [Piece { start: 0, stop: None, repeat: 0 }]
+        _ca66 = do
+          Some [Piece { start: 0, stop: None, repeat: 0 }]
+        (cal.hour, cal.minute, cal.second) = (_ca64, _ca65, _ca66)
+    Ok cal
+
+  ## systemd's normalized form ("Mon..Fri *-*-* 03:30:00").
+  pub def normalized self -> String
+    mut out = ""
+    if self.weekdays != 0
+      mut parts = []
+      mut d = 0
+      while d < 7
+        if (self.weekdays & (1 << d)) == 0
+          d += 1
+          continue
+        mut e = d
+        while ((e + 1) < 7) and ((self.weekdays & (1 << (e + 1))) != 0)
+          e += 1
+        _m67 = e - d
+        match _m67
+          0 ->
+            parts.push "${DAYS[d]}"
+          1 ->
+            parts.push "${DAYS[d]}"
+            parts.push "${DAYS[e]}"
+          _ ->
+            parts.push "${DAYS[d]}..${DAYS[e]}"
+        d = e + 1
+      out += parts.join ","
+      out += " "
+    _tmp78 = fn (field:Field, width:i64, micro:bool) -> String
+      _le68 = field
+      if _le68.is_none
+        return "*"
+      mut ps = (_le68.unwrap)
+      _tmp69 = fn (v:u32)
+        if (micro and true)
+          if (v % 1000000) == 0
+            "${_ben_fmt_dec ((v / 1000000) as i64) 2}"
+          else
+            "${_ben_fmt_dec ((v / 1000000) as i64) 2}.${_ben_fmt_dec ((v % 1000000) as i64) 6}"
+        else
+          "${_ben_fmt_dec (v as i64) (width as i64)}"
+      _tmp76 = fn (p)
+        _ca70 = do
+          mut v = p.start
+          if (micro and true)
+            if (v % 1000000) == 0
+              "${_ben_fmt_dec ((v / 1000000) as i64) 2}"
+            else
+              "${_ben_fmt_dec ((v / 1000000) as i64) 2}.${_ben_fmt_dec ((v % 1000000) as i64) 6}"
+          else
+            "${_ben_fmt_dec (v as i64) (width as i64)}"
+        mut s = _ca70
+        if let Some(_ifb71) = p.stop
+          mut b = _ifb71
+          _ca72 = do
+            mut v: u32 = b
+            if (micro and true)
+              if (v % 1000000) == 0
+                "${_ben_fmt_dec ((v / 1000000) as i64) 2}"
+              else
+                "${_ben_fmt_dec ((v / 1000000) as i64) 2}.${_ben_fmt_dec ((v % 1000000) as i64) 6}"
+            else
+              "${_ben_fmt_dec (v as i64) (width as i64)}"
+          s += "..$_ca72"
+        if p.repeat > 0
+          _ifv75 = do
+            if (micro and true)
+              _ca74 = do
+                mut v = p.repeat
+                if (micro and true)
+                  if (v % 1000000) == 0
+                    "${_ben_fmt_dec ((v / 1000000) as i64) 2}"
+                  else
+                    "${_ben_fmt_dec ((v / 1000000) as i64) 2}.${_ben_fmt_dec ((v % 1000000) as i64) 6}"
+                else
+                  "${_ben_fmt_dec (v as i64) (width as i64)}"
+              _ben_trim_start_matches _ca74 "0"
+            else
+              "${p.repeat}"
+          s += "/$_ifv75"
+        s
+      _call77 = ps.map fn (p)
+        _ca70 = do
+          mut v = p.start
+          if (micro and true)
+            if (v % 1000000) == 0
+              "${_ben_fmt_dec ((v / 1000000) as i64) 2}"
+            else
+              "${_ben_fmt_dec ((v / 1000000) as i64) 2}.${_ben_fmt_dec ((v % 1000000) as i64) 6}"
+          else
+            "${_ben_fmt_dec (v as i64) (width as i64)}"
+        mut s = _ca70
+        if let Some(_ifb71) = p.stop
+          mut b = _ifb71
+          _ca72 = do
+            mut v: u32 = b
+            if (micro and true)
+              if (v % 1000000) == 0
+                "${_ben_fmt_dec ((v / 1000000) as i64) 2}"
+              else
+                "${_ben_fmt_dec ((v / 1000000) as i64) 2}.${_ben_fmt_dec ((v % 1000000) as i64) 6}"
+            else
+              "${_ben_fmt_dec (v as i64) (width as i64)}"
+          s += "..$_ca72"
+        if p.repeat > 0
+          _ifv75 = do
+            if (micro and true)
+              _ca74 = do
+                mut v = p.repeat
+                if (micro and true)
+                  if (v % 1000000) == 0
+                    "${_ben_fmt_dec ((v / 1000000) as i64) 2}"
+                  else
+                    "${_ben_fmt_dec ((v / 1000000) as i64) 2}.${_ben_fmt_dec ((v % 1000000) as i64) 6}"
+                else
+                  "${_ben_fmt_dec (v as i64) (width as i64)}"
+              _ben_trim_start_matches _ca74 "0"
+            else
+              "${p.repeat}"
+          s += "/$_ifv75"
+        s
+      _call77.join ","
+    mut f = _tmp78
+    _fmt79 = if (self.end_of_month) == true then "~" else "-"
+    out += "${f self.year 4 false}-${f self.month 2 false}$_fmt79${f self.day 2 false} ${f self.hour 2 false}:${f self.minute 2 false}:${f self.second 2 true}"
+    if self.utc
+      out += " UTC"
+    out
+
+  def date_matches self d:NaiveDate -> bool
+    if (self.weekdays != 0) and ((self.weekdays & (1 << d.weekday.num_days_from_monday)) == 0)
+      return false
+    if (not (field_matches self.year (trunc_u32 d.year))) or (not (field_matches self.month d.month))
+      return false
+    _ifv80 = do
+      if self.end_of_month
+        mut last = days_in_month d.year d.month
+        (last - d.day) + 1
+      else
+        d.day
+    mut day = _ifv80
+    field_matches self.day day
+
+  ## The first matching time of day at or after `from` seconds.
+  def first_time self r_from:u32 -> Option[u32]
+    for h in 0..24
+      if (not (field_matches self.hour h)) or (((h + 1) * 3600) <= r_from)
+        continue
+      for m in 0..60
+        if (not (field_matches self.minute m)) or (((h * 3600) + ((m + 1) * 60)) <= r_from)
+          continue
+        for s in 0..60
+          mut t = ((h * 3600) + (m * 60)) + s
+          if (t >= r_from) and (self.second_matches s)
+            return Some t
+    None
+
+  def second_matches self s:u32 -> bool
+    _le81 = self.second
+    if _le81.is_none
+      return true
+    mut ps = (_le81.unwrap)
+    mut (lo, hi) = (s * 1000000, (s * 1000000) + 999999)
+    _tmp82 = fn (p)
+      ((lo..=hi).any (fn (us) = ((us % 1000) == 0) and (p.matches us))) or (p.matches lo)
+    ps.any fn (p)
+      ((lo..=hi).any (fn (us) = ((us % 1000) == 0) and (p.matches us))) or (p.matches lo)
+
+  ## The next time after `now` this elapses (local time unless UTC).
+  pub def next_after self now:datetime.DateTime -> Option[datetime.DateTime]
+    mut now_naive = (if (self.utc) == true then now.to_utc.naive_utc else now.naive_local) + (datetime.Duration.seconds 1)
+    mut day = now_naive.date
+    mut r_from = now_naive.time.num_seconds_from_midnight
+    for _ in 0..(366 * 230)
+      if self.date_matches day
+        mut f = r_from
+        while let Some(t) = self.first_time f
+          mut ndt = datetime.NaiveDateTime.new day (datetime.NaiveTime.from_num_seconds_from_midnight_opt t 0)?
+          _ifv84 = do
+            if self.utc
+              Some (Utc.from_utc_datetime ndt).to_local
+            else
+              _m83 = Local.from_local_datetime ndt
+              match _m83
+                LocalResult.Single(t) ->
+                  mut t = t
+                  Some t
+                LocalResult.Ambiguous(a, _) ->
+                  mut a = a
+                  Some a
+                LocalResult.Empty ->
+                  None
+          mut at = _ifv84
+          if at.is_some
+            return at
+          f = t + 1
+      day = day.succ_opt?
+      r_from = 0
+      if day.year > 2199
+        break
+    None
+
+
+def days_in_month y:i32 m:u32 -> u32
+  mut (ny, nm) = if (m == 12) == true then (y + 1, 1) else (y, m + 1)
+  (((datetime.NaiveDate.from_ymd_opt ny nm 1).and_then (fn (d) = d.pred_opt)).map (fn (d) = d.day)) ?? 28
+
+## (normalized form, next elapse "Thu 2026-12-10 03:30:00"), or why it
+## isn't valid.
+pub def validate expr:String -> Result[(String, String), String]
+  mut cal = ((Calendar.parse expr).map_err (fn (e) = "Invalid calendar expression: $e"))?
+  mut next = (if ((cal.next_after datetime.Local.now).is_some) == true then Ok ((cal.next_after datetime.Local.now).unwrap) else Err "This calendar expression never elapses.")?
+  _ts85 = next.format "%a %Y-%m-%d %H:%M:%S"
+  Ok (cal.normalized, "$_ts85")
+
+def norm e:String -> String
+  (Calendar.parse e).unwrap.normalized
+
+@test
+def test_normalizes_like_systemd -> ()
+  for _for86 in [("daily", "*-*-* 00:00:00"), ("hourly", "*-*-* *:00:00"), ("weekly", "Mon *-*-* 00:00:00"), ("quarterly", "*-01,04,07,10-01 00:00:00"), ("Sun *-*-* 03:30:00", "Sun *-*-* 03:30:00"), ("Mon..Fri 9:5", "Mon..Fri *-*-* 09:05:00"), ("Mon,Tue 12:00", "Mon,Tue *-*-* 12:00:00"), ("Sat,Sun,Mon 1:2:3", "Mon,Sat,Sun *-*-* 01:02:03"), ("*-*-01 04:00:00", "*-*-01 04:00:00"), ("*-*-* 00/4:00:00", "*-*-* 00/4:00:00"), ("2027-1..3-5 1:2:3.5", "2027-01..03-05 01:02:03.500000"), ("*-02~01 12:00", "*-02~01 12:00:00"), ("03:30 UTC", "*-*-* 03:30:00 UTC"), ("*:0/15", "*-*-* *:00/15:00")]
+    mut e = _for86.0
+    mut n = _for86.1
+    assert_eq (norm e) n
+
+test "normalizes_like_systemd"
+  test_normalizes_like_systemd
+
+@test
+def test_rejects_nonsense -> ()
+  for e in ["", "*-*-* */4:00", "Funday 03:00", "25:00", "*-13-01", "1..", "*-*-* 1:2:3:4", "every day"]
+    assert (Calendar.parse e).is_err
+
+test "rejects_nonsense"
+  test_rejects_nonsense
+
+@test
+def test_next_elapse -> ()
+  _tmp90 = fn (e:String, now:String)
+    _ca87 = do
+      mut s: String = now
+      (Local.from_local_datetime (datetime.NaiveDateTime.parse_from_str s "%Y-%m-%d %H:%M:%S").unwrap).single.unwrap
+    _tmp89 = fn (t)
+      _ts88 = t.format "%Y-%m-%d %H:%M:%S"
+      "$_ts88"
+    ((Calendar.parse e).unwrap.next_after _ca87).map fn (t)
+      _ts88 = t.format "%Y-%m-%d %H:%M:%S"
+      "$_ts88"
+  _ca94 = do
+    mut e: String = "Sun *-*-* 03:30:00"
+    mut now: String = "2026-12-04 18:00:00"
+    _ca91 = do
+      mut s: String = now
+      (Local.from_local_datetime (datetime.NaiveDateTime.parse_from_str s "%Y-%m-%d %H:%M:%S").unwrap).single.unwrap
+    _tmp93 = fn (t)
+      _ts92 = t.format "%Y-%m-%d %H:%M:%S"
+      "$_ts92"
+    ((Calendar.parse e).unwrap.next_after _ca91).map fn (t)
+      _ts92 = t.format "%Y-%m-%d %H:%M:%S"
+      "$_ts92"
+  assert_eq _ca94.as_deref (Some "2026-12-06 03:30:00")
+  _ca98 = do
+    mut e: String = "daily"
+    mut now: String = "2026-12-04 18:00:00"
+    _ca95 = do
+      mut s: String = now
+      (Local.from_local_datetime (datetime.NaiveDateTime.parse_from_str s "%Y-%m-%d %H:%M:%S").unwrap).single.unwrap
+    _tmp97 = fn (t)
+      _ts96 = t.format "%Y-%m-%d %H:%M:%S"
+      "$_ts96"
+    ((Calendar.parse e).unwrap.next_after _ca95).map fn (t)
+      _ts96 = t.format "%Y-%m-%d %H:%M:%S"
+      "$_ts96"
+  assert_eq _ca98.as_deref (Some "2026-12-05 00:00:00")
+  _ca102 = do
+    mut e: String = "*-*-* 00/4:00:00"
+    mut now: String = "2026-12-04 18:00:00"
+    _ca99 = do
+      mut s: String = now
+      (Local.from_local_datetime (datetime.NaiveDateTime.parse_from_str s "%Y-%m-%d %H:%M:%S").unwrap).single.unwrap
+    _tmp101 = fn (t)
+      _ts100 = t.format "%Y-%m-%d %H:%M:%S"
+      "$_ts100"
+    ((Calendar.parse e).unwrap.next_after _ca99).map fn (t)
+      _ts100 = t.format "%Y-%m-%d %H:%M:%S"
+      "$_ts100"
+  assert_eq _ca102.as_deref (Some "2026-12-04 20:00:00")
+  _ca106 = do
+    mut e: String = "*-02~01 12:00"
+    mut now: String = "2027-01-10 00:00:00"
+    _ca103 = do
+      mut s: String = now
+      (Local.from_local_datetime (datetime.NaiveDateTime.parse_from_str s "%Y-%m-%d %H:%M:%S").unwrap).single.unwrap
+    _tmp105 = fn (t)
+      _ts104 = t.format "%Y-%m-%d %H:%M:%S"
+      "$_ts104"
+    ((Calendar.parse e).unwrap.next_after _ca103).map fn (t)
+      _ts104 = t.format "%Y-%m-%d %H:%M:%S"
+      "$_ts104"
+  assert_eq _ca106.as_deref (Some "2027-02-28 12:00:00")
+  _ca110 = do
+    mut e: String = "*-02-29"
+    mut now: String = "2026-03-01 00:00:00"
+    _ca107 = do
+      mut s: String = now
+      (Local.from_local_datetime (datetime.NaiveDateTime.parse_from_str s "%Y-%m-%d %H:%M:%S").unwrap).single.unwrap
+    _tmp109 = fn (t)
+      _ts108 = t.format "%Y-%m-%d %H:%M:%S"
+      "$_ts108"
+    ((Calendar.parse e).unwrap.next_after _ca107).map fn (t)
+      _ts108 = t.format "%Y-%m-%d %H:%M:%S"
+      "$_ts108"
+  assert_eq _ca110.as_deref (Some "2028-02-29 00:00:00")
+  _ca114 = do
+    mut e: String = "*:0/15"
+    mut now: String = "2026-12-04 18:07:00"
+    _ca111 = do
+      mut s: String = now
+      (Local.from_local_datetime (datetime.NaiveDateTime.parse_from_str s "%Y-%m-%d %H:%M:%S").unwrap).single.unwrap
+    _tmp113 = fn (t)
+      _ts112 = t.format "%Y-%m-%d %H:%M:%S"
+      "$_ts112"
+    ((Calendar.parse e).unwrap.next_after _ca111).map fn (t)
+      _ts112 = t.format "%Y-%m-%d %H:%M:%S"
+      "$_ts112"
+  assert_eq _ca114.as_deref (Some "2026-12-04 18:15:00")
+  _ca118 = do
+    mut e: String = "*-02-30"
+    mut now: String = "2026-03-01 00:00:00"
+    _ca115 = do
+      mut s: String = now
+      (Local.from_local_datetime (datetime.NaiveDateTime.parse_from_str s "%Y-%m-%d %H:%M:%S").unwrap).single.unwrap
+    _tmp117 = fn (t)
+      _ts116 = t.format "%Y-%m-%d %H:%M:%S"
+      "$_ts116"
+    ((Calendar.parse e).unwrap.next_after _ca115).map fn (t)
+      _ts116 = t.format "%Y-%m-%d %H:%M:%S"
+      "$_ts116"
+  assert_eq _ca118 None
+
+test "next_elapse"
+  test_next_elapse
+
+## CAIRN_CAL_EXPRS="expr|expr|…": prints "expr => normalized | next" (compare with systemd-analyze calendar).
+@test
+def test_r_print -> ()
+  for e in ((env.get "CAIRN_CAL_EXPRS") ?? "").split "|"
+    _m119 = validate e
+    mut _mf120 = false
+    if not _mf120
+      if (_m119.is_ok)
+        mut n = ((_m119.unwrap)).0
+        mut x = ((_m119.unwrap)).1
+        _mf120 = true
+        print "OURS $e => $n | $x"
+    if not _mf120
+      match _m119
+        Err(err) ->
+          _mf120 = true
+          print "OURS $e => ERR $err"
+        _ -> ()
+
+test "print"
+  test_r_print
+

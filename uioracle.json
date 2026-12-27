@@ -1,0 +1,63 @@
+{
+  "name": "cairn",
+  "qt": {
+    "cmd": ["/run/current-system/sw/bin/cairn"],
+    "env": {"QT_QUICK_BACKEND": "software"}
+  },
+  "ben": {
+    "cmd": ["~/.local/bin/cairn"],
+    "env": {}
+  },
+  "env": {
+    "XDG_CONFIG_HOME": "{fresh}/cfg",
+    "XDG_DATA_HOME": "{fresh}/data",
+    "XDG_CACHE_HOME": "{fresh}/cache",
+    "XDG_STATE_HOME": "{fresh}/state",
+    "XDG_RUNTIME_DIR": "{fresh}/run",
+    "CAIRN_NO_KEYRING": "1",
+    "CAIRN_NO_NOTIFY": "1",
+    "CAIRN_NO_SYSTEMCTL": "1"
+  },
+  "fresh": {"mkdir": ["cfg", "data", "cache", "state", "run"]},
+  "start_ms": 1500,
+  "settle_ms": 500,
+  "timeout_s": 90,
+  "seeds": [
+    ["key Ctrl+2"],
+    ["key Ctrl+3"],
+    ["key Ctrl+,"],
+    ["key Ctrl+Shift+R"],
+    ["key F1"],
+    ["key Ctrl+Alt+s"]
+  ],
+  "skip_labels": [
+    "Quit Cairn",
+    "Back Up Now",
+    "Back Up Selected Plan Now",
+    "Run Now",
+    "Dry Run",
+    "Sync Timers",
+    "Sync Scheduled Timers",
+    "Cloud Drives in Hearth…",
+    "Cloud Drives in Hearth...",
+    "Open Cloud Drives",
+    "Browse…",
+    "Browse...",
+    "Choose…",
+    "Choose...",
+    "Show in Files",
+    "Open in Files",
+    "Delete",
+    "Remove",
+    "Prune",
+    "Check",
+    "Unlock",
+    "Forget",
+    "Restore",
+    "Clear Errors",
+    "Clear History",
+    "Take Snapshot Now"
+  ],
+  "max_pixel_pct": 10.0,
+  "out": ".uioracle"
+}

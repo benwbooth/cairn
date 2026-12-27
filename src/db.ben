@@ -1,0 +1,273 @@
+## Auto-ported from db.rs via ben-port v3 (AST-based Rust/cxx-qt/Leptos -> BenLang LLVM 21).
+import json
+import fs
+import path
+import datetime
+import sqlite
+import process
+import live
+import paths
+from datetime import Utc
+from sqlite import Connection
+
+def _parse_str_arr s:String -> Array[String]
+  mut out: Array[String] = []
+  if let Ok(v) = json.try_parse s
+    for item in v.items
+      if let Some(st) = item.as_str
+        out.push st
+  out
+
+@derive(Debug, Json, FromJson)
+pub struct OperationRecord
+  id: i64
+  kind: String
+  repo_id: String
+  plan_id: Option[String]
+  snapshot_id: Option[String]
+  trigger: String
+  status: String
+  started_at: i64
+  finished_at: Option[i64]
+  pid: u32
+  files_new: u64
+  files_changed: u64
+  files_unmodified: u64
+  total_files: u64
+  bytes_added: u64
+  total_bytes: u64
+  percent_done: f64
+  summary_json: String
+  log_text: String
+  error_message: String
+
+@derive(Debug, Json, FromJson)
+pub struct CachedSnapshot
+  repo_id: String
+  snapshot_id: String
+  short_id: String
+  time: String
+  hostname: String
+  username: String
+  paths: Array[String]
+  tags: Array[String]
+  plan_id: Option[String]
+  total_files: u64
+  total_bytes: u64
+  bytes_added: u64
+
+@derive(Debug, Json, FromJson)
+pub struct CachedRepoStats
+  repo_id: String
+  total_size: u64
+  total_file_count: u64
+  snapshots_count: u64
+  raw_size: u64
+  updated_at: i64
+
+pub struct Db
+  conn: sqlite.Connection
+
+impl Db
+  pub def open -> Result[Db, String]
+    Db.open_at paths.db_file
+
+  pub def open_at path:Path -> Result[Db, String]
+    if let Some(_ifb0) = Some (path.parent)
+      mut parent = _ifb0
+      (fs.create_dir_all parent)?
+    _ctx1 = (sqlite.Connection.open path)
+    mut conn = (if (_ctx1.is_ok) == true then Ok (_ctx1.unwrap) else Err "opening SQLite database ${path.display}")?
+    (conn.pragma_update "journal_mode" "WAL")?
+    (conn.pragma_update "busy_timeout" "5000")?
+    (conn.pragma_update "synchronous" "NORMAL")?
+    mut db = Db { conn: conn }
+    db.migrate?
+    Ok db
+
+  def migrate self -> Result[(), String]
+    (self.conn.execute_batch "\n            CREATE TABLE IF NOT EXISTS operations (\n                id INTEGER PRIMARY KEY AUTOINCREMENT,\n                kind TEXT NOT NULL,\n                repo_id TEXT NOT NULL,\n                plan_id TEXT,\n                snapshot_id TEXT,\n                trigger_src TEXT NOT NULL DEFAULT 'manual',\n                status TEXT NOT NULL DEFAULT 'running',\n                started_at INTEGER NOT NULL,\n                finished_at INTEGER,\n                pid INTEGER NOT NULL DEFAULT 0,\n                files_new INTEGER NOT NULL DEFAULT 0,\n                files_changed INTEGER NOT NULL DEFAULT 0,\n                files_unmodified INTEGER NOT NULL DEFAULT 0,\n                total_files INTEGER NOT NULL DEFAULT 0,\n                bytes_added INTEGER NOT NULL DEFAULT 0,\n                total_bytes INTEGER NOT NULL DEFAULT 0,\n                percent_done REAL NOT NULL DEFAULT 0.0,\n                summary_json TEXT NOT NULL DEFAULT '',\n                log_text TEXT NOT NULL DEFAULT '',\n                error_message TEXT NOT NULL DEFAULT ''\n            );\n            CREATE INDEX IF NOT EXISTS idx_ops_started ON operations(started_at DESC);\n            CREATE INDEX IF NOT EXISTS idx_ops_repo ON operations(repo_id, started_at DESC);\n            CREATE INDEX IF NOT EXISTS idx_ops_plan ON operations(plan_id, started_at DESC);\n\n            CREATE TABLE IF NOT EXISTS snapshots_cache (\n                repo_id TEXT NOT NULL,\n                snapshot_id TEXT NOT NULL,\n                short_id TEXT NOT NULL,\n                time TEXT NOT NULL,\n                hostname TEXT NOT NULL DEFAULT '',\n                username TEXT NOT NULL DEFAULT '',\n                paths_json TEXT NOT NULL DEFAULT '[]',\n                tags_json TEXT NOT NULL DEFAULT '[]',\n                plan_id TEXT,\n                total_files INTEGER NOT NULL DEFAULT 0,\n                total_bytes INTEGER NOT NULL DEFAULT 0,\n                bytes_added INTEGER NOT NULL DEFAULT 0,\n                PRIMARY KEY (repo_id, snapshot_id)\n            );\n            CREATE INDEX IF NOT EXISTS idx_snaps_repo_time ON snapshots_cache(repo_id, time DESC);\n\n            CREATE TABLE IF NOT EXISTS repo_stats_cache (\n                repo_id TEXT PRIMARY KEY,\n                total_size INTEGER NOT NULL DEFAULT 0,\n                total_file_count INTEGER NOT NULL DEFAULT 0,\n                snapshots_count INTEGER NOT NULL DEFAULT 0,\n                raw_size INTEGER NOT NULL DEFAULT 0,\n                updated_at INTEGER NOT NULL DEFAULT 0\n            );\n            ")?
+    Ok ()
+
+  ## Reap any 'running' operation whose PID is no longer alive (e.g. crash/reboot).
+  pub def reap_stale_running self -> Result[(), String]
+    mut stmt = (self.conn.prepare "SELECT id, pid FROM operations WHERE status = 'running'")?
+    mut rows: Array[(i64, u32)] = (stmt.query_map [] (fn (r) = Ok ((Ok (r.get_int 0))?, trunc_u32 (Ok (r.get_int 1))?)))?
+    mut now = datetime.Utc.now.timestamp_millis
+    for _for2 in rows
+      mut id = _for2.0
+      mut pid = _for2.1
+      if not (live.pid_alive pid)
+        (self.conn.execute "UPDATE operations SET status = 'error', finished_at = ?1, error_message = CASE WHEN error_message = '' THEN 'Interrupted before completion' ELSE error_message END WHERE id = ?2" [sqlite.to_val now, sqlite.to_val id])?
+        live.remove_live id
+    Ok ()
+
+  pub def start_operation self kind:String repo_id:String plan_id:Option[String] snapshot_id:Option[String] trigger:String -> Result[i64, String]
+    mut now = datetime.Utc.now.timestamp_millis
+    mut pid = trunc_i64 process.id
+    (self.conn.execute "INSERT INTO operations (kind, repo_id, plan_id, snapshot_id, trigger_src, status, started_at, pid) VALUES (?1, ?2, ?3, ?4, ?5, 'running', ?6, ?7)" [sqlite.to_val kind, sqlite.to_val repo_id, sqlite.to_val plan_id, sqlite.to_val snapshot_id, sqlite.to_val trigger, sqlite.to_val now, sqlite.to_val pid])?
+    Ok self.conn.last_insert_rowid
+
+  pub def update_operation_pid self op_id:i64 pid:u32 -> Result[(), String]
+    (self.conn.execute "UPDATE operations SET pid = ?1 WHERE id = ?2" [sqlite.to_val (trunc_i64 pid), sqlite.to_val op_id])?
+    Ok ()
+
+  pub def finish_operation self rec:OperationFinish -> Result[(), String]
+    mut now = datetime.Utc.now.timestamp_millis
+    (self.conn.execute "UPDATE operations SET\n                status = ?1,\n                finished_at = ?2,\n                snapshot_id = COALESCE(?3, snapshot_id),\n                files_new = ?4,\n                files_changed = ?5,\n                files_unmodified = ?6,\n                total_files = ?7,\n                bytes_added = ?8,\n                total_bytes = ?9,\n                percent_done = ?10,\n                summary_json = ?11,\n                log_text = ?12,\n                error_message = ?13\n             WHERE id = ?14" [sqlite.to_val rec.status, sqlite.to_val now, sqlite.to_val rec.snapshot_id, sqlite.to_val (trunc_i64 rec.files_new), sqlite.to_val (trunc_i64 rec.files_changed), sqlite.to_val (trunc_i64 rec.files_unmodified), sqlite.to_val (trunc_i64 rec.total_files), sqlite.to_val (trunc_i64 rec.bytes_added), sqlite.to_val (trunc_i64 rec.total_bytes), sqlite.to_val rec.percent_done, sqlite.to_val rec.summary_json, sqlite.to_val rec.log_text, sqlite.to_val rec.error_message, sqlite.to_val rec.op_id])?
+    live.remove_live rec.op_id
+    Ok ()
+
+  pub def list_operations self repo_id:Option[String] plan_id:Option[String] limit:i64 -> Result[Array[OperationRecord], String]
+    self.reap_stale_running
+    mut sql = "SELECT id, kind, repo_id, plan_id, snapshot_id, trigger_src, status,\n                    started_at, finished_at, pid, files_new, files_changed, files_unmodified,\n                    total_files, bytes_added, total_bytes, percent_done, summary_json,\n                    log_text, error_message\n             FROM operations WHERE 1=1"
+    mut binds: Array[sqlite.SqliteValue] = []
+    if let Some(_ifb3) = repo_id.filter (fn (s) = not s.is_empty)
+      mut r = _ifb3
+      sql += " AND repo_id = ?"
+      binds.push (sqlite.to_val "$r")
+    if let Some(_ifb4) = plan_id.filter (fn (s) = not s.is_empty)
+      mut p = _ifb4
+      sql += " AND plan_id = ?"
+      binds.push (sqlite.to_val "$p")
+    sql += " ORDER BY started_at DESC LIMIT ?"
+    binds.push (sqlite.to_val (trunc_i64 (if (limit < 1) == true then 1 else (if (limit > 500) == true then 500 else limit))))
+    mut stmt = (self.conn.prepare sql)?
+    mut rows = (stmt.query_map binds row_to_op)?
+    Ok rows
+
+  pub def get_operation self id:i64 -> Result[Option[OperationRecord], String]
+    _qopt5 = self.conn.query_row "SELECT id, kind, repo_id, plan_id, snapshot_id, trigger_src, status,\n                        started_at, finished_at, pid, files_new, files_changed, files_unmodified,\n                        total_files, bytes_added, total_bytes, percent_done, summary_json,\n                        log_text, error_message\n                 FROM operations WHERE id = ?1" [sqlite.to_val id] row_to_op
+    match _qopt5
+      Ok(op) ->
+        mut some_op: Option[OperationRecord] = Some op
+        Ok some_op
+      Err(e) ->
+        if e == "QueryReturnedNoRows"
+          mut none_op: Option[OperationRecord] = None
+          Ok none_op
+        else
+          Err e
+
+  pub def last_plan_backup self plan_id:String -> Result[Option[OperationRecord], String]
+    _qopt7 = self.conn.query_row "SELECT id, kind, repo_id, plan_id, snapshot_id, trigger_src, status,\n                        started_at, finished_at, pid, files_new, files_changed, files_unmodified,\n                        total_files, bytes_added, total_bytes, percent_done, summary_json,\n                        log_text, error_message\n                 FROM operations WHERE plan_id = ?1 AND kind = 'backup'\n                 ORDER BY started_at DESC LIMIT 1" [sqlite.to_val plan_id] row_to_op
+    match _qopt7
+      Ok(op) ->
+        mut some_op: Option[OperationRecord] = Some op
+        Ok some_op
+      Err(e) ->
+        if e == "QueryReturnedNoRows"
+          mut none_op: Option[OperationRecord] = None
+          Ok none_op
+        else
+          Err e
+
+  pub def replace_snapshots self repo_id:String snaps:Array[CachedSnapshot] -> Result[(), String]
+    mut tx = self.conn.unchecked_transaction?
+    (tx.execute "DELETE FROM snapshots_cache WHERE repo_id = ?1" [sqlite.to_val repo_id])?
+    mut stmt = (tx.prepare "INSERT INTO snapshots_cache\n                 (repo_id, snapshot_id, short_id, time, hostname, username, paths_json, tags_json, plan_id, total_files, total_bytes, bytes_added)\n                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)")?
+    for s in snaps
+      (stmt.execute [sqlite.to_val repo_id, sqlite.to_val s.snapshot_id, sqlite.to_val s.short_id, sqlite.to_val s.time, sqlite.to_val s.hostname, sqlite.to_val s.username, sqlite.to_val (Ok (s.paths.to_json))?, sqlite.to_val (Ok (s.tags.to_json))?, sqlite.to_val s.plan_id, sqlite.to_val (trunc_i64 s.total_files), sqlite.to_val (trunc_i64 s.total_bytes), sqlite.to_val (trunc_i64 s.bytes_added)])?
+    tx.commit?
+    Ok ()
+
+  pub def list_cached_snapshots self repo_id:Option[String] plan_id:Option[String] -> Result[Array[CachedSnapshot], String]
+    mut sql = "SELECT repo_id, snapshot_id, short_id, time, hostname, username,\n                    paths_json, tags_json, plan_id, total_files, total_bytes, bytes_added\n             FROM snapshots_cache WHERE 1=1"
+    mut binds: Array[sqlite.SqliteValue] = []
+    if let Some(_ifb9) = repo_id.filter (fn (s) = not s.is_empty)
+      mut r = _ifb9
+      sql += " AND repo_id = ?"
+      binds.push (sqlite.to_val "$r")
+    if let Some(_ifb10) = plan_id.filter (fn (s) = not s.is_empty)
+      mut p = _ifb10
+      sql += " AND plan_id = ?"
+      binds.push (sqlite.to_val "$p")
+    sql += " ORDER BY time DESC"
+    mut stmt = (self.conn.prepare sql)?
+    _call11 = stmt.query_map binds fn (r)
+      mut paths_s: String = (Ok (r.get_text 6))?
+      mut tags_s: String = (Ok (r.get_text 7))?
+      Ok (CachedSnapshot { repo_id: (Ok (r.get_text 0))?, snapshot_id: (Ok (r.get_text 1))?, short_id: (Ok (r.get_text 2))?, time: (Ok (r.get_text 3))?, hostname: (Ok (r.get_text 4))?, username: (Ok (r.get_text 5))?, paths: _parse_str_arr paths_s, tags: _parse_str_arr tags_s, plan_id: (Ok (r.get_opt_text 8))?, total_files: trunc_u64 (Ok (r.get_int 9))?, total_bytes: trunc_u64 (Ok (r.get_int 10))?, bytes_added: trunc_u64 (Ok (r.get_int 11))? })
+    mut rows = _call11?
+    Ok rows
+
+  pub def save_repo_stats self st:CachedRepoStats -> Result[(), String]
+    (self.conn.execute "INSERT INTO repo_stats_cache (repo_id, total_size, total_file_count, snapshots_count, raw_size, updated_at)\n             VALUES (?1, ?2, ?3, ?4, ?5, ?6)\n             ON CONFLICT(repo_id) DO UPDATE SET\n                total_size = excluded.total_size,\n                total_file_count = excluded.total_file_count,\n                snapshots_count = excluded.snapshots_count,\n                raw_size = excluded.raw_size,\n                updated_at = excluded.updated_at" [sqlite.to_val st.repo_id, sqlite.to_val (trunc_i64 st.total_size), sqlite.to_val (trunc_i64 st.total_file_count), sqlite.to_val (trunc_i64 st.snapshots_count), sqlite.to_val (trunc_i64 st.raw_size), sqlite.to_val st.updated_at])?
+    Ok ()
+
+  pub def get_repo_stats self repo_id:String -> Result[Option[CachedRepoStats], String]
+    _call12 = self.conn.query_row "SELECT repo_id, total_size, total_file_count, snapshots_count, raw_size, updated_at\n                 FROM repo_stats_cache WHERE repo_id = ?1" [sqlite.to_val repo_id] fn (r)
+      Ok (CachedRepoStats { repo_id: (Ok (r.get_text 0))?, total_size: trunc_u64 (Ok (r.get_int 1))?, total_file_count: trunc_u64 (Ok (r.get_int 2))?, snapshots_count: trunc_u64 (Ok (r.get_int 3))?, raw_size: trunc_u64 (Ok (r.get_int 4))?, updated_at: (Ok (r.get_int 5))? })
+    match _call12
+      Ok(st) ->
+        mut some_st: Option[CachedRepoStats] = Some st
+        Ok some_st
+      Err(e) ->
+        if e == "QueryReturnedNoRows"
+          mut none_st: Option[CachedRepoStats] = None
+          Ok none_st
+        else
+          Err e
+
+  pub def delete_repo_cache self repo_id:String -> Result[(), String]
+    (self.conn.execute "DELETE FROM snapshots_cache WHERE repo_id = ?1" [sqlite.to_val repo_id])?
+    (self.conn.execute "DELETE FROM repo_stats_cache WHERE repo_id = ?1" [sqlite.to_val repo_id])?
+    Ok ()
+
+  pub def delete_operation self op_id:i64 -> Result[i64, String]
+    mut n = (self.conn.execute "DELETE FROM operations WHERE id = ?1 AND status != 'running'" [sqlite.to_val op_id])?
+    Ok n
+
+  pub def clear_errors self -> Result[i64, String]
+    self.reap_stale_running
+    mut n = (self.conn.execute "DELETE FROM operations WHERE status IN ('error', 'warning', 'cancelled')" [])?
+    Ok n
+
+  pub def clear_operations self -> Result[i64, String]
+    self.reap_stale_running
+    mut n = (self.conn.execute "DELETE FROM operations WHERE status != 'running'" [])?
+    Ok n
+
+  ## Seed rich realistic demo history and snapshots when CAIRN_DEMO=1.
+  pub def seed_demo_if_empty self repo_ids:Array[String] plan_ids:Array[String] -> Result[(), String]
+    mut count: i64 = (self.conn.query_row "SELECT COUNT(*) FROM operations" [] (fn (r) = Ok (r.get_int 0)))?
+    if count > 0
+      return Ok ()
+    mut now = datetime.Utc.now.timestamp_millis
+    mut hour = 3600000
+    _ifl15 = (repo_ids.first, plan_ids.first)
+    if ((_ifl15.0.is_some) and (_ifl15.1.is_some))
+      mut r0 = (_ifl15.0.unwrap)
+      mut p0 = (_ifl15.1.unwrap)
+      (self.conn.execute "INSERT INTO operations (kind, repo_id, plan_id, snapshot_id, trigger_src, status, started_at, finished_at, pid, files_new, files_changed, files_unmodified, total_files, bytes_added, total_bytes, percent_done, log_text)\n                 VALUES ('backup', ?1, ?2, 'a4f91e0c8d2b4f1a', 'scheduled', 'success', ?3, ?4, 0, 14, 27, 18412, 18453, 48234496, 12845056000, 1.0, 'snapshot a4f91e0c saved (46.0 MiB added)')" [sqlite.to_val r0, sqlite.to_val p0, sqlite.to_val (now - (3 * hour)), sqlite.to_val ((now - (3 * hour)) + 42000)])?
+      (self.conn.execute "INSERT INTO operations (kind, repo_id, plan_id, snapshot_id, trigger_src, status, started_at, finished_at, pid, files_new, files_changed, files_unmodified, total_files, bytes_added, total_bytes, percent_done, log_text)\n                 VALUES ('backup', ?1, ?2, '7b22c19e3a01f442', 'scheduled', 'success', ?3, ?4, 0, 8, 19, 18398, 18425, 22190080, 12810000000, 1.0, 'snapshot 7b22c19e saved (21.2 MiB added)')" [sqlite.to_val r0, sqlite.to_val p0, sqlite.to_val (now - (27 * hour)), sqlite.to_val ((now - (27 * hour)) + 35000)])?
+      (self.save_repo_stats (CachedRepoStats { repo_id: r0, total_size: 4820000000, total_file_count: 18453, snapshots_count: 14, raw_size: 12845056000, updated_at: now - (3 * hour) }))?
+      (self.replace_snapshots r0 [CachedSnapshot { repo_id: r0, snapshot_id: "a4f91e0c8d2b4f1a9910c321456789abcdef0123", short_id: "a4f91e0c", time: (datetime.Utc.now - (datetime.Duration.hours 3)).to_rfc3339, hostname: "hearth-workstation", username: "ben", paths: ["/home/ben/Documents", "/home/ben/src"], tags: ["cairn:plan:$p0", "workstation"], plan_id: Some p0, total_files: 18453, total_bytes: 12845056000, bytes_added: 48234496 }, CachedSnapshot { repo_id: r0, snapshot_id: "7b22c19e3a01f4428821b00123456789abcdef45", short_id: "7b22c19e", time: (datetime.Utc.now - (datetime.Duration.hours 27)).to_rfc3339, hostname: "hearth-workstation", username: "ben", paths: ["/home/ben/Documents", "/home/ben/src"], tags: ["cairn:plan:$p0", "workstation"], plan_id: Some p0, total_files: 18425, total_bytes: 12810000000, bytes_added: 22190080 }])?
+    _ifl16 = (repo_ids.get 1, plan_ids.get 1)
+    if ((_ifl16.0.is_some) and (_ifl16.1.is_some))
+      mut r1 = (_ifl16.0.unwrap)
+      mut p1 = (_ifl16.1.unwrap)
+      (self.conn.execute "INSERT INTO operations (kind, repo_id, plan_id, snapshot_id, trigger_src, status, started_at, finished_at, pid, files_new, files_changed, files_unmodified, total_files, bytes_added, total_bytes, percent_done, log_text)\n                 VALUES ('backup', ?1, ?2, 'e91d4c3b2a109f88', 'manual', 'success', ?3, ?4, 0, 312, 4, 42100, 42416, 892_000_000, 84_500_000_000, 1.0, 'snapshot e91d4c3b saved (850.7 MiB added)')" [sqlite.to_val r1, sqlite.to_val p1, sqlite.to_val (now - (14 * hour)), sqlite.to_val ((now - (14 * hour)) + 128000)])?
+      (self.save_repo_stats (CachedRepoStats { repo_id: r1, total_size: 79200000000, total_file_count: 42416, snapshots_count: 6, raw_size: 84500000000, updated_at: now - (14 * hour) }))?
+      (self.replace_snapshots r1 [CachedSnapshot { repo_id: r1, snapshot_id: "e91d4c3b2a109f887766554433221100ffeeddcc", short_id: "e91d4c3b", time: (datetime.Utc.now - (datetime.Duration.hours 14)).to_rfc3339, hostname: "hearth-workstation", username: "ben", paths: ["/home/ben/Pictures"], tags: ["cairn:plan:$p1", "photos"], plan_id: Some p1, total_files: 42416, total_bytes: 84500000000, bytes_added: 892000000 }])?
+    Ok ()
+
+
+pub struct OperationFinish
+  op_id: i64
+  status: String
+  snapshot_id: Option[String]
+  files_new: u64
+  files_changed: u64
+  files_unmodified: u64
+  total_files: u64
+  bytes_added: u64
+  total_bytes: u64
+  percent_done: f64
+  summary_json: String
+  log_text: String
+  error_message: String
+
+def row_to_op r:Row -> Result[OperationRecord, String]
+  Ok (OperationRecord { id: (Ok (r.get_int 0))?, kind: (Ok (r.get_text 1))?, repo_id: (Ok (r.get_text 2))?, plan_id: (Ok (r.get_opt_text 3))?, snapshot_id: (Ok (r.get_opt_text 4))?, trigger: (Ok (r.get_text 5))?, status: (Ok (r.get_text 6))?, started_at: (Ok (r.get_int 7))?, finished_at: (Ok (r.get_opt_int 8))?, pid: trunc_u32 (Ok (r.get_int 9))?, files_new: trunc_u64 (Ok (r.get_int 10))?, files_changed: trunc_u64 (Ok (r.get_int 11))?, files_unmodified: trunc_u64 (Ok (r.get_int 12))?, total_files: trunc_u64 (Ok (r.get_int 13))?, bytes_added: trunc_u64 (Ok (r.get_int 14))?, total_bytes: trunc_u64 (Ok (r.get_int 15))?, percent_done: (Ok (r.get_float 16))?, summary_json: (Ok (r.get_text 17))?, log_text: (Ok (r.get_text 18))?, error_message: (Ok (r.get_text 19))? })
+

@@ -1,0 +1,118 @@
+## Auto-ported from desktop.rs via ben-port v3 (AST-based Rust/cxx-qt/Leptos -> BenLang LLVM 21).
+import json
+import path
+import process
+import dbus
+
+def _ben_from_str_radix_i64 s:String radix:i64 -> Result[i64, String]
+  if s.is_empty
+    return Err "empty"
+  mut acc: i64 = 0
+  mut i: i64 = 0
+  while i < s.length
+    b = str_byte_at s i
+    mut d: i64 = -1
+    if b >= 48 and b <= 57
+      d = b - 48
+    elif b >= 97 and b <= 122
+      d = (b - 97) + 10
+    elif b >= 65 and b <= 90
+      d = (b - 65) + 10
+    if d < 0 or d >= radix
+      return Err "invalid digit"
+    acc = (acc * radix) + d
+    i += 1
+  Ok acc
+
+def _ben_from_str_radix_u8 s:String radix:i64 -> Result[u8, String]
+  r = _ben_from_str_radix_i64 s radix
+  if r.is_err
+    return Err "invalid"
+  Ok (trunc_u8 r.unwrap)
+
+def _ben_from_str_radix_u32 s:String radix:i64 -> Result[u32, String]
+  r = _ben_from_str_radix_i64 s radix
+  if r.is_err
+    return Err "invalid"
+  Ok (trunc_u32 r.unwrap)
+def _ben_trim_start_matches s:String pat:String -> String
+  if pat.is_empty
+    return s
+  mut cur = s
+  while cur.starts_with pat
+    cur = cur[pat.length:]
+  cur
+def run_detached cmd:String args:Array[String] -> bool
+  _m0 = (((((process.Command.new cmd).args args).stdin 2).stdout 2).stderr 2).spawn
+  match _m0
+    Ok(c) ->
+      mut c = c
+      c.wait
+      true
+    Err(_) ->
+      false
+
+pub def show_in_file_manager path:String -> ()
+  if run_detached "grove" ["--select", path]
+    return ()
+  mut uri = "file://$path"
+  _tmp1 = fn (c)
+    (c.call_method (Some "org.freedesktop.FileManager1") "/org/freedesktop/FileManager1" (Some "org.freedesktop.FileManager1") "ShowItems" ([uri], "")).map (fn (_) = ())
+  _call2 = dbus.zbus_session.and_then fn (c)
+    (c.call_method (Some "org.freedesktop.FileManager1") "/org/freedesktop/FileManager1" (Some "org.freedesktop.FileManager1") "ShowItems" ([uri], "")).map (fn (_) = ())
+  mut ok = _call2.is_ok
+  if not ok
+    mut dir = ((Some ((Path path).parent)).map (fn (p) = p.to_string_lossy)) ?? path
+    run_detached "xdg-open" [dir]
+
+pub def open_file path:String -> ()
+  run_detached "xdg-open" [path]
+
+pub def choose_folder current:String -> Result[Option[String], String]
+  mut conn = dbus.zbus_session?
+  mut token = "cairn${process.id}"
+  mut sender = (_ben_trim_start_matches (if (conn.unique_name.is_some) == true then Ok (conn.unique_name.unwrap) else Err "no D-Bus name")? ":").replace "." "_"
+  mut path = "/org/freedesktop/portal/desktop/request/$sender/$token"
+  mut request = (dbus.zbus_proxy conn "org.freedesktop.portal.Desktop" path "org.freedesktop.portal.Request")?
+  mut responses = (request.receive_signal "Response")?
+  mut opts: Dict[String, json.Json] = Dict {}
+  opts.insert "handle_token" (json.empty_obj token)
+  opts.insert "directory" (json.empty_obj true)
+  opts.insert "accept_label" (json.empty_obj "Choose")
+  if not current.is_empty
+    mut cur = current.bytes.to_vec
+    cur.push 0
+    opts.insert "current_folder" (json.empty_obj cur)
+  ((conn.call_method (Some "org.freedesktop.portal.Desktop") "/org/freedesktop/portal/desktop" (Some "org.freedesktop.portal.FileChooser") "OpenFile" ("", "Choose a Folder", opts)).map_err (fn (e) = "The desktop's folder chooser isn't available ($e)."))?
+  _le3 = responses.next
+  if _le3.is_none
+    return (Err "The folder chooser closed unexpectedly.")
+  mut msg = (_le3.unwrap)
+  mut (code, results) = msg.body.deserialize?
+  if code != 0
+    return Ok None
+  mut uris: Array[String] = ((results.get "uris").and_then (fn (v) = (Ok v.try_clone.ok?).ok)) ?? []
+  _le4 = uris.first
+  if _le4.is_none
+    return Ok None
+  mut uri = (_le4.unwrap)
+  _sp5 = uri
+  _pfx6 = "file://"
+  mut p = (if (_sp5.starts_with _pfx6) == true then Some _sp5[_pfx6.length:] else None) ?? uri
+  Ok (Some (percent_decode p))
+
+def percent_decode s:String -> String
+  mut b = s.bytes
+  mut out = []
+  mut i = 0
+  while i < b.length
+    if (b[i] == 37) and ((i + 2) < b.length)
+      if let Ok(_ifb7) = _ben_from_str_radix_u8 s[i + 1:i + 3] (16 as i64)
+        mut v = _ifb7
+        out.push v
+        i += 3
+        continue
+    out.push b[i]
+    i += 1
+  out
+

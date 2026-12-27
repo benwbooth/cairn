@@ -1,0 +1,22 @@
+## Auto-ported from notify.rs via ben-port v3 (AST-based Rust/cxx-qt/Leptos -> BenLang LLVM 21).
+import json
+import env
+import dbus
+
+## Cross-platform desktop notifications:
+## - Linux: `org.freedesktop.Notifications` (Hearth's notification server)
+## - macOS: `osascript` Notification Center
+## - Windows: best-effort PowerShell toast
+pub def send summary:String body:String urgent:bool -> ()
+  if (env.get "CAIRN_NO_NOTIFY").is_some or (((env.get "DBUS_SESSION_BUS_ADDRESS").map (fn (v) = v == "disabled:")) ?? false)
+    return ()
+  _le0 = dbus.zbus_session
+  if _le0.is_err
+    return ()
+  mut conn = (_le0.unwrap)
+  mut hints: Dict[String, json.Json] = Dict {}
+  hints.insert "urgency" (json.empty_obj (if (urgent) == true then 2 else 1))
+  hints.insert "desktop-entry" (json.empty_obj "cairn")
+  mut actions: Array[String] = []
+  conn.call_method (Some "org.freedesktop.Notifications") "/org/freedesktop/Notifications" (Some "org.freedesktop.Notifications") "Notify" ("Cairn", 0, "cairn", summary, body, actions, hints, if (urgent) == true then 0 else 6000)
+

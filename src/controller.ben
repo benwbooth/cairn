@@ -1,276 +1,370 @@
-## Direct 1-to-1 port of cairn/src/controller.rs
-import sqlite
-import string
-import core_btrfs
-import core_config
-import core_db
-import core_live
-import core_rclone
-import core_restic
-import core_systemd
+## RPC command dispatcher for Cairn (ported from controller.rs).
+import json
+import fs
+import desktop
+import btrfs
+import hearth
+import live
+import rclone
+import restic
+import secrets
+import systemd
+import mount_browse
+from config import BtrfsPlan, Config, Plan, Repo, Settings, Repo_from_json, Plan_from_json, Settings_from_json, BtrfsPlan_from_json
+from db import Db
 
-struct CairnController
-  cfg: CairnConfig
-  stats: CairnStats
-  operations: Array[OperationRecord]
-  timers: Array[TimerStatus]
-  rclone: RcloneOverview
-  btrfs_info: BtrfsOverview
-  live_ops: Array[LiveOp]
-  selected_snaps: Array[CachedSnapshot]
-  restic_available: bool
-  restic_ver: String
-  active_page: String
-  selected_id: String
-  sidebar_open: bool
-  should_quit: bool
-  dark_theme: bool
-  hovered_action: String
-  scroll_y: i64
-  sheet_scroll_y: i64
-  activity_filter: i64
-  activity_search: String
-  repo_tab: i64
-  plan_tab: i64
-  inspected_unit_title: String
-  inspected_unit_text: String
-  active_sheet: String
-  show_app_menu: bool
-  app_menu_sub: String
-  focused_field: String
-  toast_msg: String
-  toast_err: bool
-  ## RepoSheet form state
-  repo_edit_id: String
-  repo_name: String
-  repo_kind: String
-  repo_rclone_remote: String
-  repo_rclone_path: String
-  repo_uri: String
-  repo_pw_source: String
-  repo_pw: String
-  repo_pw_file: String
-  repo_init_on_save: bool
-  repo_auto_unlock: bool
-  repo_prune_on: bool
-  repo_prune_cal: String
-  repo_prune_unused: String
-  repo_check_on: bool
-  repo_check_cal: String
-  repo_check_subset: String
-  repo_flags: String
-  repo_test_msg: String
-  repo_test_ok: bool
-  ## PlanSheet form state
-  plan_edit_id: String
-  plan_name: String
-  plan_repo_id: String
-  plan_paths_csv: String
-  plan_excludes_csv: String
-  plan_exclude_caches: bool
-  plan_one_fs: bool
-  plan_tags_csv: String
-  plan_sched_preset: String
-  plan_sched_time: String
-  plan_sched_weekday: String
-  plan_sched_custom: String
-  plan_sched_delay: String
-  plan_keep_last: String
-  plan_keep_hourly: String
-  plan_keep_daily: String
-  plan_keep_weekly: String
-  plan_keep_monthly: String
-  plan_keep_yearly: String
-  plan_keep_within: String
-  plan_prune_after: bool
-  ## BtrfsSheet form state
-  btrfs_edit_id: String
-  btrfs_name: String
-  btrfs_source: String
-  btrfs_dest: String
-  btrfs_sched: String
-  btrfs_ro: bool
-  btrfs_pkexec: bool
-  btrfs_keep_last: String
-  btrfs_keep_hourly: String
-  btrfs_keep_daily: String
-  btrfs_keep_weekly: String
-  btrfs_keep_monthly: String
-  ## SettingsSheet form state
-  set_appearance: String
-  set_restic_bin: String
-  set_rclone_bin: String
-  set_notify_ok: bool
-  set_notify_err: bool
-  set_auto_sync: bool
-  ## OpLogSheet / BrowserSheet / ConsoleSheet / ConfirmSheet / HelpWindow
-  oplog_op: OperationRecord
-  browser_is_btrfs: bool
-  browser_repo_id: String
-  browser_snap_id: String
-  browser_path: String
-  browser_filter: String
-  browser_target: String
-  browser_selected: String
-  browser_nodes: Array[SnapshotNode]
-  console_repo_id: String
-  console_cmd: String
-  console_output: String
-  confirm_title: String
-  confirm_msg: String
-  confirm_ok: String
-  confirm_action: String
-  help_tab: i64
+def _ben_trim_start_matches s:String pat:String -> String
+  if pat.is_empty
+    return s
+  mut cur = s
+  while cur.starts_with pat
+    cur = cur[pat.length:]
+  cur
 
-def refresh_state inout ctl:CairnController -> ()
-  ctl.cfg = core_config.load_config
-  ctl.stats = core_db.cairn_load_stats
-  mut db = core_db.open_db
-  ctl.operations = core_db.list_operations db "" "" 100
-  mut snap_repo = ""
-  if ctl.active_page == "repo"
-    snap_repo = ctl.selected_id
-  elif ctl.active_page == "plan"
-    po = core_config.find_plan ctl.cfg ctl.selected_id
-    if po.is_some
-      snap_repo = po.unwrap.repo_id
-  elif not ctl.cfg.repos.is_empty
-    snap_repo = ctl.cfg.repos[0].id
-  if not snap_repo.is_empty
-    ctl.selected_snaps = core_db.list_cached_snapshots db snap_repo ""
-  else
-    ctl.selected_snaps = []
-  sqlite.close db
-  ctl.timers = core_systemd.list_timer_statuses ctl.cfg
-  ctl.rclone = core_rclone.list_remotes ctl.cfg.settings.rclone_binary
-  ctl.btrfs_info = core_btrfs.overview
-  ctl.live_ops = core_live.list_live
-  ctl.restic_ver = core_restic.restic_version ctl.cfg
-  ctl.restic_available = not ctl.restic_ver.is_empty
+def _ben_trim_end_matches s:String pat:String -> String
+  if pat.is_empty
+    return s
+  mut cur = s
+  while cur.ends_with pat
+    cur = cur[0:(cur.length - pat.length)]
+  cur
 
-def cairn_controller_new -> CairnController
-  cfg = core_config.load_config
-  stats = core_db.cairn_load_stats
-  mut db = core_db.open_db
-  ops = core_db.list_operations db "" "" 100
-  mut snaps: Array[CachedSnapshot] = []
-  if not cfg.repos.is_empty
-    snaps = core_db.list_cached_snapshots db cfg.repos[0].id ""
-  sqlite.close db
-  timers = core_systemd.list_timer_statuses cfg
-  rclone = core_rclone.list_remotes cfg.settings.rclone_binary
-  btrfs_info = core_btrfs.overview
-  live_ops = core_live.list_live
-  rver = core_restic.restic_version cfg
-  CairnController {
-    cfg: cfg,
-    stats: stats,
-    operations: ops,
-    timers: timers,
-    rclone: rclone,
-    btrfs_info: btrfs_info,
-    live_ops: live_ops,
-    selected_snaps: snaps,
-    restic_available: not rver.is_empty,
-    restic_ver: rver,
-    active_page: "overview",
-    selected_id: "",
-    sidebar_open: true,
-    should_quit: false,
-    dark_theme: true,
-    hovered_action: "",
-    scroll_y: 0,
-    sheet_scroll_y: 0,
-    activity_filter: 0,
-    activity_search: "",
-    repo_tab: 0,
-    plan_tab: 0,
-    inspected_unit_title: "",
-    inspected_unit_text: "",
-    active_sheet: "",
-    show_app_menu: false,
-    app_menu_sub: "",
-    focused_field: "",
-    toast_msg: "",
-    toast_err: false,
-    repo_edit_id: "",
-    repo_name: "",
-    repo_kind: "rclone",
-    repo_rclone_remote: "",
-    repo_rclone_path: "Backups/cairn",
-    repo_uri: "",
-    repo_pw_source: "keyring",
-    repo_pw: "",
-    repo_pw_file: "",
-    repo_init_on_save: true,
-    repo_auto_unlock: true,
-    repo_prune_on: false,
-    repo_prune_cal: "Sun *-*-* 03:30:00",
-    repo_prune_unused: "5%",
-    repo_check_on: false,
-    repo_check_cal: "Mon *-*-* 04:00:00",
-    repo_check_subset: "5%",
-    repo_flags: "",
-    repo_test_msg: "",
-    repo_test_ok: false,
-    plan_edit_id: "",
-    plan_name: "",
-    plan_repo_id: "",
-    plan_paths_csv: "",
-    plan_excludes_csv: "**/.cache/**,**/node_modules/**",
-    plan_exclude_caches: true,
-    plan_one_fs: false,
-    plan_tags_csv: "",
-    plan_sched_preset: "daily",
-    plan_sched_time: "02:00",
-    plan_sched_weekday: "Sun",
-    plan_sched_custom: "",
-    plan_sched_delay: "300",
-    plan_keep_last: "5",
-    plan_keep_hourly: "24",
-    plan_keep_daily: "14",
-    plan_keep_weekly: "8",
-    plan_keep_monthly: "12",
-    plan_keep_yearly: "3",
-    plan_keep_within: "",
-    plan_prune_after: false,
-    btrfs_edit_id: "",
-    btrfs_name: "",
-    btrfs_source: "/home",
-    btrfs_dest: "/home/.snapshots",
-    btrfs_sched: "hourly",
-    btrfs_ro: true,
-    btrfs_pkexec: false,
-    btrfs_keep_last: "5",
-    btrfs_keep_hourly: "24",
-    btrfs_keep_daily: "7",
-    btrfs_keep_weekly: "4",
-    btrfs_keep_monthly: "6",
-    set_appearance: cfg.settings.appearance,
-    set_restic_bin: cfg.settings.restic_binary,
-    set_rclone_bin: cfg.settings.rclone_binary,
-    set_notify_ok: cfg.settings.notify_success,
-    set_notify_err: cfg.settings.notify_error,
-    set_auto_sync: cfg.settings.systemd_auto_sync,
-    oplog_op: OperationRecord { id: 0, kind: "", repo_id: "" },
-    browser_is_btrfs: false,
-    browser_repo_id: "",
-    browser_snap_id: "",
-    browser_path: "/",
-    browser_filter: "",
-    browser_target: "/tmp/cairn-restore",
-    browser_selected: "",
-    browser_nodes: [],
-    console_repo_id: "",
-    console_cmd: "snapshots",
-    console_output: "",
-    confirm_title: "",
-    confirm_msg: "",
-    confirm_ok: "Confirm",
-    confirm_action: "",
-    help_tab: 0
-  }
+def _ben_utf8_chars s:String -> Array[String]
+  mut out: Array[String] = []
+  n = s.length
+  mut i: i64 = 0
+  while i < n
+    b = str_byte_at s i
+    mut step: i64 = 1
+    if (b & 248) == 240
+      step = 4
+    elif (b & 240) == 224
+      step = 3
+    elif (b & 224) == 192
+      step = 2
+    mut end = i + step
+    if end > n
+      end = n
+    out.push s[i:end]
+    i = end
+  out
 
-def show_toast inout ctl:CairnController msg:String is_err:bool -> ()
-  ctl.toast_msg = msg
-  ctl.toast_err = is_err
+pub def dispatch cmd:String args:json.Json -> Result[(json.Json, bool), String]
+  match cmd
+    "generate_password" ->
+      Ok ((Dict { "password": secrets.generate_password }), false)
+    "rclone_remotes" ->
+      mut cfg = Config.load?
+      Ok ((json.try_parse ((rclone.list_remotes cfg.settings.rclone_binary).to_json))?, false)
+    "rclone_ls" ->
+      mut cfg = Config.load?
+      mut remote = args["remote"].as_str ?? ""
+      mut p = _ben_trim_end_matches (_ben_trim_start_matches (args["path"].as_str ?? "").trim "/") "/"
+      match rclone.list_dirs cfg.settings.rclone_binary remote p
+        Ok(dirs) -> Ok ((Dict { "dirs": dirs, "listed_path": p }), false)
+        Err(e) ->
+          if not p.is_empty
+            mut dirs = (rclone.list_dirs cfg.settings.rclone_binary remote "")?
+            Ok ((Dict { "dirs": dirs, "listed_path": "" }), false)
+          else
+            Err e
+    "hearth_google_ls" ->
+      mut cfg = Config.load?
+      mut acc_id = args["account_id"].as_str ?? ""
+      mut p = _ben_trim_end_matches (_ben_trim_start_matches (args["path"].as_str ?? "").trim "/") "/"
+      mut he = (hearth.HearthDriveEnv.start acc_id)?
+      match rclone.list_dirs_with_env cfg.settings.rclone_binary hearth.VIRTUAL_REMOTE p he.env_vars
+        Ok(dirs) -> Ok ((Dict { "dirs": dirs, "listed_path": p }), false)
+        Err(e) ->
+          if not p.is_empty
+            mut dirs = (rclone.list_dirs_with_env cfg.settings.rclone_binary hearth.VIRTUAL_REMOTE "" he.env_vars)?
+            Ok ((Dict { "dirs": dirs, "listed_path": "" }), false)
+          else
+            Err e
+    "hearth_google_signin" ->
+      mut acc_id = args["account_id"].as_str ?? ""
+      (hearth.sign_in_again acc_id)?
+      Ok ((Dict { "started": true }), false)
+    "rclone_test" ->
+      mut cfg = Config.load?
+      mut remote = args["remote"].as_str ?? ""
+      mut msg = (rclone.test_remote cfg.settings.rclone_binary remote)?
+      Ok ((Dict { "message": msg }), false)
+    "open_hearth_cloud_drives" ->
+      mut arg = args["arg"].as_str ?? "clouddrives:add"
+      mut opened = rclone.open_hearth_cloud_drives arg
+      Ok ((Dict { "opened": opened }), false)
+    "test_repo" ->
+      mut cfg = Config.load?
+      mut repo: Repo = (Repo_from_json (json.stringify args["repo"]))?
+      repo.normalize
+      mut pw = args["password"].as_str
+      mut res = restic.test_repo cfg repo pw
+      Ok ((json.try_parse (res.to_json))?, false)
+    "save_repo" ->
+      mut cfg = Config.load?
+      mut repo: Repo = (Repo_from_json (json.stringify args["repo"]))?
+      mut was_existing = (not repo.id.is_empty) and (cfg.repo repo.id).is_some
+      mut pw = args["password"].as_str ?? ""
+      mut do_init = args["init"].as_bool ?? false
+      mut saved = (cfg.upsert_repo repo)?
+      if do_init
+        (restic.init_repo cfg saved (if pw.is_empty then None else (Some pw)))?
+      if (not pw.is_empty) and (saved.password_source == "keyring")
+        (secrets.save_password saved.id saved.name pw)?
+      elif ((not was_existing) and (saved.password_source == "keyring")) and (not (secrets.has_password saved))
+        return Err "Enter or generate a repository password."
+      cfg.save?
+      if cfg.settings.systemd_auto_sync
+        _ = systemd.sync_timers cfg
+      if not do_init
+        _ = restic.refresh_snapshots cfg saved
+      Ok ((json.try_parse (saved.to_json))?, true)
+    "delete_repo" ->
+      mut id = (if args["id"].as_str.is_some then Ok (args["id"].as_str.unwrap) else Err "missing id")?
+      mut cfg = Config.load?
+      (cfg.remove_repo id)?
+      cfg.save?
+      _ = secrets.delete_password id
+      if let Ok(db) = Db.open
+        _ = db.delete_repo_cache id
+      if cfg.settings.systemd_auto_sync
+        _ = systemd.sync_timers cfg
+      Ok ((Dict { "deleted": id }), true)
+    "init_repo" ->
+      mut id = (if args["id"].as_str.is_some then Ok (args["id"].as_str.unwrap) else Err "missing id")?
+      mut cfg = Config.load?
+      mut repo = (if (cfg.repo id).is_some then Ok ((cfg.repo id).unwrap) else Err "Repository not found")?
+      mut op_id = (restic.init_repo cfg repo None)?
+      Ok ((Dict { "op_id": op_id }), true)
+    "save_plan" ->
+      mut cfg = Config.load?
+      mut plan: Plan = (Plan_from_json (json.stringify args["plan"]))?
+      mut saved = (cfg.upsert_plan plan)?
+      cfg.save?
+      mut sync = if cfg.settings.systemd_auto_sync then (systemd.sync_timers cfg).ok else None
+      Ok ((Dict { "plan": saved, "systemd": sync }), true)
+    "delete_plan" ->
+      mut id = (if args["id"].as_str.is_some then Ok (args["id"].as_str.unwrap) else Err "missing id")?
+      mut cfg = Config.load?
+      (cfg.remove_plan id)?
+      cfg.save?
+      if cfg.settings.systemd_auto_sync
+        _ = systemd.sync_timers cfg
+      Ok ((Dict { "deleted": id }), true)
+    "run_plan" ->
+      mut id = (if args["id"].as_str.is_some then Ok (args["id"].as_str.unwrap) else Err "missing id")?
+      mut dry_run = args["dry_run"].as_bool ?? false
+      mut cfg = Config.load?
+      mut plan = (if (cfg.plan id).is_some then Ok ((cfg.plan id).unwrap) else Err "Plan not found")?
+      mut outcome = (restic.run_plan cfg plan "manual" dry_run None)?
+      if outcome.status == "error"
+        return Err "${outcome.error}"
+      Ok ((json.try_parse (outcome.to_json))?, true)
+    "refresh_snapshots" ->
+      mut id = (if args["repo_id"].as_str.is_some then Ok (args["repo_id"].as_str.unwrap) else Err "missing repo_id")?
+      mut cfg = Config.load?
+      mut repo = (if (cfg.repo id).is_some then Ok ((cfg.repo id).unwrap) else Err "Repository not found")?
+      mut snaps = (restic.refresh_snapshots cfg repo)?
+      Ok ((json.try_parse (snaps.to_json))?, true)
+    "ls_snapshot" ->
+      mut repo_id = (if args["repo_id"].as_str.is_some then Ok (args["repo_id"].as_str.unwrap) else Err "missing repo_id")?
+      mut snap_id = (if args["snapshot_id"].as_str.is_some then Ok (args["snapshot_id"].as_str.unwrap) else Err "missing snapshot_id")?
+      mut p = args["path"].as_str ?? "/"
+      mut cfg = Config.load?
+      mut repo = (if (cfg.repo repo_id).is_some then Ok ((cfg.repo repo_id).unwrap) else Err "Repository not found")?
+      mut nodes = (restic.ls_snapshot cfg repo snap_id p)?
+      Ok ((Dict { "nodes": nodes }), false)
+    "open_snapshot_in_files" ->
+      mut repo_id = (if args["repo_id"].as_str.is_some then Ok (args["repo_id"].as_str.unwrap) else Err "missing repo_id")?
+      mut snap_id = (if args["snapshot_id"].as_str.is_some then Ok (args["snapshot_id"].as_str.unwrap) else Err "missing snapshot_id")?
+      mut p = args["path"].as_str ?? "/"
+      mut cfg = Config.load?
+      mut repo = (if (cfg.repo repo_id).is_some then Ok ((cfg.repo repo_id).unwrap) else Err "Repository not found")?
+      mut local = (mount_browse.snapshot_dir_path cfg repo snap_id p)?
+      mut local_s = local.to_string_lossy
+      desktop.open_file local_s
+      Ok ((Dict { "path": local_s }), false)
+    "restore_snapshot" ->
+      mut repo_id = (if args["repo_id"].as_str.is_some then Ok (args["repo_id"].as_str.unwrap) else Err "missing repo_id")?
+      mut snap_id = (if args["snapshot_id"].as_str.is_some then Ok (args["snapshot_id"].as_str.unwrap) else Err "missing snapshot_id")?
+      mut target = (if args["target"].as_str.is_some then Ok (args["target"].as_str.unwrap) else Err "missing target")?
+      mut includes: Array[String] = (args["includes"].as_array.map (fn (a) = a.filter_map (fn (v) = v.as_str))) ?? []
+      mut cfg = Config.load?
+      mut repo = (if (cfg.repo repo_id).is_some then Ok ((cfg.repo repo_id).unwrap) else Err "Repository not found")?
+      mut op_id = (restic.restore_snapshot cfg repo snap_id target includes "manual")?
+      Ok ((Dict { "op_id": op_id, "target": target }), true)
+    "forget_snapshot" ->
+      mut repo_id = (if args["repo_id"].as_str.is_some then Ok (args["repo_id"].as_str.unwrap) else Err "missing repo_id")?
+      mut snap_id = (if args["snapshot_id"].as_str.is_some then Ok (args["snapshot_id"].as_str.unwrap) else Err "missing snapshot_id")?
+      mut prune = args["prune"].as_bool ?? false
+      mut cfg = Config.load?
+      mut repo = (if (cfg.repo repo_id).is_some then Ok ((cfg.repo repo_id).unwrap) else Err "Repository not found")?
+      mut op_id = (restic.forget_snapshot cfg repo snap_id prune)?
+      Ok ((Dict { "op_id": op_id }), true)
+    "forget_plan" ->
+      mut plan_id = (if args["plan_id"].as_str.is_some then Ok (args["plan_id"].as_str.unwrap) else Err "missing plan_id")?
+      mut cfg = Config.load?
+      mut plan = (if (cfg.plan plan_id).is_some then Ok ((cfg.plan plan_id).unwrap) else Err "Plan not found")?
+      mut repo = (if (cfg.repo plan.repo_id).is_some then Ok ((cfg.repo plan.repo_id).unwrap) else Err "Repository not found")?
+      mut op_id = (restic.forget_plan cfg repo plan "manual")?
+      Ok ((Dict { "op_id": op_id }), true)
+    "prune_repo" ->
+      mut id = (if args["repo_id"].as_str.is_some then Ok (args["repo_id"].as_str.unwrap) else Err "missing repo_id")?
+      mut cfg = Config.load?
+      mut repo = (if (cfg.repo id).is_some then Ok ((cfg.repo id).unwrap) else Err "Repository not found")?
+      mut op_id = (restic.prune_repo cfg repo "manual")?
+      Ok ((Dict { "op_id": op_id }), true)
+    "check_repo" ->
+      mut id = (if args["repo_id"].as_str.is_some then Ok (args["repo_id"].as_str.unwrap) else Err "missing repo_id")?
+      mut subset = args["subset"].as_str
+      mut cfg = Config.load?
+      mut repo = (if (cfg.repo id).is_some then Ok ((cfg.repo id).unwrap) else Err "Repository not found")?
+      mut op_id = (restic.check_repo cfg repo subset "manual")?
+      Ok ((Dict { "op_id": op_id }), true)
+    "unlock_repo" ->
+      mut id = (if args["repo_id"].as_str.is_some then Ok (args["repo_id"].as_str.unwrap) else Err "missing repo_id")?
+      mut cfg = Config.load?
+      mut repo = (if (cfg.repo id).is_some then Ok ((cfg.repo id).unwrap) else Err "Repository not found")?
+      mut op_id = (restic.unlock_repo cfg repo "manual")?
+      Ok ((Dict { "op_id": op_id }), true)
+    "stats_repo" ->
+      mut id = (if args["repo_id"].as_str.is_some then Ok (args["repo_id"].as_str.unwrap) else Err "missing repo_id")?
+      mut cfg = Config.load?
+      mut repo = (if (cfg.repo id).is_some then Ok ((cfg.repo id).unwrap) else Err "Repository not found")?
+      mut st = (restic.stats_repo cfg repo)?
+      Ok ((json.try_parse (st.to_json))?, true)
+    "raw_command" ->
+      mut id = (if args["repo_id"].as_str.is_some then Ok (args["repo_id"].as_str.unwrap) else Err "missing repo_id")?
+      mut raw = (args["command"].as_str ?? "").trim
+      mut parts = split_shell_words raw
+      mut cfg = Config.load?
+      mut repo = (if (cfg.repo id).is_some then Ok ((cfg.repo id).unwrap) else Err "Repository not found")?
+      mut (code, output) = (restic.raw_command cfg repo parts)?
+      Ok ((Dict { "code": code, "output": output }), true)
+    "cancel_op" ->
+      mut id = (if args["op_id"].as_i64.is_some then Ok (args["op_id"].as_i64.unwrap) else Err "missing op_id")?
+      (live.cancel_op id)?
+      Ok ((Dict { "cancelled": id }), false)
+    "get_operation" ->
+      mut id = (if args["op_id"].as_i64.is_some then Ok (args["op_id"].as_i64.unwrap) else Err "missing op_id")?
+      mut db = Db.open?
+      mut op = (db.get_operation id)?
+      Ok ((json.try_parse (op.to_json))?, false)
+    "delete_operation" ->
+      mut id = (if args["op_id"].as_i64.is_some then Ok (args["op_id"].as_i64.unwrap) else Err "missing op_id")?
+      mut db = Db.open?
+      mut removed = (db.delete_operation id)?
+      Ok ((Dict { "removed": removed }), true)
+    "clear_errors" ->
+      mut db = Db.open?
+      mut removed = db.clear_errors?
+      Ok ((Dict { "removed": removed }), true)
+    "clear_operations" ->
+      mut db = Db.open?
+      mut removed = db.clear_operations?
+      Ok ((Dict { "removed": removed }), true)
+    "sync_timers" ->
+      mut cfg = Config.load?
+      mut rep = (systemd.sync_timers cfg)?
+      Ok ((json.try_parse (rep.to_json))?, true)
+    "validate_calendar" ->
+      mut expr = args["expr"].as_str ?? ""
+      mut (norm, next) = (systemd.validate_calendar expr)?
+      Ok ((Dict { "normalized": norm, "next": next }), false)
+    "read_unit_file" ->
+      mut p = args["path"].as_str ?? ""
+      mut content = (fs.read_text p) ?? "(Unit file not generated yet — click Sync Timers)"
+      Ok ((Dict { "content": content }), false)
+    "save_settings" ->
+      mut cfg = Config.load?
+      mut s: Settings = (Settings_from_json (json.stringify args["settings"]))?
+      cfg.settings = s
+      cfg.save?
+      if cfg.settings.systemd_auto_sync
+        _ = systemd.sync_timers cfg
+      Ok ((json.try_parse (cfg.settings.to_json))?, true)
+    "save_btrfs_plan" ->
+      mut cfg = Config.load?
+      mut plan: BtrfsPlan = (BtrfsPlan_from_json (json.stringify args["plan"]))?
+      mut saved = (cfg.upsert_btrfs_plan plan)?
+      cfg.save?
+      mut sync = if cfg.settings.systemd_auto_sync then (systemd.sync_timers cfg).ok else None
+      Ok ((Dict { "plan": saved, "systemd": sync }), true)
+    "delete_btrfs_plan" ->
+      mut id = (if args["id"].as_str.is_some then Ok (args["id"].as_str.unwrap) else Err "missing id")?
+      mut cfg = Config.load?
+      (cfg.remove_btrfs_plan id)?
+      cfg.save?
+      if cfg.settings.systemd_auto_sync
+        _ = systemd.sync_timers cfg
+      Ok ((Dict { "deleted": id }), true)
+    "btrfs_snap" ->
+      mut id = (if args["id"].as_str.is_some then Ok (args["id"].as_str.unwrap) else Err "missing id")?
+      mut cfg = Config.load?
+      mut plan = (btrfs.find_plan cfg id)?
+      mut snap = (btrfs.take_snapshot cfg plan "manual")?
+      Ok ((json.try_parse (snap.to_json))?, true)
+    "btrfs_retention" ->
+      mut id = (if args["id"].as_str.is_some then Ok (args["id"].as_str.unwrap) else Err "missing id")?
+      mut cfg = Config.load?
+      mut plan = (btrfs.find_plan cfg id)?
+      mut removed = (btrfs.apply_retention plan)?
+      Ok ((Dict { "removed": removed }), true)
+    "btrfs_ls" ->
+      mut id = (if args["plan_id"].as_str.is_some then Ok (args["plan_id"].as_str.unwrap) else Err "missing plan_id")?
+      mut snap = (if args["snapshot"].as_str.is_some then Ok (args["snapshot"].as_str.unwrap) else Err "missing snapshot")?
+      mut p = args["path"].as_str ?? "/"
+      mut cfg = Config.load?
+      mut plan = (btrfs.find_plan cfg id)?
+      mut nodes = (btrfs.ls_snapshot plan snap p)?
+      Ok ((Dict { "nodes": nodes }), false)
+    "btrfs_restore" ->
+      mut id = (if args["plan_id"].as_str.is_some then Ok (args["plan_id"].as_str.unwrap) else Err "missing plan_id")?
+      mut snap = (if args["snapshot"].as_str.is_some then Ok (args["snapshot"].as_str.unwrap) else Err "missing snapshot")?
+      mut target = (if args["target"].as_str.is_some then Ok (args["target"].as_str.unwrap) else Err "missing target")?
+      mut ps: Array[String] = (args["paths"].as_array.map (fn (a) = a.filter_map (fn (v) = v.as_str))) ?? []
+      mut cfg = Config.load?
+      mut plan = (btrfs.find_plan cfg id)?
+      mut op_id = (btrfs.restore_files plan snap target ps)?
+      Ok ((Dict { "op_id": op_id, "target": target }), true)
+    "btrfs_delete_snapshot" ->
+      mut id = (if args["plan_id"].as_str.is_some then Ok (args["plan_id"].as_str.unwrap) else Err "missing plan_id")?
+      mut snap = (if args["snapshot"].as_str.is_some then Ok (args["snapshot"].as_str.unwrap) else Err "missing snapshot")?
+      mut cfg = Config.load?
+      mut plan = (btrfs.find_plan cfg id)?
+      (btrfs.delete_snapshot plan snap)?
+      Ok ((Dict { "deleted": snap }), true)
+    "btrfs_clone_writable" ->
+      mut id = (if args["plan_id"].as_str.is_some then Ok (args["plan_id"].as_str.unwrap) else Err "missing plan_id")?
+      mut snap = (if args["snapshot"].as_str.is_some then Ok (args["snapshot"].as_str.unwrap) else Err "missing snapshot")?
+      mut target = (if args["target"].as_str.is_some then Ok (args["target"].as_str.unwrap) else Err "missing target")?
+      mut cfg = Config.load?
+      mut plan = (btrfs.find_plan cfg id)?
+      (btrfs.clone_writable plan snap target)?
+      Ok ((Dict { "target": target }), false)
+    _ ->
+      Err "unknown command '$cmd'"
+
+def split_shell_words s:String -> Array[String]
+  mut out: Array[String] = []
+  mut cur = ""
+  mut quote: Option[String] = None
+  for ch in _ben_utf8_chars s
+    if let Some(q) = quote
+      if ch == q
+        quote = None
+      else
+        cur += ch
+    else
+      if ch == "'" or ch == "\""
+        quote = Some ch
+      elif ch.is_whitespace
+        if not cur.is_empty
+          out.push cur
+          cur = ""
+      else
+        cur += ch
+  if not cur.is_empty
+    out.push cur
+  out

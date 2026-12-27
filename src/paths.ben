@@ -1,0 +1,76 @@
+## Auto-ported from paths.rs via ben-port v3 (AST-based Rust/cxx-qt/Leptos -> BenLang LLVM 21).
+import env
+import path
+import libc
+
+pub def home_dir -> Path
+  _tv0 = if ((((env.get "HOME").or_else (fn () = env.get "USERPROFILE")).map (fn (_p) = Path _p)).is_some) == true then (((env.get "HOME").or_else (fn () = env.get "USERPROFILE")).map (fn (_p) = Path _p)).unwrap else (env.temp_dir ())
+  _tv0
+
+pub def config_home -> Path
+  (((env.get "XDG_CONFIG_HOME").filter (fn (v) = not v.is_empty)).map (fn (_p) = Path _p)) ?? (home_dir.join ".config")
+
+pub def state_home -> Path
+  (((env.get "XDG_STATE_HOME").filter (fn (v) = not v.is_empty)).map (fn (_p) = Path _p)) ?? (home_dir.join ".local/state")
+
+pub def cache_home -> Path
+  (((env.get "XDG_CACHE_HOME").filter (fn (v) = not v.is_empty)).map (fn (_p) = Path _p)) ?? (home_dir.join ".cache")
+
+pub def runtime_dir -> Path
+  if let Some(_ifb1) = (env.get "CAIRN_RUNTIME_DIR").filter (fn (v) = not v.is_empty)
+    mut p = _ifb1
+    return Path p
+  if let Some(_ifb2) = (env.get "XDG_RUNTIME_DIR").filter (fn (v) = not v.is_empty)
+    mut p = _ifb2
+    return (Path p).join "cairn"
+  mut uid = libc.geteuid
+  env.temp_dir.join "cairn-$uid"
+
+pub def config_dir -> Path
+  if let Some(_ifb3) = (env.get "CAIRN_CONFIG_DIR").filter (fn (v) = not v.is_empty)
+    mut p = _ifb3
+    return Path p
+  config_home.join "cairn"
+
+pub def state_dir -> Path
+  if let Some(_ifb4) = (env.get "CAIRN_STATE_DIR").filter (fn (v) = not v.is_empty)
+    mut p = _ifb4
+    return Path p
+  state_home.join "cairn"
+
+pub def config_file -> Path
+  config_dir.join "config.json"
+
+pub def db_file -> Path
+  state_dir.join "cairn.db"
+
+pub def secrets_dir -> Path
+  state_dir.join "secrets"
+
+pub def live_dir -> Path
+  runtime_dir.join "live"
+
+pub def systemd_user_dir -> Path
+  if let Some(_ifb5) = (env.get "CAIRN_SYSTEMD_DIR").filter (fn (v) = not v.is_empty)
+    mut p = _ifb5
+    return Path p
+  config_home.join "systemd/user"
+
+pub def restic_cache_dir -> Path
+  cache_home.join "restic"
+
+pub def hearth_settings_file -> Path
+  config_home.join "hearth/settings.json"
+
+## Locate a bundled helper binary (`restic`, `rclone`) shipped inside Cairn's
+## package (next to `cairn` on Windows/macOS/Flatpak, or under
+## `../libexec/cairn/` in AppImage).
+pub def find_bundled_tool name:String -> Option[Path]
+  mut exe = env.current_exe.ok?
+  mut bin_dir = (Some (exe.parent))?
+  mut file = name
+  for candidate in [bin_dir.join file, (((bin_dir.join "..").join "libexec").join "cairn").join file]
+    if candidate.is_file
+      return Some candidate
+  None
+

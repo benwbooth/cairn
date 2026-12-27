@@ -1,0 +1,358 @@
+## Auto-ported from lib.rs via ben-port v3 (AST-based Rust/cxx-qt/Leptos -> BenLang LLVM 21).
+import json
+import fs
+import env
+import btrfs
+import calendar
+import app_cli as cli
+import config
+import db
+import demo
+import hearth
+import live
+import mount_browse
+import notify
+import paths
+import rclone
+import restic
+import secrets
+import systemd
+from config import Config
+from db import Db
+from fs import TempDir
+from config import RetentionPolicy
+
+## `cairn-core`: Cairn's headless backup engine (no Qt dependencies).
+## 
+## Coordinates restic repositories, Hearth rclone cloud drives, encrypted
+## password storage (oo7 Secret Service keyring + 0600 fallback), shared
+## SQLite history & snapshot cache, live progress tracking, desktop
+## notifications, and `systemd --user` timers.
+## Build the full status JSON snapshot consumed by both the Qt GUI and `cairn status --json`.
+pub def full_state_json -> Result[json.Json, String]
+  mut cfg = if ((env.get "CAIRN_DEMO").is_some) == true then demo.ensure_demo_setup? else Config.load?
+  mut db = Db.open?
+  mut ops = (db.list_operations None None 100)?
+  mut live_ops = live.list_live
+  mut timers = systemd.list_timer_statuses cfg
+  mut rclone_info = rclone.list_remotes cfg.settings.rclone_binary
+  mut restic_ver = (restic.version cfg) ?? ""
+  mut cfg_repos_j: Array[json.Json] = []
+  mut cri: i64 = 0
+  while cri < cfg.repos.length
+    cfg_repos_j.push cfg.repos[cri].to_json_obj
+    cri += 1
+  mut cfg_plans_j: Array[json.Json] = []
+  mut cpi: i64 = 0
+  while cpi < cfg.plans.length
+    cfg_plans_j.push (json.parse cfg.plans[cpi].to_json)
+    cpi += 1
+  mut cfg_btrfs_j: Array[json.Json] = []
+  mut cbi: i64 = 0
+  while cbi < cfg.btrfs_plans.length
+    cfg_btrfs_j.push (json.parse cfg.btrfs_plans[cbi].to_json)
+    cbi += 1
+  cfg_j = json.from_entries [
+    ("version", json.from_i64 (cfg.version as i64)),
+    ("repos", json.from_array cfg_repos_j),
+    ("plans", json.from_array cfg_plans_j),
+    ("btrfs_plans", json.from_array cfg_btrfs_j),
+    ("settings", json.parse cfg.settings.to_json)
+  ]
+  mut repos_out: Array[json.Json] = []
+  mut ri: i64 = 0
+  while ri < cfg.repos.length
+    rid = "${cfg.repos[ri].id}"
+    mut stats = (db.get_repo_stats rid)?
+    mut snaps = (db.list_cached_snapshots (Some rid) None)?
+    mut snaps_j: Array[json.Json] = []
+    mut si: i64 = 0
+    while si < snaps.length
+      snaps_j.push (json.parse snaps[si].to_json)
+      si += 1
+    mut stats_j = json.null_val ()
+    if let Some(st) = stats
+      stats_j = json.parse st.to_json
+    repos_out.push (json.from_entries [
+      ("repo", cfg.repos[ri].to_json_obj),
+      ("has_password", json.from_bool (secrets.has_password cfg.repos[ri])),
+      ("stats", stats_j),
+      ("snapshots_count", json.from_i64 snaps.length),
+      ("snapshots", json.from_array snaps_j)
+    ])
+    ri += 1
+  mut plans_out: Array[json.Json] = []
+  mut pi: i64 = 0
+  while pi < cfg.plans.length
+    pid = "${cfg.plans[pi].id}"
+    prepo = "${cfg.plans[pi].repo_id}"
+    mut last = (db.last_plan_backup pid)?
+    mut timer_j = json.null_val ()
+    mut ti: i64 = 0
+    while ti < timers.length
+      if timers[ti].kind == "plan" and timers[ti].target_id == pid
+        timer_j = json.parse timers[ti].to_json
+        break
+      ti += 1
+    mut running_j = json.null_val ()
+    mut li: i64 = 0
+    while li < live_ops.length
+      if live_ops[li].plan_id == (Some pid)
+        running_j = json.parse live_ops[li].to_json
+        break
+      li += 1
+    mut snaps = (db.list_cached_snapshots (Some prepo) (Some pid))?
+    mut last_j = json.null_val ()
+    if let Some(lb) = last
+      last_j = json.parse lb.to_json
+    plans_out.push (json.from_entries [
+      ("plan", json.parse cfg.plans[pi].to_json),
+      ("schedule_summary", json.from_str cfg.plans[pi].schedule.human_summary),
+      ("retention_summary", json.from_str cfg.plans[pi].retention.human_summary),
+      ("last_backup", last_j),
+      ("timer", timer_j),
+      ("running", running_j),
+      ("snapshots_count", json.from_i64 snaps.length)
+    ])
+    pi += 1
+  mut exclude_presets: Array[json.Json] = []
+  for preset in config.exclude_presets
+    mut pats_j: Array[json.Json] = []
+    for pat in preset.2
+      pats_j.push (json.from_str pat)
+    exclude_presets.push (json.from_entries [
+      ("name", json.from_str preset.0),
+      ("description", json.from_str preset.1),
+      ("patterns", json.from_array pats_j)
+    ])
+  mut btrfs_info = btrfs.overview
+  mut btrfs_out: Array[json.Json] = []
+  mut bi: i64 = 0
+  while bi < cfg.btrfs_plans.length
+    bpid = "${cfg.btrfs_plans[bi].id}"
+    mut snaps = btrfs.list_snapshots cfg.btrfs_plans[bi]
+    mut snaps_j: Array[json.Json] = []
+    mut bsi: i64 = 0
+    while bsi < snaps.length
+      snaps_j.push (json.parse snaps[bsi].to_json)
+      bsi += 1
+    mut timer_j = json.null_val ()
+    mut bti: i64 = 0
+    while bti < timers.length
+      if timers[bti].kind == "btrfs" and timers[bti].target_id == bpid
+        timer_j = json.parse timers[bti].to_json
+        break
+      bti += 1
+    btrfs_out.push (json.from_entries [
+      ("plan", json.parse cfg.btrfs_plans[bi].to_json),
+      ("schedule_summary", json.from_str cfg.btrfs_plans[bi].schedule.human_summary),
+      ("retention_summary", json.from_str cfg.btrfs_plans[bi].retention_summary),
+      ("timer", timer_j),
+      ("snapshots_count", json.from_i64 snaps.length),
+      ("snapshots", json.from_array snaps_j)
+    ])
+    bi += 1
+  mut ops_j: Array[json.Json] = []
+  mut oi: i64 = 0
+  while oi < ops.length
+    ops_j.push (json.parse ops[oi].to_json)
+    oi += 1
+  mut live_j: Array[json.Json] = []
+  mut lvi: i64 = 0
+  while lvi < live_ops.length
+    live_j.push (json.parse live_ops[lvi].to_json)
+    lvi += 1
+  mut timers_j: Array[json.Json] = []
+  mut tmi: i64 = 0
+  while tmi < timers.length
+    timers_j.push (json.parse timers[tmi].to_json)
+    tmi += 1
+  Ok (json.from_entries [
+    ("config", cfg_j),
+    ("repos", json.from_array repos_out),
+    ("plans", json.from_array plans_out),
+    ("btrfs", json.parse btrfs_info.to_json),
+    ("btrfs_plans", json.from_array btrfs_out),
+    ("operations", json.from_array ops_j),
+    ("live", json.from_array live_j),
+    ("timers", json.from_array timers_j),
+    ("scheduler_backend", json.from_str systemd.scheduler_backend_name),
+    ("rclone", json.parse rclone_info.to_json),
+    ("hearth_accounts", json.parse hearth.overview.to_json),
+    ("restic_available", json.from_bool (not restic_ver.is_empty)),
+    ("restic_version", json.from_str restic_ver),
+    ("exclude_presets", json.from_array exclude_presets)
+  ])
+
+static ENV_LOCK: Mutex[()] = Mutex.new ()
+def setup_env -> TempDir
+  mut dir = fs.TempDir.new.unwrap
+  env.set_var "CAIRN_CONFIG_DIR" (dir.path.join "config")
+  env.set_var "CAIRN_STATE_DIR" (dir.path.join "state")
+  env.set_var "CAIRN_RUNTIME_DIR" (dir.path.join "runtime")
+  env.set_var "CAIRN_SYSTEMD_DIR" (dir.path.join "systemd")
+  env.set_var "XDG_CACHE_HOME" (dir.path.join "cache")
+  env.set_var "CAIRN_NO_KEYRING" "1"
+  env.set_var "CAIRN_NO_NOTIFY" "1"
+  env.set_var "CAIRN_NO_SYSTEMCTL" "1"
+  env.remove_var "CAIRN_DEMO"
+  dir
+
+@test
+def test_schedule_and_retention_formatting -> ()
+  mut _su2 = config.Schedule.default
+  _su2.enabled = true
+  _su2.preset = "daily"
+  _su2.time = "03:15"
+  mut s = _su2
+  assert_eq s.to_on_calendar.as_deref (Some "*-*-* 03:15:00")
+  assert_eq s.human_summary "Daily at 03:15"
+  mut _su3 = config.Schedule.default
+  _su3.enabled = true
+  _su3.preset = "weekly"
+  _su3.weekday = "wed"
+  _su3.time = "22:30"
+  mut w = _su3
+  assert_eq w.to_on_calendar.as_deref (Some "Wed *-*-* 22:30:00")
+  mut ret = RetentionPolicy.default_val
+  mut args = ret.to_restic_args
+  assert (args.contains "--keep-daily")
+  assert (args.contains "14")
+
+test "schedule_and_retention_formatting"
+  test_schedule_and_retention_formatting
+
+@test
+def test_systemd_unit_generation_and_cleanup -> ()
+  _mtx4 = ENV_LOCK
+  mut _g = _mtx4.raw_lock
+  mut _held5 = true
+  defer
+    if _held5
+      _mtx4.raw_store _g
+      _mtx4.unlock
+  mut dir = setup_env
+  mut cfg = Config.default_val
+  mut _su6 = config.Repo.default
+  _su6.name = "Local Test"
+  _su6.kind = "local"
+  _su6.uri = (dir.path.join "repo").to_string_lossy
+  _su6.prune_policy = config.MaintenanceSchedule { enabled: true, calendar: "Sun *-*-* 03:00:00", max_unused: "5%" }
+  mut repo = (cfg.upsert_repo _su6).unwrap
+  mut _su7 = config.Plan.default
+  _su7.name = "Docs"
+  _su7.repo_id = repo.id
+  _su7.paths = ["/tmp"]
+  (cfg.upsert_plan _su7).unwrap
+  mut rep = (systemd.sync_timers cfg).unwrap
+  assert (rep.enabled.contains "cairn-plan-docs.timer")
+  assert (rep.enabled.contains "cairn-prune-local-test.timer")
+  assert (dir.path.join "systemd/cairn-plan-docs.timer").exists
+  assert (dir.path.join "systemd/cairn-plan-docs.service").exists
+  cfg.plans[0].schedule.enabled = false
+  mut rep2 = (systemd.sync_timers cfg).unwrap
+  assert (rep2.removed.contains "cairn-plan-docs.timer")
+  assert (not (dir.path.join "systemd/cairn-plan-docs.timer").exists)
+
+test "systemd_unit_generation_and_cleanup"
+  test_systemd_unit_generation_and_cleanup
+
+@test
+def test_restic_end_to_end_backup_browse_restore_forget -> ()
+  _mtx8 = ENV_LOCK
+  mut _g = _mtx8.raw_lock
+  mut _held9 = true
+  defer
+    if _held9
+      _mtx8.raw_store _g
+      _mtx8.unlock
+  mut dir = setup_env
+  mut cfg_check = Config.default_val
+  if (restic.version cfg_check).is_none
+    return ()
+  mut src_dir = dir.path.join "source"
+  (fs.mkdir_p (src_dir.join "nested")).unwrap
+  (fs.write_text (src_dir.join "hello.txt") "hello cairn backup\n").unwrap
+  (fs.write_text (src_dir.join "nested/data.json") "{\"ok\":true}\n").unwrap
+  mut repo_dir = dir.path.join "repo"
+  mut cfg = Config.default_val
+  mut _su10 = config.Repo.default
+  _su10.name = "Test Repo"
+  _su10.kind = "local"
+  _su10.uri = repo_dir.to_string_lossy
+  mut repo = (cfg.upsert_repo _su10).unwrap
+  (secrets.save_password repo.id repo.name "test-secret-pass").unwrap
+  mut pre = restic.test_repo cfg repo None
+  assert (pre.ok and (not pre.initialized))
+  (restic.init_repo cfg repo None).unwrap
+  mut post = restic.test_repo cfg repo None
+  assert (post.ok and post.initialized)
+  mut _su11 = config.Plan.default
+  _su11.name = "Sample Plan"
+  _su11.repo_id = repo.id
+  _su11.paths = [src_dir.to_string_lossy]
+  mut _su12 = config.RetentionPolicy.default
+  _su12.enabled = true
+  _su12.mode = "count"
+  _su12.keep_last = Some 5
+  _su11.retention = _su12
+  mut plan = (cfg.upsert_plan _su11).unwrap
+  cfg.save.unwrap
+  mut outcome = (restic.run_plan cfg plan "manual" false None).unwrap
+  assert_eq outcome.status "success"
+  assert outcome.snapshot_id.is_some
+  assert (outcome.files_new >= 2)
+  mut snaps = (restic.refresh_snapshots cfg repo).unwrap
+  assert_eq snaps.length 1
+  assert_eq snaps[0].plan_id.as_deref (Some plan.id)
+  mut nodes = (restic.ls_snapshot cfg repo snaps[0].snapshot_id src_dir.to_string_lossy).unwrap
+  assert (nodes.any (fn (n) = (n.name == "hello.txt") and (n.kind == "file")))
+  assert (nodes.any (fn (n) = (n.name == "nested") and (n.kind == "dir")))
+  mut restore_dir = dir.path.join "restored"
+  (restic.restore_snapshot cfg repo snaps[0].snapshot_id restore_dir.to_string_lossy [] "manual").unwrap
+  _sp13 = src_dir
+  _pfx14 = "/"
+  mut restored_hello = (restore_dir.join (if (_sp13.starts_with _pfx14) == true then Some _sp13[_pfx14.length:] else None).unwrap).join "hello.txt"
+  assert_eq (fs.read_text restored_hello).unwrap "hello cairn backup\n"
+  mut stats = (restic.stats_repo cfg repo).unwrap
+  assert (stats.total_size > 0)
+  assert_eq stats.snapshots_count 1
+  (restic.check_repo cfg repo None "manual").unwrap
+  mount_browse.unmount_all
+
+test "restic_end_to_end_backup_browse_restore_forget"
+  test_restic_end_to_end_backup_browse_restore_forget
+
+@test
+def test_btrfs_retention_and_timer_generation -> ()
+  _mtx15 = ENV_LOCK
+  mut _g = _mtx15.raw_lock
+  mut _held16 = true
+  defer
+    if _held16
+      _mtx15.raw_store _g
+      _mtx15.unlock
+  mut dir = setup_env
+  mut cfg = Config.default_val
+  mut _su17 = config.BtrfsPlan.default
+  _su17.name = "Home Snapshots"
+  _su17.source_subvolume = "/home"
+  _su17.snapshot_dir = "/home/.snapshots"
+  _su17.keep_last = 2
+  _su17.keep_hourly = 0
+  _su17.keep_daily = 0
+  _su17.keep_weekly = 0
+  _su17.keep_monthly = 0
+  mut bp = (cfg.upsert_btrfs_plan _su17).unwrap
+  mut rep = (systemd.sync_timers cfg).unwrap
+  assert (rep.enabled.contains "cairn-btrfs-home-snapshots.timer")
+  assert (dir.path.join "systemd/cairn-btrfs-home-snapshots.service").exists
+  mut snaps = [btrfs.BtrfsSnapshot { plan_id: bp.id, name: "s1", path: "/home/.snapshots/s1", created_at: "2026-11-27T12:00:00Z", read_only: true }, btrfs.BtrfsSnapshot { plan_id: bp.id, name: "s2", path: "/home/.snapshots/s2", created_at: "2026-11-27T11:00:00Z", read_only: true }, btrfs.BtrfsSnapshot { plan_id: bp.id, name: "s3", path: "/home/.snapshots/s3", created_at: "2026-11-27T10:00:00Z", read_only: true }]
+  mut keep = btrfs.compute_retained_names bp snaps
+  assert (keep.contains "s1")
+  assert (keep.contains "s2")
+  assert (not (keep.contains "s3"))
+
+test "btrfs_retention_and_timer_generation"
+  test_btrfs_retention_and_timer_generation
+
