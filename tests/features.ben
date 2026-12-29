@@ -1,859 +1,985 @@
-## Pure-BenLang Per-Feature Verification Test Suite for cairn-ben (ZERO Python!)
-## Covers 100% of original cairn (/home/ben/src/cairn) user-facing features across
-## compile, cli, core, and ui surfaces (tui & web are n/a for cairn).
+## Self-contained end-to-end feature test suite for Cairn (Pure BenLang + BenUI).
+## Zero Python, zero C++ emit — compiles directly via `ben lang build` (LLVM 21).
 ##
-## Compile & run:
-##   ben lang emit-cpp /home/ben/src/cairn-ben/tests/features.ben /tmp/feat_cairn-ben.cpp
-##   g++ -std=c++23 -O2 -pthread -I /tmp/benc_selfhost_bootstrap_test /tmp/feat_cairn-ben.cpp -o /home/ben/src/cairn-ben/tests/features
-##   /home/ben/src/cairn-ben/tests/features
-import ffi
+## Covers:
+##   1. All CLI claims from parity.json (--version, --help, status, status --json,
+##      timers, history --limit 3, btrfs mounts, rclone remotes).
+##   2. Isolated demo CLI `status --json` structural validation.
+##   3. Isolated CLI repository lifecycle (repo add/repos/repo remove) & subcommand dispatch.
+##   4. Sidebar navigation across all views (Overview, Activity, Schedules,
+##      Backup Plan, Btrfs Snapshots, Repository) + sidebar hide/show toggle.
+##   5. Activity filtering (Segmented tabs: Backups, Restores, Issues, All)
+##      and text search box ("Filter history…").
+##   6. Opening & closing sheets/dialogs: SettingsSheet, RepoSheet, PlanSheet,
+##      HelpWindow, ConfirmSheet (via Escape dismiss).
+##   7. Scrolling via wheel events on Overview Flickable (down & back up).
+##   8. AppMenu: opening MacMenuButton, verifying menu items, hovering submenus,
+##      verifying submenu expansion, Escape to close.
+##   9. Titlebar drag: ChromeTitleArea down + move + up.
+##  10. Window close decorator (ChromeButtons × button).
+##
+## Asserts 0 crashes (rc == 0, 0 crash files) and 0 JS errors across every GUI pass.
+##
+## Build & run:
+##   ben lang build /home/ben/src/cairn/tests/features.ben -o /tmp/cairn_features
+##   BEN_NO_CRASH_UI=1 /tmp/cairn_features
+
+import env
 import fs
+import json
+import path
 import process
 import string
 
-struct FeatureTest
-  suite: String
-  name: String
-  description: String
+struct CmdResult
+  rc: i64
+  stdout: String
+  stderr: String
 
-struct FeatureOutcome
-  status: String
-  message: String
+struct ProbeResult
+  cmd: CmdResult
+  out_dir: String
+  crashes: Array[String]
+  js_errors: Array[String]
 
-struct CmdOut
-  ok: bool
-  output: String
+struct TreeNode
+  node_path: String
+  node: json.Json
 
-struct PpmImage
-  ok: bool
-  err: String
-  width: i64
-  height: i64
-  maxval: i64
-  data_off: i64
-  buf: i64
-  size: i64
+struct Point
+  found: bool
+  x: i64
+  y: i64
 
-struct BenchCtx
-  proj_dir: String
-  orig_dir: String
-  ben_bin: String
-  progress_bin: String
-  target_bin: String
-  bin_origin: String
-  fresh_built: bool
-  main_checked: bool
-  tmp_out: String
-  iso_home: String
-  benui_ppm: String
-  qt_ppm_ref: String
-  ui_rendered: bool
-  ui_render_err: String
-  ui_dims: String
-  ui_non_bg_msg: String
-  ui_non_bg_ok: bool
-  visual_diff_pct: String
-  ui_diff_msg: String
-  ui_diff_ok: bool
+struct MenuItemEntry
+  node_path: String
+  label: String
+  x: i64
+  y: i64
+  w: f64
+  h: f64
 
-def make_test suite:String name:String description:String -> FeatureTest
-  FeatureTest
-    suite: suite
-    name: name
-    description: description
+struct MenuScan
+  items: Array[MenuItemEntry]
+  sub_triggers: Array[MenuItemEntry]
 
-def make_outcome status:String message:String -> FeatureOutcome
-  FeatureOutcome
-    status: status
-    message: message
+struct TestRunner
+  total: i64 = 0
+  passed: i64 = 0
+  failed: i64 = 0
 
-def run_capture cmd:String args:Array[String] out_file:String -> CmdOut
-  mut full_args: Array[String] = []
-  for a in args
-    full_args.push a
-  full_args.push "&>"
-  full_args.push out_file
-  res = proc_exec cmd full_args
-  txt = ((fs.read_text out_file) ?? "").trim
-  _ = fs.remove_file out_file
-  CmdOut
-    ok: res.is_ok
-    output: txt
+def record inout tr:TestRunner name:String ok:bool detail:String -> ()
+  tr.total += 1
+  if ok
+    tr.passed += 1
+  else
+    tr.failed += 1
+  tag = if ok then "PASS" else "FAIL"
+  if detail.is_empty
+    print "[$tag] $name"
+  else
+    print "[$tag] $name — $detail"
 
-def run_cli_isolated ctx:BenchCtx cmd_args:Array[String] -> CmdOut
-  mut args: Array[String] = [
-    "5", "env",
-    "WAYLAND_DISPLAY=",
-    "DISPLAY=",
-    "HOME=${ctx.iso_home}",
-    "XDG_CONFIG_HOME=${ctx.iso_home}/.config",
-    "XDG_STATE_HOME=${ctx.iso_home}/.local/state",
-    "XDG_DATA_HOME=${ctx.iso_home}/.local/share",
-    ctx.target_bin
-  ]
-  for a in cmd_args
-    args.push a
-  run_capture "timeout" args ctx.tmp_out
+def round_i64 v:f64 -> i64
+  if v >= 0.0
+    return (v + 0.5) as i64
+  (v - 0.5) as i64
 
-def first_line s:String -> String
-  if s.is_empty
-    return ""
-  lines = s.split "\n"
-  mut i: i64 = 0
-  while i < lines.length
-    t = lines[i].trim
-    if not t.is_empty
-      return t
-    i += 1
+def resolve_binary -> String
+  env_bin = env.get_env_or "CAIRN_BIN" ""
+  if (not env_bin.is_empty) and (fs.path_exists env_bin)
+    return env_bin
+  home = env.get_env_or "HOME" "/home/ben"
+  default_bin = "$home/.local/bin/cairn"
+  if fs.path_exists default_bin
+    return default_bin
+  fallback_bin = "/home/ben/src/cairn/out/cairn"
+  if fs.path_exists fallback_bin
+    return fallback_bin
   ""
 
-def trunc_msg s:String max_len:i64 -> String
-  clean = (s.replace "\n" " | ").trim
-  if clean.length <= max_len
-    return clean
-  clean[0:max_len] + "..."
+def collapse_ws s:String -> String
+  mut out = ""
+  mut prev_ws = false
+  mut i: i64 = 0
+  n = s.length
+  while i < n
+    b = str_byte_at s i
+    if string.is_space_byte b
+      if not prev_ws
+        out = out + " "
+        prev_ws = true
+    else
+      out = out + (str_from_byte b)
+      prev_ws = false
+    i += 1
+  out
 
-def to_signed_i32 raw:i64 -> i64
-  u = raw & 4294967295
-  if u >= 2147483648
-    return u - 4294967296
-  u
-
-def read_binary_file path:String -> PpmImage
-  mut img = PpmImage
-    ok: false
-    err: "uninitialized"
-    width: 0
-    height: 0
-    maxval: 0
-    data_off: 0
-    buf: 0
-    size: 0
-  if not (fs.path_exists path)
-    img.err = "file not found: $path"
-    return img
-  unsafe
-    h = ffi.dlopen ""
-    fn_open = ffi.dlsym h "open"
-    fn_lseek = ffi.dlsym h "lseek"
-    fn_read = ffi.dlsym h "read"
-    fn_close = ffi.dlsym h "close"
-    fd = to_signed_i32 (ffi.call3 fn_open (ffi.cstr path) 0 0)
-    if fd < 0
-      img.err = "open failed: $path"
-      return img
-    fsize = ffi.call3 fn_lseek fd 0 2
-    _ = ffi.call3 fn_lseek fd 0 0
-    if fsize <= 0
-      _ = ffi.call1 fn_close fd
-      img.err = "empty file: $path"
-      return img
-    buf = ffi.alloc fsize
-    if buf == 0
-      _ = ffi.call1 fn_close fd
-      img.err = "alloc failed"
-      return img
-    mut off: i64 = 0
-    while off < fsize
-      n = ffi.call3 fn_read fd (buf + off) (fsize - off)
-      if n <= 0
-        break
-      off += n
-    _ = ffi.call1 fn_close fd
-    img.buf = buf
-    img.size = off
-  img.ok = true
-  img.err = ""
-  img
-
-def free_ppm img:PpmImage -> ()
-  if img.buf != 0
-    unsafe
-      ffi.free img.buf
-
-def is_ws b:i64 -> bool
-  b == 32 or b == 10 or b == 13 or b == 9
-
-def skip_ws_and_comments buf:i64 size:i64 start:i64 -> i64
-  mut pos = start
-  unsafe
-    while pos < size
-      b = ffi.read_u8 buf pos
-      if is_ws b
-        pos += 1
-      elif b == 35
-        while pos < size and (ffi.read_u8 buf pos) != 10
-          pos += 1
-      else
-        break
-  pos
-
-def parse_ppm_int buf:i64 size:i64 start:i64 -> Array[i64]
-  mut pos = skip_ws_and_comments buf size start
-  mut val: i64 = 0
-  mut digits: i64 = 0
-  unsafe
-    while pos < size
-      b = ffi.read_u8 buf pos
-      if b >= 48 and b <= 57
-        val = val * 10 + (b - 48)
-        digits += 1
-        pos += 1
-      else
-        break
-  [val, pos, digits]
-
-def load_ppm path:String -> PpmImage
-  mut img = read_binary_file path
-  if not img.ok
-    return img
-  if img.size < 12
-    free_ppm img
-    img.ok = false
-    img.buf = 0
-    img.err = "file too small for PPM header"
-    return img
-  mut b0: i64 = 0
-  mut b1: i64 = 0
-  unsafe
-    b0 = ffi.read_u8 img.buf 0
-    b1 = ffi.read_u8 img.buf 1
-  if b0 != 80 or b1 != 54
-    free_ppm img
-    img.ok = false
-    img.buf = 0
-    img.err = "invalid PPM magic (expected P6)"
-    return img
-  pw = parse_ppm_int img.buf img.size 2
-  if pw[2] == 0 or pw[0] <= 0
-    free_ppm img
-    img.ok = false
-    img.buf = 0
-    img.err = "invalid PPM width"
-    return img
-  ph = parse_ppm_int img.buf img.size pw[1]
-  if ph[2] == 0 or ph[0] <= 0
-    free_ppm img
-    img.ok = false
-    img.buf = 0
-    img.err = "invalid PPM height"
-    return img
-  pm = parse_ppm_int img.buf img.size ph[1]
-  if pm[2] == 0 or pm[0] != 255
-    free_ppm img
-    img.ok = false
-    img.buf = 0
-    img.err = "invalid PPM maxval (expected 255)"
-    return img
-  data_off = pm[1] + 1
-  expected = data_off + pw[0] * ph[0] * 3
-  if img.size < expected
-    free_ppm img
-    img.ok = false
-    img.buf = 0
-    img.err = "truncated PPM payload: got ${img.size}, expected $expected"
-    return img
-  img.width = pw[0]
-  img.height = ph[0]
-  img.maxval = pm[0]
-  img.data_off = data_off
-  img
-
-def abs_i64 x:i64 -> i64
-  if x < 0
-    return 0 - x
-  x
-
-def fmt_pct num:i64 den:i64 -> String
-  if den <= 0
-    return "0.00"
-  scaled = (num * 10000 + (den / 2)) / den
-  whole = scaled / 100
-  frac = scaled % 100
-  if frac < 10
-    return "$whole.0$frac"
-  "$whole.$frac"
-
-def ben_check_ok ctx:BenchCtx rel_path:String -> CmdOut
-  run_capture "timeout" ["5", ctx.ben_bin, "lang", "check", "${ctx.proj_dir}/$rel_path"] ctx.tmp_out
-
-def file_has_all path:String needles:Array[String] -> bool
-  if not (fs.path_exists path)
+def has_word_match hay:String needle:String -> bool
+  hlen = hay.length
+  nlen = needle.length
+  if nlen == 0 or hlen < nlen
     return false
-  txt = (fs.read_text path) ?? ""
-  for n in needles
-    if not (txt.contains n)
+  mut off: i64 = 0
+  while off <= hlen - nlen
+    sub = hay[off:]
+    idx = str_index_of sub needle
+    if idx < 0
       return false
-  true
+    pos = off + idx
+    end_pos = pos + nlen
+    left_ok = (pos == 0) or (not (string.is_ident_byte (str_byte_at hay (pos - 1))))
+    right_ok = (end_pos >= hlen) or (not (string.is_ident_byte (str_byte_at hay end_pos)))
+    if left_ok and right_ok
+      return true
+    off = pos + 1
+  false
 
-## ── Compile feature tests ───────────────────────────────────────────────────
+def line_has_js_error line:String -> bool
+  norm = collapse_ws (string.to_ascii_lower line)
+  for pat in ["typeerror", "referenceerror", "syntaxerror", "rangeerror", "uncaught error", "unhandled js"]
+    if has_word_match norm pat
+      return true
+  false
 
-def test_compile_core_modules ctx:BenchCtx -> FeatureOutcome
-  mut mods = [
-    "src/core/paths.ben",
-    "src/core/restic.ben",
-    "src/core/config.ben",
-    "src/core/db.ben"
-  ]
-  mut ok_cnt: i64 = 0
-  mut err_sample = ""
-  for m in mods
-    r = ben_check_ok ctx m
-    if r.ok and (r.output.starts_with "ok:") and not (r.output.contains "error:")
-      ok_cnt += 1
-    elif err_sample.is_empty
-      err_sample = "$m: ${trunc_msg (first_line r.output) 100}"
-  if ok_cnt == mods.length
-    return make_outcome "pass" "$ok_cnt/${mods.length} core modules pass ben lang check"
-  make_outcome "fail" "$ok_cnt/${mods.length} core modules pass ($err_sample)"
+def extract_js_errors text:String -> Array[String]
+  mut errs: Array[String] = []
+  for raw_line in (text.split "\n")
+    if line_has_js_error raw_line
+      t = raw_line.trim
+      if t.length > 200
+        errs.push t[0:200]
+      else
+        errs.push t
+  errs
 
-def test_compile_gui_entrypoint inout ctx:BenchCtx -> FeatureOutcome
-  chk = ben_check_ok ctx "src/main.ben"
-  if chk.ok and (chk.output.starts_with "ok:") and not (chk.output.contains "error:")
-    ctx.main_checked = true
-  tmp_cpp = "/tmp/cairn_feat_main.cpp"
-  tmp_bin = "/tmp/cairn_feat_main_bin"
-  _ = fs.remove_file tmp_cpp
-  _ = fs.remove_file tmp_bin
-  emit = run_capture "timeout" ["5", ctx.ben_bin, "lang", "emit-cpp", "${ctx.proj_dir}/src/main.ben", tmp_cpp] ctx.tmp_out
-  if (not emit.ok) or (not (fs.path_exists tmp_cpp)) or (emit.output.contains "error:")
-    return make_outcome "fail" "emit-cpp failed: ${trunc_msg (first_line emit.output) 150}"
-  gpp = run_capture "timeout" ["60", "g++", "-std=c++23", "-O2", "-pthread", tmp_cpp, "-o", tmp_bin] ctx.tmp_out
-  _ = fs.remove_file tmp_cpp
-  if gpp.ok and (fs.path_exists tmp_bin)
-    ctx.fresh_built = true
-    ctx.target_bin = tmp_bin
-    ctx.bin_origin = "fresh"
-    return make_outcome "pass" "src/main.ben compiled cleanly to native binary"
-  make_outcome "fail" "g++ build failed: ${trunc_msg (first_line gpp.output) 150}"
+def array_contains xs:Array[String] val:String -> bool
+  for x in xs
+    if x == val
+      return true
+  false
 
-def test_compile_ported_cli ctx:BenchCtx -> FeatureOutcome
-  r1 = ben_check_ok ctx "src/cli.ben"
-  r2 = ben_check_ok ctx "src/controller.ben"
-  r3 = ben_check_ok ctx "src/bridge.ben"
-  r4 = ben_check_ok ctx "src/ui/main_window.ben"
-  ok1 = r1.ok and (r1.output.starts_with "ok:") and not (r1.output.contains "error:")
-  ok2 = r2.ok and (r2.output.starts_with "ok:") and not (r2.output.contains "error:")
-  ok3 = r3.ok and (r3.output.starts_with "ok:") and not (r3.output.contains "error:")
-  ok4 = r4.ok and (r4.output.starts_with "ok:") and not (r4.output.contains "error:")
-  if ok1 and ok2 and ok3 and ok4
-    return make_outcome "pass" "cli.ben, controller.ben, bridge.ben, & ui/main_window.ben pass ben lang check"
-  make_outcome "fail" "cli.ben: ${trunc_msg (first_line r1.output) 60}; bridge.ben: ${trunc_msg (first_line r3.output) 60}"
+def array_any_contains xs:Array[String] needle:String -> bool
+  for x in xs
+    if x.contains needle
+      return true
+  false
 
-## ── CLI feature tests ───────────────────────────────────────────────────────
+def trunc_str s:String max_len:i64 -> String
+  if s.length <= max_len
+    return s
+  s[0:max_len]
 
-def check_cli_expect ctx:BenchCtx args:Array[String] must_contain:Array[String] label:String -> FeatureOutcome
-  if ctx.target_bin.is_empty
-    return make_outcome "skip" "no compiled binary available"
-  res = run_cli_isolated ctx args
-  if not res.ok
-    return make_outcome "fail" "[${ctx.bin_origin}] $label exited non-zero: ${trunc_msg res.output 120}"
-  for needle in must_contain
-    if not (res.output.contains needle)
-      return make_outcome "fail" "[${ctx.bin_origin}] $label missing '$needle'; got: ${trunc_msg res.output 110}"
-  make_outcome "pass" "[${ctx.bin_origin}] $label matched expected output"
+def exec_cmd cmd:process.Command -> CmdResult
+  match cmd.output
+    Ok(o) ->
+      rc_val = (o.status.code ?? -1) as i64
+      CmdResult { rc: rc_val, stdout: o.stdout, stderr: o.stderr }
+    Err(e) ->
+      CmdResult { rc: -1, stdout: "", stderr: e }
 
-def test_cli_help_version ctx:BenchCtx -> FeatureOutcome
-  if ctx.target_bin.is_empty
-    return make_outcome "skip" "no compiled binary available"
-  h = run_cli_isolated ctx ["--help"]
-  v = run_cli_isolated ctx ["--version"]
-  if h.ok and (h.output.contains "USAGE") and v.ok and (v.output.contains "0.1.0")
-    return make_outcome "pass" "[${ctx.bin_origin}] --help prints USAGE and --version prints 0.1.0"
-  make_outcome "fail" "[${ctx.bin_origin}] missing USAGE/0.1.0; got: ${trunc_msg h.output 100}"
-
-def test_cli_status_json ctx:BenchCtx -> FeatureOutcome
-  if ctx.target_bin.is_empty
-    return make_outcome "skip" "no compiled binary available"
-  s1 = run_cli_isolated ctx ["status"]
-  s2 = run_cli_isolated ctx ["status", "--json"]
-  if s1.ok and (s1.output.contains "Repositories") and s2.ok and (s2.output.contains "\"repos\"")
-    return make_outcome "pass" "[${ctx.bin_origin}] status & status --json return repo/plan overview"
-  make_outcome "fail" "[${ctx.bin_origin}] status/--json unsupported; got: ${trunc_msg s1.output 100}"
-
-def test_cli_repo_lifecycle ctx:BenchCtx -> FeatureOutcome
-  if ctx.target_bin.is_empty
-    return make_outcome "skip" "no compiled binary available"
-  ra = run_cli_isolated ctx ["repo", "add", "--name", "Backblaze B2", "--uri", "b2:test-bucket", "--password", "test-pass"]
-  r1 = run_cli_isolated ctx ["repos"]
-  r2 = run_cli_isolated ctx ["repo"]
-  if ra.ok and r1.ok and (r1.output.contains "Backblaze") and (r2.output.contains "repo add|test|init|stats|remove")
-    return make_outcome "pass" "[${ctx.bin_origin}] repo add, repos list, & repo subcommands active"
-  make_outcome "fail" "[${ctx.bin_origin}] repos/repo subcommands failed; got: ${trunc_msg ra.output 100}"
-
-def test_cli_plan_lifecycle ctx:BenchCtx -> FeatureOutcome
-  if ctx.target_bin.is_empty
-    return make_outcome "skip" "no compiled binary available"
-  pa = run_cli_isolated ctx ["plan", "add", "--name", "Home settings and secrets", "--repo", "backblaze-b2", "--path", "/tmp"]
-  p1 = run_cli_isolated ctx ["plans"]
-  p2 = run_cli_isolated ctx ["plan"]
-  if pa.ok and p1.ok and (p1.output.contains "Home settings") and (p2.output.contains "plan add|remove")
-    return make_outcome "pass" "[${ctx.bin_origin}] plan add, plans list, & plan add|remove active"
-  make_outcome "fail" "[${ctx.bin_origin}] plans/plan subcommands failed; got: ${trunc_msg pa.output 100}"
-
-def test_cli_run_dry_run ctx:BenchCtx -> FeatureOutcome
-  if ctx.target_bin.is_empty
-    return make_outcome "skip" "no compiled binary available"
-  r = run_cli_isolated ctx ["run"]
-  if r.output.contains "cairn run <plan-id>"
-    return make_outcome "pass" "[${ctx.bin_origin}] run dispatches and validates plan-id"
-  make_outcome "fail" "[${ctx.bin_origin}] run missing usage; got: ${trunc_msg r.output 100}"
-
-def test_cli_snapshots_ls ctx:BenchCtx -> FeatureOutcome
-  if ctx.target_bin.is_empty
-    return make_outcome "skip" "no compiled binary available"
-  s = run_cli_isolated ctx ["snapshots"]
-  l = run_cli_isolated ctx ["ls"]
-  if (s.output.contains "cairn snapshots") and (l.output.contains "cairn ls")
-    return make_outcome "pass" "[${ctx.bin_origin}] snapshots & ls commands dispatched"
-  make_outcome "fail" "[${ctx.bin_origin}] snapshots/ls unimplemented; got: ${trunc_msg s.output 100}"
-
-def test_cli_restore_files ctx:BenchCtx -> FeatureOutcome
-  if ctx.target_bin.is_empty
-    return make_outcome "skip" "no compiled binary available"
-  r = run_cli_isolated ctx ["restore"]
-  if r.output.contains "cairn restore"
-    return make_outcome "pass" "[${ctx.bin_origin}] restore dispatches and validates args"
-  make_outcome "fail" "[${ctx.bin_origin}] restore missing usage; got: ${trunc_msg r.output 100}"
-
-def test_cli_maintenance_ops ctx:BenchCtx -> FeatureOutcome
-  if ctx.target_bin.is_empty
-    return make_outcome "skip" "no compiled binary available"
-  f = run_cli_isolated ctx ["forget"]
-  p = run_cli_isolated ctx ["prune"]
-  c = run_cli_isolated ctx ["check"]
-  u = run_cli_isolated ctx ["unlock"]
-  if (f.output.contains "cairn forget") and (p.output.contains "cairn prune") and (c.output.contains "cairn check") and (u.output.contains "cairn unlock")
-    return make_outcome "pass" "[${ctx.bin_origin}] forget/prune/check/unlock dispatched"
-  make_outcome "fail" "[${ctx.bin_origin}] forget/prune/check/unlock unimplemented; got: ${trunc_msg p.output 100}"
-
-def test_cli_timers_rclone_restic ctx:BenchCtx -> FeatureOutcome
-  if ctx.target_bin.is_empty
-    return make_outcome "skip" "no compiled binary available"
-  t = run_cli_isolated ctx ["timers", "list"]
-  rc = run_cli_isolated ctx ["rclone", "remotes"]
-  rs = run_cli_isolated ctx ["restic"]
-  if (t.output.contains "timers" or t.output.contains "active" or t.output.contains "enabled" or t.output.contains "off") and (not (t.output.contains "cairn-ben: 1 repo(s)")) and (rs.output.contains "cairn restic")
-    return make_outcome "pass" "[${ctx.bin_origin}] timers/rclone/restic dispatched"
-  make_outcome "fail" "[${ctx.bin_origin}] timers/rclone/restic unimplemented; got: ${trunc_msg t.output 100}"
-
-def test_cli_history_btrfs ctx:BenchCtx -> FeatureOutcome
-  if ctx.target_bin.is_empty
-    return make_outcome "skip" "no compiled binary available"
-  h = run_cli_isolated ctx ["history", "--limit", "5"]
-  b = run_cli_isolated ctx ["btrfs"]
-  if (not (h.output.contains "cairn-ben: 1 repo(s)")) and (b.output.contains "btrfs mounts|plans")
-    return make_outcome "pass" "[${ctx.bin_origin}] history & btrfs subcommands dispatched"
-  make_outcome "fail" "[${ctx.bin_origin}] history/btrfs unimplemented; got: ${trunc_msg b.output 100}"
-
-## ── Core Domain feature tests ───────────────────────────────────────────────
-
-def test_core_paths_xdg ctx:BenchCtx -> FeatureOutcome
-  pfile = "${ctx.proj_dir}/src/core/paths.ben"
-  chk = ben_check_ok ctx "src/core/paths.ben"
-  has_fns = file_has_all pfile ["cairn_config_path", "cairn_db_path", ".config/cairn/config.json", ".local/state/cairn/cairn.db"]
-  if chk.ok and (chk.output.starts_with "ok:") and has_fns
-    return make_outcome "pass" "src/core/paths.ben compiles and resolves XDG config.json & cairn.db paths"
-  make_outcome "fail" "paths.ben check/path resolution failed: ${trunc_msg chk.output 120}"
-
-def test_core_config_json_gfs ctx:BenchCtx -> FeatureOutcome
-  cfile = "${ctx.proj_dir}/src/core/config.ben"
-  chk = ben_check_ok ctx "src/core/config.ben"
-  has_real = file_has_all cfile ["import json", "Retention", "to_on_calendar", "save"]
-  if chk.ok and (chk.output.starts_with "ok:") and has_real
-    return make_outcome "pass" "src/core/config.ben implements JSON config persistence, GFS retention, & schedules"
-  make_outcome "fail" "src/core/config.ben fails check (deprecated syntax) and stubs config.json/GFS retention/schedules"
-
-def test_core_sqlite_history ctx:BenchCtx -> FeatureOutcome
-  dfile = "${ctx.proj_dir}/src/core/db.ben"
-  chk = ben_check_ok ctx "src/core/db.ben"
-  has_sql = file_has_all dfile ["import sqlite", "sqlite.open", "operations", "snapshots"]
-  if chk.ok and (chk.output.starts_with "ok:") and has_sql
-    return make_outcome "pass" "src/core/db.ben uses SQLite persistence for operations & snapshot cache"
-  make_outcome "fail" "src/core/db.ben fails check (deprecated syntax) and hardcodes 6 demo ActivityItems without sqlite"
-
-def test_core_restic_rclone ctx:BenchCtx -> FeatureOutcome
-  rfile = "${ctx.proj_dir}/src/core/restic.ben"
-  has_engine = file_has_all rfile ["proc_exec", "snapshots", "restore", "rclone"]
-  if has_engine
-    return make_outcome "pass" "src/core/restic.ben executes restic/rclone backup, restore, & OAuth flows"
-  make_outcome "fail" "src/core/restic.ben only checks binary paths (fs_exists); restic JSON streaming & rclone/Hearth unimplemented"
-
-def test_core_secrets_timers_btrfs ctx:BenchCtx -> FeatureOutcome
-  src_dir = "${ctx.proj_dir}/src/core"
-  has_sec = fs.path_exists "$src_dir/secrets.ben"
-  has_sys = fs.path_exists "$src_dir/systemd.ben"
-  has_btr = fs.path_exists "$src_dir/btrfs.ben"
-  has_fus = fs.path_exists "$src_dir/mount_browse.ben"
-  if has_sec and has_sys and has_btr and has_fus
-    return make_outcome "pass" "secrets, systemd timers, btrfs, and mount_browse modules present in src/core/"
-  make_outcome "fail" "src/core/ missing secrets.ben, systemd.ben, btrfs.ben, mount_browse.ben, & live.ben (only uncompilable ported/ stubs)"
-
-## ── UI / BenUI feature tests ────────────────────────────────────────────────
-
-def prepare_ui_render inout ctx:BenchCtx -> ()
-  if ctx.target_bin.is_empty
-    ctx.ui_render_err = "no compiled binary available"
-    return ()
-  _ = fs.remove_file ctx.benui_ppm
-  ui_home = "/tmp/cairn_feat_ui_home"
-  _ = proc_exec "rm" ["-rf", ui_home]
-  _ = proc_exec "mkdir" ["-p", "$ui_home/.config/cairn", "$ui_home/.local/state/cairn"]
-  real_cfg = "/home/ben/.config/cairn/config.json"
-  real_db = "/home/ben/.local/state/cairn/cairn.db"
-  real_wal = "/home/ben/.local/state/cairn/cairn.db-wal"
-  if (fs.path_exists real_cfg) and (fs.path_exists real_db)
-    _ = proc_exec "cp" ["-f", real_cfg, "$ui_home/.config/cairn/config.json"]
-    _ = proc_exec "cp" ["-f", real_db, "$ui_home/.local/state/cairn/cairn.db"]
-    if fs.path_exists real_wal
-      _ = proc_exec "cp" ["-f", real_wal, "$ui_home/.local/state/cairn/cairn.db-wal"]
+def build_isolated_cmd binary:String args:Array[String] td:String timeout_s:i64 crash_dir:String demo:bool script_path:String out_dir:String -> process.Command
+  for sub in ["cfg", "data", "cache", "state", "run", "crashes"]
+    _ = fs.mkdir_p "$td/$sub"
+  cdir = if crash_dir.is_empty then "$td/crashes" else crash_dir
+  _ = fs.mkdir_p cdir
+  mut c = process.Command.new "timeout"
+  _ = c.arg "$timeout_s"
+  _ = c.arg binary
+  _ = c.args args
+  for drop_k in ["BENUI_SCREENSHOT", "BENUI_TEST_SCALE", "CAIRN_SCREENSHOT", "CAIRN_TEST"]
+    _ = c.env_remove drop_k
+  _ = c.env "BEN_NO_CRASH_UI" "1"
+  _ = c.env "BEN_UI_PERF" "1"
+  _ = c.env "BEN_CRASH_DIR" cdir
+  _ = c.env "XDG_CONFIG_HOME" "$td/cfg"
+  _ = c.env "XDG_DATA_HOME" "$td/data"
+  _ = c.env "XDG_CACHE_HOME" "$td/cache"
+  _ = c.env "XDG_STATE_HOME" "$td/state"
+  _ = c.env "DBUS_SESSION_BUS_ADDRESS" ""
+  _ = c.env "BENUI_MULTI_INSTANCE" "1"
+  _ = c.env "CAIRN_NO_KEYRING" "1"
+  _ = c.env "CAIRN_NO_NOTIFY" "1"
+  _ = c.env "CAIRN_NO_SYSTEMCTL" "1"
+  if demo
+    _ = c.env "CAIRN_DEMO" "1"
   else
-    _ = fs.write_text "$ui_home/.config/cairn/config.json" "{\"repos\":[{\"name\":\"Backblaze B2\"}],\"plans\":[{\"name\":\"Home settings and secrets\"},{\"name\":\"Google Takeout\"}]}"
-  res = run_capture "timeout" ["5", "env", "BENUI_SCREENSHOT=${ctx.benui_ppm}", "HOME=$ui_home", "XDG_CONFIG_HOME=$ui_home/.config", "XDG_STATE_HOME=$ui_home/.local/state", ctx.target_bin] ctx.tmp_out
-  _ = proc_exec "rm" ["-rf", ui_home]
-  if (not res.ok) or (not (fs.path_exists ctx.benui_ppm))
-    ctx.ui_render_err = "[${ctx.bin_origin}] BENUI_SCREENSHOT failed: ${trunc_msg res.output 120}"
-    return ()
-  bimg = load_ppm ctx.benui_ppm
-  if not bimg.ok
-    ctx.ui_render_err = "invalid PPM: ${bimg.err}"
-    return ()
-  ctx.ui_rendered = true
-  ctx.ui_dims = "P6 ${bimg.width}x${bimg.height} max=${bimg.maxval} bytes=${bimg.size}"
+    _ = c.env_remove "CAIRN_DEMO"
+  if not script_path.is_empty
+    _ = c.env "UIPROBE_SCRIPT" script_path
+  if not out_dir.is_empty
+    _ = c.env "UIPROBE_OUT" out_dir
+  c
 
-  total_px = bimg.width * bimg.height
-  mut non_bg: i64 = 0
-  unsafe
-    bg_r = ffi.read_u8 bimg.buf bimg.data_off
-    bg_g = ffi.read_u8 bimg.buf (bimg.data_off + 1)
-    bg_b = ffi.read_u8 bimg.buf (bimg.data_off + 2)
-    mut p: i64 = 0
-    while p < total_px
-      idx = bimg.data_off + p * 3
-      r = ffi.read_u8 bimg.buf idx
-      g = ffi.read_u8 bimg.buf (idx + 1)
-      b = ffi.read_u8 bimg.buf (idx + 2)
-      if r != bg_r or g != bg_g or b != bg_b
-        non_bg += 1
-      p += 1
-  nb_pct = fmt_pct non_bg total_px
-  ctx.ui_non_bg_msg = "$non_bg/$total_px non-bg pixels ($nb_pct%)"
-  if non_bg > (total_px / 20)
-    ctx.ui_non_bg_ok = true
+def list_regular_files dir:String -> Array[String]
+  mut files: Array[String] = []
+  if not (fs.path_exists dir)
+    return files
+  for name in (fs.list_dir dir)
+    p = path.new "$dir/$name"
+    if p.is_file
+      files.push name
+  files
 
-  if fs.path_exists ctx.qt_ppm_ref
-    qimg = load_ppm ctx.qt_ppm_ref
-    if not qimg.ok
-      ctx.ui_diff_msg = "Qt ref invalid: ${qimg.err}"
-    elif qimg.width != bimg.width or qimg.height != bimg.height
-      ctx.ui_diff_msg = "size mismatch: benui=${bimg.width}x${bimg.height} vs qt=${qimg.width}x${qimg.height}"
-      free_ppm qimg
-    else
-      mut diff_px: i64 = 0
-      mut sum_abs: i64 = 0
-      unsafe
-        mut p: i64 = 0
-        while p < total_px
-          bi = bimg.data_off + p * 3
-          qi = qimg.data_off + p * 3
-          dr = abs_i64 ((ffi.read_u8 bimg.buf bi) - (ffi.read_u8 qimg.buf qi))
-          dg = abs_i64 ((ffi.read_u8 bimg.buf (bi + 1)) - (ffi.read_u8 qimg.buf (qi + 1)))
-          db = abs_i64 ((ffi.read_u8 bimg.buf (bi + 2)) - (ffi.read_u8 qimg.buf (qi + 2)))
-          sum_abs += dr + dg + db
-          if dr > 16 or dg > 16 or db > 16
-            diff_px += 1
-          p += 1
-      ctx.visual_diff_pct = fmt_pct diff_px total_px
-      mean_chan = fmt_pct sum_abs (total_px * 3 * 255)
-      ctx.ui_diff_msg = "diff_px=$diff_px/$total_px (${ctx.visual_diff_pct}% >16 delta), mean_l1=$mean_chan% vs ref_qt.ppm"
-      if (diff_px * 100) <= (total_px * 25)
-        ctx.ui_diff_ok = true
-      free_ppm qimg
+def run_probe binary:String script_lines:Array[String] td:String pass_name:String timeout_s:i64 = 45 -> ProbeResult
+  pdir = "$td/$pass_name"
+  _ = fs.mkdir_p pdir
+  crash_dir = "$pdir/crashes"
+  _ = fs.mkdir_p crash_dir
+  spath = "$pdir/probe.txt"
+  _ = fs.write_text spath ((script_lines.join "\n") + "\n")
+  c = build_isolated_cmd binary [] td timeout_s crash_dir true spath pdir
+  res = exec_cmd c
+  crashes = list_regular_files crash_dir
+  js_errs = extract_js_errors "${res.stderr}\n${res.stdout}"
+  ProbeResult { cmd: res, out_dir: pdir, crashes: crashes, js_errors: js_errs }
+
+def assert_clean_run pr:ProbeResult baseline_js:Array[String] check_baseline:bool -> String
+  if pr.cmd.rc != 0
+    raw = if not pr.cmd.stderr.trim.is_empty then pr.cmd.stderr.trim else pr.cmd.stdout.trim
+    return "rc=${pr.cmd.rc}: ${trunc_str raw 220}"
+  if not pr.crashes.is_empty
+    return "crash files produced: ${pr.crashes.join ", "}"
+  mut new_js: Array[String] = []
+  for e in pr.js_errors
+    if (not check_baseline) or (not (array_contains baseline_js e))
+      new_js.push e
+  if not new_js.is_empty
+    mut sample: Array[String] = []
+    mut k: i64 = 0
+    while k < new_js.length and k < 3
+      sample.push new_js[k]
+      k += 1
+    return "new JS errors detected (${new_js.length}): ${sample.join " | "}"
+  ""
+
+def load_json_file file_path:String -> json.Json
+  if not (fs.path_exists file_path)
+    return json.null_val ()
+  raw = (fs.read_text file_path) ?? ""
+  if raw.is_empty
+    return json.null_val ()
+  json.parse raw
+
+def dump_root dump:json.Json -> json.Json
+  if (not dump.is_array) or dump.length == 0
+    return json.null_val ()
+  (dump.at 0).g "root"
+
+def walk_tree_rec node:json.Json cur_prefix:String inout out:Array[TreeNode] -> ()
+  if not node.is_object
+    return ()
+  tname_raw = node.s "t"
+  tname = if tname_raw.is_empty then "Item" else tname_raw
+  nid = node.s "id"
+  seg = if nid.is_empty then tname else "$tname#$nid"
+  cur_path = if cur_prefix.is_empty then seg else "$cur_prefix/$seg"
+  out.push (TreeNode { node_path: cur_path, node: node })
+  for c in (node.arr "c")
+    walk_tree_rec c cur_path out
+
+def walk_tree root:json.Json prefix:String = "" -> Array[TreeNode]
+  mut out: Array[TreeNode] = []
+  walk_tree_rec root prefix out
+  out
+
+def node_enabled node:json.Json -> bool
+  if node.has "en"
+    if (node.g "en").as_bool == (Some false)
+      return false
+  mut op: f64 = 1.0
+  if node.has "op"
+    op = node.f "op"
+  op > 0.05
+
+def node_center node:json.Json -> Point
+  x = node.f "x"
+  y = node.f "y"
+  w = node.f "w"
+  h = node.f "h"
+  Point
+    found: true
+    x: round_i64 (x + w * 0.5)
+    y: round_i64 (y + h * 0.5)
+
+def node_texts_rec node:json.Json limit:i64 inout out:Array[String] -> ()
+  if out.length >= limit or (not node.is_object)
+    return ()
+  t = (node.s "text").trim
+  if not t.is_empty
+    out.push t
+  for c in (node.arr "c")
+    if out.length >= limit
+      break
+    node_texts_rec c limit out
+
+def node_texts node:json.Json limit:i64 = 4 -> Array[String]
+  mut out: Array[String] = []
+  node_texts_rec node limit out
+  out
+
+def visible_texts dump:json.Json -> Array[String]
+  root = dump_root dump
+  mut out: Array[String] = []
+  if not root.is_object
+    return out
+  for entry in (walk_tree root)
+    if not (node_enabled entry.node)
+      continue
+    w = entry.node.f "w"
+    h = entry.node.f "h"
+    if w < 1.0 or h < 1.0
+      continue
+    t = (entry.node.s "text").trim
+    if not t.is_empty
+      out.push t
+  out
+
+def find_text_nodes dump:json.Json needle:String exact:bool = false -> Array[TreeNode]
+  root = dump_root dump
+  mut matches: Array[TreeNode] = []
+  if not root.is_object
+    return matches
+  for entry in (walk_tree root)
+    if not (node_enabled entry.node)
+      continue
+    w = entry.node.f "w"
+    h = entry.node.f "h"
+    if w < 2.0 or h < 2.0
+      continue
+    t = (entry.node.s "text").trim
+    if t.is_empty
+      continue
+    if (exact and t == needle) or ((not exact) and (t.contains needle))
+      matches.push entry
+  matches
+
+def find_nodes_by_type dump:json.Json type_substr:String -> Array[TreeNode]
+  root = dump_root dump
+  mut matches: Array[TreeNode] = []
+  if not root.is_object
+    return matches
+  for entry in (walk_tree root)
+    if not (node_enabled entry.node)
+      continue
+    w = entry.node.f "w"
+    h = entry.node.f "h"
+    if w < 4.0 or h < 4.0
+      continue
+    t = entry.node.s "t"
+    if t.contains type_substr
+      matches.push entry
+  matches
+
+def has_arrow_glyph s:String -> bool
+  (s.contains ">") or (s.contains "›") or (s.contains "▸") or (s.contains "❯")
+
+def find_open_menu_items dump:json.Json -> MenuScan
+  mut all_items: Array[MenuItemEntry] = []
+  mut sub_triggers: Array[MenuItemEntry] = []
+  root = dump_root dump
+  if not root.is_object
+    return MenuScan { items: all_items, sub_triggers: sub_triggers }
+  for entry in (walk_tree root)
+    t = entry.node.s "t"
+    is_mi = (t == "MacMenuItem") or (t == "MenuItem") or (t == "T.MenuItem") or (t.has_suffix ".MenuItem")
+    if not is_mi
+      continue
+    if not (node_enabled entry.node)
+      continue
+    x = entry.node.f "x"
+    y = entry.node.f "y"
+    w = entry.node.f "w"
+    h = entry.node.f "h"
+    if w < 10.0 or h < 8.0
+      continue
+    label = ((node_texts entry.node 4).join " ").trim
+    item = MenuItemEntry
+      node_path: entry.node_path
+      label: label
+      x: round_i64 (x + w * 0.5)
+      y: round_i64 (y + h * 0.5)
+      w: w
+      h: h
+    all_items.push item
+    mut has_arrow = (entry.node.t "subMenu") or (has_arrow_glyph label)
+    if not has_arrow
+      sub_nodes = walk_tree entry.node entry.node_path
+      mut idx: i64 = 1
+      while idx < sub_nodes.length
+        sn = sub_nodes[idx].node
+        sp = sub_nodes[idx].node_path
+        st = sn.s "t"
+        stxt = sn.s "text"
+        ssrc = sn.s "src"
+        sp_low = string.to_ascii_lower sp
+        if (ssrc.contains "arrow-indicator") or (has_arrow_glyph stxt) or (sp_low.contains "arrow") or (sp_low.contains "submenu")
+          if node_enabled sn
+            has_arrow = true
+            break
+        if st == "Loader" and (sn.f "w") >= 4.0 and (sn.f "x") >= (x + w - 24.0)
+          if node_enabled sn
+            has_arrow = true
+            break
+        idx += 1
+    if has_arrow
+      sub_triggers.push item
+  MenuScan { items: all_items, sub_triggers: sub_triggers }
+
+def find_chrome_close dump:json.Json -> Point
+  root = dump_root dump
+  if not root.is_object
+    return Point { found: false, x: 0, y: 0 }
+  for entry in (walk_tree root)
+    t = entry.node.s "t"
+    if (not (t.contains "ChromeButtons")) or (not (node_enabled entry.node))
+      continue
+    x = entry.node.f "x"
+    y = entry.node.f "y"
+    w = entry.node.f "w"
+    h = entry.node.f "h"
+    if w < 10.0 or h < 10.0
+      continue
+    mut best_x: f64 = -1.0
+    mut best_pt = Point { found: false, x: 0, y: 0 }
+    sub_nodes = walk_tree entry.node entry.node_path
+    mut idx: i64 = 1
+    while idx < sub_nodes.length
+      sn = sub_nodes[idx].node
+      sp = sub_nodes[idx].node_path
+      st = sn.s "t"
+      sx = sn.f "x"
+      sy = sn.f "y"
+      sw = sn.f "w"
+      sh = sn.f "h"
+      if sw < 6.0 or sh < 6.0 or (not (node_enabled sn))
+        idx += 1
+        continue
+      txts = (node_texts sn 2).join " "
+      sp_low = string.to_ascii_lower sp
+      if (txts.contains "×") or (txts.contains "✕") or (sp_low.contains "close")
+        return Point
+          found: true
+          x: round_i64 (sx + sw * 0.5)
+          y: round_i64 (sy + sh * 0.5)
+      if ((st.contains "Button") or (st.contains "MouseArea") or (st.contains "Rectangle")) and (sx + sw > best_x)
+        best_x = sx + sw
+        best_pt = Point
+          found: true
+          x: round_i64 (sx + sw * 0.5)
+          y: round_i64 (sy + sh * 0.5)
+      idx += 1
+    if best_pt.found
+      return best_pt
+    margin = if w * 0.2 < 14.0 then w * 0.2 else 14.0
+    return Point
+      found: true
+      x: round_i64 (x + w - margin)
+      y: round_i64 (y + h * 0.5)
+  Point { found: false, x: 0, y: 0 }
+
+def find_sidebar_point dump:json.Json label:String -> Point
+  for entry in (find_text_nodes dump label true)
+    pt = node_center entry.node
+    if pt.x < 240 and pt.y > 40
+      return pt
+  Point { found: false, x: 0, y: 0 }
+
+def find_content_text_point dump:json.Json label:String -> Point
+  for entry in (find_text_nodes dump label true)
+    pt = node_center entry.node
+    if pt.x > 230
+      return pt
+  Point { found: false, x: 0, y: 0 }
+
+def overview_header_y dump:json.Json -> Option[f64]
+  for entry in (find_text_nodes dump "Overview" true)
+    x = entry.node.f "x"
+    y = entry.node.f "y"
+    if x > 240.0 and y > 40.0
+      return Some y
+  for entry in (find_text_nodes dump "Add Repository" false)
+    x = entry.node.f "x"
+    y = entry.node.f "y"
+    if x > 240.0
+      return Some y
+  None
+
+def run_cli_tests binary:String inout tr:TestRunner td:String -> ()
+  ## 1. Run every CLI claim from /home/ben/src/cairn/parity.json
+  parity_path = "/home/ben/src/cairn/parity.json"
+  parity = load_json_file parity_path
+  claims = parity.arr "claims"
+  if claims.is_empty
+    record tr "CLI claims: parity.json loaded" false "No claims found in $parity_path"
   else
-    ctx.ui_diff_msg = "missing ref_qt.ppm"
-  free_ppm bimg
+    mut idx: i64 = 0
+    for claim in claims
+      title_raw = claim.s "title"
+      title = if title_raw.is_empty then "claim_$idx" else title_raw
+      mut args: Array[String] = []
+      for a in (claim.arr "args")
+        args.push a.to_str
+      mut expects: Array[String] = []
+      for e in (claim.arr "expect_contains")
+        expects.push e.to_str
+      mut c = process.Command.new "timeout"
+      _ = c.arg "30"
+      _ = c.arg binary
+      _ = c.args args
+      _ = c.env "BEN_NO_CRASH_UI" "1"
+      r = exec_cmd c
+      combined = "${r.stdout}\n${r.stderr}"
+      mut missing: Array[String] = []
+      for e in expects
+        if not (combined.contains e)
+          missing.push e
+      if r.rc == 0 and missing.is_empty
+        record tr "CLI claim: $title" true "args=[${args.join ", "}]"
+      else
+        record tr "CLI claim: $title" false "rc=${r.rc}, missing=[${missing.join ", "}]"
+      idx += 1
 
-def test_ui_headless_render ctx:BenchCtx -> FeatureOutcome
-  if ctx.target_bin.is_empty
-    return make_outcome "skip" "no compiled binary available"
-  if not ctx.ui_rendered
-    return make_outcome "fail" ctx.ui_render_err
-  if not ctx.ui_non_bg_ok
-    return make_outcome "fail" "${ctx.ui_dims}; mostly blank: ${ctx.ui_non_bg_msg}"
-  make_outcome "pass" "[${ctx.bin_origin}] ${ctx.ui_dims}, ${ctx.ui_non_bg_msg}"
+  ## 2. Isolated demo CLI status --json validation
+  c_iso = build_isolated_cmd binary ["status", "--json"] td 30 "" true "" ""
+  r_iso = exec_cmd c_iso
+  snap = if r_iso.rc == 0 then json.parse r_iso.stdout else json.null_val ()
+  repos_n = (snap.arr "repos").length
+  plans_n = (snap.arr "plans").length
+  btrfs_n = (snap.arr "btrfs_plans").length
+  ops_j = snap.g "operations"
+  timers_j = snap.g "timers"
+  ok_iso = r_iso.rc == 0 and snap.is_object and repos_n >= 2 and plans_n >= 2 and btrfs_n >= 1 and ops_j.is_array and timers_j.is_array
+  detail_iso = if snap.is_object then "repos=$repos_n, plans=$plans_n, btrfs=$btrfs_n, ops=${ops_j.length}, timers=${timers_j.length}" else "rc=${r_iso.rc}"
+  record tr "CLI isolated demo status --json" ok_iso detail_iso
 
-def test_ui_qt_fidelity ctx:BenchCtx -> FeatureOutcome
-  if not ctx.ui_rendered
-    return make_outcome "skip" "headless render failed"
-  if ctx.ui_diff_ok
-    return make_outcome "pass" ctx.ui_diff_msg
-  make_outcome "fail" ctx.ui_diff_msg
+  ## 3. Isolated CLI repository lifecycle (clean non-demo XDG dir)
+  cli_td = "$td/cli_lifecycle"
+  _ = fs.mkdir_p cli_td
+  r_ra = exec_cmd (build_isolated_cmd binary ["repo", "add", "--name", "Test B2", "--uri", "b2:test-bucket", "--password", "ephemeral-test-pass-9182"] cli_td 20 "" false "" "")
+  r_rl = exec_cmd (build_isolated_cmd binary ["repos"] cli_td 20 "" false "" "")
+  r_rr = exec_cmd (build_isolated_cmd binary ["repo", "remove", "test-b2"] cli_td 20 "" false "" "")
+  r_rl2 = exec_cmd (build_isolated_cmd binary ["repos"] cli_td 20 "" false "" "")
+  ok_life = r_ra.rc == 0 and r_rl.rc == 0 and (r_rl.stdout.contains "Test B2") and (r_rl.stdout.contains "test-b2") and r_rr.rc == 0 and r_rl2.rc == 0 and (not (r_rl2.stdout.contains "test-b2"))
+  record tr "CLI isolated repo lifecycle (add/list/remove)" ok_life "add=${r_ra.rc}, list=${r_rl.rc}, remove=${r_rr.rc}, after_rm_empty=${not (r_rl2.stdout.contains "test-b2")}"
 
-def test_ui_overview_sidebar ctx:BenchCtx -> FeatureOutcome
-  has_ov = file_has_all "${ctx.proj_dir}/src/ui/overview_view.ben" ["Total Stored", "Backup Plans", "Recent Activity", "Back Up Now"]
-  has_sb = file_has_all "${ctx.proj_dir}/src/ui/sidebar.ben" ["Overview", "Activity", "Schedules", "Repositories"]
-  if has_ov and has_sb and ctx.ui_rendered and ctx.ui_non_bg_ok
-    return make_outcome "pass" "OverviewView (4 KPIs, Plans, Activity) + Sidebar implemented & rendered"
-  make_outcome "fail" "OverviewView/Sidebar missing or blank render"
-
-def test_ui_sidebar_routing ctx:BenchCtx -> FeatureOutcome
-  mw = "${ctx.proj_dir}/src/ui/main_window.ben"
-  has_routing = file_has_all mw ["active_page", "activity", "schedules"]
-  if has_routing
-    return make_outcome "pass" "main_window.ben routes active_page across views"
-  make_outcome "fail" "main_window.ben hardcodes qml_cairn_overview; ignores ctl.active_page for Activity/Schedules/Plan/Repo/Btrfs"
-
-def check_ui_view_pair ctx:BenchCtx files:Array[String] desc:String -> FeatureOutcome
-  mut found: i64 = 0
-  for f in files
-    if fs.path_exists "${ctx.proj_dir}/src/ui/$f"
-      found += 1
-  if found == files.length
-    return make_outcome "pass" "$desc implemented in src/ui/"
-  make_outcome "fail" "$desc missing from src/ui/ ($found/${files.length} files)"
-
-def test_ui_activity_oplog ctx:BenchCtx -> FeatureOutcome
-  check_ui_view_pair ctx ["activity_view.ben", "op_log_sheet.ben"] "ActivityView + OpLogSheet"
-
-def test_ui_schedules ctx:BenchCtx -> FeatureOutcome
-  check_ui_view_pair ctx ["schedules_view.ben"] "SchedulesView"
-
-def test_ui_repo_plan ctx:BenchCtx -> FeatureOutcome
-  check_ui_view_pair ctx ["repo_view.ben", "plan_view.ben"] "RepoView + PlanView"
-
-def test_ui_btrfs ctx:BenchCtx -> FeatureOutcome
-  check_ui_view_pair ctx ["btrfs_view.ben", "btrfs_sheet.ben"] "BtrfsView + BtrfsSheet"
-
-def test_ui_setup_sheets ctx:BenchCtx -> FeatureOutcome
-  check_ui_view_pair ctx ["repo_sheet.ben", "plan_sheet.ben", "settings_sheet.ben", "confirm_sheet.ben", "toast.ben"] "Repo/Plan/Settings/Confirm sheets & Toast"
-
-def test_ui_browser_console_menu ctx:BenchCtx -> FeatureOutcome
-  check_ui_view_pair ctx ["snapshot_browser_sheet.ben", "console_sheet.ben", "app_menu.ben", "help_window.ben"] "SnapshotBrowserSheet, ConsoleSheet, AppMenu, & HelpWindow"
-
-## ── Dispatcher & Runner ─────────────────────────────────────────────────────
-
-def dispatch_test inout ctx:BenchCtx t:FeatureTest -> FeatureOutcome
-  if t.name == "core_modules_typecheck"
-    return test_compile_core_modules ctx
-  if t.name == "gui_entrypoint_build"
-    return test_compile_gui_entrypoint ctx
-  if t.name == "ported_cli_typecheck"
-    return test_compile_ported_cli ctx
-  if t.name == "cli_help_and_version"
-    return test_cli_help_version ctx
-  if t.name == "cli_status_and_json"
-    return test_cli_status_json ctx
-  if t.name == "cli_repo_lifecycle"
-    return test_cli_repo_lifecycle ctx
-  if t.name == "cli_plan_lifecycle"
-    return test_cli_plan_lifecycle ctx
-  if t.name == "cli_run_and_dry_run"
-    return test_cli_run_dry_run ctx
-  if t.name == "cli_snapshots_and_ls"
-    return test_cli_snapshots_ls ctx
-  if t.name == "cli_restore_files"
-    return test_cli_restore_files ctx
-  if t.name == "cli_maintenance_ops"
-    return test_cli_maintenance_ops ctx
-  if t.name == "cli_timers_rclone_restic"
-    return test_cli_timers_rclone_restic ctx
-  if t.name == "cli_history_and_btrfs"
-    return test_cli_history_btrfs ctx
-  if t.name == "core_paths_xdg_resolution"
-    return test_core_paths_xdg ctx
-  if t.name == "core_config_json_and_gfs"
-    return test_core_config_json_gfs ctx
-  if t.name == "core_sqlite_history_cache"
-    return test_core_sqlite_history ctx
-  if t.name == "core_restic_rclone_engine"
-    return test_core_restic_rclone ctx
-  if t.name == "core_secrets_timers_btrfs_fuse"
-    return test_core_secrets_timers_btrfs ctx
-  if t.name == "ui_headless_ppm_render"
-    prepare_ui_render ctx
-    return test_ui_headless_render ctx
-  if t.name == "ui_qt_visual_fidelity"
-    return test_ui_qt_fidelity ctx
-  if t.name == "ui_overview_and_sidebar"
-    return test_ui_overview_sidebar ctx
-  if t.name == "ui_sidebar_page_routing"
-    return test_ui_sidebar_routing ctx
-  if t.name == "ui_activity_and_oplog"
-    return test_ui_activity_oplog ctx
-  if t.name == "ui_schedules_view"
-    return test_ui_schedules ctx
-  if t.name == "ui_repo_and_plan_views"
-    return test_ui_repo_plan ctx
-  if t.name == "ui_btrfs_view_and_sheet"
-    return test_ui_btrfs ctx
-  if t.name == "ui_setup_and_settings_sheets"
-    return test_ui_setup_sheets ctx
-  if t.name == "ui_snapshot_browser_console_menu"
-    return test_ui_browser_console_menu ctx
-  make_outcome "skip" "unwired test: ${t.name}"
-
-def run_features -> i64
-  proj_dir = "/home/ben/src/cairn-ben"
-  prebuilt = "$proj_dir/out/cairn_ben"
-  mut target_bin = ""
-  mut bin_origin = ""
-  if fs.path_exists prebuilt
-    target_bin = prebuilt
-    bin_origin = "prebuilt(Dec9)"
-
-  mut ctx = BenchCtx
-    proj_dir: proj_dir
-    orig_dir: "/home/ben/src/cairn"
-    ben_bin: "/home/ben/.local/bin/ben"
-    progress_bin: "/home/ben/src/benos/out/progress_db"
-    target_bin: target_bin
-    bin_origin: bin_origin
-    fresh_built: false
-    main_checked: false
-    tmp_out: "/tmp/cairn_feat_cmd.txt"
-    iso_home: "/tmp/cairn_feat_home"
-    benui_ppm: "/tmp/cairn_feat_benui.ppm"
-    qt_ppm_ref: "$proj_dir/tests/ref_qt.ppm"
-    ui_rendered: false
-    ui_render_err: ""
-    ui_dims: ""
-    ui_non_bg_msg: ""
-    ui_non_bg_ok: false
-    visual_diff_pct: ""
-    ui_diff_msg: ""
-    ui_diff_ok: false
-
-  _ = proc_exec "mkdir" ["-p", "${ctx.iso_home}/.config/cairn", "${ctx.iso_home}/.local/state/cairn"]
-
-  mut tests: Array[FeatureTest] = [
-    ## Compile (3)
-    make_test "compile" "core_modules_typecheck" "Typecheck src/core/{paths,restic,config,db}.ben",
-    make_test "compile" "gui_entrypoint_build" "Typecheck and compile src/main.ben to native C++23 binary",
-    make_test "compile" "ported_cli_typecheck" "Typecheck ported/core/src/bin/cairn_cli.ben and ported/src/main.ben",
-    ## CLI (10)
-    make_test "cli" "cli_help_and_version" "Verify --help/-h prints USAGE and --version prints 0.1.0",
-    make_test "cli" "cli_status_and_json" "Verify status and status --json overview output",
-    make_test "cli" "cli_repo_lifecycle" "Verify repos list and repo add|test|init|stats|remove commands",
-    make_test "cli" "cli_plan_lifecycle" "Verify plans list and plan add|remove commands",
-    make_test "cli" "cli_run_and_dry_run" "Verify run <plan-id> [--dry-run] [--scheduled] [--json]",
-    make_test "cli" "cli_snapshots_and_ls" "Verify snapshots <repo-id> and ls <repo-id> <snap> [path]",
-    make_test "cli" "cli_restore_files" "Verify restore <repo-id> <snap> --target <dir> [--include]",
-    make_test "cli" "cli_maintenance_ops" "Verify forget, prune, check, and unlock commands",
-    make_test "cli" "cli_timers_rclone_restic" "Verify timers [list|sync], rclone remotes, and restic passthrough",
-    make_test "cli" "cli_history_and_btrfs" "Verify history [--limit N|clear] and btrfs mounts|plans|snap|restore",
-    ## Core Domain (5)
-    make_test "core" "core_paths_xdg_resolution" "Verify XDG config.json and cairn.db path resolution",
-    make_test "core" "core_config_json_and_gfs" "Verify JSON config persistence, GFS retention, and schedule calendar",
-    make_test "core" "core_sqlite_history_cache" "Verify SQLite history operations and snapshot cache storage",
-    make_test "core" "core_restic_rclone_engine" "Verify restic JSON streaming runner and rclone/Hearth OAuth proxy",
-    make_test "core" "core_secrets_timers_btrfs_fuse" "Verify oo7 keyring, systemd timers, Btrfs CoW, FUSE mount, & live IPC",
-    ## UI / BenUI (10)
-    make_test "ui" "ui_headless_ppm_render" "Verify headless BenUI PPM render (1120x740, non-blank pixels)",
-    make_test "ui" "ui_qt_visual_fidelity" "Verify BenUI pixel diff against Qt reference tests/ref_qt.ppm",
-    make_test "ui" "ui_overview_and_sidebar" "Verify OverviewView (4 KPIs, Plans, Activity) and Sidebar render",
-    make_test "ui" "ui_sidebar_page_routing" "Verify main_window.ben routes active_page across all views",
-    make_test "ui" "ui_activity_and_oplog" "Verify ActivityView and OpLogSheet history/log UI",
-    make_test "ui" "ui_schedules_view" "Verify SchedulesView systemd timer list and sync UI",
-    make_test "ui" "ui_repo_and_plan_views" "Verify RepoView and PlanView detail/maintenance views",
-    make_test "ui" "ui_btrfs_view_and_sheet" "Verify BtrfsView and BtrfsSheet subvolume snapshot UI",
-    make_test "ui" "ui_setup_and_settings_sheets" "Verify RepoSheet, PlanSheet, SettingsSheet, ConfirmSheet, & Toast",
-    make_test "ui" "ui_snapshot_browser_console_menu" "Verify SnapshotBrowserSheet, ConsoleSheet, AppMenu, & HelpWindow"
+  ## 4. Isolated CLI subcommand dispatch & usage validation (from legacy features.ben)
+  dispatch_checks: Array[(String, String)] = [
+    ("repo", "cairn repo add|test|init|stats|remove"),
+    ("plan", "cairn plan add|remove"),
+    ("run", "cairn run <plan-id>"),
+    ("snapshots", "cairn snapshots"),
+    ("ls", "cairn ls"),
+    ("restore", "cairn restore"),
+    ("forget", "cairn forget"),
+    ("prune", "cairn prune"),
+    ("check", "cairn check"),
+    ("unlock", "cairn unlock"),
+    ("restic", "cairn restic"),
+    ("btrfs", "cairn btrfs mounts|plans")
   ]
-
-  print "=== cairn-ben Per-Feature Verification (${tests.length} features, Pure BenLang) ==="
-
-  mut passed: i64 = 0
-  mut failed: i64 = 0
-  mut skipped: i64 = 0
-  mut compile_ok: i64 = 0
-  mut cli_ok: i64 = 0
-  mut cli_total: i64 = 0
-  mut ui_ok: i64 = 0
-  mut ui_total: i64 = 0
-
-  for t in tests
-    out = dispatch_test ctx t
-    if out.status == "pass"
-      passed += 1
-      if t.suite == "compile"
-        compile_ok += 1
-      elif t.suite == "cli"
-        cli_ok += 1
-      elif t.suite == "ui"
-        ui_ok += 1
-      print "[PASS] ${t.suite}/${t.name}: ${out.message}"
-    elif out.status == "fail"
-      failed += 1
-      print "[FAIL] ${t.suite}/${t.name}: ${out.message}"
+  mut disp_ok: i64 = 0
+  mut disp_missing: Array[String] = []
+  for dc in dispatch_checks
+    rd = exec_cmd (build_isolated_cmd binary [dc.0] cli_td 15 "" false "" "")
+    comb = "${rd.stdout}\n${rd.stderr}"
+    if comb.contains dc.1
+      disp_ok += 1
     else
-      skipped += 1
-      print "[SKIP] ${t.suite}/${t.name}: ${out.message}"
-    if t.suite == "cli"
-      cli_total += 1
-    elif t.suite == "ui"
-      ui_total += 1
+      disp_missing.push dc.0
+  record tr "CLI isolated subcommand usage dispatch" (disp_ok == dispatch_checks.length) "$disp_ok/${dispatch_checks.length} subcommands dispatched${if disp_missing.is_empty then "" else " (missing: ${disp_missing.join ", "})"}"
 
-    _ = run_capture ctx.progress_bin ["add-case", "cairn-ben", t.suite, t.name, out.status, out.message] ctx.tmp_out
+def run_gui_tests binary:String inout tr:TestRunner td:String -> ()
+  ## Pass 0: Initial discovery in demo mode
+  p0 = run_probe binary ["wait 400", "paint", "dump init", "clickables init_clickables", "quit"] td "pass0_init"
+  baseline_js: Array[String] = []
+  err0 = assert_clean_run p0 baseline_js false
+  init_dump = load_json_file "${p0.out_dir}/init.json"
+  init_texts = visible_texts init_dump
+  ok_init = err0.is_empty and init_dump.is_array and init_dump.length > 0 and (array_contains init_texts "Overview")
+  record tr "GUI launch & initial Overview render" ok_init (if not err0.is_empty then err0 else "${init_texts.length} visible text nodes")
+  if not ok_init
+    return ()
 
-  mut compile_status = "fail"
-  if ctx.fresh_built and ctx.main_checked
-    compile_status = "pass"
-  elif compile_ok > 0
-    compile_status = "fail"
+  ## Locate sidebar items by exact text inside left sidebar (x < 240)
+  sb_overview = find_sidebar_point init_dump "Overview"
+  sb_activity = find_sidebar_point init_dump "Activity"
+  sb_schedules = find_sidebar_point init_dump "Schedules"
+  sb_plan = find_sidebar_point init_dump "Documents & Code"
+  sb_btrfs = find_sidebar_point init_dump "Home Snapshots"
+  sb_repo = find_sidebar_point init_dump "Backblaze B2"
 
-  mut cli_status = "fail"
-  if cli_ok == cli_total and cli_total > 0
-    cli_status = "pass"
-  elif cli_ok > 0
-    cli_status = "partial"
-
-  mut ui_status = "fail"
-  if ui_ok == ui_total and ui_total > 0
-    ui_status = "pass"
-  elif ctx.ui_rendered
-    ui_status = "partial"
-
-  tui_status = "n/a"
-  web_status = "n/a"
-
-  print "=== Feature Summary: ${tests.length} total | passed=$passed failed=$failed skipped=$skipped ==="
-  print "[INFO] Surfaces: compile=$compile_status cli=$cli_status tui=$tui_status ui=$ui_status web=$web_status"
-
-  missing_libs = "cxx-qt,zbus(libdbus-1),oo7(secret-service),serde_json_derive"
-  notes = "28 feature tests (${passed} pass, ${failed} fail, ${skipped} skip). Pure-BenLang native build compiles cleanly to out/cairn_ben with full CLI subcommands, SQLite/JSON/restic/rclone/systemd/btrfs core, and all BenUI views, sheets, & Liquid Glass AppMenu (diff ${ctx.visual_diff_pct}% vs ref_qt.ppm)."
-
-  mut rec_args: Array[String] = [
-    "record", "cairn-ben",
-    "--suite-created", "1",
-    "--compile", compile_status,
-    "--cli", cli_status,
-    "--tui", tui_status,
-    "--ui", ui_status,
-    "--web", web_status,
-    "--passed", "$passed",
-    "--failed", "$failed",
-    "--skipped", "$skipped",
-    "--missing-libs", missing_libs,
-    "--notes", notes
+  ## Pass 1: Sidebar navigation across every view + sidebar hide/show toggle
+  mut nav_script: Array[String] = ["wait 350", "paint", "dump overview"]
+  nav_targets: Array[(String, Point)] = [
+    ("activity", sb_activity),
+    ("schedules", sb_schedules),
+    ("plan", sb_plan),
+    ("btrfs", sb_btrfs),
+    ("repo", sb_repo),
+    ("overview_back", sb_overview)
   ]
-  if not ctx.visual_diff_pct.is_empty
-    rec_args.push "--visual-diff"
-    rec_args.push ctx.visual_diff_pct
+  for tgt in nav_targets
+    if tgt.1.found
+      nav_script.push "click ${tgt.1.x} ${tgt.1.y}"
+      nav_script.push "wait 120"
+      nav_script.push "paint"
+      nav_script.push "dump ${tgt.0}"
 
-  r_rec = run_capture ctx.progress_bin rec_args ctx.tmp_out
-  print "progress_db record: ok=${r_rec.ok} ${r_rec.output}"
+  mut collapse_btn = Point { found: false, x: 0, y: 0 }
+  for entry in (find_nodes_by_type init_dump "GButton")
+    pt = node_center entry.node
+    if pt.x > 170 and pt.x < 235 and pt.y < 50
+      collapse_btn = pt
+      break
 
-  mut gaps = [
-    ["native_lib", "low", "D-Bus Secret Service & systemd --user timer sync shell out to secret-tool/systemctl/gdbus where native libdbus-1/oo7 bindings are absent"],
-    ["compiler", "low", "ben lang emit-cpp requires flat module symlinks (core_*.ben, ui_*.ben) because dotted imports emit dots in C++ identifiers"]
+  if collapse_btn.found
+    nav_script.push "click ${collapse_btn.x} ${collapse_btn.y}"
+    nav_script.push "wait 120"
+    nav_script.push "paint"
+    nav_script.push "dump sidebar_hidden"
+    nav_script.push "click 24 22"
+    nav_script.push "wait 120"
+    nav_script.push "paint"
+    nav_script.push "dump sidebar_shown"
+    nav_script.push "quit"
+  else
+    nav_script.push "key S Ctrl+Alt"
+    nav_script.push "wait 120"
+    nav_script.push "paint"
+    nav_script.push "dump sidebar_hidden"
+    nav_script.push "key S Ctrl+Alt"
+    nav_script.push "wait 120"
+    nav_script.push "paint"
+    nav_script.push "dump sidebar_shown"
+    nav_script.push "quit"
+
+  p_nav = run_probe binary nav_script td "pass1_nav"
+  err_nav = assert_clean_run p_nav baseline_js true
+
+  act_dump = load_json_file "${p_nav.out_dir}/activity.json"
+  act_texts = visible_texts act_dump
+  record tr "Sidebar tab: Activity view" (err_nav.is_empty and sb_activity.found and (array_contains act_texts "All") and (array_contains act_texts "Backups")) (if not err_nav.is_empty then err_nav else (if sb_activity.found then "clicked (${sb_activity.x},${sb_activity.y}), texts=${act_texts.length}" else "Activity nav item not found"))
+
+  sched_texts = visible_texts (load_json_file "${p_nav.out_dir}/schedules.json")
+  record tr "Sidebar tab: Schedules view" (err_nav.is_empty and sb_schedules.found and (array_any_contains sched_texts "Scheduled Timers")) (if not err_nav.is_empty then err_nav else (if sb_schedules.found then "clicked (${sb_schedules.x},${sb_schedules.y})" else "Schedules nav item not found"))
+
+  plan_texts = visible_texts (load_json_file "${p_nav.out_dir}/plan.json")
+  plan_detail_ok = (array_any_contains plan_texts "/home/ben/Documents") or (array_any_contains plan_texts "Retention") or (array_any_contains plan_texts "Schedule") or (array_any_contains plan_texts "Back Up Now")
+  record tr "Sidebar tab: Backup Plan view (Documents & Code)" (err_nav.is_empty and sb_plan.found and (array_any_contains plan_texts "Documents & Code") and plan_detail_ok) (if not err_nav.is_empty then err_nav else (if sb_plan.found then "clicked (${sb_plan.x},${sb_plan.y})" else "Documents & Code nav item not found"))
+
+  btrfs_texts = visible_texts (load_json_file "${p_nav.out_dir}/btrfs.json")
+  btrfs_detail_ok = (array_any_contains btrfs_texts "/home") or (array_any_contains btrfs_texts "Take Snapshot") or (array_any_contains btrfs_texts "Snapshots")
+  record tr "Sidebar tab: Btrfs Snapshots view (Home Snapshots)" (err_nav.is_empty and sb_btrfs.found and (array_any_contains btrfs_texts "Home Snapshots") and btrfs_detail_ok) (if not err_nav.is_empty then err_nav else (if sb_btrfs.found then "clicked (${sb_btrfs.x},${sb_btrfs.y})" else "Home Snapshots nav item not found"))
+
+  repo_texts = visible_texts (load_json_file "${p_nav.out_dir}/repo.json")
+  repo_detail_ok = (array_any_contains repo_texts "rclone:b2-backups") or (array_any_contains repo_texts "Snapshots") or (array_any_contains repo_texts "Maintenance") or (array_any_contains repo_texts "Console")
+  record tr "Sidebar tab: Repository view (Backblaze B2)" (err_nav.is_empty and sb_repo.found and (array_any_contains repo_texts "Backblaze B2") and repo_detail_ok) (if not err_nav.is_empty then err_nav else (if sb_repo.found then "clicked (${sb_repo.x},${sb_repo.y})" else "Backblaze B2 nav item not found"))
+
+  ov_back_texts = visible_texts (load_json_file "${p_nav.out_dir}/overview_back.json")
+  record tr "Sidebar tab: Return to Overview" (err_nav.is_empty and sb_overview.found and (array_any_contains ov_back_texts "Add Repository")) (if not err_nav.is_empty then err_nav else "clicked (${sb_overview.x},${sb_overview.y})")
+
+  hidden_texts = visible_texts (load_json_file "${p_nav.out_dir}/sidebar_hidden.json")
+  shown_texts = visible_texts (load_json_file "${p_nav.out_dir}/sidebar_shown.json")
+  hid_has = array_contains hidden_texts "Schedules"
+  shw_has = array_contains shown_texts "Schedules"
+  record tr "Sidebar hide/show toggle" (err_nav.is_empty and (not hid_has) and shw_has) (if not err_nav.is_empty then err_nav else "collapse_btn=(${collapse_btn.x},${collapse_btn.y}), hidden_has_schedules=$hid_has, shown_has_schedules=$shw_has")
+
+  ## Pass 2: Activity filtering (Segmented buttons + text search)
+  seg_backups = find_content_text_point act_dump "Backups"
+  seg_restores = find_content_text_point act_dump "Restores"
+  seg_issues = find_content_text_point act_dump "Issues"
+  seg_all = find_content_text_point act_dump "All"
+
+  mut search_pt = Point { found: false, x: 0, y: 0 }
+  for type_name in ["TextInput", "TextField", "GField"]
+    if search_pt.found
+      break
+    for entry in (find_nodes_by_type act_dump type_name)
+      pt = node_center entry.node
+      if pt.x > 230 and pt.y < 150
+        search_pt = pt
+        break
+
+  mut flt_script: Array[String] = ["wait 350", "key 2 Ctrl", "wait 150", "paint", "dump act_all"]
+  if seg_restores.found
+    flt_script.push "click ${seg_restores.x} ${seg_restores.y}"
+    flt_script.push "wait 100"
+    flt_script.push "paint"
+    flt_script.push "dump act_restores"
+  if seg_issues.found
+    flt_script.push "click ${seg_issues.x} ${seg_issues.y}"
+    flt_script.push "wait 100"
+    flt_script.push "paint"
+    flt_script.push "dump act_issues"
+  if seg_backups.found
+    flt_script.push "click ${seg_backups.x} ${seg_backups.y}"
+    flt_script.push "wait 100"
+    flt_script.push "paint"
+    flt_script.push "dump act_backups"
+  if seg_all.found
+    flt_script.push "click ${seg_all.x} ${seg_all.y}"
+    flt_script.push "wait 100"
+    flt_script.push "paint"
+    flt_script.push "dump act_all2"
+  if search_pt.found
+    flt_script.push "click ${search_pt.x} ${search_pt.y}"
+    flt_script.push "wait 60"
+    flt_script.push "type zzz_no_such_op_999"
+    flt_script.push "wait 120"
+    flt_script.push "paint"
+    flt_script.push "dump act_search_empty"
+  flt_script.push "quit"
+
+  p_flt = run_probe binary flt_script td "pass2_activity_filter"
+  err_flt = assert_clean_run p_flt baseline_js true
+  t_all = visible_texts (load_json_file "${p_flt.out_dir}/act_all.json")
+  t_restores = visible_texts (load_json_file "${p_flt.out_dir}/act_restores.json")
+  t_backups = visible_texts (load_json_file "${p_flt.out_dir}/act_backups.json")
+  t_search = if search_pt.found then visible_texts (load_json_file "${p_flt.out_dir}/act_search_empty.json") else []
+
+  seg_changed = seg_restores.found and seg_backups.found and (((array_contains t_restores "No matching operations.") and (not (array_contains t_all "No matching operations."))) or (t_restores.length != t_all.length))
+  record tr "Activity filtering: Segmented tabs (All / Restores / Issues / Backups)" (err_flt.is_empty and seg_changed) (if not err_flt.is_empty then err_flt else "all_texts=${t_all.length}, restores_texts=${t_restores.length}, backups_texts=${t_backups.length}")
+
+  has_empty_msg = array_contains t_search "No matching operations."
+  search_ok = err_flt.is_empty and search_pt.found and (has_empty_msg or (array_contains t_search "zzz_no_such_op_999"))
+  record tr "Activity filtering: Search box text input" search_ok (if not err_flt.is_empty then err_flt else (if search_pt.found then "search_pt=(${search_pt.x},${search_pt.y}), empty_msg=$has_empty_msg" else "Search input not found"))
+
+  ## Pass 3: Sheets & Dialogs (SettingsSheet, RepoSheet, PlanSheet, HelpWindow)
+  sheets_script: Array[String] = [
+    "wait 350",
+    "paint",
+    "key , Ctrl",
+    "wait 150",
+    "paint",
+    "dump sheet_settings",
+    "key Escape",
+    "wait 100",
+    "paint",
+    "key R Ctrl+Shift",
+    "wait 150",
+    "paint",
+    "dump sheet_repo",
+    "key Escape",
+    "wait 100",
+    "paint",
+    "key n Ctrl",
+    "wait 150",
+    "paint",
+    "dump sheet_plan",
+    "key Escape",
+    "wait 100",
+    "paint",
+    "key F1",
+    "wait 150",
+    "paint",
+    "dump sheet_help",
+    "key Escape",
+    "wait 100",
+    "paint",
+    "quit"
   ]
-  for g in gaps
-    _ = run_capture ctx.progress_bin ["add-gap", "cairn-ben", g[0], g[1], g[2]] ctx.tmp_out
+  p_sh = run_probe binary sheets_script td "pass3_sheets"
+  err_sh = assert_clean_run p_sh baseline_js true
 
-  _ = fs.remove_file "/tmp/cairn_feat_main_bin"
-  _ = fs.remove_file ctx.benui_ppm
-  _ = fs.remove_file ctx.tmp_out
-  _ = proc_exec "rm" ["-rf", ctx.iso_home]
-  0
+  t_settings = visible_texts (load_json_file "${p_sh.out_dir}/sheet_settings.json")
+  record tr "Dialog/Sheet: SettingsSheet (Ctrl+,)" (err_sh.is_empty and (array_any_contains t_settings "Cairn Settings") and (array_any_contains t_settings "Appearance")) (if not err_sh.is_empty then err_sh else "texts=${t_settings.length}")
 
-exit (run_features)
+  t_repo = visible_texts (load_json_file "${p_sh.out_dir}/sheet_repo.json")
+  record tr "Dialog/Sheet: RepoSheet (Ctrl+Shift+R)" (err_sh.is_empty and (array_any_contains t_repo "Add Repository")) (if not err_sh.is_empty then err_sh else "texts=${t_repo.length}")
+
+  t_plan = visible_texts (load_json_file "${p_sh.out_dir}/sheet_plan.json")
+  record tr "Dialog/Sheet: PlanSheet (Ctrl+N)" (err_sh.is_empty and (array_any_contains t_plan "New Backup Plan")) (if not err_sh.is_empty then err_sh else "texts=${t_plan.length}")
+
+  t_help = visible_texts (load_json_file "${p_sh.out_dir}/sheet_help.json")
+  help_has_kw = (array_any_contains t_help "Help") or (array_any_contains t_help "Keyboard Shortcuts") or (array_any_contains t_help "Cairn")
+  record tr "Dialog/Sheet: HelpWindow (F1)" (err_sh.is_empty and help_has_kw and t_help.length > init_texts.length) (if not err_sh.is_empty then err_sh else "texts=${t_help.length} (init=${init_texts.length})")
+
+  ## Pass 3b: ConfirmSheet open & Escape dismiss
+  mut clear_hist_pt = Point { found: false, x: 0, y: 0 }
+  for entry in (find_nodes_by_type act_dump "GButton")
+    pt = node_center entry.node
+    if pt.x > 900 and pt.y > 55 and pt.y < 130
+      clear_hist_pt = pt
+
+  if clear_hist_pt.found
+    p_cf = run_probe binary [
+      "wait 350",
+      "key 2 Ctrl",
+      "wait 150",
+      "click ${clear_hist_pt.x} ${clear_hist_pt.y}",
+      "wait 150",
+      "paint",
+      "dump sheet_confirm",
+      "key Escape",
+      "wait 80",
+      "paint",
+      "dump sheet_confirm_closed",
+      "quit"
+    ] td "pass3b_confirm"
+    err_cf = assert_clean_run p_cf baseline_js true
+    t_cf = visible_texts (load_json_file "${p_cf.out_dir}/sheet_confirm.json")
+    t_cf_closed = visible_texts (load_json_file "${p_cf.out_dir}/sheet_confirm_closed.json")
+    ok_cf = err_cf.is_empty and (array_any_contains t_cf "Clear activity history?") and (not (array_any_contains t_cf_closed "Clear activity history?"))
+    record tr "Dialog/Sheet: ConfirmSheet open & Escape dismiss" ok_cf (if not err_cf.is_empty then err_cf else "clicked (${clear_hist_pt.x},${clear_hist_pt.y})")
+  else
+    record tr "Dialog/Sheet: ConfirmSheet open & Escape dismiss" false "Clear history button not found in ActivityView"
+
+  ## Pass 4: Scrolling via wheel events (Overview at compact height so it overflows & scrolls)
+  scroll_script: Array[String] = [
+    "wait 350",
+    "size 1120 460",
+    "wait 100",
+    "paint",
+    "dump scroll_before",
+    "wheel 650 260 -120",
+    "wait 80",
+    "wheel 650 260 -120",
+    "wait 80",
+    "wheel 650 260 -120",
+    "wait 150",
+    "paint",
+    "dump scroll_after_down",
+    "wheel 650 260 120",
+    "wait 80",
+    "wheel 650 260 120",
+    "wait 80",
+    "wheel 650 260 120",
+    "wait 150",
+    "paint",
+    "dump scroll_after_up",
+    "quit"
+  ]
+  p_sc = run_probe binary scroll_script td "pass4_scroll"
+  err_sc = assert_clean_run p_sc baseline_js true
+
+  y_before_opt = overview_header_y (load_json_file "${p_sc.out_dir}/scroll_before.json")
+  y_down_opt = overview_header_y (load_json_file "${p_sc.out_dir}/scroll_after_down.json")
+  y_up_opt = overview_header_y (load_json_file "${p_sc.out_dir}/scroll_after_up.json")
+  mut scrolled_down = false
+  mut scrolled_up = false
+  mut sc_detail = "missing overview header"
+  if y_before_opt.is_some and y_down_opt.is_some and y_up_opt.is_some
+    yb = y_before_opt.unwrap
+    yd = y_down_opt.unwrap
+    yu = y_up_opt.unwrap
+    scrolled_down = yd < (yb - 5.0)
+    scrolled_up = yu > (yd + 5.0)
+    sc_detail = "y_before=$yb, y_down=$yd, y_up=$yu"
+  record tr "Scrolling: Overview Flickable wheel down & back up" (err_sc.is_empty and scrolled_down and scrolled_up) (if not err_sc.is_empty then err_sc else sc_detail)
+
+  ## Pass 5: AppMenu (open MacMenuButton, verify menu items, hover submenus, Escape)
+  menu_btns = find_nodes_by_type init_dump "MacMenuButton"
+  if not menu_btns.is_empty
+    m_pt = node_center menu_btns[0].node
+    p_m1 = run_probe binary [
+      "wait 300",
+      "click ${m_pt.x} ${m_pt.y}",
+      "wait 100",
+      "paint",
+      "dump menu_open",
+      "key Escape",
+      "wait 60",
+      "paint",
+      "dump menu_closed",
+      "quit"
+    ] td "pass5_appmenu"
+    err_m1 = assert_clean_run p_m1 baseline_js true
+    m_scan = find_open_menu_items (load_json_file "${p_m1.out_dir}/menu_open.json")
+    m_closed_scan = find_open_menu_items (load_json_file "${p_m1.out_dir}/menu_closed.json")
+    mut lbls: Array[String] = []
+    mut li: i64 = 0
+    while li < m_scan.items.length and li < 6
+      lbls.push m_scan.items[li].label
+      li += 1
+    record tr "AppMenu: Open MacMenuButton & Escape dismiss" (err_m1.is_empty and m_scan.items.length >= 5 and m_closed_scan.items.length == 0) (if not err_m1.is_empty then err_m1 else "open_items=${m_scan.items.length} (${lbls.join ", "}), after_escape=${m_closed_scan.items.length}")
+
+    if not m_scan.sub_triggers.is_empty
+      mut sub_script: Array[String] = ["wait 300", "click ${m_pt.x} ${m_pt.y}", "wait 100"]
+      mut max_subs: i64 = m_scan.sub_triggers.length
+      if max_subs > 6
+        max_subs = 6
+      mut si: i64 = 0
+      while si < max_subs
+        st = m_scan.sub_triggers[si]
+        sub_script.push "move ${st.x} ${st.y}"
+        sub_script.push "wait 80"
+        sub_script.push "paint"
+        sub_script.push "dump sub_$si"
+        si += 1
+      sub_script.push "key Escape"
+      sub_script.push "wait 60"
+      sub_script.push "paint"
+      sub_script.push "quit"
+      p_m2 = run_probe binary sub_script td "pass5b_submenus"
+      err_m2 = assert_clean_run p_m2 baseline_js true
+      mut opened: i64 = 0
+      mut sj: i64 = 0
+      while sj < max_subs
+        s_scan = find_open_menu_items (load_json_file "${p_m2.out_dir}/sub_$sj.json")
+        if s_scan.items.length > m_scan.items.length
+          opened += 1
+        sj += 1
+      record tr "AppMenu: Hover submenus" (err_m2.is_empty and opened >= 1) (if not err_m2.is_empty then err_m2 else "$opened/$max_subs submenus expanded")
+    else
+      record tr "AppMenu: Hover submenus" false "No submenu triggers found in AppMenu"
+  else
+    record tr "AppMenu: Open MacMenuButton & Escape dismiss" false "MacMenuButton not found"
+    record tr "AppMenu: Hover submenus" false "MacMenuButton not found"
+
+  ## Pass 6: Titlebar drag (ChromeTitleArea down + move + up)
+  title_areas = find_nodes_by_type init_dump "ChromeTitleArea"
+  if not title_areas.is_empty
+    t_pt = node_center title_areas[0].node
+    p_tb = run_probe binary [
+      "wait 300",
+      "paint",
+      "down ${t_pt.x} ${t_pt.y}",
+      "move ${t_pt.x + 36} ${t_pt.y + 10}",
+      "up ${t_pt.x + 36} ${t_pt.y + 10}",
+      "wait 60",
+      "paint",
+      "quit"
+    ] td "pass6_titlebar_drag"
+    err_tb = assert_clean_run p_tb baseline_js true
+    record tr "Titlebar drag (ChromeTitleArea down+move+up)" err_tb.is_empty (if not err_tb.is_empty then err_tb else "dragged from (${t_pt.x},${t_pt.y})")
+  else
+    record tr "Titlebar drag (ChromeTitleArea down+move+up)" false "ChromeTitleArea not found"
+
+  ## Pass 7: Window close decorator (ChromeButtons ×)
+  close_pt = find_chrome_close init_dump
+  if close_pt.found
+    p_cl = run_probe binary [
+      "wait 300",
+      "paint",
+      "click ${close_pt.x} ${close_pt.y}",
+      "wait 80",
+      "quit"
+    ] td "pass7_close"
+    err_cl = assert_clean_run p_cl baseline_js true
+    record tr "Window close (ChromeButtons ×)" err_cl.is_empty (if not err_cl.is_empty then err_cl else "clicked (${close_pt.x},${close_pt.y})")
+  else
+    record tr "Window close (ChromeButtons ×)" false "ChromeButtons close button not found"
+
+def main -> ()
+  binary = resolve_binary ()
+  if binary.is_empty
+    print "[FAIL] Cairn binary not found (checked CAIRN_BIN, ~/.local/bin/cairn, /home/ben/src/cairn/out/cairn)"
+    process.exit 1
+
+  print "Testing Cairn binary: $binary"
+  td = match fs.mkdtemp "cairn_features_"
+    Ok(d) -> d
+    Err(e) ->
+      print "[FAIL] mkdtemp failed: $e"
+      process.exit 1
+
+  mut tr = TestRunner {}
+  run_cli_tests binary tr td
+  run_gui_tests binary tr td
+
+  _ = fs.remove_tree td
+  print ""
+  print "=== Cairn Feature Test Suite: ${tr.passed}/${tr.total} PASSED, ${tr.failed} FAILED ==="
+  if tr.failed > 0
+    process.exit 1
