@@ -123,10 +123,21 @@ def has_flag args:Array[String] flag:String -> bool
   args.any (fn (a) = a == flag)
 
 def flag_val args:Array[String] flag:String -> Option[String]
-  ((args.windows 2).find (fn (w) = w[0] == flag)).map (fn (w) = w[1])
+  mut i: i64 = 0
+  while i + 1 < args.length
+    if args[i] == flag
+      return Some args[i + 1]
+    i += 1
+  None
 
 def flag_vals args:Array[String] flag:String -> Array[String]
-  ((args.windows 2).filter (fn (w) = w[0] == flag)).map (fn (w) = w[1])
+  mut out: Array[String] = []
+  mut i: i64 = 0
+  while i + 1 < args.length
+    if args[i] == flag
+      out.push args[i + 1]
+    i += 1
+  out
 
 def cmd_status args:Array[String] -> Result[(), String]
   if has_flag args "--json"

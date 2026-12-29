@@ -553,15 +553,23 @@ def run_cli_tests binary:String inout tr:TestRunner td:String -> ()
   detail_iso = if snap.is_object then "repos=$repos_n, plans=$plans_n, btrfs=$btrfs_n, ops=${ops_j.length}, timers=${timers_j.length}" else "rc=${r_iso.rc}"
   record tr "CLI isolated demo status --json" ok_iso detail_iso
 
-  ## 3. Isolated CLI repository lifecycle (clean non-demo XDG dir)
+  ## 3. Isolated CLI repository & plan lifecycle (clean non-demo XDG dir)
   cli_td = "$td/cli_lifecycle"
-  _ = fs.mkdir_p cli_td
+  _ = fs.mkdir_p "$cli_td/srcdata"
   r_ra = exec_cmd (build_isolated_cmd binary ["repo", "add", "--name", "Test B2", "--uri", "b2:test-bucket", "--password", "ephemeral-test-pass-9182"] cli_td 20 "" false "" "")
   r_rl = exec_cmd (build_isolated_cmd binary ["repos"] cli_td 20 "" false "" "")
+  r_pa_missing = exec_cmd (build_isolated_cmd binary ["plan", "add", "--repo", "test-b2"] cli_td 20 "" false "" "")
+  r_pa = exec_cmd (build_isolated_cmd binary ["plan", "add", "--name", "Test Plan", "--repo", "test-b2", "--path", "$cli_td/srcdata"] cli_td 20 "" false "" "")
+  r_pl = exec_cmd (build_isolated_cmd binary ["plans"] cli_td 20 "" false "" "")
+  r_pr = exec_cmd (build_isolated_cmd binary ["plan", "remove", "test-plan"] cli_td 20 "" false "" "")
+  r_pl2 = exec_cmd (build_isolated_cmd binary ["plans"] cli_td 20 "" false "" "")
   r_rr = exec_cmd (build_isolated_cmd binary ["repo", "remove", "test-b2"] cli_td 20 "" false "" "")
   r_rl2 = exec_cmd (build_isolated_cmd binary ["repos"] cli_td 20 "" false "" "")
   ok_life = r_ra.rc == 0 and r_rl.rc == 0 and (r_rl.stdout.contains "Test B2") and (r_rl.stdout.contains "test-b2") and r_rr.rc == 0 and r_rl2.rc == 0 and (not (r_rl2.stdout.contains "test-b2"))
   record tr "CLI isolated repo lifecycle (add/list/remove)" ok_life "add=${r_ra.rc}, list=${r_rl.rc}, remove=${r_rr.rc}, after_rm_empty=${not (r_rl2.stdout.contains "test-b2")}"
+  pa_missing_comb = "${r_pa_missing.stdout}\n${r_pa_missing.stderr}"
+  ok_plan_life = r_pa_missing.rc != 0 and (pa_missing_comb.contains "--name is required") and r_pa.rc == 0 and (r_pa.stdout.contains "test-plan") and r_pl.rc == 0 and (r_pl.stdout.contains "Test Plan") and (r_pl.stdout.contains "test-b2") and r_pr.rc == 0 and r_pl2.rc == 0 and (not (r_pl2.stdout.contains "test-plan"))
+  record tr "CLI isolated plan lifecycle (add/list/remove, flag_val UAF regression)" ok_plan_life "missing_rc=${r_pa_missing.rc}, add=${r_pa.rc}, list=${r_pl.rc}, remove=${r_pr.rc}, after_rm_empty=${not (r_pl2.stdout.contains "test-plan")}"
 
   ## 4. Isolated CLI subcommand dispatch & usage validation (from legacy features.ben)
   dispatch_checks: Array[(String, String)] = [
