@@ -55,7 +55,7 @@ Sheet {
             ColumnLayout {
                 Layout.fillWidth: true; spacing: 1
                 GLabel { text: "Appearance"; font.weight: Font.DemiBold }
-                GLabel { font.pixelSize: Theme.small; color: Theme.fgSecondary; text: "Follow Hearth's light/dark theme and accent color, or pick one." }
+                GLabel { Layout.fillWidth: true; font.pixelSize: Theme.small; color: Theme.fgSecondary; wrapMode: Text.Wrap; elide: Text.ElideNone; text: "Follow Hearth's light/dark theme and accent color, or pick one." }
             }
             Segmented {
                 id: appSeg
@@ -76,7 +76,7 @@ Sheet {
             ColumnLayout {
                 Layout.fillWidth: true; spacing: 1
                 GLabel { text: "Notify on Backup Errors & Warnings"; font.weight: Font.DemiBold }
-                GLabel { font.pixelSize: Theme.small; color: Theme.fgSecondary; text: "Send a desktop notification whenever a backup or snapshot fails." }
+                GLabel { Layout.fillWidth: true; font.pixelSize: Theme.small; color: Theme.fgSecondary; wrapMode: Text.Wrap; elide: Text.ElideNone; text: "Send a desktop notification whenever a backup or snapshot fails." }
             }
             GSwitch { id: notifErrSwitch }
         }
@@ -85,7 +85,7 @@ Sheet {
             ColumnLayout {
                 Layout.fillWidth: true; spacing: 1
                 GLabel { text: "Notify on Successful Scheduled Backups"; font.weight: Font.DemiBold }
-                GLabel { font.pixelSize: Theme.small; color: Theme.fgSecondary; text: "Show a summary notification after background timer runs succeed." }
+                GLabel { Layout.fillWidth: true; font.pixelSize: Theme.small; color: Theme.fgSecondary; wrapMode: Text.Wrap; elide: Text.ElideNone; text: "Show a summary notification after background timer runs succeed." }
             }
             GSwitch { id: notifOkSwitch }
         }
@@ -94,7 +94,7 @@ Sheet {
             ColumnLayout {
                 Layout.fillWidth: true; spacing: 1
                 GLabel { text: "Auto-sync Scheduled Timers"; font.weight: Font.DemiBold }
-                GLabel { font.pixelSize: Theme.small; color: Theme.fgSecondary; text: "Automatically update " + (sh.win.status.scheduler_backend || "systemd --user timers") + " when saving plans." }
+                GLabel { Layout.fillWidth: true; font.pixelSize: Theme.small; color: Theme.fgSecondary; wrapMode: Text.Wrap; elide: Text.ElideNone; text: "Automatically update " + (sh.win.status.scheduler_backend || "systemd --user timers") + " when saving plans." }
             }
             GSwitch { id: autoSyncSwitch }
         }
