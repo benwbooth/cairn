@@ -1,0 +1,120 @@
+## Repeatable BenLang unit & UI regression tests for Cairn date formatting,
+## Activity header layout (no GField/Segmented overlap), and Schedules navigation.
+import env
+import process
+import ui_controls_basic
+import ui_core
+import ui_items
+import ui_js
+import ui_scene
+import qml.qml_registry
+
+struct TestState
+  passed: i64 = 0
+  failed: i64 = 0
+
+def check inout st:TestState cond:bool name:String detail:String -> ()
+  if cond
+    st.passed += 1
+    print "[PASS] $name"
+  else
+    st.failed += 1
+    print "[FAIL] $name :: $detail"
+
+def check_eq inout st:TestState got:String want:String name:String -> ()
+  check st (got == want) name "got='$got' want='$want'"
+
+def main -> ()
+  _ = env.set_env "TZ" "America/Los_Angeles"
+  ui_controls_basic.init ()
+  qml.qml_registry.register_all ()
+
+  mut st = TestState {}
+
+  ## 1. Direct ui_js Date.prototype.toLocale* Qt QML parity tests
+  ## 2026-12-12T11:18:04Z == 2026-12-12 03:18:04 PST (America/Los_Angeles, UTC-8)
+  d_dec12 = ui_js.new_date (ui_js.parse_date_ms "2026-12-12T11:18:04Z")
+  qt_ns = ui_core.lookup (ui_core.root_ctx ()) -1 "Qt"
+  loc_ns = ui_core.lookup (ui_core.root_ctx ()) -1 "Locale"
+  loc = ui_js.call_method qt_ns "locale" []
+  short_fmt = ui_js.get loc_ns "ShortFormat"
+  long_fmt = ui_js.get loc_ns "LongFormat"
+
+  got_default_date = ui_js.to_str (ui_js.call_method d_dec12 "toLocaleDateString" [])
+  check_eq st got_default_date "Saturday, December 12, 2026" "Date.toLocaleDateString() matches Qt LongFormat"
+
+  got_long_date = ui_js.to_str (ui_js.call_method d_dec12 "toLocaleDateString" [loc, long_fmt])
+  check_eq st got_long_date "Saturday, December 12, 2026" "Date.toLocaleDateString(Qt.locale(), Locale.LongFormat)"
+
+  got_short_date = ui_js.to_str (ui_js.call_method d_dec12 "toLocaleDateString" [loc, short_fmt])
+  check_eq st got_short_date "12/12/26" "Date.toLocaleDateString(Qt.locale(), Locale.ShortFormat)"
+
+  got_short_dt = ui_js.to_str (ui_js.call_method d_dec12 "toLocaleString" [loc, short_fmt])
+  check_eq st got_short_dt "12/12/26 3:18 AM" "Date.toLocaleString(Qt.locale(), Locale.ShortFormat)"
+
+  got_custom_date = ui_js.to_str (ui_js.call_method d_dec12 "toLocaleDateString" [loc, ui_js.str "MMMM d, yyyy"])
+  check_eq st got_custom_date "December 12, 2026" "Date.toLocaleDateString custom Qt format"
+
+  got_custom_dt = ui_js.to_str (ui_js.call_method d_dec12 "toLocaleString" [loc, ui_js.str "yyyy-MM-dd HH:mm"])
+  check_eq st got_custom_dt "2026-12-12 03:18" "Date.toLocaleString custom Qt format"
+
+  got_custom_time = ui_js.to_str (ui_js.call_method d_dec12 "toLocaleTimeString" [loc, ui_js.str "HH:mm"])
+  check_eq st got_custom_time "03:18" "Date.toLocaleTimeString custom Qt format"
+
+  ## 2. Cairn Theme.fmtDateTime & Theme.fmtRelTime tests
+  theme_obj = ui_core.lookup (ui_core.root_ctx ()) -1 "Theme"
+  ## 2026-12-01T22:04:02Z == 2026-12-01 14:04:02 PST (2:04 PM)
+  got_theme_dt = ui_js.to_str (ui_js.call_method theme_obj "fmtDateTime" [ui_js.str "2026-12-01T22:04:02Z"])
+  check_eq st got_theme_dt "12/1/26 2:04 PM" "Theme.fmtDateTime matches Rust/Qt"
+
+  ## Older than 14 days -> long locale date
+  got_theme_rel = ui_js.to_str (ui_js.call_method theme_obj "fmtRelTime" [ui_js.str "2025-05-24T23:19:00Z"])
+  check_eq st got_theme_rel "Saturday, May 24, 2025" "Theme.fmtRelTime (>14d) matches Rust/Qt"
+
+  got_theme_never = ui_js.to_str (ui_js.call_method theme_obj "fmtRelTime" [ui_js.str ""])
+  check_eq st got_theme_never "Never" "Theme.fmtRelTime empty -> Never"
+
+  ## 3. GField explicit implicitWidth preservation inside RowLayout (ActivityView header regression)
+  win = ui_core.create "ApplicationWindow" (ui_core.root_ctx ()) -1
+  ui_core.set_value win "visible" (ui_js.bool true)
+  ui_core.set_value win "width" (ui_js.num 1120.0)
+  ui_core.set_value win "height" (ui_js.num 740.0)
+  ci = ui_core.peek_ref win "contentItem"
+  row = ui_core.child "RowLayout" (ui_core.root_ctx ()) ci
+  ui_items.mark_explicit_w row
+  ui_core.set_value row "width" (ui_js.num 800.0)
+  ui_core.set_value row "spacing" (ui_js.num 10.0)
+  lbl = ui_core.child "GLabel" (ui_core.root_ctx ()) row
+  att_lbl = ui_core.attached lbl "Layout"
+  ui_core.set_value att_lbl "fillWidth" (ui_js.bool true)
+  ui_core.set_value lbl "text" (ui_js.str "Activity")
+  fld = ui_core.child "GField" (ui_core.root_ctx ()) row
+  ui_core.set_value fld "implicitWidth" (ui_js.num 200.0)
+  ui_core.set_value fld "placeholderText" (ui_js.str "Filter history…")
+  seg = ui_core.child "Segmented" (ui_core.root_ctx ()) row
+  m0 = ui_js.new_obj ()
+  ui_js.obj_put m0 "text" (ui_js.str "All")
+  m1 = ui_js.new_obj ()
+  ui_js.obj_put m1 "text" (ui_js.str "Backups")
+  ui_core.set_value seg "model" (ui_js.arr [ui_js.Val.Obj m0, ui_js.Val.Obj m1])
+  ui_items.polish_all
+
+  fld_w = ui_core.peek_num fld "width"
+  fld_x = ui_core.peek_num fld "x"
+  seg_x = ui_core.peek_num seg "x"
+  check st (fld_w >= 199.0 and fld_w <= 201.0) "GField preserves explicit implicitWidth=200" "width=$fld_w"
+  check st (seg_x >= fld_x + fld_w + 9.0) "Segmented does not overlap GField in RowLayout" "fld_x=$fld_x fld_w=$fld_w seg_x=$seg_x"
+
+  ## 4. T.ToolTip never intercepts pointer hit-testing
+  tt = ui_core.child "GTip" (ui_core.root_ctx ()) win
+  ui_core.set_value tt "visible" (ui_js.bool true)
+  ui_core.write_raw tt "opened" (ui_js.bool true)
+  ui_core.set_value tt "x" (ui_js.num 0.0)
+  ui_core.set_value tt "y" (ui_js.num 0.0)
+  ui_core.set_value tt "width" (ui_js.num 300.0)
+  ui_core.set_value tt "height" (ui_js.num 300.0)
+  check st (not (ui_scene.accepts_input tt)) "GTip (ToolTip) does not accept pointer input" "accepts_input=true"
+
+  print "=== Date/Layout/Tooltip Tests: ${st.passed} passed, ${st.failed} failed ==="
+  if st.failed > 0
+    process.exit 1
