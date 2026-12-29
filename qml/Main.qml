@@ -213,7 +213,7 @@ ApplicationWindow {
         {
             title: "Help",
             items: [
-                { id: "help", text: "Cairn Help", shortcut: Help.key("help"), icon: "help-contents" },
+                { id: "help", text: "Cairn Help", shortcut: Help.key("help"), icon: "help-about" },
                 { id: "shortcuts", text: "Keyboard Shortcuts", shortcut: Help.key("shortcutlist"), icon: "preferences-desktop-keyboard" }
             ]
         }
