@@ -101,7 +101,7 @@ Sheet {
                     spacing: 1
                     model: hw.topics
                     currentIndex: hw.current
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    ScrollBar.vertical: GScrollBar {}
                     delegate: AbstractButton {
                         id: tb
                         required property int index
@@ -147,7 +147,7 @@ Sheet {
                 clip: true
                 contentHeight: topicCol.implicitHeight + 8
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                ScrollBar.vertical: GScrollBar {}
                 Connections { target: hw; function onTopicChanged() { topicView.contentY = 0 } }
 
                 Column {
@@ -185,7 +185,7 @@ Sheet {
             clip: true
             contentHeight: keyCol.implicitHeight + 8
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+            ScrollBar.vertical: GScrollBar {}
             Column {
                 id: keyCol
                 width: keyView.width - 14

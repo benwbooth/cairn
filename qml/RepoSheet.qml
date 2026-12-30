@@ -329,8 +329,12 @@ Sheet {
                         text: sh.rcloneInfo.available ? "No Hearth Google accounts or rclone cloud drives yet. Click Add Drive in Hearth… above." : "rclone is not installed."
                     }
                     Flickable {
+                        id: cloudFlick
                         anchors.fill: parent; anchors.margins: 4
                         contentHeight: remCol.implicitHeight; clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        ScrollBar.vertical: GScrollBar {}
+                        KineticWheel { flickable: cloudFlick }
                         Column {
                             id: remCol; width: parent.width; spacing: 2
                             Repeater {
