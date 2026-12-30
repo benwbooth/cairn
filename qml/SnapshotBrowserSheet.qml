@@ -440,9 +440,11 @@ Sheet {
                                     tint: rowItem.isDir ? Theme.accent : Theme.fgSecondary
                                 }
                                 GLabel {
+                                    id: nodeNameLbl
                                     Layout.fillWidth: true
                                     text: isNode ? (modelData.name + (rowItem.isDir && modelData.depth > 0 ? "/" : "")) : ""
                                     font.weight: rowItem.isDir && (modelData.depth || 0) === 0 ? Font.DemiBold : Font.Normal
+                                    GTip { text: nodeNameLbl.text; visible: nma.containsMouse && nodeNameLbl.truncated }
                                 }
                                 GLabel {
                                     font.pixelSize: Theme.small; color: Theme.fgSecondary
@@ -483,7 +485,8 @@ Sheet {
         RowLayout {
             Layout.fillWidth: true; spacing: 8
             GLabel {
-                Layout.fillWidth: true; font.pixelSize: Theme.small; color: Theme.fgSecondary
+                Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone
+                font.pixelSize: Theme.small; color: Theme.fgSecondary
                 text: sh.selectedPaths.length > 0
                     ? ("Will restore " + sh.selectedPaths.length + " selected item(s) including any selected folder contents" + (sh.mode === "btrfs" ? " (instant CoW reflink)" : ""))
                     : ("Click files/folders to select (Shift+click for ranges, ▸ to expand) — or restore all")

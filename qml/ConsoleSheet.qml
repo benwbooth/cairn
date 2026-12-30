@@ -42,7 +42,8 @@ Sheet {
         spacing: 10
 
         GLabel {
-            Layout.fillWidth: true; font.pixelSize: Theme.small; color: Theme.fgSecondary
+            Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone
+            font.pixelSize: Theme.small; color: Theme.fgSecondary
             text: repo ? ("Repository: " + repo.uri + "  (credentials loaded automatically)") : ""
         }
 

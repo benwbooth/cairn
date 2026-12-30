@@ -8,6 +8,9 @@ Item {
     property var win
     property int filterIdx: 0 // 0 all, 1 backup, 2 restore, 3 maintenance, 4 errors
 
+    readonly property bool hasErrors: (av.win.operations || []).some(o => o.status === "error" || o.status === "warning" || o.status === "cancelled")
+    readonly property bool compactHeader: av.width < (hasErrors ? 960 : 820)
+
     readonly property var filtered: {
         const q = searchBox.text.trim().toLowerCase()
         return (win.operations || []).filter(op => {
@@ -27,47 +30,80 @@ Item {
         anchors.topMargin: 18
         spacing: 14
 
-        RowLayout {
+        GridLayout {
             Layout.fillWidth: true
-            spacing: 10
-            GLabel {
+            columns: av.compactHeader ? 1 : 2
+            columnSpacing: 10
+            rowSpacing: 8
+            RowLayout {
                 Layout.fillWidth: true
-                text: "Activity"
-                font.pixelSize: Theme.large
-                font.weight: Font.DemiBold
+                spacing: 10
+                GLabel {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: implicitWidth
+                    elide: Text.ElideNone
+                    text: "Activity"
+                    font.pixelSize: Theme.large
+                    font.weight: Font.DemiBold
+                }
+                GField {
+                    id: searchBox
+                    Layout.fillWidth: av.compactHeader
+                    Layout.minimumWidth: 120
+                    Layout.maximumWidth: av.compactHeader ? 340 : 200
+                    implicitWidth: 200
+                    placeholderText: "Filter history…"
+                }
+                PushButton {
+                    visible: av.compactHeader && av.hasErrors
+                    text: "Clear Errors"
+                    tip: "Remove all failed, warning, and cancelled entries from activity history"
+                    onClicked: av.win.clearErrors()
+                }
+                GButton {
+                    visible: av.compactHeader && av.win.operations.length > 0
+                    iconName: "edit-clear-history|edit-delete|user-trash"
+                    tip: "Clear all finished activity history"
+                    onClicked: av.win.confirmSheet(
+                        "Clear activity history?",
+                        "Removes all completed and failed operation logs from Cairn's history. Your backups and snapshots are untouched.",
+                        "Clear History",
+                        () => av.win.clearHistory()
+                    )
+                }
             }
-            GField {
-                id: searchBox
-                implicitWidth: 200
-                placeholderText: "Filter history…"
-            }
-            Segmented {
-                current: av.filterIdx
-                model: [
-                    { text: "All", tip: "Every operation" },
-                    { text: "Backups", tip: "Backup plan runs" },
-                    { text: "Restores", tip: "File restores" },
-                    { text: "Maintenance", tip: "Forget, prune, check, unlock, console" },
-                    { text: "Issues", tip: "Errors and warnings" }
-                ]
-                onPicked: i => av.filterIdx = i
-            }
-            PushButton {
-                visible: av.win.operations.some(o => o.status === "error" || o.status === "warning" || o.status === "cancelled")
-                text: "Clear Errors"
-                tip: "Remove all failed, warning, and cancelled entries from activity history"
-                onClicked: av.win.clearErrors()
-            }
-            GButton {
-                visible: av.win.operations.length > 0
-                iconName: "edit-clear-history|edit-delete|user-trash"
-                tip: "Clear all finished activity history"
-                onClicked: av.win.confirmSheet(
-                    "Clear activity history?",
-                    "Removes all completed and failed operation logs from Cairn's history. Your backups and snapshots are untouched.",
-                    "Clear History",
-                    () => av.win.clearHistory()
-                )
+            RowLayout {
+                Layout.fillWidth: false
+                Layout.alignment: av.compactHeader ? Qt.AlignLeft : (Qt.AlignRight | Qt.AlignVCenter)
+                spacing: 10
+                Segmented {
+                    current: av.filterIdx
+                    model: [
+                        { text: "All", tip: "Every operation" },
+                        { text: "Backups", tip: "Backup plan runs" },
+                        { text: "Restores", tip: "File restores" },
+                        { text: "Maintenance", tip: "Forget, prune, check, unlock, console" },
+                        { text: "Issues", tip: "Errors and warnings" }
+                    ]
+                    onPicked: i => av.filterIdx = i
+                }
+                PushButton {
+                    visible: !av.compactHeader && av.hasErrors
+                    text: "Clear Errors"
+                    tip: "Remove all failed, warning, and cancelled entries from activity history"
+                    onClicked: av.win.clearErrors()
+                }
+                GButton {
+                    visible: !av.compactHeader && av.win.operations.length > 0
+                    iconName: "edit-clear-history|edit-delete|user-trash"
+                    tip: "Clear all finished activity history"
+                    onClicked: av.win.confirmSheet(
+                        "Clear activity history?",
+                        "Removes all completed and failed operation logs from Cairn's history. Your backups and snapshots are untouched.",
+                        "Clear History",
+                        () => av.win.clearHistory()
+                    )
+                }
             }
         }
 
@@ -99,7 +135,7 @@ Item {
                     required property var modelData
                     required property int index
                     width: lv.width
-                    height: 50
+                    height: Math.max(50, actRow.implicitHeight + 14)
                     Rectangle { visible: index > 0; x: 10; width: parent.width - 20; height: 1; color: Theme.separator }
                     Rectangle { anchors.fill: parent; anchors.margins: 2; radius: Theme.radius; color: oma.containsMouse ? Theme.hover : "transparent" }
                     MouseArea {
@@ -108,13 +144,16 @@ Item {
                         onClicked: av.win.openOpLog(modelData)
                     }
                     RowLayout {
-                        anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 10
+                        id: actRow
+                        anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 10
                         Rectangle { width: 9; height: 9; radius: 4.5; color: Theme.statusColor(modelData.status) }
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 1
                             RowLayout {
-                                spacing: 8
+                                Layout.fillWidth: true; spacing: 8
                                 GLabel {
+                                    Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone
                                     font.weight: Font.DemiBold
                                     text: modelData.kind.charAt(0).toUpperCase() + modelData.kind.slice(1) + "  ·  " + (modelData.plan_id ? av.win.planName(modelData.plan_id) : av.win.repoName(modelData.repo_id))
                                 }
@@ -125,7 +164,7 @@ Item {
                                 }
                             }
                             GLabel {
-                                Layout.fillWidth: true; font.pixelSize: Theme.small
+                                Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone; font.pixelSize: Theme.small
                                 color: modelData.status === "error" ? Theme.danger : Theme.fgSecondary
                                 text: modelData.error_message
                                     ? modelData.error_message

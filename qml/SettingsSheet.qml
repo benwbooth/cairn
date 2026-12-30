@@ -108,11 +108,11 @@ Sheet {
             implicitHeight: bCol.implicitHeight + 16
             radius: Theme.radius; color: Theme.field; border.color: Theme.separator
             ColumnLayout {
-                id: bCol; anchors.fill: parent; anchors.margins: 8; spacing: 4
-                GLabel { font.pixelSize: Theme.small; font.family: Theme.mono; text: "restic:  " + (sh.win.status.restic_version || "not found") }
-                GLabel { font.pixelSize: Theme.small; font.family: Theme.mono; text: "rclone:  " + (((sh.win.status.rclone || {}).version) || "not found") }
-                GLabel { font.pixelSize: Theme.small; font.family: Theme.mono; text: "btrfs:   " + (((sh.win.status.btrfs || {}).version) || "not detected") }
-                GLabel { font.pixelSize: Theme.small; font.family: Theme.mono; text: "timers:  " + (sh.win.status.scheduler_backend || "systemd --user") }
+                id: bCol; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 8; spacing: 4
+                GLabel { Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone; font.pixelSize: Theme.small; font.family: Theme.mono; text: "restic:  " + (sh.win.status.restic_version || "not found") }
+                GLabel { Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone; font.pixelSize: Theme.small; font.family: Theme.mono; text: "rclone:  " + (((sh.win.status.rclone || {}).version) || "not found") }
+                GLabel { Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone; font.pixelSize: Theme.small; font.family: Theme.mono; text: "btrfs:   " + (((sh.win.status.btrfs || {}).version) || "not detected") }
+                GLabel { Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone; font.pixelSize: Theme.small; font.family: Theme.mono; text: "timers:  " + (sh.win.status.scheduler_backend || "systemd --user") }
             }
         }
 

@@ -249,19 +249,29 @@ Sheet {
                 PushButton { text: "Add"; onClicked: { sh.addPath(manualPathField.text); manualPathField.text = "" } }
             }
             Flow {
-                Layout.fillWidth: true; spacing: 6
+                id: pathsFlow
+                Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 6
                 Repeater {
                     model: sh.pathsList
                     Rectangle {
                         required property string modelData
-                        height: 26; width: pRow.implicitWidth + 16; radius: 13
+                        height: 26; width: Math.min(pRow.implicitWidth + 16, pathsFlow.width); radius: 13
                         color: Theme.field; border.color: Theme.separator
                         Row {
                             id: pRow; anchors.centerIn: parent; spacing: 6
-                            GLabel { text: modelData; font.family: Theme.mono; font.pixelSize: Theme.small; anchors.verticalCenter: parent.verticalCenter }
+                            GLabel {
+                                id: pText
+                                text: modelData; font.family: Theme.mono; font.pixelSize: Theme.small
+                                width: Math.min(implicitWidth, pathsFlow.width - 40); elide: Text.ElideMiddle
+                                anchors.verticalCenter: parent.verticalCenter
+                                GTip { text: modelData; visible: pHover.hovered && pText.truncated }
+                                HoverHandler { id: pHover }
+                            }
                             GLabel {
                                 text: "×"; font.bold: true; color: Theme.fgSecondary; anchors.verticalCenter: parent.verticalCenter
                                 MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: sh.removePath(modelData) }
+                                GTip { text: "Remove " + modelData; visible: pRemoveHover.hovered }
+                                HoverHandler { id: pRemoveHover }
                             }
                         }
                     }
@@ -379,7 +389,7 @@ Sheet {
                 GField { id: delayField; implicitWidth: 64; placeholderText: "300"; tip: "Start up to this many seconds after the scheduled time, at random, so plans scheduled together don't all start at once (RandomizedDelaySec). 0 starts exactly on time" }
                 GLabel { text: "seconds late, at random"; color: Theme.fgSecondary }
             }
-            GLabel { visible: sh.calPreview !== ""; font.pixelSize: Theme.small; color: Theme.fgSecondary; text: sh.calPreview }
+            GLabel { visible: sh.calPreview !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone; font.pixelSize: Theme.small; color: Theme.fgSecondary; text: sh.calPreview }
 
             // Retention policy
             Rectangle { Layout.fillWidth: true; height: 1; color: Theme.separator }

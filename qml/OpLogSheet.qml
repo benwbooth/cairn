@@ -24,7 +24,7 @@ Sheet {
             Layout.fillWidth: true; spacing: 12
             Rectangle { width: 10; height: 10; radius: 5; color: sh.op ? Theme.statusColor(sh.op.status) : Theme.fgTertiary }
             GLabel {
-                Layout.fillWidth: true; font.weight: Font.DemiBold
+                Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone; font.weight: Font.DemiBold
                 text: sh.op ? ((sh.op.plan_id ? sh.win.planName(sh.op.plan_id) : sh.win.repoName(sh.op.repo_id)) + "  ·  " + sh.op.trigger) : ""
             }
             GLabel { font.pixelSize: Theme.small; color: Theme.fgSecondary; text: sh.op ? (Theme.fmtDateTime(sh.op.started_at) + " (" + Theme.fmtDuration(sh.op.started_at, sh.op.finished_at) + ")") : "" }
@@ -33,9 +33,8 @@ Sheet {
         RowLayout {
             visible: sh.op && sh.op.kind === "backup"
             Layout.fillWidth: true; spacing: 12
-            GLabel { font.pixelSize: Theme.small; color: Theme.fgSecondary; text: sh.op ? ("New: " + sh.op.files_new + "  ·  Changed: " + sh.op.files_changed + "  ·  Unmodified: " + sh.op.files_unmodified) : "" }
-            Item { Layout.fillWidth: true }
-            GLabel { font.pixelSize: Theme.small; font.weight: Font.DemiBold; text: sh.op ? ("Added: " + Theme.fmtBytes(sh.op.bytes_added) + (sh.op.snapshot_id ? "  ·  " + sh.op.snapshot_id.slice(0, 8) : "")) : "" }
+            GLabel { Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone; font.pixelSize: Theme.small; color: Theme.fgSecondary; text: sh.op ? ("New: " + sh.op.files_new + "  ·  Changed: " + sh.op.files_changed + "  ·  Unmodified: " + sh.op.files_unmodified) : "" }
+            GLabel { wrapMode: Text.Wrap; elide: Text.ElideNone; font.pixelSize: Theme.small; font.weight: Font.DemiBold; text: sh.op ? ("Added: " + Theme.fmtBytes(sh.op.bytes_added) + (sh.op.snapshot_id ? "  ·  " + sh.op.snapshot_id.slice(0, 8) : "")) : "" }
         }
 
         Rectangle {

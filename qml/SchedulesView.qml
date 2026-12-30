@@ -43,8 +43,9 @@ Item {
                 spacing: 10
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 2
-                    GLabel { text: "Scheduled Timers"; font.pixelSize: Theme.large; font.weight: Font.DemiBold }
+                    GLabel { Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone; text: "Scheduled Timers"; font.pixelSize: Theme.large; font.weight: Font.DemiBold }
                     GLabel {
+                        Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone
                         color: Theme.fgSecondary; font.pixelSize: Theme.small
                         text: "Managed natively by " + (sv.win.status.scheduler_backend || "systemd --user timers") + " — zero idle memory when Cairn is closed."
                     }
@@ -69,7 +70,9 @@ Item {
                     anchors.left: parent.left; anchors.right: parent.right; y: 4
                     GLabel {
                         visible: sv.win.timers.length === 0
-                        width: parent.width; height: 56
+                        width: parent.width
+                        leftPadding: 14; rightPadding: 14; topPadding: 18; bottomPadding: 18
+                        wrapMode: Text.Wrap; elide: Text.ElideNone
                         horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                         color: Theme.fgSecondary
                         text: "No scheduled backup plans or maintenance jobs yet."
@@ -79,23 +82,27 @@ Item {
                         Item {
                             required property var modelData
                             required property int index
-                            width: parent.width; height: 64
+                            width: parent.width; height: Math.max(64, timerRow.implicitHeight + 18)
                             Rectangle { visible: index > 0; x: 12; width: parent.width - 24; height: 1; color: Theme.separator }
                             RowLayout {
-                                anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 12
+                                id: timerRow
+                                anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                                anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 12
                                 Rectangle {
                                     width: 10; height: 10; radius: 5
                                     color: modelData.active ? Theme.good : modelData.enabled ? Theme.warn : Theme.fgTertiary
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 2
-                                    RowLayout {
-                                        spacing: 8
-                                        GLabel { text: modelData.target_name; font.weight: Font.DemiBold }
-                                        GLabel { text: modelData.unit; font.family: Theme.mono; font.pixelSize: Theme.small; color: Theme.fgSecondary }
+                                    GridLayout {
+                                        Layout.fillWidth: true
+                                        columns: body.width < 680 ? 1 : 2
+                                        columnSpacing: 8; rowSpacing: 1
+                                        GLabel { Layout.fillWidth: body.width < 680; wrapMode: Text.Wrap; elide: Text.ElideNone; text: modelData.target_name; font.weight: Font.DemiBold }
+                                        GLabel { Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone; text: modelData.unit; font.family: Theme.mono; font.pixelSize: Theme.small; color: Theme.fgSecondary }
                                     }
                                     GLabel {
-                                        Layout.fillWidth: true; font.pixelSize: Theme.small; color: Theme.fgSecondary
+                                        Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone; font.pixelSize: Theme.small; color: Theme.fgSecondary
                                         text: modelData.summary + (modelData.calendar ? ("  ·  OnCalendar=" + modelData.calendar) : "") +
                                               (modelData.next_run ? ("  ·  Next: " + modelData.next_run) : "") +
                                               (modelData.last_run ? ("  ·  Last: " + modelData.last_run) : "")
@@ -134,10 +141,10 @@ Item {
                 border.color: Theme.separator
                 ColumnLayout {
                     id: unitCol
-                    anchors.fill: parent; anchors.margins: 12; spacing: 8
+                    anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 12; spacing: 8
                     RowLayout {
                         Layout.fillWidth: true
-                        GLabel { Layout.fillWidth: true; text: "Generated timer definition — " + sv.inspectedTitle; font.weight: Font.DemiBold }
+                        GLabel { Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone; text: "Generated timer definition — " + sv.inspectedTitle; font.weight: Font.DemiBold }
                         GButton { text: "Copy"; iconName: "edit-copy"; tip: "Copy timer definition to clipboard"; onClicked: { sv.win.cn.copyText(sv.inspectedUnitText); sv.win.toast.show("Copied timer definition") } }
                         GButton { text: "Close"; onClicked: sv.inspectedUnitText = "" }
                     }

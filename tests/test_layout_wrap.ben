@@ -1,0 +1,309 @@
+## Repeatable BenLang layout & text-wrapping regression tests for Cairn.
+## Verifies PlanView, BtrfsView, RepoView, OverviewView, SchedulesView, and ActivityView
+## runtime layout geometry at both 1120x740 and 780x700 (wrapping, dynamic card heights,
+## equal sibling card sizing, zero overlap, and zero right-edge clipping).
+##
+## Build & run (from /home/ben/src/cairn):
+##   /home/ben/src/benos/out/ben lang build tests/test_layout_wrap.ben -o /tmp/cairn_test_layout_wrap
+##   BEN_NO_CRASH_UI=1 /tmp/cairn_test_layout_wrap
+import env
+import math
+import process
+import ui_controls_basic
+import ui_core
+import ui_items
+import ui_js
+import qml.qml_registry
+
+struct TestState
+  passed: i64 = 0
+  failed: i64 = 0
+
+struct RectNode
+  item: i64
+  parent: i64
+  x: f64
+  y: f64
+  w: f64
+  h: f64
+  text: String
+  wrap_mode: i64
+  elide: i64
+  line_count: i64
+  truncated: bool
+
+def check inout st:TestState cond:bool name:String detail:String -> ()
+  if cond
+    st.passed += 1
+    print "[PASS] $name"
+  else
+    st.failed += 1
+    print "[FAIL] $name :: $detail"
+
+def abs_f64 v:f64 -> f64
+  if v < 0.0
+    return -v
+  v
+
+def register_mock_cairn status_json:String -> ()
+  ui_core.register_type "Cairn" "QtObject" false [
+    ui_core.prop "statusJson" "string" (ui_js.str status_json),
+    ui_core.prop "liveJson" "string" (ui_js.str "[]")
+  ]
+  ui_core.type_signal "Cairn" "asyncReply" ["key", "json"]
+  ui_core.type_signal "Cairn" "activateRequested" ["json"]
+  noop = fn (_r:ui_js.HostReq) -> ui_js.Val
+    ui_js.Val.Undef
+  ui_core.native_method "Cairn" "start" noop
+  ui_core.native_method "Cairn" "call" noop
+  ui_core.native_method "Cairn" "refresh" noop
+  ui_core.native_method "Cairn" "chooseFolder" noop
+  ui_core.native_method "Cairn" "openPath" noop
+  ui_core.native_method "Cairn" "showInFiles" noop
+  ui_core.native_method "Cairn" "openUrl" noop
+  ui_core.native_method "Cairn" "copyText" noop
+  ui_core.native_method "Cairn" "env" (fn (_r:ui_js.HostReq) -> ui_js.Val
+    ui_js.str ""
+  )
+  ui_core.native_method "Cairn" "setIconTheme" noop
+  ui_core.native_method "Cairn" "grabWindows" noop
+
+def collect_nodes item:i64 parent_id:i64 ox:f64 oy:f64 inout seen:Dict[i64, bool] inout out:Array[RectNode] -> ()
+  if item < 0 or not (ui_core.alive item)
+    return ()
+  if seen.contains item
+    return ()
+  seen[item] = true
+  if not (ui_core.peek_bool item "visible")
+    return ()
+  if (ui_core.peek_num item "opacity") <= 0.001
+    return ()
+  ix = ox + (ui_core.peek_num item "x")
+  iy = oy + (ui_core.peek_num item "y")
+  iw = ui_core.peek_num item "width"
+  ih = ui_core.peek_num item "height"
+  txt = if ui_core.has_prop item "text" then ui_core.peek_str item "text" else ""
+  wm = if ui_core.has_prop item "wrapMode" then ui_js.to_i64 (ui_core.peek item "wrapMode") else 0
+  el = if ui_core.has_prop item "elide" then ui_js.to_i64 (ui_core.peek item "elide") else 3
+  lc = if ui_core.has_prop item "lineCount" then ui_js.to_i64 (ui_core.peek item "lineCount") else 1
+  tr = if ui_core.has_prop item "truncated" then ui_core.peek_bool item "truncated" else false
+  out.push (RectNode { item: item, parent: parent_id, x: ix, y: iy, w: iw, h: ih, text: txt, wrap_mode: wm, elide: el, line_count: lc, truncated: tr })
+  ci = ui_core.peek_ref item "contentItem"
+  if ci >= 0 and ci != item and ui_core.alive ci
+    collect_nodes ci item ix iy seen out
+  for k in ui_core.children_of item
+    if k != ci
+      collect_nodes k item ix iy seen out
+
+def snapshot_tree win:i64 -> Array[RectNode]
+  mut seen: Dict[i64, bool] = Dict.new ()
+  mut out: Array[RectNode] = []
+  ci = ui_core.peek_ref win "contentItem"
+  if ci >= 0 and ui_core.alive ci
+    collect_nodes ci win 0.0 0.0 seen out
+  out
+
+def find_in_body nodes:Array[RectNode] needle:String min_x:f64 min_y:f64 -> RectNode
+  for n in nodes
+    if n.text == needle and n.w > 0.0 and n.h > 0.0 and n.x >= min_x and n.y >= min_y
+      return n
+  RectNode { item: -1, parent: -1, x: 0.0, y: 0.0, w: 0.0, h: 0.0, text: "", wrap_mode: 0, elide: 3, line_count: 1, truncated: false }
+
+def find_in_pane nodes:Array[RectNode] needle:String min_x:f64 -> RectNode
+  find_in_body nodes needle min_x 0.0
+
+def find_by_text nodes:Array[RectNode] needle:String -> RectNode
+  find_in_pane nodes needle 0.0
+
+def find_contains nodes:Array[RectNode] needle:String -> RectNode
+  for n in nodes
+    if (str_contains n.text needle) and n.w > 0.0 and n.h > 0.0
+      return n
+  RectNode { item: -1, parent: -1, x: 0.0, y: 0.0, w: 0.0, h: 0.0, text: "", wrap_mode: 0, elide: 3, line_count: 1, truncated: false }
+
+def find_by_placeholder nodes:Array[RectNode] needle:String min_x:f64 -> RectNode
+  for n in nodes
+    if n.w > 0.0 and n.h > 0.0 and n.x >= min_x and (ui_core.has_prop n.item "placeholderText")
+      if (ui_core.peek_str n.item "placeholderText") == needle
+        return n
+  RectNode { item: -1, parent: -1, x: 0.0, y: 0.0, w: 0.0, h: 0.0, text: "", wrap_mode: 0, elide: 3, line_count: 1, truncated: false }
+
+def find_by_tip nodes:Array[RectNode] needle:String min_x:f64 -> RectNode
+  for n in nodes
+    if n.w > 0.0 and n.h > 0.0 and n.x >= min_x and (ui_core.has_prop n.item "tip")
+      if (ui_core.peek_str n.item "tip") == needle
+        return n
+  RectNode { item: -1, parent: -1, x: 0.0, y: 0.0, w: 0.0, h: 0.0, text: "", wrap_mode: 0, elide: 3, line_count: 1, truncated: false }
+
+def find_by_id nodes:Array[RectNode] id:i64 -> RectNode
+  for n in nodes
+    if n.item == id
+      return n
+  RectNode { item: -1, parent: -1, x: 0.0, y: 0.0, w: 0.0, h: 0.0, text: "", wrap_mode: 0, elide: 3, line_count: 1, truncated: false }
+
+## Walk ancestors up to the enclosing card Rectangle (first ancestor Rectangle with radius > 0 and height >= 60).
+def enclosing_card nodes:Array[RectNode] start_item:i64 -> RectNode
+  mut cur = find_by_id nodes start_item
+  mut guard: i64 = 0
+  while cur.item >= 0 and cur.parent >= 0 and guard < 12
+    p = find_by_id nodes cur.parent
+    if p.item < 0
+      break
+    if (ui_core.inherits p.item "Rectangle") and p.h >= 60.0 and p.w >= 100.0
+      return p
+    cur = p
+    guard += 1
+  RectNode { item: -1, parent: -1, x: 0.0, y: 0.0, w: 0.0, h: 0.0, text: "", wrap_mode: 0, elide: 3, line_count: 1, truncated: false }
+
+def rects_overlap a:RectNode b:RectNode -> bool
+  if a.item < 0 or b.item < 0
+    return false
+  (a.x < b.x + b.w - 0.5) and (a.x + a.w > b.x + 0.5) and (a.y < b.y + b.h - 0.5) and (a.y + a.h > b.y + 0.5)
+
+def switch_view win:i64 w:f64 h:f64 page:String sel_id:String -> Array[RectNode]
+  ui_core.set_value win "width" (ui_js.num w)
+  ui_core.set_value win "height" (ui_js.num h)
+  ui_core.set_value win "page" (ui_js.str page)
+  ui_core.set_value win "selectedId" (ui_js.str sel_id)
+  ui_items.polish_all
+  ui_items.polish_all
+  snapshot_tree win
+
+def demo_status_json -> String
+  "{\"restic_available\":true,\"restic_version\":\"restic 0.20.0 compiled with go1.27.4 on linux/amd64\",\"scheduler_backend\":\"systemd --user timers\",\"rclone\":{\"available\":true,\"version\":\"rclone v1.76.0\",\"remotes\":[]},\"btrfs\":{\"available\":true,\"version\":\"btrfs-progs v7.3\",\"mounts\":[]},\"hearth_accounts\":{\"available\":true,\"google_accounts\":[]},\"config\":{\"settings\":{\"appearance\":\"dark\"}},\"repos\":[{\"repo\":{\"id\":\"b2-home\",\"name\":\"Backblaze B2\",\"kind\":\"rclone\",\"hearth_account_id\":\"\",\"hearth_email\":\"\",\"rclone_remote\":\"b2-backups\",\"rclone_path\":\"cairn/workstation\",\"uri\":\"rclone:b2-backups:cairn/workstation\",\"prune_policy\":{\"enabled\":true,\"calendar\":\"Sun *-*-* 03:30:00\",\"max_unused\":\"5%\"},\"check_policy\":{\"enabled\":true,\"calendar\":\"Mon *-*-* 04:00:00\",\"read_data_subset\":\"5%\"}},\"stats\":{\"total_size\":4831838208,\"raw_size\":12884901888,\"total_file_count\":18453,\"updated_at\":\"2026-12-30T18:00:00Z\"},\"snapshots_count\":2,\"snapshots\":[{\"snapshot_id\":\"a4f91e0c11112222\",\"short_id\":\"a4f91e0c\",\"plan_id\":\"documents-code\",\"time\":\"2026-12-30T19:00:00Z\",\"hostname\":\"hearth-workstation\",\"paths\":[\"/home/ben/Documents\",\"/home/ben/src\"],\"tags\":[\"cairn:plan:documents-code\"],\"total_files\":18453,\"total_bytes\":12884901888}]}],\"plans\":[{\"plan\":{\"id\":\"documents-code\",\"name\":\"Documents & Code\",\"repo_id\":\"b2-home\",\"paths\":[\"/home/ben/Documents\",\"/home/ben/src\"],\"excludes\":[\"**/.cache/**\",\"**/node_modules/**\",\"**/target/debug/**\"],\"exclude_caches\":true,\"retention\":{\"enabled\":true,\"prune_after_forget\":false}},\"schedule_summary\":\"Daily at 02:00\",\"retention_summary\":\"Keep 5 last, 12 hourly, 14 daily, 8 weekly, 12 monthly, 2 yearly\",\"timer\":{\"next_run\":\"Thu 2026-12-31 02:00:00\"},\"last_backup\":{\"status\":\"success\",\"started_at\":\"2026-12-30T19:00:00Z\"}}],\"btrfs_plans\":[{\"plan\":{\"id\":\"home-hourly\",\"name\":\"Home Snapshots\",\"source_subvolume\":\"/home\",\"snapshot_dir\":\"/home/.snapshots\",\"read_only\":true},\"schedule_summary\":\"Every hour\",\"retention_summary\":\"Keep 5 last, 24 hourly, 7 daily, 4 weekly, 6 monthly\",\"timer\":{\"next_run\":\"Wed 2026-12-30 15:00:00\"},\"snapshots\":[{\"name\":\"home-hourly-20261230-210504\",\"created_at\":\"2026-12-30T21:05:04Z\",\"path\":\"/home/.snapshots/home-hourly-latest\"}]}],\"operations\":[{\"id\":1,\"kind\":\"backup\",\"status\":\"success\",\"trigger\":\"scheduled\",\"repo_id\":\"b2-home\",\"plan_id\":\"documents-code\",\"snapshot_id\":\"a4f91e0c\",\"files_new\":14,\"files_changed\":27,\"bytes_added\":48234496,\"started_at\":\"2026-12-30T19:00:00Z\",\"finished_at\":\"2026-12-30T19:00:42Z\",\"error_message\":\"\"},{\"id\":2,\"kind\":\"backup\",\"status\":\"error\",\"trigger\":\"manual\",\"repo_id\":\"b2-home\",\"plan_id\":\"documents-code\",\"snapshot_id\":\"\",\"files_new\":0,\"files_changed\":0,\"bytes_added\":0,\"started_at\":\"2026-12-29T19:00:00Z\",\"finished_at\":\"2026-12-29T19:00:05Z\",\"error_message\":\"Fatal: repository is locked exclusively by PID 4812 on hearth-workstation since 2026-12-29T18:55:00Z\"}],\"timers\":[{\"target_name\":\"Home Snapshots (Btrfs)\",\"unit\":\"cairn-btrfs-home-hourly.timer\",\"summary\":\"Every hour\",\"calendar\":\"hourly\",\"next_run\":\"Wed 2026-12-30 15:00:00\",\"last_run\":\"\",\"active\":false,\"enabled\":true},{\"target_name\":\"Backblaze B2 (Check)\",\"unit\":\"cairn-check-b2-home.timer\",\"summary\":\"Check (Mon *-*-* 04:00:00)\",\"calendar\":\"Mon *-*-* 04:00:00\",\"next_run\":\"Mon 2027-01-04 04:00:00\",\"last_run\":\"\",\"active\":false,\"enabled\":true}]}"
+
+def verify_size inout st:TestState win:i64 win_w:f64 win_h:f64 tag:String -> ()
+  ## 1. PlanView: Retention Policy wrapping, dynamic height, equal cards, zero overlap
+  pv_nodes = switch_view win win_w win_h "plan" "documents-code"
+  ret_sum = find_by_text pv_nodes "Keep 5 last, 12 hourly, 14 daily, 8 weekly, 12 monthly, 2 yearly"
+  ret_sub = find_by_text pv_nodes "Marks snapshots forgotten (prune runs on repo schedule)"
+  ret_hdr = find_by_text pv_nodes "Retention Policy"
+  apply_btn = find_by_text pv_nodes "Apply Now"
+  sched_hdr = find_by_text pv_nodes "Schedule (systemd timer)"
+  pv_title = find_in_pane pv_nodes "Documents & Code" 250.0
+  backup_btn = find_by_text pv_nodes "Back Up Now"
+  pv_del = find_by_text pv_nodes "Delete"
+
+  check st (ret_sum.item >= 0) "[$tag] PlanView Retention summary found" "not found"
+  check st (ret_sum.wrap_mode != 0 and ret_sum.elide == 3) "[$tag] PlanView Retention summary wraps with ElideNone" "wrapMode=${ret_sum.wrap_mode} elide=${ret_sum.elide}"
+  check st (ret_sum.line_count >= 2) "[$tag] PlanView Retention summary wraps to >= 2 lines" "lineCount=${ret_sum.line_count} w=${ret_sum.w}"
+  check st (not ret_sum.truncated) "[$tag] PlanView Retention summary is not truncated" "truncated=true"
+
+  ret_card = enclosing_card pv_nodes ret_sum.item
+  sched_card = enclosing_card pv_nodes sched_hdr.item
+  check st (ret_card.item >= 0 and sched_card.item >= 0) "[$tag] PlanView Schedule & Retention cards found" "ret=${ret_card.item} sched=${sched_card.item}"
+  check st (ret_card.h > 88.0) "[$tag] PlanView Retention card grows beyond 88px" "h=${ret_card.h}"
+  check st ((abs_f64 (ret_card.h - sched_card.h)) <= 1.5) "[$tag] PlanView Schedule & Retention cards equal height" "sched_h=${sched_card.h} ret_h=${ret_card.h}"
+  check st ((abs_f64 (ret_card.w - sched_card.w)) <= 2.0) "[$tag] PlanView Schedule & Retention cards equal width" "sched_w=${sched_card.w} ret_w=${ret_card.w}"
+  check st (sched_card.x + sched_card.w <= ret_card.x - 10.0) "[$tag] PlanView Schedule & Retention cards do not overlap" "sched_right=${sched_card.x + sched_card.w} ret_x=${ret_card.x}"
+  check st (ret_sub.y + ret_sub.h <= ret_card.y + ret_card.h - 4.0) "[$tag] PlanView Retention subtitle fits inside card bounds" "sub_bottom=${ret_sub.y + ret_sub.h} card_bottom=${ret_card.y + ret_card.h}"
+  check st (not (rects_overlap ret_hdr apply_btn)) "[$tag] PlanView Retention title & Apply Now do not overlap" "hdr=(${ret_hdr.x},${ret_hdr.w}) btn=(${apply_btn.x},${apply_btn.w})"
+  check st (not (rects_overlap pv_title backup_btn)) "[$tag] PlanView header title & Back Up Now do not overlap" "title=(${pv_title.x},${pv_title.w}) btn=(${backup_btn.x},${backup_btn.w})"
+  check st (pv_del.x + pv_del.w <= win_w - 4.0) "[$tag] PlanView header Delete button stays inside window" "del_right=${pv_del.x + pv_del.w} win_w=$win_w"
+
+  ## 2. BtrfsView: Schedule & Retention cards + header containment
+  bv_nodes = switch_view win win_w win_h "btrfs" "home-hourly"
+  bv_ret_sum = find_by_text bv_nodes "Keep 5 last, 24 hourly, 7 daily, 4 weekly, 6 monthly"
+  bv_ret_sub = find_by_text bv_nodes "1 local snapshot on disk"
+  bv_sched_hdr = find_by_text bv_nodes "Schedule (systemd timer)"
+  bv_del = find_by_text bv_nodes "Delete"
+  bv_ret_card = enclosing_card bv_nodes bv_ret_sum.item
+  bv_sched_card = enclosing_card bv_nodes bv_sched_hdr.item
+
+  check st (bv_ret_sum.item >= 0 and bv_ret_sum.wrap_mode != 0 and bv_ret_sum.elide == 3) "[$tag] BtrfsView Retention summary wraps with ElideNone" "item=${bv_ret_sum.item} wrap=${bv_ret_sum.wrap_mode}"
+  check st ((abs_f64 (bv_ret_card.h - bv_sched_card.h)) <= 1.5) "[$tag] BtrfsView Schedule & Retention cards equal height" "sched_h=${bv_sched_card.h} ret_h=${bv_ret_card.h}"
+  check st ((abs_f64 (bv_ret_card.w - bv_sched_card.w)) <= 2.0) "[$tag] BtrfsView Schedule & Retention cards equal width" "sched_w=${bv_sched_card.w} ret_w=${bv_ret_card.w}"
+  check st (bv_sched_card.x + bv_sched_card.w <= bv_ret_card.x - 10.0) "[$tag] BtrfsView Schedule & Retention cards do not overlap" "sched_right=${bv_sched_card.x + bv_sched_card.w} ret_x=${bv_ret_card.x}"
+  check st (bv_ret_sub.y + bv_ret_sub.h <= bv_ret_card.y + bv_ret_card.h - 4.0) "[$tag] BtrfsView Retention subtitle fits inside card bounds" "sub_bottom=${bv_ret_sub.y + bv_ret_sub.h} card_bottom=${bv_ret_card.y + bv_ret_card.h}"
+  check st (bv_del.x + bv_del.w <= win_w - 4.0) "[$tag] BtrfsView header Delete button stays inside window" "del_right=${bv_del.x + bv_del.w} win_w=$win_w"
+
+  ## 3. RepoView: 4 metric cards (4-col at 1120, 2x2 at 780) + header & snapshot row no-overlap
+  rv_nodes = switch_view win win_w win_h "repo" "b2-home"
+  rv_m0 = find_by_text rv_nodes "Stored (Deduplicated)"
+  rv_m1 = find_by_text rv_nodes "Uncompressed Size"
+  rv_m2 = find_by_text rv_nodes "Snapshots"
+  rv_m3 = find_by_text rv_nodes "Maintenance Timers"
+  rv_c0 = enclosing_card rv_nodes rv_m0.item
+  rv_c1 = enclosing_card rv_nodes rv_m1.item
+  rv_c2 = enclosing_card rv_nodes rv_m2.item
+  rv_c3 = enclosing_card rv_nodes rv_m3.item
+  rv_del = find_by_text rv_nodes "Delete"
+  rv_browse = find_by_text rv_nodes "Browse & Restore…"
+  rv_plan_lbl = find_in_pane rv_nodes "Documents & Code" 250.0
+
+  check st (rv_c0.item >= 0 and rv_c1.item >= 0 and rv_c2.item >= 0 and rv_c3.item >= 0) "[$tag] RepoView 4 metric cards found" "ids=${rv_c0.item},${rv_c1.item},${rv_c2.item},${rv_c3.item}"
+  check st ((abs_f64 (rv_c0.w - rv_c1.w)) <= 2.0 and (abs_f64 (rv_c2.w - rv_c3.w)) <= 2.0) "[$tag] RepoView metric cards equal width" "w0=${rv_c0.w} w1=${rv_c1.w} w2=${rv_c2.w} w3=${rv_c3.w}"
+  check st ((abs_f64 (rv_c0.h - rv_c1.h)) <= 1.5 and (abs_f64 (rv_c2.h - rv_c3.h)) <= 1.5) "[$tag] RepoView metric cards equal row height" "h0=${rv_c0.h} h1=${rv_c1.h} h2=${rv_c2.h} h3=${rv_c3.h}"
+  check st (not (rects_overlap rv_c0 rv_c1) and not (rects_overlap rv_c2 rv_c3) and not (rects_overlap rv_c0 rv_c2)) "[$tag] RepoView metric cards do not overlap" "c0=(${rv_c0.x},${rv_c0.y},${rv_c0.w},${rv_c0.h}) c1=(${rv_c1.x},${rv_c1.y}) c2=(${rv_c2.x},${rv_c2.y})"
+  check st (rv_c0.w >= 180.0) "[$tag] RepoView metric cards have comfortable width (>=180px)" "w=${rv_c0.w}"
+  check st (rv_del.x + rv_del.w <= win_w - 4.0) "[$tag] RepoView header Delete button stays inside window" "del_right=${rv_del.x + rv_del.w} win_w=$win_w"
+  check st (not (rects_overlap rv_plan_lbl rv_browse)) "[$tag] RepoView snapshot plan name does not overlap Browse & Restore" "plan=(${rv_plan_lbl.x},${rv_plan_lbl.w}) btn=(${rv_browse.x},${rv_browse.w})"
+  check st (rv_browse.x + rv_browse.w <= win_w - 20.0) "[$tag] RepoView Browse & Restore fits inside window" "btn_right=${rv_browse.x + rv_browse.w} win_w=$win_w"
+
+  ## 4. OverviewView: 4 summary metric cards + header subtitle wrap
+  ov_nodes = switch_view win win_w win_h "overview" ""
+  ov_sub = find_contains ov_nodes "scheduled timer"
+  ov_add = find_by_text ov_nodes "Add Repository…"
+  ov_m0 = find_in_pane ov_nodes "Total Stored" 250.0
+  ov_m1 = find_in_pane ov_nodes "Backup Plans" 250.0
+  ov_m2 = find_in_pane ov_nodes "Repositories" 250.0
+  ov_m3 = find_in_pane ov_nodes "Status" 250.0
+  ov_c0 = enclosing_card ov_nodes ov_m0.item
+  ov_c1 = enclosing_card ov_nodes ov_m1.item
+  ov_c2 = enclosing_card ov_nodes ov_m2.item
+  ov_c3 = enclosing_card ov_nodes ov_m3.item
+
+  check st (ov_sub.item >= 0 and ov_sub.wrap_mode != 0 and ov_sub.elide == 3) "[$tag] OverviewView header subtitle wraps with ElideNone" "wrap=${ov_sub.wrap_mode} elide=${ov_sub.elide}"
+  check st (not (rects_overlap ov_sub ov_add)) "[$tag] OverviewView subtitle does not overlap Add Repository" "sub=(${ov_sub.x},${ov_sub.w}) btn=(${ov_add.x},${ov_add.w})"
+  check st ((abs_f64 (ov_c0.w - ov_c1.w)) <= 2.0 and (abs_f64 (ov_c2.w - ov_c3.w)) <= 2.0) "[$tag] OverviewView metric cards equal width" "w0=${ov_c0.w} w1=${ov_c1.w} w2=${ov_c2.w} w3=${ov_c3.w}"
+  check st (ov_c0.w >= 180.0) "[$tag] OverviewView metric cards have comfortable width (>=180px)" "w=${ov_c0.w}"
+  check st (not (rects_overlap ov_c0 ov_c1) and not (rects_overlap ov_c2 ov_c3) and not (rects_overlap ov_c0 ov_c2)) "[$tag] OverviewView metric cards do not overlap" "c0=(${ov_c0.x},${ov_c0.y}) c1=(${ov_c1.x},${ov_c1.y}) c2=(${ov_c2.x},${ov_c2.y})"
+
+  ## 5. SchedulesView: header subtitle wrap & zero collision with Sync Timers + timer rows
+  sv_nodes = switch_view win win_w win_h "schedules" ""
+  sv_sub = find_contains sv_nodes "zero idle memory when Cairn is closed"
+  sv_sync = find_by_text sv_nodes "Sync Timers"
+  sv_unit = find_by_text sv_nodes "cairn-btrfs-home-hourly.timer"
+  sv_badge = find_by_text sv_nodes "Pending Sync"
+
+  check st (sv_sub.item >= 0 and sv_sub.wrap_mode != 0 and sv_sub.elide == 3) "[$tag] SchedulesView header subtitle wraps with ElideNone" "wrap=${sv_sub.wrap_mode} elide=${sv_sub.elide}"
+  check st (not (rects_overlap sv_sub sv_sync)) "[$tag] SchedulesView subtitle does not overlap Sync Timers" "sub=(${sv_sub.x},${sv_sub.w}) btn=(${sv_sync.x},${sv_sync.w})"
+  check st (sv_unit.item >= 0 and sv_unit.wrap_mode != 0 and not (rects_overlap sv_unit sv_badge)) "[$tag] SchedulesView unit label wraps and does not overlap Pending Sync" "unit=(${sv_unit.x},${sv_unit.w}) badge=(${sv_badge.x},${sv_badge.w})"
+
+  ## 6. ActivityView (WITH error operations present so "Clear Errors" is visible):
+  ##    responsive header no-truncation, no-overlap, and strict containment inside window
+  av_nodes = switch_view win win_w win_h "activity" ""
+  av_title = find_in_body av_nodes "Activity" 250.0 60.0
+  av_search = find_by_placeholder av_nodes "Filter history…" 250.0
+  av_clear_err = find_by_tip av_nodes "Remove all failed, warning, and cancelled entries from activity history" 250.0
+  av_clear_hist = find_by_tip av_nodes "Clear all finished activity history" 250.0
+  av_issues = find_in_pane av_nodes "Issues" 250.0
+  av_all = find_in_pane av_nodes "All" 250.0
+  av_err = find_contains av_nodes "repository is locked exclusively"
+  av_title_iw = if av_title.item >= 0 then ui_core.peek_num av_title.item "implicitWidth" else 0.0
+
+  check st (av_title.item >= 0 and (not av_title.truncated) and av_title.elide == 3 and av_title.w >= av_title_iw - 1.0) "[$tag] ActivityView title is untruncated with Clear Errors visible" "w=${av_title.w} iw=$av_title_iw trunc=${av_title.truncated} elide=${av_title.elide}"
+  check st (av_search.item >= 0 and av_search.x >= 250.0 and av_search.x + av_search.w <= win_w - 4.0) "[$tag] ActivityView search box stays inside window" "search=(${av_search.x},${av_search.w}) win_w=$win_w"
+  check st (av_clear_err.item >= 0 and av_clear_err.x >= 250.0 and av_clear_err.x + av_clear_err.w <= win_w - 4.0) "[$tag] ActivityView Clear Errors button stays inside window" "btn=(${av_clear_err.x},${av_clear_err.w}) win_w=$win_w"
+  check st (av_clear_hist.item >= 0 and av_clear_hist.x >= 250.0 and av_clear_hist.x + av_clear_hist.w <= win_w - 4.0) "[$tag] ActivityView Clear History button stays inside window" "btn=(${av_clear_hist.x},${av_clear_hist.w}) win_w=$win_w"
+  check st (av_issues.item >= 0 and av_issues.x + av_issues.w <= win_w - 4.0) "[$tag] ActivityView Segmented Issues tab fits inside window" "issues_right=${av_issues.x + av_issues.w} win_w=$win_w"
+  check st (not (rects_overlap av_title av_search) and not (rects_overlap av_search av_clear_err) and not (rects_overlap av_clear_err av_clear_hist)) "[$tag] ActivityView header Row 1 controls do not overlap" "title=(${av_title.x},${av_title.w}) search=(${av_search.x},${av_search.w}) err=(${av_clear_err.x},${av_clear_err.w}) hist=(${av_clear_hist.x},${av_clear_hist.w})"
+  check st (av_all.item >= 0 and not (rects_overlap av_all av_issues) and not (rects_overlap av_issues av_clear_err) and not (rects_overlap av_issues av_clear_hist) and not (rects_overlap av_all av_search)) "[$tag] ActivityView Segmented does not overlap header buttons or search" "all=(${av_all.x},${av_all.y}) issues=(${av_issues.x},${av_issues.y},${av_issues.w}) err=(${av_clear_err.x},${av_clear_err.y})"
+  check st (av_err.item >= 0 and av_err.wrap_mode != 0 and av_err.elide == 3) "[$tag] ActivityView error_message wraps with ElideNone" "item=${av_err.item} wrap=${av_err.wrap_mode}"
+
+def main -> ()
+  _ = env.set_env "TZ" "America/Los_Angeles"
+  ui_controls_basic.init ()
+  register_mock_cairn (demo_status_json ())
+  qml.qml_registry.register_all ()
+
+  win = ui_core.create "Main" (ui_core.root_ctx ()) -1
+  ui_items.polish_all
+
+  mut st = TestState {}
+  verify_size st win 1120.0 740.0 "1120x740"
+  verify_size st win 780.0 700.0 "780x700"
+
+  print "=== Cairn Layout Wrap Regression Tests: ${st.passed} passed, ${st.failed} failed ==="
+  if st.failed > 0
+    process.exit 1

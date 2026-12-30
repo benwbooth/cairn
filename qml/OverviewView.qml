@@ -42,6 +42,9 @@ Item {
                         font.weight: Font.DemiBold
                     }
                     GLabel {
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        elide: Text.ElideNone
                         color: Theme.fgSecondary
                         font.pixelSize: Theme.small
                         text: {
@@ -107,7 +110,7 @@ Item {
 
                         ColumnLayout {
                             id: liveCol
-                            anchors.fill: parent
+                            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
                             anchors.margins: 12
                             spacing: 8
                             RowLayout {
@@ -115,7 +118,7 @@ Item {
                                 spacing: 8
                                 BusyDots { running: true }
                                 GLabel {
-                                    Layout.fillWidth: true
+                                    Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone
                                     font.weight: Font.DemiBold
                                     text: (modelData.kind || "backup").toUpperCase() + "  ·  " + (modelData.plan_id || modelData.repo_id) + (modelData.trigger === "scheduled" ? " (scheduled)" : "")
                                 }
@@ -145,7 +148,7 @@ Item {
                             RowLayout {
                                 Layout.fillWidth: true
                                 GLabel {
-                                    Layout.fillWidth: true
+                                    Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone
                                     font.pixelSize: Theme.small
                                     color: Theme.fgSecondary
                                     text: modelData.current_file || modelData.phase || "Working…"
@@ -162,9 +165,11 @@ Item {
             }
 
             // Summary metric cards
-            RowLayout {
+            GridLayout {
                 Layout.fillWidth: true
-                spacing: 12
+                columns: body.width < 620 ? 2 : 4
+                columnSpacing: 12
+                rowSpacing: 12
                 Repeater {
                     model: [
                         { label: "Total Stored", value: Theme.fmtBytes(ov.win.totalStoredBytes), sub: ov.win.totalSnapshots + " snapshots" },
@@ -175,22 +180,26 @@ Item {
                     Rectangle {
                         required property var modelData
                         Layout.fillWidth: true
-                        implicitHeight: 74
+                        Layout.fillHeight: true
+                        Layout.preferredWidth: 1
+                        implicitHeight: Math.max(74, metricCol.implicitHeight + 24)
                         radius: Theme.glassRadius
                         color: Theme.field
                         border.color: Theme.separator
                         ColumnLayout {
-                            anchors.fill: parent
+                            id: metricCol
+                            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
                             anchors.margins: 12
                             spacing: 2
-                            GLabel { text: modelData.label; font.pixelSize: Theme.small; color: Theme.fgSecondary }
+                            GLabel { Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone; text: modelData.label; font.pixelSize: Theme.small; color: Theme.fgSecondary }
                             GLabel {
+                                Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone
                                 text: modelData.value
                                 font.pixelSize: Theme.title + 2
                                 font.weight: Font.DemiBold
                                 color: modelData.good === true ? Theme.good : modelData.good === false ? Theme.danger : Theme.fg
                             }
-                            GLabel { text: modelData.sub; font.pixelSize: Theme.caption; color: Theme.fgTertiary }
+                            GLabel { Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone; text: modelData.sub; font.pixelSize: Theme.caption; color: Theme.fgTertiary }
                         }
                     }
                 }
@@ -213,14 +222,15 @@ Item {
                 Rectangle {
                     visible: ov.win.plans.length === 0
                     Layout.fillWidth: true
-                    implicitHeight: 72
+                    implicitHeight: Math.max(72, emptyPlansRow.implicitHeight + 28)
                     radius: Theme.glassRadius
                     color: Theme.field
                     border.color: Theme.separator
                     RowLayout {
-                        anchors.fill: parent
-                        anchors.margins: 14
-                        GLabel { Layout.fillWidth: true; color: Theme.fgSecondary; text: "No backup plans yet. Create a plan to choose folders, exclusions, schedule, and retention." }
+                        id: emptyPlansRow
+                        anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                        anchors.margins: 14; spacing: 12
+                        GLabel { Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone; color: Theme.fgSecondary; text: "No backup plans yet. Create a plan to choose folders, exclusions, schedule, and retention." }
                         PushButton { text: "Create Plan…"; primary: true; onClicked: ov.win.openNewPlan() }
                     }
                 }
@@ -234,7 +244,7 @@ Item {
                         readonly property var tmr: modelData.timer
                         readonly property var liveOp: ov.win.liveForPlan(p.id)
                         Layout.fillWidth: true
-                        implicitHeight: 68
+                        implicitHeight: Math.max(68, planCardRow.implicitHeight + 24)
                         radius: Theme.glassRadius
                         color: maCard.containsMouse ? Theme.hover : Theme.field
                         border.color: Theme.separator
@@ -247,7 +257,8 @@ Item {
                             onClicked: ov.win.go("plan", p.id)
                         }
                         RowLayout {
-                            anchors.fill: parent
+                            id: planCardRow
+                            anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                             anchors.leftMargin: 14; anchors.rightMargin: 14
                             spacing: 12
                             Rectangle {
@@ -258,12 +269,14 @@ Item {
                                 Layout.fillWidth: true
                                 spacing: 2
                                 RowLayout {
+                                    Layout.fillWidth: true
                                     spacing: 8
                                     GLabel { text: p.name; font.weight: Font.DemiBold }
-                                    GLabel { text: "→ " + ov.win.repoName(p.repo_id); font.pixelSize: Theme.small; color: Theme.fgSecondary }
+                                    GLabel { Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone; text: "→ " + ov.win.repoName(p.repo_id); font.pixelSize: Theme.small; color: Theme.fgSecondary }
                                 }
                                 GLabel {
                                     Layout.fillWidth: true
+                                    wrapMode: Text.Wrap; elide: Text.ElideNone
                                     font.pixelSize: Theme.small
                                     color: Theme.fgSecondary
                                     text: {
@@ -313,7 +326,9 @@ Item {
                         y: 4
                         GLabel {
                             visible: ov.win.operations.length === 0
-                            width: parent.width; height: 46
+                            width: parent.width
+                            leftPadding: 14; rightPadding: 14; topPadding: 14; bottomPadding: 14
+                            wrapMode: Text.Wrap; elide: Text.ElideNone
                             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                             color: Theme.fgSecondary
                             text: "No operations recorded yet."
@@ -323,7 +338,7 @@ Item {
                             Item {
                                 required property var modelData
                                 required property int index
-                                width: parent.width; height: 42
+                                width: parent.width; height: Math.max(42, recRow.implicitHeight + 14)
                                 Rectangle { visible: index > 0; x: 12; width: parent.width - 24; height: 1; color: Theme.separator }
                                 Rectangle { anchors.fill: parent; anchors.margins: 3; radius: Theme.radius; color: rma.containsMouse ? Theme.hover : "transparent" }
                                 MouseArea {
@@ -332,16 +347,19 @@ Item {
                                     onClicked: ov.win.openOpLog(modelData)
                                 }
                                 RowLayout {
-                                    anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 10
+                                    id: recRow
+                                    anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                                    anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 10
                                     Rectangle { width: 8; height: 8; radius: 4; color: Theme.statusColor(modelData.status) }
                                     GLabel {
-                                        width: 72
+                                        Layout.preferredWidth: 72
                                         font.weight: Font.DemiBold
                                         font.pixelSize: Theme.small
                                         text: modelData.kind.charAt(0).toUpperCase() + modelData.kind.slice(1)
                                     }
                                     GLabel {
                                         Layout.fillWidth: true
+                                        wrapMode: Text.Wrap; elide: Text.ElideNone
                                         text: (modelData.plan_id ? ov.win.planName(modelData.plan_id) : ov.win.repoName(modelData.repo_id)) +
                                               (modelData.error_message ? "  —  " + modelData.error_message : modelData.bytes_added > 0 ? "  ·  +" + Theme.fmtBytes(modelData.bytes_added) : "")
                                         color: modelData.status === "error" ? Theme.danger : Theme.fg

@@ -316,15 +316,19 @@ Sheet {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    implicitHeight: Math.min(164, Math.max(46, remCol.implicitHeight + 8))
+                    implicitHeight: Math.min(164, Math.max(46, sh.cloudChoices.length === 0 ? emptyCloudLbl.implicitHeight + 20 : remCol.implicitHeight + 8))
                     radius: Theme.radius
                     color: Theme.field
                     border.color: Theme.separator
                     clip: true
 
                     GLabel {
+                        id: emptyCloudLbl
                         visible: sh.cloudChoices.length === 0
-                        anchors.centerIn: parent
+                        anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                        anchors.margins: 10
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.Wrap; elide: Text.ElideNone
                         color: Theme.fgSecondary; font.pixelSize: Theme.small
                         text: sh.rcloneInfo.available ? "No Hearth Google accounts or rclone cloud drives yet. Click Add Drive in Hearth… above." : "rclone is not installed."
                     }
@@ -346,21 +350,28 @@ Sheet {
                                         : (sh.selectedSource === "rclone" && sh.selectedRemote === modelData.name)
                                     width: parent.width; height: 40; radius: Theme.radius
                                     color: sel ? Theme.accent : rma.containsMouse ? Theme.hover : "transparent"
+                                    MouseArea {
+                                        id: rma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                        onClicked: sh.selectCloudChoice(modelData, !sh.editing)
+                                    }
                                     RowLayout {
                                         anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 8
                                         GIcon { name: Theme.glyph(modelData.icon || "folder-cloud"); size: 18; tint: sel ? Theme.accentText : Theme.fgSecondary }
                                         GLabel { text: modelData.name; font.weight: Font.DemiBold; color: sel ? Theme.accentText : Theme.fg }
-                                        GLabel { Layout.fillWidth: true; font.pixelSize: Theme.small; color: sel ? Qt.rgba(1,1,1,0.82) : Theme.fgSecondary; text: modelData.title + (modelData.summary ? " · " + modelData.summary : "") }
+                                        GLabel {
+                                            id: cloudSumLbl
+                                            Layout.fillWidth: true; font.pixelSize: Theme.small
+                                            color: sel ? Qt.rgba(1,1,1,0.82) : Theme.fgSecondary
+                                            text: modelData.title + (modelData.summary ? " · " + modelData.summary : "")
+                                            GTip { text: cloudSumLbl.text; visible: cloudSumHover.hovered && cloudSumLbl.truncated }
+                                            HoverHandler { id: cloudSumHover }
+                                        }
                                         PushButton {
                                             visible: modelData.source === "hearth_google" && (modelData.signed_out || !modelData.can_drive)
                                             text: "Sign In"
                                             tip: "Re-authenticate this Google account in Hearth Internet Accounts"
                                             onClicked: sh.win.api("hearth_google_signin", { account_id: modelData.id }, () => { hearthPoll.start(); sh.win.toast.show("Finish signing in in your browser…") })
                                         }
-                                    }
-                                    MouseArea {
-                                        id: rma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                        onClicked: sh.selectCloudChoice(modelData, !sh.editing)
                                     }
                                 }
                             }
@@ -386,7 +397,7 @@ Sheet {
                 Rectangle {
                     visible: sh.showBrowser
                     Layout.fillWidth: true
-                    implicitHeight: Math.min(120, Math.max(40, dirCol.implicitHeight + 16))
+                    implicitHeight: Math.min(140, Math.max(40, sh.loadingDirs ? 40 : sh.remoteDirs.length === 0 ? emptyDirsLbl.implicitHeight + 20 : dirCol.implicitHeight + 16))
                     radius: Theme.radius; color: Theme.window; border.color: Theme.separator; clip: true
                     GLabel {
                         visible: sh.loadingDirs
@@ -394,8 +405,13 @@ Sheet {
                         text: sh.selectedNeedsBucket ? "Listing buckets…" : "Listing folders…"
                     }
                     GLabel {
+                        id: emptyDirsLbl
                         visible: !sh.loadingDirs && sh.remoteDirs.length === 0
-                        anchors.centerIn: parent; font.pixelSize: Theme.small; color: Theme.fgSecondary
+                        anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                        anchors.margins: 10
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.Wrap; elide: Text.ElideNone
+                        font.pixelSize: Theme.small; color: Theme.fgSecondary
                         text: sh.selectedNeedsBucket && !sh.listedBasePath
                             ? "No existing buckets found — enter a globally unique bucket name above (e.g. myname-cairn-backups)."
                             : "No subfolders here yet (Cairn will create this folder on init)."
@@ -410,6 +426,7 @@ Sheet {
                             width: parent.width; spacing: 8
                             GLabel {
                                 Layout.fillWidth: true
+                                wrapMode: Text.Wrap; elide: Text.ElideNone
                                 font.pixelSize: Theme.caption
                                 font.weight: dirCol.looksLikeRestic ? Font.DemiBold : Font.Normal
                                 color: dirCol.looksLikeRestic ? Theme.good : Theme.fgSecondary

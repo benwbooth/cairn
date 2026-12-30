@@ -76,10 +76,10 @@ QtObject {
         const ms = typeof msOrIso === "number" ? msOrIso : Date.parse(msOrIso)
         if (!ms || isNaN(ms)) return String(msOrIso)
         const diff = Math.max(0, Math.floor((Date.now() - ms) / 1000))
-        if (diff < 60) return "Just now"
-        if (diff < 3600) return Math.floor(diff / 60) + "m ago"
-        if (diff < 86400) return Math.floor(diff / 3600) + "h ago"
-        if (diff < 86400 * 14) return Math.floor(diff / 86400) + "d ago"
+        if (diff < 60) return "Just\u00A0now"
+        if (diff < 3600) return Math.floor(diff / 60) + "m\u00A0ago"
+        if (diff < 86400) return Math.floor(diff / 3600) + "h\u00A0ago"
+        if (diff < 86400 * 14) return Math.floor(diff / 86400) + "d\u00A0ago"
         return new Date(ms).toLocaleDateString()
     }
     function fmtDateTime(msOrIso) {

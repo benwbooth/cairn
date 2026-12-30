@@ -141,13 +141,13 @@ def _q_hdl_4 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
     return (_q_env_call _q_ctx _q_scope _q_env "String" [(_q_env_get _q_ctx _q_scope _q_env "msOrIso")])
   ui_js.obj_put _q_env "diff" (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "max" [(ui_js.num 0.0), (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "floor" [(ui_js.div (ui_js.sub (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Date") "now" []) (_q_env_get _q_ctx _q_scope _q_env "ms")) (ui_js.num 1000.0))])])
   if ui_js.truthy (ui_js.lt (_q_env_get _q_ctx _q_scope _q_env "diff") (ui_js.num 60.0))
-    return (ui_js.str "Just now")
+    return (ui_js.str "Just now")
   if ui_js.truthy (ui_js.lt (_q_env_get _q_ctx _q_scope _q_env "diff") (ui_js.num 3600.0))
-    return (ui_js.add (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "floor" [(ui_js.div (_q_env_get _q_ctx _q_scope _q_env "diff") (ui_js.num 60.0))]) (ui_js.str "m ago"))
+    return (ui_js.add (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "floor" [(ui_js.div (_q_env_get _q_ctx _q_scope _q_env "diff") (ui_js.num 60.0))]) (ui_js.str "m ago"))
   if ui_js.truthy (ui_js.lt (_q_env_get _q_ctx _q_scope _q_env "diff") (ui_js.num 86400.0))
-    return (ui_js.add (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "floor" [(ui_js.div (_q_env_get _q_ctx _q_scope _q_env "diff") (ui_js.num 3600.0))]) (ui_js.str "h ago"))
+    return (ui_js.add (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "floor" [(ui_js.div (_q_env_get _q_ctx _q_scope _q_env "diff") (ui_js.num 3600.0))]) (ui_js.str "h ago"))
   if ui_js.truthy (ui_js.lt (_q_env_get _q_ctx _q_scope _q_env "diff") (ui_js.mul (ui_js.num 86400.0) (ui_js.num 14.0)))
-    return (ui_js.add (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "floor" [(ui_js.div (_q_env_get _q_ctx _q_scope _q_env "diff") (ui_js.num 86400.0))]) (ui_js.str "d ago"))
+    return (ui_js.add (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "floor" [(ui_js.div (_q_env_get _q_ctx _q_scope _q_env "diff") (ui_js.num 86400.0))]) (ui_js.str "d ago"))
   return (ui_js.call_method (ui_js.construct (_q_env_get _q_ctx _q_scope _q_env "Date") [(_q_env_get _q_ctx _q_scope _q_env "ms")]) "toLocaleDateString" [])
   ui_js.Val.Undef
 
@@ -692,5 +692,7 @@ def build_Theme _q_req:ui_core.BuildReq -> i64
 
 pub def register -> ()
   ui_items.init ()
+  ui_core.begin_create ()
   _q_s = build_Theme (ui_core.BuildReq { ctx: ui_core.root_ctx (), parent: -1, into: -1 })
   ui_core.register_singleton "Theme" _q_s
+  ui_core.end_create ()
