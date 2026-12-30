@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22">
+  <!-- Cairn's menu bar icon (backup active or recent error): stacked cairn stones,
+       cut away round a dot at the top right (one tone) -->
+  <defs>
+    <mask id="m">
+      <rect width="22" height="22" fill="#fff"/>
+      <circle cx="17.6" cy="4.4" r="4.4" fill="#000"/>
+    </mask>
+  </defs>
+  <g mask="url(#m)">
+    <ellipse cx="11" cy="3.4" rx="2.3" ry="1.5" fill="#000"/>
+    <ellipse cx="11" cy="7.8" rx="4.3" ry="1.6" fill="#000"/>
+    <ellipse cx="11" cy="12.5" rx="6.4" ry="1.8" fill="#000"/>
+    <ellipse cx="11" cy="17.7" rx="8.6" ry="2.1" fill="#000"/>
+  </g>
+  <circle cx="17.6" cy="4.4" r="3" fill="#000"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22">
+  <!-- Cairn's menu bar icon: four balanced stacked cairn stones, one tone (the bar recolours it) -->
+  <ellipse cx="11" cy="3.4" rx="2.3" ry="1.5" fill="#000"/>
+  <ellipse cx="11" cy="7.8" rx="4.3" ry="1.6" fill="#000"/>
+  <ellipse cx="11" cy="12.5" rx="6.4" ry="1.8" fill="#000"/>
+  <ellipse cx="11" cy="17.7" rx="8.6" ry="2.1" fill="#000"/>
+</svg>

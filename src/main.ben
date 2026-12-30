@@ -46,6 +46,18 @@ def _parse_xy spec:String -> (i64, i64)
   y = (string.try_parse_i64 parts[1].trim) ?? -1
   (x, y)
 
+def _setup_icons -> ()
+  if not (env.get_env_or "CAIRN_ICONS" "").is_empty
+    return ()
+  mut cand_dirs: Array[Path] = [Path "${(env.get "CARGO_MANIFEST_DIR") ?? "/home/ben/src/cairn"}/icons"]
+  if let Ok(exe_p) = env.current_exe ()
+    cand_dirs.push (((exe_p.parent).parent).join "share/cairn/icons")
+  cand_dirs.push (Path "/run/current-system/sw/share/cairn/icons")
+  for d in cand_dirs
+    if (d.join "cairn-tray-symbolic.svg").is_file or (d.join "cairn.svg").is_file
+      env.set_env "CAIRN_ICONS" "${d.display}"
+      return ()
+
 def _collect_visible_text item:i64 inout out:Array[String] -> ()
   if item < 0 or not (ui_core.alive item)
     return ()
@@ -82,6 +94,7 @@ def main -> ()
 
   mut open_page = ""
   mut open_id = ""
+  mut start_hidden = false
   mut headless = false
   mut tui_cols: i64 = 120
   mut tui_rows: i64 = 40
@@ -111,6 +124,9 @@ def main -> ()
       else
         _eprintln "cairn: --screenshot requires FILE"
         process.exit 2
+    elif a == "--background"
+      start_hidden = true
+      env.set_env "CAIRN_START_HIDDEN" "1"
     elif a == "--headless"
       headless = true
       env.set_env "CAIRN_HEADLESS" "1"
@@ -139,6 +155,8 @@ def main -> ()
   if not open_id.is_empty
     env.set_env "CAIRN_OPEN_ID" open_id
 
+  _setup_icons ()
+
   has_shot = (not (env.get_env_or "CAIRN_SCREENSHOT" "").is_empty) or (not (env.get_env_or "BENUI_SCREENSHOT" "").is_empty)
   has_test = (not (env.get_env_or "CAIRN_TEST" "").is_empty) or (not (env.get_env_or "UIPROBE_SCRIPT" "").is_empty)
 
@@ -147,7 +165,8 @@ def main -> ()
     req = json.obj [
       json.kv "token" token,
       json.kv "page" open_page,
-      json.kv "id" open_id
+      json.kv "id" open_id,
+      json.kv "background" (if start_hidden then "1" else "")
     ]
     claimed = single.claim_or_forward req
     if not claimed.0

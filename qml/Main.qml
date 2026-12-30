@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import QtQuick.Window
+import Qt.labs.platform as Platform
 import GlobalMenu
 import Cairn
 
@@ -11,7 +12,7 @@ import Cairn
 ApplicationWindow {
     id: win
     flags: Qt.Window | Qt.FramelessWindowHint
-    visible: true
+    visible: cairn.env("CAIRN_START_HIDDEN") === ""
     width: 1120
     height: 740
     minimumWidth: 780
@@ -24,10 +25,8 @@ ApplicationWindow {
         onActivateRequested: json => {
             let r = {}
             try { r = JSON.parse(json) || {} } catch (e) {}
-            if (r.page && r.page !== "") win.go(r.page, r.id || "")
-            if (win.visibility === Window.Minimized) win.showNormal()
-            win.raise()
-            win.requestActivate()
+            if (r.background === "1" || r.background === true) return
+            win.showWindow(r.page || "", r.id || "")
         }
     }
 
@@ -66,6 +65,45 @@ ApplicationWindow {
         if (testing) testTimer.start()
     }
     Connections { target: Theme; function onDarkChanged() { cairn.setIconTheme(Theme.dark) } }
+
+    // ---- System tray icon ----
+    property bool quitting: false
+    function quitApp() { quitting = true; Qt.quit() }
+    function showWindow(p, id) {
+        if (p && p !== "") win.go(p, id !== undefined ? id : "")
+        win.visible = true
+        win.showNormal()
+        win.raise()
+        win.requestActivate()
+    }
+    onClosing: close => {
+        if (tray.available && !win.testing && !win.quitting) {
+            close.accepted = false
+            win.hide()
+        }
+    }
+    Platform.SystemTrayIcon {
+        id: tray
+        visible: !win.testing
+        icon.source: cairn.env("CAIRN_ICONS") ? "file://" + cairn.env("CAIRN_ICONS") + ((win.liveOps.length > 0 || win.recentErrorCount > 0) ? "/cairn-tray-active-symbolic.svg" : "/cairn-tray-symbolic.svg") : ""
+        tooltip: win.liveOps.length > 0 ? "Cairn: backup running…"
+            : win.recentErrorCount > 0 ? "Cairn: " + win.recentErrorCount + " recent error(s)"
+            : "Cairn: " + win.totalSnapshots + " snapshots · " + win.activeTimerCount + " active schedules"
+        onActivated: reason => {
+            if (reason === Platform.SystemTrayIcon.Trigger) {
+                if (win.visible && win.active) win.hide()
+                else win.showWindow("")
+            }
+        }
+        menu: Platform.Menu {
+            Platform.MenuItem { text: "Open Cairn"; onTriggered: win.showWindow("") }
+            Platform.MenuItem { text: "Overview"; onTriggered: win.showWindow("overview") }
+            Platform.MenuItem { text: "Activity"; onTriggered: win.showWindow("activity") }
+            Platform.MenuItem { text: "Schedules"; onTriggered: win.showWindow("schedules") }
+            Platform.MenuSeparator {}
+            Platform.MenuItem { text: "Quit Cairn"; onTriggered: win.quitApp() }
+        }
+    }
 
     // ---- Helper lookups ----
     function repoEntry(id) { return repos.find(r => r.repo.id === id) || null }
@@ -223,7 +261,7 @@ ApplicationWindow {
         switch (id) {
         case "about": toast.show("Cairn — Restic, Hearth rclone, and Btrfs backup manager"); break
         case "settings": settingsSheet.openSettings(); break
-        case "quit": Qt.quit(); break
+        case "quit": win.quitApp(); break
         case "newrepo": openNewRepo(); break
         case "newplan": openNewPlan(); break
         case "newbtrfs": openNewBtrfs(); break
@@ -272,7 +310,7 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+Shift+T"; enabled: !win.anySheet; onActivated: win.syncTimers() }
     Shortcut { sequence: "Ctrl+,"; enabled: !win.anySheet; onActivated: settingsSheet.openSettings() }
     Shortcut { sequence: "Ctrl+Alt+S"; enabled: !win.anySheet; onActivated: win.sidebarShown = !win.sidebarShown }
-    Shortcut { sequence: "Ctrl+Q"; onActivated: Qt.quit() }
+    Shortcut { sequence: "Ctrl+Q"; onActivated: win.quitApp() }
     Shortcut { sequence: "F1"; onActivated: helpWindow.openAt(0) }
     Shortcut { sequence: "Ctrl+/"; onActivated: helpWindow.openAt(1) }
 

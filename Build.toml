@@ -4,7 +4,23 @@ version = "0.1.0"
 entry = "src/main.ben"
 
 [build]
-backend = "cpp26"
-compiler = "g++"
+backend = "llvm"
+compiler = "clang"
 
 [dependencies]
+
+[link]
+libs = ["wayland-client", "dbus-1"]
+
+# ── Apps: `ben dev` watches, builds, installs and launches these (see `ben dev help`) ──
+
+[[app]]
+id = "cairn"
+name = "Cairn"
+comment = "Restic, Hearth rclone, and Btrfs backup manager (dev build)"
+bin = "cairn"
+entry = "src/main.ben"
+icon = "icons/cairn.svg"
+categories = "System;Utility;Archiving;Qt;"
+autostart = true
+autostart_args = "--background"
