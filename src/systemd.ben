@@ -93,20 +93,17 @@ def scheduler_disabled -> bool
 ## Resolve the executable path to embed in generated native timers.
 ## Prefers a bundled zero-Qt `cairn-cli` binary next to `cairn` when present.
 pub def cairn_bin_path -> String
-  if let Some(_ifb0) = env.get "CAIRN_BIN"
-    mut p = _ifb0
+  if let Some(mut p) = env.get "CAIRN_BIN"
     if not p.trim.is_empty
       return p
-  if let Some(_ifb1) = paths.find_bundled_tool "cairn-cli"
-    mut cli = _ifb1
+  if let Some(mut cli) = paths.find_bundled_tool "cairn-cli"
     return cli.to_string_lossy
-  if let Ok(_ifb2) = env.current_exe
-    mut exe = _ifb2
+  if let Ok(mut exe) = env.current_exe
     return exe.to_string_lossy
   "cairn"
 
 def current_path_env -> String
-  _tmp3 = fn (_)
+  helper = fn (_)
     "/run/current-system/sw/bin:/usr/local/bin:/usr/bin:/bin"
   (env.get "PATH") ?? "/run/current-system/sw/bin:/usr/local/bin:/usr/bin:/bin"
 
@@ -149,20 +146,19 @@ def parse_weekday_num s:String -> Option[u32]
 
 def parse_hhmm_tuple s:String -> (u32, u32)
   mut parts = s.trim.split ":"
-  _mn4 = (parts.next.and_then (fn (v) = v.parse[u32].ok)) ?? 2
-  _mn5 = 23
-  mut h = if (_mn4 < _mn5) == true then _mn4 else _mn5
-  _mn6 = (parts.next.and_then (fn (v) = v.parse[u32].ok)) ?? 0
-  _mn7 = 59
-  mut m = if (_mn6 < _mn7) == true then _mn6 else _mn7
+  min_val = (parts.next.and_then (fn (v) = v.parse[u32].ok)) ?? 2
+  min_val_2 = 23
+  mut h = if (min_val < min_val_2) == true then min_val else min_val_2
+  min_val_3 = (parts.next.and_then (fn (v) = v.parse[u32].ok)) ?? 0
+  min_val_4 = 59
+  mut m = if (min_val_3 < min_val_4) == true then min_val_3 else min_val_4
   (h, m)
 
 pub def parse_schedule sched:Schedule -> Option[ParsedTrigger]
   if (not sched.enabled) or (sched.preset == "manual")
     return None
   mut (hour, minute) = parse_hhmm_tuple sched.time
-  _m8 = sched.preset
-  match _m8
+  match sched.preset
     "hourly" ->
       Some (ParsedTrigger.Hourly 0)
     "daily" ->
@@ -170,11 +166,11 @@ pub def parse_schedule sched:Schedule -> Option[ParsedTrigger]
     "weekly" ->
       Some (ParsedTrigger.Weekly ((parse_weekday_num sched.weekday) ?? 0) hour minute)
     "monthly" ->
-      _cl9 = sched.day_of_month
-      Some (ParsedTrigger.Monthly (if (_cl9 < 1) == true then 1 else (if (_cl9 > 28) == true then 28 else _cl9)) hour minute)
+      clamped_in = sched.day_of_month
+      Some (ParsedTrigger.Monthly (if (clamped_in < 1) == true then 1 else (if (clamped_in > 28) == true then 28 else clamped_in)) hour minute)
     "interval" ->
-      _cl10 = sched.interval_hours
-      mut h = if (_cl10 < 1) == true then 1 else (if (_cl10 > 24) == true then 24 else _cl10)
+      clamped_in_2 = sched.interval_hours
+      mut h = if (clamped_in_2 < 1) == true then 1 else (if (clamped_in_2 > 24) == true then 24 else clamped_in_2)
       if h == 1
         Some (ParsedTrigger.Hourly 0)
       else
@@ -213,42 +209,33 @@ pub def parse_calendar_expr expr:String -> ParsedTrigger
   mut time_tok: Option[String] = None
   for tok in tokens
     if weekday.is_none
-      if let Some(_ifb11) = parse_weekday_num tok
-        mut w = _ifb11
+      if let Some(mut w) = parse_weekday_num tok
         weekday = Some w
         continue
     if tok.contains ":"
       time_tok = Some tok
     elif tok.contains "-"
       date_tok = Some tok
-  if let Some(_ifb12) = time_tok
-    mut tt = _ifb12
-    _so13 = tt
-    _dlm14 = ":"
-    _soi15 = str_index_of _so13 _dlm14
-    _ifl16 = if _soi15 >= 0 then Some (_so13[0:_soi15], _so13[(_soi15 + _dlm14.length):]) else None
-    if (_ifl16.is_some)
-      mut h_part = ((_ifl16.unwrap)).0
-      _so17 = h_part
-      _dlm18 = "/"
-      _soi19 = str_index_of _so17 _dlm18
-      _ifl20 = if _soi19 >= 0 then Some (_so17[0:_soi19], _so17[(_soi19 + _dlm18.length):]) else None
-      if (_ifl20.is_some)
-        mut step_s = ((_ifl20.unwrap)).1
-        if let Some(_ifb21) = step_s.parse[u32]
-          mut hours = _ifb21
+  if let Some(mut tt) = time_tok
+    split_src = tt
+    delim = ":"
+    split_idx = str_index_of split_src delim
+    if let Some(entry) = if split_idx >= 0 then Some (split_src[0:split_idx], split_src[(split_idx + delim.length):]) else None
+      mut h_part = entry.0
+      split_src_2 = h_part
+      delim_2 = "/"
+      split_idx_2 = str_index_of split_src_2 delim_2
+      if let Some(entry) = if split_idx_2 >= 0 then Some (split_src_2[0:split_idx_2], split_src_2[(split_idx_2 + delim_2.length):]) else None
+        mut step_s = entry.1
+        if let Some(mut hours) = step_s.parse[u32]
           mut h = if (hours < 1) == true then 1 else (if (hours > 24) == true then 24 else hours)
           return if (h == 1) == true then (ParsedTrigger.Hourly 0) else (ParsedTrigger.IntervalHours h)
   mut (hour, minute) = (time_tok.map parse_hhmm_tuple) ?? (3, 0)
-  if let Some(_ifb22) = weekday
-    mut w = _ifb22
+  if let Some(mut w) = weekday
     return ParsedTrigger.Weekly w hour minute
-  if let Some(_ifb23) = date_tok
-    mut dt = _ifb23
-    if let Some(_ifb24) = (dt.rsplit "-").next
-      mut day_s = _ifb24
-      if let Some(_ifb25) = day_s.parse[u32]
-        mut day = _ifb25
+  if let Some(mut dt) = date_tok
+    if let Some(mut day_s) = (dt.rsplit "-").next
+      if let Some(mut day) = day_s.parse[u32]
         return ParsedTrigger.Monthly (if (day < 1) == true then 1 else (if (day > 28) == true then 28 else day)) hour minute
   ParsedTrigger.Daily hour minute
 
@@ -256,75 +243,62 @@ pub def parse_calendar_expr expr:String -> ParsedTrigger
 ## Windows where `systemd-analyze` is not present).
 pub def compute_next_run trigger:ParsedTrigger -> String
   mut now = datetime.Local.now
-  _mv34 = do
-    match trigger
-      ParsedTrigger.Hourly(minute) ->
-        mut minute = minute
-        _mn26 = 59
-        mut candidate = ((now.date_naive.and_hms_opt now.hour (if (minute < _mn26) == true then minute else _mn26) 0).and_then (fn (ndt) = (Local.from_local_datetime ndt).single)) ?? now
-        if candidate <= now
-          candidate += datetime.Duration.hours 1
-        candidate
-      ParsedTrigger.IntervalHours(hours) ->
-        mut hours = hours
-        mut step = trunc_i64 (if (hours < 1) == true then 1 else (if (hours > 24) == true then 24 else hours))
-        mut next_h = (((trunc_i64 now.hour) / step) + 1) * step
-        mut day_start = now.date_naive.and_time (datetime.NaiveTime.from_hms_opt 0 0 0).unwrap
-        mut target = day_start + (datetime.Duration.hours next_h)
-        (Local.from_local_datetime target).single ?? (now + (datetime.Duration.hours step))
-      ParsedTrigger.Daily(hour, minute) ->
-        mut hour = hour
-        mut minute = minute
-        _mn27 = 23
-        _mn28 = 59
-        mut t = (datetime.NaiveTime.from_hms_opt (if (hour < _mn27) == true then hour else _mn27) (if (minute < _mn28) == true then minute else _mn28) 0).unwrap
-        mut ndt = now.date_naive.and_time t
-        if ndt <= now.naive_local
-          ndt += datetime.Duration.days 1
-        (Local.from_local_datetime ndt).single ?? now
-      ParsedTrigger.Weekly(weekday, hour, minute) ->
-        mut weekday = weekday
-        mut hour = hour
-        mut minute = minute
-        _mn29 = 23
-        _mn30 = 59
-        mut t = (datetime.NaiveTime.from_hms_opt (if (hour < _mn29) == true then hour else _mn29) (if (minute < _mn30) == true then minute else _mn30) 0).unwrap
-        mut cur_w = now.weekday.num_days_from_sunday
-        mut delta = ((((trunc_i64 weekday) - (trunc_i64 cur_w)) % 7) + 7) % 7
-        mut ndt = (now.date_naive + (datetime.Duration.days delta)).and_time t
-        if ndt <= now.naive_local
-          delta += 7
-          ndt = (now.date_naive + (datetime.Duration.days delta)).and_time t
-        (Local.from_local_datetime ndt).single ?? now
-      ParsedTrigger.Monthly(day, hour, minute) ->
-        mut day = day
-        mut hour = hour
-        mut minute = minute
-        _mn31 = 23
-        _mn32 = 59
-        mut t = (datetime.NaiveTime.from_hms_opt (if (hour < _mn31) == true then hour else _mn31) (if (minute < _mn32) == true then minute else _mn32) 0).unwrap
-        mut d = if (day < 1) == true then 1 else (if (day > 28) == true then 28 else day)
-        mut cur = now.date_naive
-        mut this_month = ((cur.with_day d) ?? cur).and_time t
-        _ifv33 = do
-          if this_month > now.naive_local
-            this_month
-          else
-            mut (ny, nm) = if (cur.month == 12) == true then (cur.year + 1, 1) else (cur.year, cur.month + 1)
-            ((datetime.NaiveDate.from_ymd_opt ny nm d) ?? (cur + (datetime.Duration.days 30))).and_time t
-        mut ndt = _ifv33
-        (Local.from_local_datetime ndt).single ?? now
-  mut next = _mv34
-  _ts35 = next.format "%Y-%m-%d %H:%M"
-  "$_ts35"
+  mut next = match trigger
+    ParsedTrigger.Hourly(mut minute) ->
+      min_val = 59
+      mut candidate = ((now.date_naive.and_hms_opt now.hour (if (minute < min_val) == true then minute else min_val) 0).and_then (fn (ndt) = (Local.from_local_datetime ndt).single)) ?? now
+      if candidate <= now
+        candidate += datetime.Duration.hours 1
+      candidate
+    ParsedTrigger.IntervalHours(mut hours) ->
+      mut step = trunc_i64 (if (hours < 1) == true then 1 else (if (hours > 24) == true then 24 else hours))
+      mut next_h = (((trunc_i64 now.hour) / step) + 1) * step
+      mut day_start = now.date_naive.and_time (datetime.NaiveTime.from_hms_opt 0 0 0).unwrap
+      mut target = day_start + (datetime.Duration.hours next_h)
+      (Local.from_local_datetime target).single ?? (now + (datetime.Duration.hours step))
+    ParsedTrigger.Daily(mut hour, mut minute) ->
+      min_val_2 = 23
+      min_val_3 = 59
+      mut t = (datetime.NaiveTime.from_hms_opt (if (hour < min_val_2) == true then hour else min_val_2) (if (minute < min_val_3) == true then minute else min_val_3) 0).unwrap
+      mut ndt = now.date_naive.and_time t
+      if ndt <= now.naive_local
+        ndt += datetime.Duration.days 1
+      (Local.from_local_datetime ndt).single ?? now
+    ParsedTrigger.Weekly(mut weekday, mut hour, mut minute) ->
+      min_val_4 = 23
+      min_val_5 = 59
+      mut t = (datetime.NaiveTime.from_hms_opt (if (hour < min_val_4) == true then hour else min_val_4) (if (minute < min_val_5) == true then minute else min_val_5) 0).unwrap
+      mut cur_w = now.weekday.num_days_from_sunday
+      mut delta = ((((trunc_i64 weekday) - (trunc_i64 cur_w)) % 7) + 7) % 7
+      mut ndt = (now.date_naive + (datetime.Duration.days delta)).and_time t
+      if ndt <= now.naive_local
+        delta += 7
+        ndt = (now.date_naive + (datetime.Duration.days delta)).and_time t
+      (Local.from_local_datetime ndt).single ?? now
+    ParsedTrigger.Monthly(mut day, mut hour, mut minute) ->
+      min_val_6 = 23
+      min_val_7 = 59
+      mut t = (datetime.NaiveTime.from_hms_opt (if (hour < min_val_6) == true then hour else min_val_6) (if (minute < min_val_7) == true then minute else min_val_7) 0).unwrap
+      mut d = if (day < 1) == true then 1 else (if (day > 28) == true then 28 else day)
+      mut cur = now.date_naive
+      mut this_month = ((cur.with_day d) ?? cur).and_time t
+      mut ndt = do
+        if this_month > now.naive_local
+          this_month
+        else
+          mut (ny, nm) = if (cur.month == 12) == true then (cur.year + 1, 1) else (cur.year, cur.month + 1)
+          ((datetime.NaiveDate.from_ymd_opt ny nm d) ?? (cur + (datetime.Duration.days 30))).and_time t
+      (Local.from_local_datetime ndt).single ?? now
+  ts_val = next.format "%Y-%m-%d %H:%M"
+  "$ts_val"
 
 pub def render_btrfs_service plan:BtrfsPlan bin:String -> String
   mut path_env = current_path_env
   "[Unit]\nDescription=Cairn Btrfs snapshot: ${sanitize_desc plan.name}\n\n[Service]\nType=oneshot\nNice=10\nIOSchedulingClass=idle\nEnvironment=\"PATH=$path_env\"\nExecStart=${quote_exec bin} btrfs snap --scheduled ${plan.id}\n"
 
 pub def render_btrfs_timer plan:BtrfsPlan calendar:String -> String
-  _fmt36 = if (plan.schedule.persistent) == true then "true" else "false"
-  mut s = "[Unit]\nDescription=Schedule for Cairn Btrfs snapshot: ${sanitize_desc plan.name}\n\n[Timer]\nOnCalendar=$calendar\nPersistent=$_fmt36\nUnit=${btrfs_unit_base plan.id}.service\n"
+  formatted = if (plan.schedule.persistent) == true then "true" else "false"
+  mut s = "[Unit]\nDescription=Schedule for Cairn Btrfs snapshot: ${sanitize_desc plan.name}\n\n[Timer]\nOnCalendar=$calendar\nPersistent=$formatted\nUnit=${btrfs_unit_base plan.id}.service\n"
   if plan.schedule.randomized_delay_sec > 0
     s += "RandomizedDelaySec=${plan.schedule.randomized_delay_sec}\n"
   s += "\n[Install]\nWantedBy=timers.target\n"
@@ -335,8 +309,8 @@ pub def render_plan_service plan:Plan bin:String -> String
   "[Unit]\nDescription=Cairn backup plan: ${sanitize_desc plan.name}\nAfter=network-online.target\nWants=network-online.target\n\n[Service]\nType=oneshot\nNice=10\nIOSchedulingClass=idle\nEnvironment=\"PATH=$path_env\"\nExecStart=${quote_exec bin} run --scheduled ${plan.id}\n"
 
 pub def render_plan_timer plan:Plan calendar:String -> String
-  _fmt37 = if (plan.schedule.persistent) == true then "true" else "false"
-  mut s = "[Unit]\nDescription=Schedule for Cairn backup plan: ${sanitize_desc plan.name}\n\n[Timer]\nOnCalendar=$calendar\nPersistent=$_fmt37\nUnit=${plan_unit_base plan.id}.service\n"
+  formatted = if (plan.schedule.persistent) == true then "true" else "false"
+  mut s = "[Unit]\nDescription=Schedule for Cairn backup plan: ${sanitize_desc plan.name}\n\n[Timer]\nOnCalendar=$calendar\nPersistent=$formatted\nUnit=${plan_unit_base plan.id}.service\n"
   if plan.schedule.randomized_delay_sec > 0
     s += "RandomizedDelaySec=${plan.schedule.randomized_delay_sec}\n"
   s += "\n[Install]\nWantedBy=timers.target\n"
@@ -359,30 +333,18 @@ pub def render_launchd_plist label:String bin:String args:Array[String] trigger:
   mut prog_args = "    <string>${xml_escape bin}</string>\n"
   for a in args
     prog_args += "    <string>${xml_escape a}</string>\n"
-  _mv38 = do
-    match trigger
-      ParsedTrigger.Hourly(minute) ->
-        mut minute = minute
-        "  <key>StartCalendarInterval</key>\n  <dict>\n    <key>Minute</key>\n    <integer>$minute</integer>\n  </dict>\n"
-      ParsedTrigger.IntervalHours(hours) ->
-        mut hours = hours
-        mut secs = (trunc_u64 (if (hours < 1) == true then 1 else (if (hours > 24) == true then 24 else hours))) * 3600
-        "  <key>StartInterval</key>\n  <integer>$secs</integer>\n"
-      ParsedTrigger.Daily(hour, minute) ->
-        mut hour = hour
-        mut minute = minute
-        "  <key>StartCalendarInterval</key>\n  <dict>\n    <key>Hour</key>\n    <integer>$hour</integer>\n    <key>Minute</key>\n    <integer>$minute</integer>\n  </dict>\n"
-      ParsedTrigger.Weekly(weekday, hour, minute) ->
-        mut weekday = weekday
-        mut hour = hour
-        mut minute = minute
-        "  <key>StartCalendarInterval</key>\n  <dict>\n    <key>Weekday</key>\n    <integer>$weekday</integer>\n    <key>Hour</key>\n    <integer>$hour</integer>\n    <key>Minute</key>\n    <integer>$minute</integer>\n  </dict>\n"
-      ParsedTrigger.Monthly(day, hour, minute) ->
-        mut day = day
-        mut hour = hour
-        mut minute = minute
-        "  <key>StartCalendarInterval</key>\n  <dict>\n    <key>Day</key>\n    <integer>$day</integer>\n    <key>Hour</key>\n    <integer>$hour</integer>\n    <key>Minute</key>\n    <integer>$minute</integer>\n  </dict>\n"
-  mut schedule_block = _mv38
+  mut schedule_block = match trigger
+    ParsedTrigger.Hourly(mut minute) ->
+      "  <key>StartCalendarInterval</key>\n  <dict>\n    <key>Minute</key>\n    <integer>$minute</integer>\n  </dict>\n"
+    ParsedTrigger.IntervalHours(mut hours) ->
+      mut secs = (trunc_u64 (if (hours < 1) == true then 1 else (if (hours > 24) == true then 24 else hours))) * 3600
+      "  <key>StartInterval</key>\n  <integer>$secs</integer>\n"
+    ParsedTrigger.Daily(mut hour, mut minute) ->
+      "  <key>StartCalendarInterval</key>\n  <dict>\n    <key>Hour</key>\n    <integer>$hour</integer>\n    <key>Minute</key>\n    <integer>$minute</integer>\n  </dict>\n"
+    ParsedTrigger.Weekly(mut weekday, mut hour, mut minute) ->
+      "  <key>StartCalendarInterval</key>\n  <dict>\n    <key>Weekday</key>\n    <integer>$weekday</integer>\n    <key>Hour</key>\n    <integer>$hour</integer>\n    <key>Minute</key>\n    <integer>$minute</integer>\n  </dict>\n"
+    ParsedTrigger.Monthly(mut day, mut hour, mut minute) ->
+      "  <key>StartCalendarInterval</key>\n  <dict>\n    <key>Day</key>\n    <integer>$day</integer>\n    <key>Hour</key>\n    <integer>$hour</integer>\n    <key>Minute</key>\n    <integer>$minute</integer>\n  </dict>\n"
   mut path_env = current_path_env
   for extra in ["/opt/homebrew/bin", "/usr/local/bin"]
     if not ((path_env.split ":").any (fn (p) = p == extra))
@@ -390,64 +352,50 @@ pub def render_launchd_plist label:String bin:String args:Array[String] trigger:
   "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n<key>Label</key>\n<string>${xml_escape label}</string>\n<key>ProgramArguments</key>\n<array>\n$prog_args</array>\n$schedule_block<key>EnvironmentVariables</key>\n<dict>\n<key>PATH</key>\n<string>${xml_escape path_env}</string>\n</dict>\n<key>ProcessType</key>\n<string>Background</string>\n<key>LowPriorityIO</key>\n<true/>\n<key>StandardOutPath</key>\n<string>${xml_escape log_path}</string>\n<key>StandardErrorPath</key>\n<string>${xml_escape log_path}</string>\n</dict>\n</plist>\n"
 
 pub def render_windows_task_xml description:String bin:String args:Array[String] trigger:ParsedTrigger persistent:bool -> String
-  _mv40 = do
-    match trigger
-      ParsedTrigger.Hourly(minute) ->
-        mut minute = minute
-        "    <CalendarTrigger>\n<Repetition>\n<Interval>PT1H</Interval>\n<StopAtDurationEnd>false</StopAtDurationEnd>\n</Repetition>\n<StartBoundary>2025-01-01T00:${_ben_fmt_dec (minute as i64) 2}:00</StartBoundary>\n<Enabled>true</Enabled>\n<ScheduleByDay>\n<DaysInterval>1</DaysInterval>\n</ScheduleByDay>\n</CalendarTrigger>"
-      ParsedTrigger.IntervalHours(hours) ->
-        mut hours = hours
-        mut h = if (hours < 1) == true then 1 else (if (hours > 24) == true then 24 else hours)
-        "    <CalendarTrigger>\n<Repetition>\n<Interval>PT${h}H</Interval>\n<StopAtDurationEnd>false</StopAtDurationEnd>\n</Repetition>\n<StartBoundary>2025-01-01T00:00:00</StartBoundary>\n<Enabled>true</Enabled>\n<ScheduleByDay>\n<DaysInterval>1</DaysInterval>\n</ScheduleByDay>\n</CalendarTrigger>"
-      ParsedTrigger.Daily(hour, minute) ->
-        mut hour = hour
-        mut minute = minute
-        "    <CalendarTrigger>\n<StartBoundary>2025-01-01T${_ben_fmt_dec (hour as i64) 2}:${_ben_fmt_dec (minute as i64) 2}:00</StartBoundary>\n<Enabled>true</Enabled>\n<ScheduleByDay>\n<DaysInterval>1</DaysInterval>\n</ScheduleByDay>\n</CalendarTrigger>"
-      ParsedTrigger.Weekly(weekday, hour, minute) ->
-        mut weekday = weekday
-        mut hour = hour
-        mut minute = minute
-        _mv39 = do
-          match weekday
-            0 -> "Sunday"
-            1 -> "Monday"
-            2 -> "Tuesday"
-            3 -> "Wednesday"
-            4 -> "Thursday"
-            5 -> "Friday"
-            _ -> "Saturday"
-        mut day_tag = _mv39
-        "    <CalendarTrigger>\n<StartBoundary>2025-01-01T${_ben_fmt_dec (hour as i64) 2}:${_ben_fmt_dec (minute as i64) 2}:00</StartBoundary>\n<Enabled>true</Enabled>\n<ScheduleByWeek>\n<DaysOfWeek><$day_tag /></DaysOfWeek>\n<WeeksInterval>1</WeeksInterval>\n</ScheduleByWeek>\n</CalendarTrigger>"
-      ParsedTrigger.Monthly(day, hour, minute) ->
-        mut day = day
-        mut hour = hour
-        mut minute = minute
-        mut d = if (day < 1) == true then 1 else (if (day > 28) == true then 28 else day)
-        "    <CalendarTrigger>\n<StartBoundary>2025-01-${_ben_fmt_dec (d as i64) 2}T${_ben_fmt_dec (hour as i64) 2}:${_ben_fmt_dec (minute as i64) 2}:00</StartBoundary>\n<Enabled>true</Enabled>\n<ScheduleByMonth>\n<DaysOfMonth><Day>$d</Day></DaysOfMonth>\n<Months>\n<January /><February /><March /><April /><May /><June />\n<July /><August /><September /><October /><November /><December />\n</Months>\n</ScheduleByMonth>\n</CalendarTrigger>"
-  mut trigger_xml = _mv40
-  _tmp42 = fn (a)
+  mut trigger_xml = match trigger
+    ParsedTrigger.Hourly(mut minute) ->
+      "    <CalendarTrigger>\n<Repetition>\n<Interval>PT1H</Interval>\n<StopAtDurationEnd>false</StopAtDurationEnd>\n</Repetition>\n<StartBoundary>2025-01-01T00:${_ben_fmt_dec (minute as i64) 2}:00</StartBoundary>\n<Enabled>true</Enabled>\n<ScheduleByDay>\n<DaysInterval>1</DaysInterval>\n</ScheduleByDay>\n</CalendarTrigger>"
+    ParsedTrigger.IntervalHours(mut hours) ->
+      mut h = if (hours < 1) == true then 1 else (if (hours > 24) == true then 24 else hours)
+      "    <CalendarTrigger>\n<Repetition>\n<Interval>PT${h}H</Interval>\n<StopAtDurationEnd>false</StopAtDurationEnd>\n</Repetition>\n<StartBoundary>2025-01-01T00:00:00</StartBoundary>\n<Enabled>true</Enabled>\n<ScheduleByDay>\n<DaysInterval>1</DaysInterval>\n</ScheduleByDay>\n</CalendarTrigger>"
+    ParsedTrigger.Daily(mut hour, mut minute) ->
+      "    <CalendarTrigger>\n<StartBoundary>2025-01-01T${_ben_fmt_dec (hour as i64) 2}:${_ben_fmt_dec (minute as i64) 2}:00</StartBoundary>\n<Enabled>true</Enabled>\n<ScheduleByDay>\n<DaysInterval>1</DaysInterval>\n</ScheduleByDay>\n</CalendarTrigger>"
+    ParsedTrigger.Weekly(mut weekday, mut hour, mut minute) ->
+      mut day_tag = match weekday
+        0 -> "Sunday"
+        1 -> "Monday"
+        2 -> "Tuesday"
+        3 -> "Wednesday"
+        4 -> "Thursday"
+        5 -> "Friday"
+        _ -> "Saturday"
+      "    <CalendarTrigger>\n<StartBoundary>2025-01-01T${_ben_fmt_dec (hour as i64) 2}:${_ben_fmt_dec (minute as i64) 2}:00</StartBoundary>\n<Enabled>true</Enabled>\n<ScheduleByWeek>\n<DaysOfWeek><$day_tag /></DaysOfWeek>\n<WeeksInterval>1</WeeksInterval>\n</ScheduleByWeek>\n</CalendarTrigger>"
+    ParsedTrigger.Monthly(mut day, mut hour, mut minute) ->
+      mut d = if (day < 1) == true then 1 else (if (day > 28) == true then 28 else day)
+      "    <CalendarTrigger>\n<StartBoundary>2025-01-${_ben_fmt_dec (d as i64) 2}T${_ben_fmt_dec (hour as i64) 2}:${_ben_fmt_dec (minute as i64) 2}:00</StartBoundary>\n<Enabled>true</Enabled>\n<ScheduleByMonth>\n<DaysOfMonth><Day>$d</Day></DaysOfMonth>\n<Months>\n<January /><February /><March /><April /><May /><June />\n<July /><August /><September /><October /><November /><December />\n</Months>\n</ScheduleByMonth>\n</CalendarTrigger>"
+  helper = fn (a)
     if a.contains " "
-      _fmt41 = a.replace "\"" "\\\""
-      "\"$_fmt41\""
+      formatted = a.replace "\"" "\\\""
+      "\"$formatted\""
     else
       "$a"
-  _call43 = args.map fn (a)
+  call_res = args.map fn (a)
     if a.contains " "
-      _fmt41 = a.replace "\"" "\\\""
-      "\"$_fmt41\""
+      formatted = a.replace "\"" "\\\""
+      "\"$formatted\""
     else
       "$a"
-  mut arg_str = _call43.join " "
-  _fmt44 = if (persistent) == true then "true" else "false"
-  "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\n<RegistrationInfo>\n<Description>${xml_escape (sanitize_desc description)}</Description>\n</RegistrationInfo>\n<Triggers>\n$trigger_xml\n</Triggers>\n<Settings>\n<MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>\n<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>\n<StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>\n<StartWhenAvailable>$_fmt44</StartWhenAvailable>\n<RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>\n<Enabled>true</Enabled>\n<Hidden>true</Hidden>\n</Settings>\n<Actions Context=\"Author\">\n<Exec>\n<Command>${xml_escape bin}</Command>\n<Arguments>${xml_escape arg_str}</Arguments>\n</Exec>\n</Actions>\n</Task>\n"
+  mut arg_str = call_res.join " "
+  formatted_2 = if (persistent) == true then "true" else "false"
+  "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\n<RegistrationInfo>\n<Description>${xml_escape (sanitize_desc description)}</Description>\n</RegistrationInfo>\n<Triggers>\n$trigger_xml\n</Triggers>\n<Settings>\n<MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>\n<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>\n<StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>\n<StartWhenAvailable>$formatted_2</StartWhenAvailable>\n<RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>\n<Enabled>true</Enabled>\n<Hidden>true</Hidden>\n</Settings>\n<Actions Context=\"Author\">\n<Exec>\n<Command>${xml_escape bin}</Command>\n<Arguments>${xml_escape arg_str}</Arguments>\n</Exec>\n</Actions>\n</Task>\n"
 
 def sanitize_desc s:String -> String
   (s.replace "\r" " ").replace "\n" " "
 
 def quote_exec s:String -> String
   if s.contains " "
-    _fmt45 = s.replace "\"" "\\\""
-    "\"$_fmt45\""
+    formatted = s.replace "\"" "\\\""
+    "\"$formatted\""
   else
     s
 
@@ -473,13 +421,11 @@ def sync_timers_linux cfg:Config -> Result[SyncReport, String]
   mut bin = cairn_bin_path
   mut desired: Dict[String, (String, String)] = Dict {}
   for plan in cfg.plans
-    if let Some(_ifb46) = plan.schedule.to_on_calendar
-      mut cal = _ifb46
+    if let Some(mut cal) = plan.schedule.to_on_calendar
       mut base = plan_unit_base plan.id
       desired.insert base (render_plan_service plan bin, render_plan_timer plan cal)
   for bp in cfg.btrfs_plans
-    if let Some(_ifb47) = bp.schedule.to_on_calendar
-      mut cal = _ifb47
+    if let Some(mut cal) = bp.schedule.to_on_calendar
       mut base = btrfs_unit_base bp.id
       desired.insert base (render_btrfs_service bp bin, render_btrfs_timer bp cal)
   for repo in cfg.repos
@@ -490,69 +436,59 @@ def sync_timers_linux cfg:Config -> Result[SyncReport, String]
       mut base = check_unit_base repo.id
       desired.insert base (render_maintenance_service repo "check" bin, render_maintenance_timer repo "check" repo.check_policy.calendar.trim)
   mut existing_bases: Set[String] = Set {}
-  if let Ok(_ifb48) = fs.read_dir dir
-    mut rd = _ifb48
+  if let Ok(mut rd) = fs.read_dir dir
     for e in rd.flatten
       mut name = e.file_name.to_string_lossy
       if (((name.starts_with "cairn-plan-") or (name.starts_with "cairn-prune-")) or (name.starts_with "cairn-check-")) or (name.starts_with "cairn-btrfs-")
-        _ss49 = name
-        _sfx50 = ".timer"
-        _tmp53 = fn ()
-          _ss51 = name
-          _sfx52 = ".service"
-          if (_ss51.ends_with _sfx52) == true then Some _ss51[0:(_ss51.length - _sfx52.length)] else None
-        _call54 = (if (_ss49.ends_with _sfx50) == true then Some _ss49[0:(_ss49.length - _sfx50.length)] else None).or_else fn ()
-          _ss51 = name
-          _sfx52 = ".service"
-          if (_ss51.ends_with _sfx52) == true then Some _ss51[0:(_ss51.length - _sfx52.length)] else None
-        _ifl55 = _call54
-        if (_ifl55.is_some)
-          mut base = (_ifl55.unwrap)
+        lhs_val = name
+        suffix_str = ".timer"
+        helper = fn ()
+          lhs_val_2 = name
+          suffix_str_2 = ".service"
+          if (lhs_val_2.ends_with suffix_str_2) == true then Some lhs_val_2[0:(lhs_val_2.length - suffix_str_2.length)] else None
+        target = (if (lhs_val.ends_with suffix_str) == true then Some lhs_val[0:(lhs_val.length - suffix_str.length)] else None).or_else fn ()
+          lhs_val_2 = name
+          suffix_str_2 = ".service"
+          if (lhs_val_2.ends_with suffix_str_2) == true then Some lhs_val_2[0:(lhs_val_2.length - suffix_str_2.length)] else None
+        if (target.is_some)
+          mut base = (target.unwrap)
           existing_bases.insert base
   mut report = SyncReport { enabled: [], removed: [], systemctl_used: not scheduler_disabled, warnings: [] }
   for old in existing_bases
     if not (desired.contains_key old)
       mut timer_name = "$old.timer"
       if report.systemctl_used
-        _call56 = user_systemd fn (m)
+        user_systemd fn (m)
           m.call_method "StopUnit" (timer_name, "replace")
           (m.call_method "DisableUnitFiles" ([timer_name], false)).map (fn (_) = ())
-        _call56
       fs.remove_file (dir.join timer_name)
       fs.remove_file (dir.join "$old.service")
       report.removed.push timer_name
-  _dmap57 = desired
-  for _dk58 in _dmap57.keys
-    mut base = _dk58
-    mut svc = _dmap57[_dk58].0
-    mut tmr = _dmap57[_dk58].1
+  entries = desired
+  for key in entries.keys
+    mut base = key
+    mut svc = entries[key].0
+    mut tmr = entries[key].1
     (write_if_changed (dir.join "$base.service") svc)?
     (write_if_changed (dir.join "$base.timer") tmr)?
     report.enabled.push "$base.timer"
   if report.systemctl_used
-    _call59 = user_systemd fn (m)
+    call_res = user_systemd fn (m)
       (m.call_method "Reload" ()).map (fn (_) = ())
-    _ifl60 = _call59
-    mut _ifm61 = false
-    if not _ifm61
-      match _ifl60
-        Err(e) ->
-          _ifm61 = true
-          report.warnings.push "systemctl daemon-reload: $e"
-        _ -> ()
-    if not _ifm61
+    if let Err(e) = call_res
+      report.warnings.push "systemctl daemon-reload: $e"
+    else
       for base in desired.keys
         mut timer_name = "$base.timer"
-        _call62 = user_systemd fn (m)
+        target_2 = user_systemd fn (m)
           (m.call_method "EnableUnitFiles" ([timer_name], false, true))?
           (m.call_method "Reload" ())?
           (m.call_method "StartUnit" (timer_name, "replace")).map (fn (_) = ())
-        _ifl63 = _call62
-        mut _ifm64 = false
-        if not _ifm64
-          match _ifl63
+        mut matched = false
+        if not matched
+          match target_2
             Err(e) ->
-              _ifm64 = true
+              matched = true
               report.warnings.push "enable $timer_name: $e"
             _ -> ()
   Ok report
@@ -581,34 +517,34 @@ pub def list_timer_statuses cfg:Config -> Array[TimerStatus]
     mut (unit, timer_file, service_file) = unit_display_and_paths dir base
     mut cal = plan.schedule.to_on_calendar ?? ""
     mut live = live_map.get base
-    _tmp65 = fn ()
+    helper = fn ()
       if not cal.is_empty
-        (validate_calendar cal).ok.map (fn (_cp0) = _cp0.1)
+        (validate_calendar cal).ok.map (fn (pair) = pair.1)
       else
         None
-    _call66 = ((live.map (fn (l) = l.next)).filter (fn (s) = not s.is_empty)).or_else fn ()
+    call_res = ((live.map (fn (l) = l.next)).filter (fn (s) = not s.is_empty)).or_else fn ()
       if not cal.is_empty
-        (validate_calendar cal).ok.map (fn (_cp0) = _cp0.1)
+        (validate_calendar cal).ok.map (fn (pair) = pair.1)
       else
         None
-    mut next_run = _call66 ?? ""
+    mut next_run = call_res ?? ""
     out.push (TimerStatus { unit: unit, kind: "plan", target_id: plan.id, target_name: plan.name, calendar: cal, summary: plan.schedule.human_summary, enabled: plan.schedule.enabled and (not cal.is_empty), active: live.is_some, next_run: next_run, last_run: (live.map (fn (l) = l.last)) ?? "", persistent: plan.schedule.persistent, timer_file: timer_file, service_file: service_file })
   for bp in cfg.btrfs_plans
     mut base = btrfs_unit_base bp.id
     mut (unit, timer_file, service_file) = unit_display_and_paths dir base
     mut cal = bp.schedule.to_on_calendar ?? ""
     mut live = live_map.get base
-    _tmp67 = fn ()
+    helper_2 = fn ()
       if not cal.is_empty
-        (validate_calendar cal).ok.map (fn (_cp0) = _cp0.1)
+        (validate_calendar cal).ok.map (fn (pair) = pair.1)
       else
         None
-    _call68 = ((live.map (fn (l) = l.next)).filter (fn (s) = not s.is_empty)).or_else fn ()
+    call_res_2 = ((live.map (fn (l) = l.next)).filter (fn (s) = not s.is_empty)).or_else fn ()
       if not cal.is_empty
-        (validate_calendar cal).ok.map (fn (_cp0) = _cp0.1)
+        (validate_calendar cal).ok.map (fn (pair) = pair.1)
       else
         None
-    mut next_run = _call68 ?? ""
+    mut next_run = call_res_2 ?? ""
     out.push (TimerStatus { unit: unit, kind: "btrfs", target_id: bp.id, target_name: "${bp.name} (Btrfs)", calendar: cal, summary: bp.schedule.human_summary, enabled: bp.schedule.enabled and (not cal.is_empty), active: live.is_some, next_run: next_run, last_run: (live.map (fn (l) = l.last)) ?? "", persistent: bp.schedule.persistent, timer_file: timer_file, service_file: service_file })
   for repo in cfg.repos
     if repo.prune_policy.enabled
@@ -616,21 +552,21 @@ pub def list_timer_statuses cfg:Config -> Array[TimerStatus]
       mut (unit, timer_file, service_file) = unit_display_and_paths dir base
       mut cal = repo.prune_policy.calendar
       mut live = live_map.get base
-      _tmp69 = fn ()
-        (validate_calendar cal).ok.map (fn (_cp0) = _cp0.1)
-      _call70 = ((live.map (fn (l) = l.next)).filter (fn (s) = not s.is_empty)).or_else fn ()
-        (validate_calendar cal).ok.map (fn (_cp0) = _cp0.1)
-      out.push (TimerStatus { unit: unit, kind: "prune", target_id: repo.id, target_name: "${repo.name} (Prune)", calendar: cal, summary: "Prune ($cal)", enabled: true, active: live.is_some, next_run: _call70 ?? "", last_run: (live.map (fn (l) = l.last)) ?? "", persistent: true, timer_file: timer_file, service_file: service_file })
+      helper_3 = fn ()
+        (validate_calendar cal).ok.map (fn (pair) = pair.1)
+      call_res_3 = ((live.map (fn (l) = l.next)).filter (fn (s) = not s.is_empty)).or_else fn ()
+        (validate_calendar cal).ok.map (fn (pair) = pair.1)
+      out.push (TimerStatus { unit: unit, kind: "prune", target_id: repo.id, target_name: "${repo.name} (Prune)", calendar: cal, summary: "Prune ($cal)", enabled: true, active: live.is_some, next_run: call_res_3 ?? "", last_run: (live.map (fn (l) = l.last)) ?? "", persistent: true, timer_file: timer_file, service_file: service_file })
     if repo.check_policy.enabled
       mut base = check_unit_base repo.id
       mut (unit, timer_file, service_file) = unit_display_and_paths dir base
       mut cal = repo.check_policy.calendar
       mut live = live_map.get base
-      _tmp71 = fn ()
-        (validate_calendar cal).ok.map (fn (_cp0) = _cp0.1)
-      _call72 = ((live.map (fn (l) = l.next)).filter (fn (s) = not s.is_empty)).or_else fn ()
-        (validate_calendar cal).ok.map (fn (_cp0) = _cp0.1)
-      out.push (TimerStatus { unit: unit, kind: "check", target_id: repo.id, target_name: "${repo.name} (Check)", calendar: cal, summary: "Check ($cal)", enabled: true, active: live.is_some, next_run: _call72 ?? "", last_run: (live.map (fn (l) = l.last)) ?? "", persistent: true, timer_file: timer_file, service_file: service_file })
+      helper_4 = fn ()
+        (validate_calendar cal).ok.map (fn (pair) = pair.1)
+      call_res_4 = ((live.map (fn (l) = l.next)).filter (fn (s) = not s.is_empty)).or_else fn ()
+        (validate_calendar cal).ok.map (fn (pair) = pair.1)
+      out.push (TimerStatus { unit: unit, kind: "check", target_id: repo.id, target_name: "${repo.name} (Check)", calendar: cal, summary: "Check ($cal)", enabled: true, active: live.is_some, next_run: call_res_4 ?? "", last_run: (live.map (fn (l) = l.last)) ?? "", persistent: true, timer_file: timer_file, service_file: service_file })
   out
 
 ## Returns live timers keyed by unit `base` (e.g. `cairn-plan-docs`).
@@ -661,41 +597,33 @@ def parse_csv_line line:String -> Array[String]
 
 def query_linux_live_timers -> Dict[String, LiveTimerInfo]
   mut map = Dict {}
-  _le73 = dbus.zbus_session
-  if _le73.is_err
+  let Ok(mut c) = dbus.zbus_session else
     return map
-  mut c = (_le73.unwrap)
-  _le74 = dbus.zbus_proxy c "org.freedesktop.systemd1" "/org/freedesktop/systemd1" "org.freedesktop.systemd1.Manager"
-  if _le74.is_err
+  let Ok(mut m) = dbus.zbus_proxy c "org.freedesktop.systemd1" "/org/freedesktop/systemd1" "org.freedesktop.systemd1.Manager" else
     return map
-  mut m = (_le74.unwrap)
   mut rows: Array[Row] = (m.call "ListUnitsByPatterns" ([], ["cairn-*.timer"])) ?? []
   for r in rows
-    _le75 = dbus.zbus_proxy c "org.freedesktop.systemd1" r.6 "org.freedesktop.systemd1.Timer"
-    if _le75.is_err
+    let Ok(mut t) = dbus.zbus_proxy c "org.freedesktop.systemd1" r.6 "org.freedesktop.systemd1.Timer" else
       continue
-    mut t = (_le75.unwrap)
     mut next = (t.get_property "NextElapseUSecRealtime").ok
     mut last = (t.get_property "LastTriggerUSec").ok
-    _ss76 = r.0
-    _sfx77 = ".timer"
-    mut base = "${(if (_ss76.ends_with _sfx77) == true then Some _ss76[0:(_ss76.length - _sfx77.length)] else None) ?? r.0}"
+    lhs_val = r.0
+    suffix_str = ".timer"
+    mut base = "${(if (lhs_val.ends_with suffix_str) == true then Some lhs_val[0:(lhs_val.length - suffix_str.length)] else None) ?? r.0}"
     map.insert base (LiveTimerInfo { next: format_usec next, last: format_usec last })
   map
 
 def format_usec us:Option[u64] -> String
-  _le78 = us.filter (fn (v) = v > 0)
-  if _le78.is_none
+  let Some(mut us) = us.filter (fn (v) = v > 0) else
     return ""
-  mut us = (_le78.unwrap)
   mut secs = trunc_i64 (us / 1000000)
-  _tmp80 = fn (dt)
-    _ts79 = dt.to_local.format "%Y-%m-%d %H:%M"
-    "$_ts79"
-  _call81 = (datetime.DateTime.from_timestamp secs 0).map fn (dt)
-    _ts79 = dt.to_local.format "%Y-%m-%d %H:%M"
-    "$_ts79"
-  _call81 ?? ""
+  helper = fn (dt)
+    ts_val = dt.to_local.format "%Y-%m-%d %H:%M"
+    "$ts_val"
+  call_res = (datetime.DateTime.from_timestamp secs 0).map fn (dt)
+    ts_val = dt.to_local.format "%Y-%m-%d %H:%M"
+    "$ts_val"
+  call_res ?? ""
 
 @test
 def test_parses_calendar_expressions_and_renders_native_timers -> ()

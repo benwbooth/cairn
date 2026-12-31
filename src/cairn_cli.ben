@@ -6,54 +6,24 @@ import cairn_core.mount_browse
 
 def main -> ()
   mut args: Array[String] = env.args.skip 1
-  _m0 = args.first.map (fn (s) = s)
-  mut _mf1 = false
-  if not _mf1
-    if (_m0.is_none)
-      _mf1 = true
-      print "${cli.USAGE}"
-  if not _mf1
-    if ((_m0.is_some) and ((_m0.unwrap) == "--help"))
-      _mf1 = true
-      print "${cli.USAGE}"
-  if not _mf1
-    if ((_m0.is_some) and ((_m0.unwrap) == "-h"))
-      _mf1 = true
-      print "${cli.USAGE}"
-  if not _mf1
-    if ((_m0.is_some) and ((_m0.unwrap) == "help"))
-      _mf1 = true
-      print "${cli.USAGE}"
-  if not _mf1
-    if ((_m0.is_some) and ((_m0.unwrap) == "--version"))
-      _mf1 = true
-      _fmt2 = env.get "CARGO_PKG_VERSION" ?? "0.1.0"
-      print "cairn-cli $_fmt2"
-  if not _mf1
-    if ((_m0.is_some) and ((_m0.unwrap) == "-V"))
-      _mf1 = true
-      _fmt3 = env.get "CARGO_PKG_VERSION" ?? "0.1.0"
-      print "cairn-cli $_fmt3"
-  if not _mf1
-    if ((_m0.is_some) and ((_m0.unwrap) == "version"))
-      _mf1 = true
-      _fmt4 = env.get "CARGO_PKG_VERSION" ?? "0.1.0"
-      print "cairn-cli $_fmt4"
-  if not _mf1
-    if (_m0.is_some)
-      mut cmd = (_m0.unwrap)
-      if (cli.COMMANDS.contains cmd)
-        _mf1 = true
-        if let Err(_ifb5) = cli.run cmd args[1:].to_vec
-          mut e = _ifb5
-          eprint "cairn: $e"
-          cairn_core.mount_browse.unmount_all
-          process.exit 1
+  match args.first.map (fn (s) = s)
+    None | Some("--help") | Some("-h") | Some("help") -> print "${cli.USAGE}"
+    Some("--version") ->
+      formatted = env.get "CARGO_PKG_VERSION" ?? "0.1.0"
+      print "cairn-cli $formatted"
+    Some("-V") ->
+      formatted_2 = env.get "CARGO_PKG_VERSION" ?? "0.1.0"
+      print "cairn-cli $formatted_2"
+    Some("version") ->
+      formatted_3 = env.get "CARGO_PKG_VERSION" ?? "0.1.0"
+      print "cairn-cli $formatted_3"
+    Some(mut cmd) if cli.COMMANDS.contains cmd ->
+      if let Err(mut e) = cli.run cmd args[1:].to_vec
+        eprint "cairn: $e"
         cairn_core.mount_browse.unmount_all
-  if not _mf1
-    if (_m0.is_some)
-      mut other = (_m0.unwrap)
-      _mf1 = true
+        process.exit 1
+      cairn_core.mount_browse.unmount_all
+    Some(mut other) ->
       eprint "cairn: unknown command '$other'\n\n${cli.USAGE}"
       process.exit 2
-
+    _ -> ()

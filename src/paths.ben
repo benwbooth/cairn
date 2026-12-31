@@ -4,8 +4,7 @@ import path
 import libc
 
 pub def home_dir -> Path
-  _tv0 = if ((((env.get "HOME").or_else (fn () = env.get "USERPROFILE")).map (fn (_p) = Path _p)).is_some) == true then (((env.get "HOME").or_else (fn () = env.get "USERPROFILE")).map (fn (_p) = Path _p)).unwrap else (env.temp_dir ())
-  _tv0
+  if ((((env.get "HOME").or_else (fn () = env.get "USERPROFILE")).map (fn (_p) = Path _p)).is_some) == true then (((env.get "HOME").or_else (fn () = env.get "USERPROFILE")).map (fn (_p) = Path _p)).unwrap else (env.temp_dir ())
 
 pub def config_home -> Path
   (((env.get "XDG_CONFIG_HOME").filter (fn (v) = not v.is_empty)).map (fn (_p) = Path _p)) ?? (home_dir.join ".config")
@@ -17,24 +16,20 @@ pub def cache_home -> Path
   (((env.get "XDG_CACHE_HOME").filter (fn (v) = not v.is_empty)).map (fn (_p) = Path _p)) ?? (home_dir.join ".cache")
 
 pub def runtime_dir -> Path
-  if let Some(_ifb1) = (env.get "CAIRN_RUNTIME_DIR").filter (fn (v) = not v.is_empty)
-    mut p = _ifb1
+  if let Some(mut p) = (env.get "CAIRN_RUNTIME_DIR").filter (fn (v) = not v.is_empty)
     return Path p
-  if let Some(_ifb2) = (env.get "XDG_RUNTIME_DIR").filter (fn (v) = not v.is_empty)
-    mut p = _ifb2
+  if let Some(mut p) = (env.get "XDG_RUNTIME_DIR").filter (fn (v) = not v.is_empty)
     return (Path p).join "cairn"
   mut uid = libc.geteuid
   env.temp_dir.join "cairn-$uid"
 
 pub def config_dir -> Path
-  if let Some(_ifb3) = (env.get "CAIRN_CONFIG_DIR").filter (fn (v) = not v.is_empty)
-    mut p = _ifb3
+  if let Some(mut p) = (env.get "CAIRN_CONFIG_DIR").filter (fn (v) = not v.is_empty)
     return Path p
   config_home.join "cairn"
 
 pub def state_dir -> Path
-  if let Some(_ifb4) = (env.get "CAIRN_STATE_DIR").filter (fn (v) = not v.is_empty)
-    mut p = _ifb4
+  if let Some(mut p) = (env.get "CAIRN_STATE_DIR").filter (fn (v) = not v.is_empty)
     return Path p
   state_home.join "cairn"
 
@@ -51,8 +46,7 @@ pub def live_dir -> Path
   runtime_dir.join "live"
 
 pub def systemd_user_dir -> Path
-  if let Some(_ifb5) = (env.get "CAIRN_SYSTEMD_DIR").filter (fn (v) = not v.is_empty)
-    mut p = _ifb5
+  if let Some(mut p) = (env.get "CAIRN_SYSTEMD_DIR").filter (fn (v) = not v.is_empty)
     return Path p
   config_home.join "systemd/user"
 

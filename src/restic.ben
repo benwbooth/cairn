@@ -96,12 +96,10 @@ pub struct BackupOutcome
 pub def binary cfg:Config -> String
   if not cfg.settings.restic_binary.trim.is_empty
     return cfg.settings.restic_binary.trim
-  if let Some(_ifb0) = env.get "CAIRN_RESTIC"
-    mut p = _ifb0
+  if let Some(mut p) = env.get "CAIRN_RESTIC"
     if not p.trim.is_empty
       return p
-  if let Some(_ifb1) = paths.find_bundled_tool "restic"
-    mut bundled = _ifb1
+  if let Some(mut bundled) = paths.find_bundled_tool "restic"
     return bundled.to_string_lossy
   "restic"
 
@@ -123,26 +121,20 @@ def base_command cfg:Config repo:Repo password:String -> Result[(Command, Option
   mut cmd = process.Command.new (binary cfg)
   configure_background_cmd cmd
   (((cmd.env "RESTIC_REPOSITORY" repo.uri).env "RESTIC_PASSWORD" password).env "RESTIC_CACHE_DIR" paths.restic_cache_dir).stdin 2
-  _ifv3 = do
+  mut hearth_env = do
     if repo.kind == "hearth_google"
       mut he = (HearthDriveEnv.start repo.hearth_account_id)?
-      for _for2 in he.env_vars
-        mut k = _for2.0
-        mut v = _for2.1
+      for (mut k, mut v) in he.env_vars
         cmd.env k v
       Some he
     else
       None
-  mut hearth_env = _ifv3
   mut rclone_bin = rclone.binary cfg.settings.rclone_binary
-  if let Some(_ifb4) = (Some ((Path rclone_bin).parent)).filter (fn (d) = not d.as_os_str.is_empty)
-    mut dir = _ifb4
+  if let Some(mut dir) = (Some ((Path rclone_bin).parent)).filter (fn (d) = not d.as_os_str.is_empty)
     mut old = (env.get "PATH") ?? ""
     mut SEP: String = ":"
     cmd.env "PATH" "${dir.display}$SEP$old"
-  for _for5 in repo.env
-    mut k = _for5.0
-    mut v = _for5.1
+  for (mut k, mut v) in repo.env
     if not k.trim.is_empty
       cmd.env k.trim v
   for flag in repo.flags
@@ -155,71 +147,44 @@ def base_command cfg:Config repo:Repo password:String -> Result[(Command, Option
 pub def test_repo cfg:Config repo:Repo password_override:Option[String] -> RepoTestResult
   mut remote_info = ""
   if repo.kind == "hearth_google"
-    _m6 = HearthDriveEnv.start repo.hearth_account_id
-    match _m6
-      Ok(he) ->
-        mut he = he
-        _m7 = rclone.test_remote_with_env cfg.settings.rclone_binary hearth.VIRTUAL_REMOTE he.env_vars
-        match _m7
-          Ok(info) ->
-            mut info = info
+    match HearthDriveEnv.start repo.hearth_account_id
+      Ok(mut he) ->
+        match rclone.test_remote_with_env cfg.settings.rclone_binary hearth.VIRTUAL_REMOTE he.env_vars
+          Ok(mut info) ->
             remote_info = info
-          Err(e) ->
-            mut e = e
+          Err(mut e) ->
             return RepoTestResult { ok: false, initialized: false, message: "Google Drive (${repo.hearth_email}) failed: $e", remote_info: "" }
-      Err(e) ->
-        mut e = e
+      Err(mut e) ->
         return RepoTestResult { ok: false, initialized: false, message: "$e", remote_info: "" }
   elif (repo.kind == "rclone") and (not repo.rclone_remote.is_empty)
-    _m8 = rclone.test_remote cfg.settings.rclone_binary repo.rclone_remote
-    match _m8
-      Ok(info) ->
-        mut info = info
+    match rclone.test_remote cfg.settings.rclone_binary repo.rclone_remote
+      Ok(mut info) ->
         remote_info = info
-      Err(e) ->
-        mut e = e
+      Err(mut e) ->
         return RepoTestResult { ok: false, initialized: false, message: "rclone remote '${repo.rclone_remote}' failed: $e", remote_info: "" }
-  _mv12 = do
-    _m9 = password_override.filter (fn (s) = not s.is_empty)
-    match _m9
-      Some(p) ->
-        mut p = p
-        "$p"
-      None ->
-        _mv11 = do
-          _m10 = secrets.get_password repo
-          match _m10
-            Ok(p) ->
-              mut p = p
-              p
-            Err(e) ->
-              mut e = e
-              return RepoTestResult { ok: false, initialized: false, message: "$e", remote_info: remote_info }
-              ()
-        _mv11
-  mut pw = _mv12
-  _mv14 = do
-    _m13 = base_command cfg repo pw
-    match _m13
-      Ok(c) ->
-        mut c = c
-        c
-      Err(e) ->
-        mut e = e
-        return RepoTestResult { ok: false, initialized: false, message: "$e", remote_info: remote_info }
-        ()
-  mut (cmd, _hearth_guard) = _mv14
-  _mv16 = do
-    _m15 = (cmd.args ["cat", "config"]).output
-    match _m15
-      Ok(o) ->
-        mut o = o
-        o
-      Err(e) ->
-        mut e = e
-        return RepoTestResult { ok: false, initialized: false, message: "Couldn't run restic: $e", remote_info: remote_info }
-        ()
-  mut out = _mv16
+  mut pw = match password_override.filter (fn (s) = not s.is_empty)
+    Some(mut p) ->
+      "$p"
+    None ->
+      match secrets.get_password repo
+        Ok(mut p) ->
+          p
+        Err(mut e) ->
+          return RepoTestResult { ok: false, initialized: false, message: "$e", remote_info: remote_info }
+          ()
+  match_val = match base_command cfg repo pw
+    Ok(mut c) ->
+      c
+    Err(mut e) ->
+      return RepoTestResult { ok: false, initialized: false, message: "$e", remote_info: remote_info }
+      ()
+  mut (cmd, _hearth_guard) = match_val
+  mut out = match (cmd.args ["cat", "config"]).output
+    Ok(mut o) ->
+      o
+    Err(mut e) ->
+      return RepoTestResult { ok: false, initialized: false, message: "Couldn't run restic: $e", remote_info: remote_info }
+      ()
   if out.status.success
     return RepoTestResult { ok: true, initialized: true, message: "Existing restic repository verified.", remote_info: remote_info }
   mut stderr = out.stderr
@@ -233,24 +198,19 @@ pub def test_repo cfg:Config repo:Repo password_override:Option[String] -> RepoT
 
 ## Initialize a new restic repository.
 pub def init_repo cfg:Config repo:Repo password_override:Option[String] -> Result[i64, String]
-  _mv18 = do
-    _m17 = password_override.filter (fn (s) = not s.is_empty)
-    match _m17
-      Some(p) ->
-        mut p = p
-        "$p"
-      None -> (secrets.get_password repo)?
-  mut pw = _mv18
+  mut pw = match password_override.filter (fn (s) = not s.is_empty)
+    Some(mut p) ->
+      "$p"
+    None -> (secrets.get_password repo)?
   mut db = Db.open?
   mut op_id = (db.start_operation "init" repo.id None None "manual")?
   if repo.kind == "local"
     mut p = Path repo.uri
-    if let Some(_ifb19) = Some (p.parent)
-      mut parent = _ifb19
+    if let Some(mut parent) = Some (p.parent)
       fs.mkdir_p parent
   mut (cmd, _hearth_guard) = (base_command cfg repo pw)?
-  _ctx20 = (cmd.args ["init", "--json"]).output
-  mut out = (if (_ctx20.is_ok) == true then Ok (_ctx20.unwrap) else Err "running restic init")?
+  ctx = (cmd.args ["init", "--json"]).output
+  mut out = (if (ctx.is_ok) == true then Ok (ctx.unwrap) else Err "running restic init")?
   mut stdout = out.stdout
   mut stderr = out.stderr
   mut combined = combine_logs stdout stderr
@@ -269,38 +229,35 @@ pub def refresh_snapshots cfg:Config repo:Repo -> Result[Array[CachedSnapshot], 
     return db.list_cached_snapshots (Some repo.id) None
   mut pw = (secrets.get_password repo)?
   mut (cmd, _hearth_guard) = (base_command cfg repo pw)?
-  _ctx21 = (cmd.args ["snapshots", "--json", "--no-lock"]).output
-  mut out = (if (_ctx21.is_ok) == true then Ok (_ctx21.unwrap) else Err "running restic snapshots")?
+  ctx = (cmd.args ["snapshots", "--json", "--no-lock"]).output
+  mut out = (if (ctx.is_ok) == true then Ok (ctx.unwrap) else Err "running restic snapshots")?
   if not out.status.success
     mut stderr = out.stderr
-    _fmt22 = first_error stderr "restic snapshots failed"
-    return (Err "$_fmt22")
+    formatted = first_error stderr "restic snapshots failed"
+    return (Err "$formatted")
   mut raw: json.Json = (json.try_parse out.stdout) ?? (json.from_array [])
   mut snaps = []
-  _ifl23 = raw
-  if (_ifl23.as_array.is_some)
-    mut arr = (_ifl23.as_array.unwrap)
+  if let json.Json.Array(mut arr) = raw
     for item in arr
-      _ts24 = item["id"].as_str ?? ""
-      mut snapshot_id = "$_ts24"
+      ts_val = item["id"].as_str ?? ""
+      mut snapshot_id = "$ts_val"
       mut short_id = (item["short_id"].as_str.map (fn (_s) = "$_s")) ?? ((_ben_arr_take_str (_ben_utf8_chars snapshot_id) (8 as i64)).string.join "")
-      _ts25 = item["time"].as_str ?? ""
-      mut time = "$_ts25"
-      _ts26 = item["hostname"].as_str ?? ""
-      mut hostname = "$_ts26"
-      _ts27 = item["username"].as_str ?? ""
-      mut username = "$_ts27"
+      ts_val_2 = item["time"].as_str ?? ""
+      mut time = "$ts_val_2"
+      ts_val_3 = item["hostname"].as_str ?? ""
+      mut hostname = "$ts_val_3"
+      ts_val_4 = item["username"].as_str ?? ""
+      mut username = "$ts_val_4"
       mut paths: Array[String] = (item["paths"].as_array.map (fn (a) = a.filter_map (fn (v) = v.as_str))) ?? []
       mut tags: Array[String] = (item["tags"].as_array.map (fn (a) = a.filter_map (fn (v) = v.as_str))) ?? []
-      _tmp38 = fn (t)
-        _sp36 = t
-        _pfx37 = "cairn:plan:"
-        (if (_sp36.starts_with _pfx37) == true then Some _sp36[_pfx37.length:] else None).map (fn (_s) = "$_s")
-      _call39 = tags.find_map fn (t)
-        _sp36 = t
-        _pfx37 = "cairn:plan:"
-        (if (_sp36.starts_with _pfx37) == true then Some _sp36[_pfx37.length:] else None).map (fn (_s) = "$_s")
-      mut plan_id = _call39
+      helper = fn (t)
+        text = t
+        prefix_str = "cairn:plan:"
+        (if (text.starts_with prefix_str) == true then Some text[prefix_str.length:] else None).map (fn (_s) = "$_s")
+      mut plan_id = tags.find_map fn (t)
+        text = t
+        prefix_str = "cairn:plan:"
+        (if (text.starts_with prefix_str) == true then Some text[prefix_str.length:] else None).map (fn (_s) = "$_s")
       mut sum = item["summary"]
       mut total_files = sum["total_files_processed"].as_u64 ?? 0
       mut total_bytes = sum["total_bytes_processed"].as_u64 ?? 0
@@ -318,8 +275,7 @@ pub def ls_snapshot cfg:Config repo:Repo snapshot_id:String dir_path:String -> R
   if (env.get "CAIRN_DEMO").is_some
     return Ok (demo_ls_nodes dir_path)
   if mount_browse.fuse_available
-    if let Ok(_ifb40) = mount_browse.ls_mounted cfg repo snapshot_id dir_path
-      mut nodes = _ifb40
+    if let Ok(mut nodes) = mount_browse.ls_mounted cfg repo snapshot_id dir_path
       return Ok nodes
   mut pw = (secrets.get_password repo)?
   mut (cmd, _hearth_guard) = (base_command cfg repo pw)?
@@ -327,77 +283,67 @@ pub def ls_snapshot cfg:Config repo:Repo snapshot_id:String dir_path:String -> R
   mut clean = _ben_trim_end_matches dir_path.trim "/"
   mut arg_dir = if (clean.is_empty or (clean == "/")) == true then "/" else clean
   cmd.arg arg_dir
-  _ctx41 = cmd.output
-  mut out = (if (_ctx41.is_ok) == true then Ok (_ctx41.unwrap) else Err "running restic ls")?
+  ctx = cmd.output
+  mut out = (if (ctx.is_ok) == true then Ok (ctx.unwrap) else Err "running restic ls")?
   if not out.status.success
     mut stderr = out.stderr
-    _fmt42 = first_error stderr "restic ls failed"
-    return (Err "$_fmt42")
-  _ifv43 = do
+    formatted = first_error stderr "restic ls failed"
+    return (Err "$formatted")
+  mut prefix = do
     if clean.is_empty or (clean == "/")
       ""
     elif clean.starts_with "/"
       clean
     else
       "/$clean"
-  mut prefix = _ifv43
   mut nodes: Array[SnapshotNode] = []
   mut seen = Set {}
   for line in str_lines out.stdout
-    _le44 = json.try_parse line
-    if _le44.is_err
+    let Ok(mut v) = json.try_parse line else
       continue
-    mut v = (_le44.unwrap)
     if (v["struct_type"].as_str != (Some "node")) and (v["message_type"].as_str != (Some "node"))
       continue
     mut path = v["path"].as_str ?? ""
     if (path.is_empty or (path == prefix)) or (path == "/")
       continue
-    _ifv48 = do
+    mut rel = do
       if prefix.is_empty
         _ben_trim_start_matches path "/"
       else
-        _sp45 = path
-        _pfx46 = "$prefix/"
-        _ifl47 = if (_sp45.starts_with _pfx46) == true then Some _sp45[_pfx46.length:] else None
-        if (_ifl47.is_some)
-          mut rest = (_ifl47.unwrap)
+        text = path
+        prefix_str = "$prefix/"
+        if let Some(mut rest) = if (text.starts_with prefix_str) == true then Some text[prefix_str.length:] else None
           rest
         else
           continue
           ()
-    mut rel = _ifv48
     if rel.is_empty or (rel.contains "/")
       if prefix.is_empty
-        if let Some(_ifb49) = (rel.split "/").next.filter (fn (s) = not s.is_empty)
-          mut first = _ifb49
+        if let Some(mut first) = (rel.split "/").next.filter (fn (s) = not s.is_empty)
           mut top_path = "/$first"
           if seen.insert top_path
             nodes.push (SnapshotNode { name: "$first", path: top_path, kind: "dir", size: 0, mtime: "" })
       continue
     if not (seen.insert "$path")
       continue
-    _ts50 = v["name"].as_str ?? rel
-    _ts51 = v["type"].as_str ?? "file"
-    _ts52 = v["mtime"].as_str ?? ""
-    nodes.push (SnapshotNode { name: "$_ts50", path: "$path", kind: "$_ts51", size: v["size"].as_u64 ?? 0, mtime: "$_ts52" })
-  _tmp55 = fn (a, b)
+    ts_val = v["name"].as_str ?? rel
+    ts_val_2 = v["type"].as_str ?? "file"
+    ts_val_3 = v["mtime"].as_str ?? ""
+    nodes.push (SnapshotNode { name: "$ts_val", path: "$path", kind: "$ts_val_2", size: v["size"].as_u64 ?? 0, mtime: "$ts_val_3" })
+  helper = fn (a, b)
     mut a_dir = a.kind == "dir"
     mut b_dir = b.kind == "dir"
-    _ord53 = if (b_dir < a_dir) == true then -1 else (if (b_dir > a_dir) == true then 1 else 0)
-    _tv54 = if (_ord53 != 0) == true then _ord53 else (if (a.name.to_lower < b.name.to_lower) == true then -1 else (if (a.name.to_lower > b.name.to_lower) == true then 1 else 0))
-    _tv54
+    cmp_ord = if (b_dir < a_dir) == true then -1 else (if (b_dir > a_dir) == true then 1 else 0)
+    if (cmp_ord != 0) == true then cmp_ord else (if (a.name.to_lower < b.name.to_lower) == true then -1 else (if (a.name.to_lower > b.name.to_lower) == true then 1 else 0))
   nodes.sort_by fn (a, b)
     mut a_dir = a.kind == "dir"
     mut b_dir = b.kind == "dir"
-    _ord53 = if (b_dir < a_dir) == true then -1 else (if (b_dir > a_dir) == true then 1 else 0)
-    _tv54 = if (_ord53 != 0) == true then _ord53 else (if (a.name.to_lower < b.name.to_lower) == true then -1 else (if (a.name.to_lower > b.name.to_lower) == true then 1 else 0))
-    _tv54
+    cmp_ord = if (b_dir < a_dir) == true then -1 else (if (b_dir > a_dir) == true then 1 else 0)
+    if (cmp_ord != 0) == true then cmp_ord else (if (a.name.to_lower < b.name.to_lower) == true then -1 else (if (a.name.to_lower > b.name.to_lower) == true then 1 else 0))
   Ok nodes
 
 def demo_ls_nodes dir_path:String -> Array[SnapshotNode]
-  _m56 = _ben_trim_end_matches dir_path.trim "/"
-  match _m56
+  match _ben_trim_end_matches dir_path.trim "/"
     "" ->
       [SnapshotNode { name: "home", path: "/home", kind: "dir", size: 0, mtime: "2026-11-27T13:00:00Z" }]
     "/" ->
@@ -407,9 +353,9 @@ def demo_ls_nodes dir_path:String -> Array[SnapshotNode]
     "/home/ben" ->
       [SnapshotNode { name: "Documents", path: "/home/ben/Documents", kind: "dir", size: 0, mtime: "2026-11-27T13:00:00Z" }, SnapshotNode { name: "src", path: "/home/ben/src", kind: "dir", size: 0, mtime: "2026-11-27T12:45:00Z" }]
     _ ->
-      _fmt57 = _ben_trim_end_matches dir_path "/"
-      _fmt58 = _ben_trim_end_matches dir_path "/"
-      [SnapshotNode { name: "notes.md", path: "$_fmt57/notes.md", kind: "file", size: 18432, mtime: "2026-11-27T12:12:00Z" }, SnapshotNode { name: "taxes-2026.pdf", path: "$_fmt58/taxes-2026.pdf", kind: "file", size: 2451200, mtime: "2026-11-20T09:15:00Z" }]
+      formatted = _ben_trim_end_matches dir_path "/"
+      formatted_2 = _ben_trim_end_matches dir_path "/"
+      [SnapshotNode { name: "notes.md", path: "$formatted/notes.md", kind: "file", size: 18432, mtime: "2026-11-27T12:12:00Z" }, SnapshotNode { name: "taxes-2026.pdf", path: "$formatted_2/taxes-2026.pdf", kind: "file", size: 2451200, mtime: "2026-11-20T09:15:00Z" }]
 
 ## Run a backup plan end-to-end: hooks -> backup -> cache refresh -> retention -> notify.
 pub def run_plan cfg:Config plan:Plan trigger:String dry_run:bool on_progress:Option[fn (LiveOp) -> ()] -> Result[BackupOutcome, String]
@@ -417,32 +363,29 @@ pub def run_plan cfg:Config plan:Plan trigger:String dry_run:bool on_progress:Op
   mut pw = (secrets.get_password repo)?
   mut db = Db.open?
   mut op_id = (db.start_operation "backup" repo.id (Some plan.id) None trigger)?
-  mut _su59 = LiveOp.default
-  _su59.op_id = op_id
-  _su59.pid = process.id
-  _su59.kind = "backup"
-  _su59.repo_id = repo.id
-  _su59.plan_id = Some plan.id
-  _su59.trigger = trigger
-  _su59.phase = "Starting backup…"
-  _su59.updated_at = datetime.Utc.now.timestamp_millis
-  mut live_state = _su59
+  mut updated = LiveOp.default
+  updated.op_id = op_id
+  updated.pid = process.id
+  updated.kind = "backup"
+  updated.repo_id = repo.id
+  updated.plan_id = Some plan.id
+  updated.trigger = trigger
+  updated.phase = "Starting backup…"
+  updated.updated_at = datetime.Utc.now.timestamp_millis
+  mut live_state = updated
   live.write_live live_state
-  if let Some(_ifb60) = on_progress
-    mut cb = _ifb60
+  if let Some(mut cb) = on_progress
     cb live_state
   mut log_lines: Array[String] = []
   if not dry_run
-    if let Err(_ifb61) = run_hooks plan.hooks "before_backup" plan repo "starting" None None log_lines
-      mut e = _ifb61
+    if let Err(mut e) = run_hooks plan.hooks "before_backup" plan repo "starting" None None log_lines
       mut msg = "Pre-backup hook failed: $e"
       finish_err db op_id log_lines msg
       if cfg.settings.notify_error
         notify.send "Backup failed: ${plan.name}" msg true
       return (Err "$msg")
   if not dry_run
-    if let Some(_ifb62) = unlock_stale cfg repo pw
-      mut line = _ifb62
+    if let Some(mut line) = unlock_stale cfg repo pw
       push_log log_lines line
   mut (cmd, _hearth_guard) = (base_command cfg repo pw)?
   (cmd.arg "backup").arg "--json"
@@ -464,25 +407,20 @@ pub def run_plan cfg:Config plan:Plan trigger:String dry_run:bool on_progress:Op
   for p in plan.paths
     cmd.arg p
   (cmd.stdout 1).stderr 1
-  _mv64 = do
-    _m63 = cmd.spawn
-    match _m63
-      Ok(c) ->
-        mut c = c
-        c
-      Err(e) ->
-        mut e = e
-        mut msg = "Couldn't start restic: $e"
-        finish_err db op_id log_lines msg
-        return (Err "$msg")
-        ()
-  mut child = _mv64
+  mut child = match cmd.spawn
+    Ok(mut c) ->
+      c
+    Err(mut e) ->
+      mut msg = "Couldn't start restic: $e"
+      finish_err db op_id log_lines msg
+      return (Err "$msg")
+      ()
   mut child_pid = child.id
   db.update_operation_pid op_id child_pid
   live_state.pid = child_pid
   live_state.phase = "Scanning files…"
   live.write_live live_state
-  _call66 = child.stderr.take.map fn (err_in)
+  mut stderr_handle = child.stderr.take.map fn (err_in)
     spawn fn () -> Array[String]
       mut err = err_in
       mut raw_err = ""
@@ -491,33 +429,28 @@ pub def run_plan cfg:Config plan:Plan trigger:String dry_run:bool on_progress:Op
       for l in str_lines raw_err
         lines.push l
       lines
-  mut stderr_handle = _call66
   mut snapshot_id: Option[String] = None
-  mut files_new = 0
-  mut files_changed = 0
-  mut files_unmodified = 0
-  mut total_files = 0
-  mut bytes_added = 0
-  mut total_bytes = 0
+  mut files_new: u64 = 0
+  mut files_changed: u64 = 0
+  mut files_unmodified: u64 = 0
+  mut total_files: u64 = 0
+  mut bytes_added: u64 = 0
+  mut total_bytes: u64 = 0
   mut summary_json = ""
   mut had_file_errors = false
   mut last_write = (os_monotonic_ms ()) - (1 * 1000)
-  if let Some(_ifb67) = child.stdout.take
-    mut stdout = _ifb67
+  if let Some(mut stdout) = child.stdout.take
     while true
       mut raw_line = ""
       n_rd = (stdout.read_line raw_line) ?? 0
       if n_rd <= 0
         break
       line = _ben_trim_end_matches (_ben_trim_end_matches raw_line "\n") "\r"
-      _le68 = json.try_parse line
-      if _le68.is_err
+      let Ok(mut v) = json.try_parse line else
         if not line.trim.is_empty
           push_log log_lines line
         continue
-      mut v = (_le68.unwrap)
-      _m69 = v["message_type"].as_str ?? ""
-      match _m69
+      match v["message_type"].as_str ?? ""
         "status" ->
           live_state.phase = "Backing up…"
           live_state.percent_done = v["percent_done"].as_f64 ?? 0.0
@@ -527,13 +460,12 @@ pub def run_plan cfg:Config plan:Plan trigger:String dry_run:bool on_progress:Op
           live_state.total_bytes = v["total_bytes"].as_u64 ?? 0
           live_state.seconds_elapsed = v["seconds_elapsed"].as_u64 ?? 0
           live_state.seconds_remaining = v["seconds_remaining"].as_u64
-          _ts70 = ((v["current_files"].as_array.and_then (fn (a) = a.first)).and_then (fn (s) = s.as_str)) ?? ""
-          live_state.current_file = "$_ts70"
+          ts_val = ((v["current_files"].as_array.and_then (fn (a) = a.first)).and_then (fn (s) = s.as_str)) ?? ""
+          live_state.current_file = "$ts_val"
           live_state.updated_at = datetime.Utc.now.timestamp_millis
           if ((os_monotonic_ms ()) - last_write) >= 200
             live.write_live live_state
-            if let Some(_ifb71) = on_progress
-              mut cb = _ifb71
+            if let Some(mut cb) = on_progress
               cb live_state
             last_write = os_monotonic_ms ()
         "summary" ->
@@ -545,13 +477,13 @@ pub def run_plan cfg:Config plan:Plan trigger:String dry_run:bool on_progress:Op
           bytes_added = v["data_added"].as_u64 ?? 0
           total_bytes = v["total_bytes_processed"].as_u64 ?? 0
           summary_json = line
-          _ifv74 = do
+          branch_val = do
             if (dry_run and true)
               "Dry run, nothing saved: $files_new new, $files_changed changed, ${rclone.human_bytes bytes_added} would be added"
             else
-              _fmt73 = snapshot_id.as_deref ?? "-"
-              "Snapshot $_fmt73 saved: $files_new new, $files_changed changed, ${rclone.human_bytes bytes_added} added"
-          push_log log_lines _ifv74
+              formatted = snapshot_id.as_deref ?? "-"
+              "Snapshot $formatted saved: $files_new new, $files_changed changed, ${rclone.human_bytes bytes_added} added"
+          push_log log_lines branch_val
         "error" ->
           had_file_errors = true
           mut item = v["item"].as_str ?? ""
@@ -566,7 +498,7 @@ pub def run_plan cfg:Config plan:Plan trigger:String dry_run:bool on_progress:Op
     if not l.trim.is_empty
       push_log log_lines l
   mut exit_code = status.code ?? -1
-  _ifv75 = do
+  branch_val_2 = do
     if status.success
       if (had_file_errors and true)
         ("warning", "Completed with file read warnings")
@@ -579,7 +511,7 @@ pub def run_plan cfg:Config plan:Plan trigger:String dry_run:bool on_progress:Op
     else
       mut joined = stderr_lines.join "\n"
       ("error", first_error joined "restic exited with status $exit_code")
-  mut (op_status, err_msg) = _ifv75
+  mut (op_status, err_msg) = branch_val_2
   (db.finish_operation (OperationFinish { op_id: op_id, status: op_status, snapshot_id: snapshot_id, files_new: files_new, files_changed: files_changed, files_unmodified: files_unmodified, total_files: total_files, bytes_added: bytes_added, total_bytes: total_bytes, percent_done: if ((op_status == "success") or (op_status == "warning")) == true then 1.0 else live_state.percent_done, summary_json: summary_json, log_text: log_lines.join "\n", error_message: err_msg }))?
   if (not dry_run) and ((op_status == "success") or (op_status == "warning"))
     refresh_snapshots cfg repo
@@ -607,16 +539,16 @@ pub def restore_snapshot cfg:Config repo:Repo snapshot_id:String target_dir:Stri
   mut pw = (secrets.get_password repo)?
   mut db = Db.open?
   mut op_id = (db.start_operation "restore" repo.id None (Some snapshot_id) trigger)?
-  mut _su76 = LiveOp.default
-  _su76.op_id = op_id
-  _su76.pid = process.id
-  _su76.kind = "restore"
-  _su76.repo_id = repo.id
-  _su76.plan_id = None
-  _su76.trigger = trigger
-  _su76.phase = "Restoring files…"
-  _su76.updated_at = datetime.Utc.now.timestamp_millis
-  mut live_state = _su76
+  mut updated = LiveOp.default
+  updated.op_id = op_id
+  updated.pid = process.id
+  updated.kind = "restore"
+  updated.repo_id = repo.id
+  updated.plan_id = None
+  updated.trigger = trigger
+  updated.phase = "Restoring files…"
+  updated.updated_at = datetime.Utc.now.timestamp_millis
+  mut live_state = updated
   live.write_live live_state
   mut (cmd, _hearth_guard) = (base_command cfg repo pw)?
   cmd.args ["restore", snapshot_id, "--target", target_dir, "--json"]
@@ -624,13 +556,13 @@ pub def restore_snapshot cfg:Config repo:Repo snapshot_id:String target_dir:Stri
     if not inc.trim.is_empty
       (cmd.arg "--include").arg inc.trim
   (cmd.stdout 1).stderr 1
-  _ctx77 = cmd.spawn
-  mut child = (if (_ctx77.is_ok) == true then Ok (_ctx77.unwrap) else Err "running restic restore")?
+  ctx = cmd.spawn
+  mut child = (if (ctx.is_ok) == true then Ok (ctx.unwrap) else Err "running restic restore")?
   mut child_pid = child.id
   db.update_operation_pid op_id child_pid
   live_state.pid = child_pid
   live.write_live live_state
-  _call79 = child.stderr.take.map fn (err_in)
+  mut stderr_handle = child.stderr.take.map fn (err_in)
     spawn fn () -> Array[String]
       mut err = err_in
       mut raw_err = ""
@@ -639,28 +571,23 @@ pub def restore_snapshot cfg:Config repo:Repo snapshot_id:String target_dir:Stri
       for l in str_lines raw_err
         lines.push l
       lines
-  mut stderr_handle = _call79
   mut log_lines = []
-  mut total_files = 0
-  mut total_bytes = 0
+  mut total_files: u64 = 0
+  mut total_bytes: u64 = 0
   mut summary_json = ""
   mut last_write = (os_monotonic_ms ()) - (1 * 1000)
-  if let Some(_ifb80) = child.stdout.take
-    mut stdout = _ifb80
+  if let Some(mut stdout) = child.stdout.take
     while true
       mut raw_line = ""
       n_rd = (stdout.read_line raw_line) ?? 0
       if n_rd <= 0
         break
       line = _ben_trim_end_matches (_ben_trim_end_matches raw_line "\n") "\r"
-      _le81 = json.try_parse line
-      if _le81.is_err
+      let Ok(mut v) = json.try_parse line else
         if not line.trim.is_empty
           push_log log_lines line
         continue
-      mut v = (_le81.unwrap)
-      _m82 = v["message_type"].as_str ?? ""
-      match _m82
+      match v["message_type"].as_str ?? ""
         "status" ->
           live_state.percent_done = v["percent_done"].as_f64 ?? 0.0
           live_state.files_done = v["files_restored"].as_u64 ?? 0
@@ -707,8 +634,8 @@ pub def forget_plan cfg:Config repo:Repo plan:Plan trigger:String -> Result[i64,
     cmd.arg a
   if plan.retention.prune_after_forget
     cmd.arg "--prune"
-  _ctx83 = cmd.output
-  mut out = (if (_ctx83.is_ok) == true then Ok (_ctx83.unwrap) else Err "running restic forget")?
+  ctx = cmd.output
+  mut out = (if (ctx.is_ok) == true then Ok (ctx.unwrap) else Err "running restic forget")?
   mut stdout = out.stdout
   mut stderr = out.stderr
   mut combined = combine_logs stdout stderr
@@ -730,8 +657,8 @@ pub def forget_snapshot cfg:Config repo:Repo snapshot_id:String prune:bool -> Re
   cmd.args ["forget", snapshot_id]
   if (prune and true)
     cmd.arg "--prune"
-  _ctx84 = cmd.output
-  mut out = (if (_ctx84.is_ok) == true then Ok (_ctx84.unwrap) else Err "running restic forget")?
+  ctx = cmd.output
+  mut out = (if (ctx.is_ok) == true then Ok (ctx.unwrap) else Err "running restic forget")?
   mut stdout = out.stdout
   mut stderr = out.stderr
   mut combined = combine_logs stdout stderr
@@ -757,8 +684,7 @@ def unlock_stale cfg:Config repo:Repo password:String -> Option[String]
   mut text = text.trim
   if not out.status.success
     return Some "Removing stale locks failed: $text"
-  _tv85 = if (((not text.is_empty) and (text.contains "removed"))) == true then Some "Removed stale locks: $text" else None
-  _tv85
+  if (((not text.is_empty) and (text.contains "removed"))) == true then Some "Removed stale locks: $text" else None
 
 pub def prune_repo cfg:Config repo:Repo trigger:String -> Result[i64, String]
   mut args = ["prune"]
@@ -784,12 +710,12 @@ pub def stats_repo cfg:Config repo:Repo -> Result[CachedRepoStats, String]
     return if ((db.get_repo_stats repo.id)?.is_some) == true then Ok ((db.get_repo_stats repo.id)?.unwrap) else Err "No demo stats"
   mut pw = (secrets.get_password repo)?
   mut (raw_cmd, _hearth_guard) = (base_command cfg repo pw)?
-  _ctx86 = (raw_cmd.args ["stats", "--mode", "raw-data", "--json", "--no-lock"]).output
-  mut raw_out = (if (_ctx86.is_ok) == true then Ok (_ctx86.unwrap) else Err "running restic stats (raw-data)")?
+  ctx = (raw_cmd.args ["stats", "--mode", "raw-data", "--json", "--no-lock"]).output
+  mut raw_out = (if (ctx.is_ok) == true then Ok (ctx.unwrap) else Err "running restic stats (raw-data)")?
   if not raw_out.status.success
     mut stderr = raw_out.stderr
-    _fmt87 = first_error stderr "restic stats failed"
-    return (Err "$_fmt87")
+    formatted = first_error stderr "restic stats failed"
+    return (Err "$formatted")
   mut raw_v: json.Json = (json.try_parse raw_out.stdout) ?? (Dict {})
   mut (restore_cmd, _hearth_guard2) = (base_command cfg repo pw)?
   mut restore_out = (restore_cmd.args ["stats", "--mode", "restore-size", "--json", "--no-lock"]).output.ok
@@ -807,8 +733,8 @@ pub def raw_command cfg:Config repo:Repo args:Array[String] -> Result[(i32, Stri
   mut db = Db.open?
   mut op_id = (db.start_operation "custom" repo.id None None "manual")?
   mut (cmd, _hearth_guard) = (base_command cfg repo pw)?
-  _ctx88 = (cmd.args args).output
-  mut out = (if (_ctx88.is_ok) == true then Ok (_ctx88.unwrap) else Err "running restic command")?
+  ctx = (cmd.args args).output
+  mut out = (if (ctx.is_ok) == true then Ok (ctx.unwrap) else Err "running restic command")?
   mut stdout = out.stdout
   mut stderr = out.stderr
   mut combined = combine_logs stdout stderr
@@ -820,21 +746,21 @@ def run_simple_repo_op cfg:Config repo:Repo kind:String args:Array[String] trigg
   mut pw = (secrets.get_password repo)?
   mut db = Db.open?
   mut op_id = (db.start_operation kind repo.id None None trigger)?
-  mut _su89 = LiveOp.default
-  _su89.op_id = op_id
-  _su89.pid = process.id
-  _su89.kind = kind
-  _su89.repo_id = repo.id
-  _su89.plan_id = None
-  _su89.trigger = trigger
-  _su89.phase = "Running $kind…"
-  _su89.updated_at = datetime.Utc.now.timestamp_millis
-  mut live_state = _su89
+  mut updated = LiveOp.default
+  updated.op_id = op_id
+  updated.pid = process.id
+  updated.kind = kind
+  updated.repo_id = repo.id
+  updated.plan_id = None
+  updated.trigger = trigger
+  updated.phase = "Running $kind…"
+  updated.updated_at = datetime.Utc.now.timestamp_millis
+  mut live_state = updated
   live.write_live live_state
   mut unlock_note = if ((kind == "prune") or (kind == "check")) == true then (unlock_stale cfg repo pw) else None
   mut (cmd, _hearth_guard) = (base_command cfg repo pw)?
-  _ctx90 = (((cmd.args args).stdout 1).stderr 1).spawn
-  mut child = (if (_ctx90.is_ok) == true then Ok (_ctx90.unwrap) else Err "running restic $kind")?
+  ctx = (((cmd.args args).stdout 1).stderr 1).spawn
+  mut child = (if (ctx.is_ok) == true then Ok (ctx.unwrap) else Err "running restic $kind")?
   db.update_operation_pid op_id child.id
   live_state.pid = child.id
   live.write_live live_state
@@ -842,8 +768,7 @@ def run_simple_repo_op cfg:Config repo:Repo kind:String args:Array[String] trigg
   mut stdout = out.stdout
   mut stderr = out.stderr
   mut combined = combine_logs stdout stderr
-  if let Some(_ifb91) = unlock_note
-    mut note = _ifb91
+  if let Some(mut note) = unlock_note
     combined = "$note\n$combined"
   if out.status.success
     (db.finish_operation (OperationFinish { op_id: op_id, status: "success", snapshot_id: None, files_new: 0, files_changed: 0, files_unmodified: 0, total_files: 0, bytes_added: 0, total_bytes: 0, percent_done: 1.0, summary_json: "", log_text: combined, error_message: "" }))?
@@ -858,11 +783,10 @@ def run_simple_repo_op cfg:Config repo:Repo kind:String args:Array[String] trigg
 def run_hooks hooks:Array[Hook] condition:String plan:Plan repo:Repo status:String snapshot_id:Option[String] error:Option[String] inout logs:Array[String] -> Result[(), String]
   for h in hooks.filter (fn (h) = (h.condition == condition) and (not h.command.trim.is_empty))
     push_log logs "hook [$condition]: ${h.command}"
-    _blk92 = do
+    mut cmd = do
       mut c = process.Command.new "sh"
       c.args ["-c", h.command]
       c
-    mut cmd = _blk92
     mut out = (((((((cmd.env "CAIRN_PLAN" plan.id).env "CAIRN_PLAN_NAME" plan.name).env "CAIRN_REPO" repo.id).env "CAIRN_REPO_URI" repo.uri).env "CAIRN_STATUS" status).env "CAIRN_SNAPSHOT" (snapshot_id ?? "")).env "CAIRN_ERROR" (error ?? "")).output?
     mut s = combine_logs out.stdout out.stderr
     if not s.is_empty
@@ -881,28 +805,12 @@ def push_log inout logs:Array[String] line:String -> ()
 def combine_logs stdout:String stderr:String -> String
   mut a = stdout.trim
   mut b = stderr.trim
-  _mv96 = do
-    _ms93 = (a.is_empty, b.is_empty)
-    mut _mf94 = false
-    mut _mres95: Option[String] = None
-    if not _mf94
-      if ((_ms93.0 == true) and (_ms93.1 == true))
-        _mf94 = true
-        _mres95 = Some ("")
-    if not _mf94
-      if ((_ms93.0 == false) and (_ms93.1 == true))
-        _mf94 = true
-        _mres95 = Some (a)
-    if not _mf94
-      if ((_ms93.0 == true) and (_ms93.1 == false))
-        _mf94 = true
-        _mres95 = Some (b)
-    if not _mf94
-      if ((_ms93.0 == false) and (_ms93.1 == false))
-        _mf94 = true
-        _mres95 = Some ("$a\n$b")
-    _mres95.unwrap
-  _mv96
+  match (a.is_empty, b.is_empty)
+    (true, true) -> ""
+    (false, true) -> a
+    (true, false) -> b
+    (false, false) -> "$a\n$b"
+    _ -> panic "non-exhaustive match"
 
 def first_error stderr:String fallback:String -> String
   mut best_json: Option[String] = None
@@ -912,25 +820,20 @@ def first_error stderr:String fallback:String -> String
     if l.is_empty
       continue
     if l.starts_with "{"
-      if let Ok(_ifb97) = json.try_parse l
-        mut v = _ifb97
-        _tmp98 = fn ()
+      if let Ok(mut v) = json.try_parse l
+        helper = fn ()
           (v.pointer "/error/message").and_then (fn (m) = m)
-        _call99 = ((v.get "message").and_then (fn (m) = m)).or_else fn ()
+        target = ((v.get "message").and_then (fn (m) = m)).or_else fn ()
           (v.pointer "/error/message").and_then (fn (m) = m)
-        _ifl100 = _call99
-        if (_ifl100.is_some)
-          mut msg = (_ifl100.unwrap)
+        if (target.is_some)
+          mut msg = (target.unwrap)
           mut clean = (_ben_trim_start_matches msg.trim "Fatal: ").replace "\n" " "
           if not clean.is_empty
             best_json = Some clean
             continue
     if best_plain.is_none
       best_plain = Some l
-  _ifl101 = (best_plain.as_deref, best_json.as_deref)
-  if ((_ifl101.0.is_some) and (_ifl101.1.is_some))
-    mut plain = (_ifl101.0.unwrap)
-    mut json_msg = (_ifl101.1.unwrap)
+  if let (Some(mut plain), Some(mut json_msg)) = (best_plain.as_deref, best_json.as_deref)
     if (plain.contains "ERROR") and (json_msg.contains "500 Internal Server Error")
       return "$plain"
   (best_json.r_or best_plain) ?? fallback

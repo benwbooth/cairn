@@ -148,10 +148,10 @@ def cmd_status args:Array[String] -> Result[(), String]
   mut db = Db.open?
   mut active = live.list_live
   mut timers = systemd.list_timer_statuses cfg
-  _fmt0 = env.get "CARGO_PKG_VERSION" ?? "0.1.0"
-  _fmt1 = (restic.version cfg) ?? "not found"
-  _fmt2 = (rclone.version cfg.settings.rclone_binary) ?? "not found"
-  print "Cairn $_fmt0  (restic: $_fmt1, rclone: $_fmt2)"
+  formatted = env.get "CARGO_PKG_VERSION" ?? "0.1.0"
+  formatted_2 = (restic.version cfg) ?? "not found"
+  formatted_3 = (rclone.version cfg.settings.rclone_binary) ?? "not found"
+  print "Cairn $formatted  (restic: $formatted_2, rclone: $formatted_3)"
   print ""
   print "Repositories (${cfg.repos.length}):"
   if cfg.repos.is_empty
@@ -169,13 +169,10 @@ def cmd_status args:Array[String] -> Result[(), String]
     for p in cfg.plans
       pid = p.id
       mut last = (db.last_plan_backup pid)?
-      _mv3 = do
-        match last
-          Some(op) ->
-            mut op = op
-            "last: ${op.status}"
-          None -> "never run"
-      mut last_s = _mv3
+      mut last_s = match last
+        Some(mut op) ->
+          "last: ${op.status}"
+        None -> "never run"
       mut next_s = ((timers.find (fn (t) = ((t.kind == "plan") and (t.target_id == pid)) and (not t.next_run.is_empty))).map (fn (t) = ", next: ${t.next_run}")) ?? ""
       print "  ${p.id} -> ${p.repo_id} ${p.schedule.human_summary} ($last_s$next_s)"
   if not active.is_empty
@@ -192,40 +189,35 @@ def cmd_repos -> Result[(), String]
   Ok ()
 
 def cmd_repo args:Array[String] -> Result[(), String]
-  _le4 = args.first.map (fn (_s:String) = _s)
-  if _le4.is_none
+  let Some(mut sub) = args.first.map (fn (_s:String) = _s) else
     return (Err "usage: cairn repo add|test|init|stats|remove ...")
-  mut sub = (_le4.unwrap)
   mut rest = args[1:]
   match sub
     "add" ->
       mut name = (if ((flag_val rest "--name").is_some) == true then Ok ((flag_val rest "--name").unwrap) else Err "--name is required")?
-      mut _su5 = Repo.default
-      _su5.name = name
-      mut repo = _su5
-      if let Some(_ifb6) = flag_val rest "--google"
-        mut gg = _ifb6
+      mut updated = Repo.default
+      updated.name = name
+      mut repo = updated
+      if let Some(mut gg) = flag_val rest "--google"
         mut parts = gg.splitn 2 ":"
         mut target = (parts.next ?? "").trim
-        _ts7 = parts.next ?? "Backups/cairn"
-        mut path = "$_ts7"
+        ts_val = parts.next ?? "Backups/cairn"
+        mut path = "$ts_val"
         mut ov = hearth.overview
         mut acc = (if ((ov.google_accounts.find (fn (a) = (a.id == target) or (a.email.eq_ignore_ascii_case target))).is_some) == true then Ok ((ov.google_accounts.find (fn (a) = (a.id == target) or (a.email.eq_ignore_ascii_case target))).unwrap) else Err "No Hearth Google account matching '$target' found.")?
         repo.kind = "hearth_google"
         repo.hearth_account_id = acc.id
         repo.hearth_email = acc.email
         repo.rclone_path = path
-      elif let Some(_ifb8) = flag_val rest "--rclone"
-        mut rc = _ifb8
+      elif let Some(mut rc) = flag_val rest "--rclone"
         repo.kind = "rclone"
         mut parts = rc.splitn 2 ":"
-        _ts9 = parts.next ?? ""
-        repo.rclone_remote = "$_ts9"
-        _ts10 = parts.next ?? "Backups/cairn"
-        repo.rclone_path = "$_ts10"
-      elif let Some(_ifb11) = flag_val rest "--uri"
-        mut uri = _ifb11
-        _ifv12 = do
+        ts_val_2 = parts.next ?? ""
+        repo.rclone_remote = "$ts_val_2"
+        ts_val_3 = parts.next ?? "Backups/cairn"
+        repo.rclone_path = "$ts_val_3"
+      elif let Some(mut uri) = flag_val rest "--uri"
+        branch_val = do
           if (uri.starts_with "/") or (uri.starts_with ".")
             "local"
           elif uri.starts_with "sftp:"
@@ -238,18 +230,16 @@ def cmd_repo args:Array[String] -> Result[(), String]
             "b2"
           else
             "custom"
-        repo.kind = _ifv12
+        repo.kind = branch_val
         repo.uri = uri
       else
         return (Err "Provide --rclone <remote>:<path> or --uri <restic-uri>")
-      if let Some(_ifb13) = flag_val rest "--password-file"
-        mut pf = _ifb13
+      if let Some(mut pf) = flag_val rest "--password-file"
         repo.password_source = "file"
         repo.password_file = pf
       mut cfg = Config.load?
       mut saved = (cfg.upsert_repo repo)?
-      if let Some(_ifb14) = flag_val rest "--password"
-        mut pw = _ifb14
+      if let Some(mut pw) = flag_val rest "--password"
         (secrets.save_password saved.id saved.name pw)?
       elif saved.password_source == "keyring"
         mut pw = secrets.generate_password
@@ -292,8 +282,7 @@ def cmd_repo args:Array[String] -> Result[(), String]
       (cfg.remove_repo id)?
       cfg.save?
       secrets.delete_password id
-      if let Ok(_ifb15) = Db.open
-        mut db = _ifb15
+      if let Ok(mut db) = Db.open
         db.delete_repo_cache id
       if cfg.settings.systemd_auto_sync
         systemd.sync_timers cfg
@@ -305,15 +294,13 @@ def cmd_repo args:Array[String] -> Result[(), String]
 def cmd_plans -> Result[(), String]
   mut cfg = Config.load?
   for p in cfg.plans
-    _fmt16 = p.paths.join ","
-    print "${p.id}\t${p.name}\t${p.repo_id}\t${p.schedule.human_summary}\t$_fmt16"
+    formatted = p.paths.join ","
+    print "${p.id}\t${p.name}\t${p.repo_id}\t${p.schedule.human_summary}\t$formatted"
   Ok ()
 
 def cmd_plan args:Array[String] -> Result[(), String]
-  _le17 = args.first.map (fn (_s:String) = _s)
-  if _le17.is_none
+  let Some(mut sub) = args.first.map (fn (_s:String) = _s) else
     return (Err "usage: cairn plan add|remove ...")
-  mut sub = (_le17.unwrap)
   mut rest = args[1:]
   match sub
     "add" ->
@@ -326,23 +313,23 @@ def cmd_plan args:Array[String] -> Result[(), String]
       mut time = (flag_val rest "--time") ?? "02:00"
       mut tags = flag_vals rest "--tag"
       mut cfg = Config.load?
-      mut _su18 = Plan.default
-      _su18.name = name
-      _su18.repo_id = repo_id
-      _su18.paths = paths
-      _su18.tags = tags
-      mut _su19 = Schedule.default
-      _su19.enabled = preset != "manual"
-      _su19.preset = preset
-      _su19.time = time
-      _su18.schedule = _su19
-      mut plan = (cfg.upsert_plan _su18)?
+      mut updated = Plan.default
+      updated.name = name
+      updated.repo_id = repo_id
+      updated.paths = paths
+      updated.tags = tags
+      mut updated_2 = Schedule.default
+      updated_2.enabled = preset != "manual"
+      updated_2.preset = preset
+      updated_2.time = time
+      updated.schedule = updated_2
+      mut plan = (cfg.upsert_plan updated)?
       cfg.save?
       if cfg.settings.systemd_auto_sync
         mut rep = (systemd.sync_timers cfg)?
         if not rep.warnings.is_empty
-          _fmt20 = rep.warnings.join "; "
-          eprint "systemd warnings: $_fmt20"
+          formatted = rep.warnings.join "; "
+          eprint "systemd warnings: $formatted"
       print "Saved backup plan '${plan.id}' (${plan.schedule.human_summary})."
       Ok ()
     "remove" ->
@@ -365,7 +352,7 @@ def cmd_run args:Array[String] -> Result[(), String]
   mut cfg = Config.load?
   mut plan = (if ((cfg.plan plan_id).is_some) == true then Ok ((cfg.plan plan_id).unwrap) else Err "Backup plan '$plan_id' not found")?
   mut trigger = if (scheduled) == true then "scheduled" else "cli"
-  _tmp21 = fn (op:live.LiveOp)
+  helper = fn (op:live.LiveOp)
     if (not as_json) and (not scheduled)
       eprint "\r${_ben_fmt_float (op.percent_done * 100.0) 1}%  ${op.files_done}/${op.total_files} files  ${rclone.human_bytes op.bytes_done}  ${op.current_file}"
       Ok ()
@@ -373,7 +360,7 @@ def cmd_run args:Array[String] -> Result[(), String]
       ()
     else
       ()
-  mut cb = _tmp21
+  mut cb = helper
   mut outcome = (restic.run_plan cfg plan trigger dry_run (Some cb))?
   if (not as_json) and (not scheduled)
     eprint ""
@@ -382,8 +369,8 @@ def cmd_run args:Array[String] -> Result[(), String]
   elif (dry_run and true)
     print "Dry run of plan '${plan.id}' finished [${outcome.status}]: nothing saved (${outcome.files_new} new, ${outcome.files_changed} changed, ${rclone.human_bytes outcome.bytes_added} would be added)"
   else
-    _fmt22 = outcome.snapshot_id.as_deref ?? "-"
-    print "Plan '${plan.id}' finished [${outcome.status}]: snapshot $_fmt22 (${outcome.files_new} new, ${outcome.files_changed} changed, ${rclone.human_bytes outcome.bytes_added} added)"
+    formatted = outcome.snapshot_id.as_deref ?? "-"
+    print "Plan '${plan.id}' finished [${outcome.status}]: snapshot $formatted (${outcome.files_new} new, ${outcome.files_changed} changed, ${rclone.human_bytes outcome.bytes_added} added)"
   if outcome.status == "error"
     return (Err "${outcome.error}")
   Ok ()
@@ -394,16 +381,15 @@ def cmd_snapshots args:Array[String] -> Result[(), String]
   mut cfg = Config.load?
   mut repo = (if ((cfg.repo repo_id).is_some) == true then Ok ((cfg.repo repo_id).unwrap) else Err "Repository '$repo_id' not found")?
   mut snaps = (restic.refresh_snapshots cfg repo)?
-  if let Some(_ifb23) = plan_filter
-    mut pid = _ifb23
+  if let Some(mut pid) = plan_filter
     snaps.retain (fn (s) = s.plan_id.as_deref == (Some pid))
   if has_flag args "--json"
     print "${(Ok (snaps.to_json))?}"
     return Ok ()
   for s in snaps
-    _fmt24 = s.plan_id.as_deref ?? "-"
-    _fmt25 = s.paths.join ", "
-    print "${s.short_id}\t${s.time}\t$_fmt24\t$_fmt25"
+    formatted = s.plan_id.as_deref ?? "-"
+    formatted_2 = s.paths.join ", "
+    print "${s.short_id}\t${s.time}\t$formatted\t$formatted_2"
   Ok ()
 
 def cmd_ls args:Array[String] -> Result[(), String]
@@ -415,8 +401,8 @@ def cmd_ls args:Array[String] -> Result[(), String]
   mut nodes = (restic.ls_snapshot cfg repo args[1] dir)?
   for n in nodes
     mut kind = if (n.kind == "dir") == true then "DIR " else "FILE"
-    _fmt26 = _ben_fmt_pad "${rclone.human_bytes n.size}" 10 " " 1
-    print "$kind\t$_fmt26\t${n.path}"
+    formatted = _ben_fmt_pad "${rclone.human_bytes n.size}" 10 " " 1
+    print "$kind\t$formatted\t${n.path}"
   Ok ()
 
 def cmd_restore args:Array[String] -> Result[(), String]
@@ -435,12 +421,10 @@ def cmd_forget args:Array[String] -> Result[(), String]
   mut cfg = Config.load?
   mut repo = (if ((cfg.repo repo_id).is_some) == true then Ok ((cfg.repo repo_id).unwrap) else Err "Repository '$repo_id' not found")?
   mut prune = has_flag args "--prune"
-  if let Some(_ifb27) = flag_val args "--snapshot"
-    mut snap_id = _ifb27
+  if let Some(mut snap_id) = flag_val args "--snapshot"
     (restic.forget_snapshot cfg repo snap_id prune)?
     print "Forgot snapshot $snap_id."
-  elif let Some(_ifb28) = flag_val args "--plan"
-    mut plan_id = _ifb28
+  elif let Some(mut plan_id) = flag_val args "--plan"
     mut plan = (if ((cfg.plan plan_id).is_some) == true then Ok ((cfg.plan plan_id).unwrap) else Err "Plan '$plan_id' not found")?
     if (prune and true)
       plan.retention.prune_after_forget = true
@@ -490,15 +474,15 @@ def cmd_timers args:Array[String] -> Result[(), String]
     print "No scheduled timers."
     return Ok ()
   for t in timers
-    _ifv29 = do
+    branch_val = do
       if t.active
         "active"
       elif t.enabled
         "enabled"
       else
         "off"
-    _fmt30 = if (t.next_run.is_empty) == true then "-" else t.next_run
-    print "${t.unit} $_ifv29 ${t.summary} next: $_fmt30"
+    formatted = if (t.next_run.is_empty) == true then "-" else t.next_run
+    print "${t.unit} $branch_val ${t.summary} next: $formatted"
   Ok ()
 
 def cmd_rclone args:Array[String] -> Result[(), String]
@@ -528,22 +512,22 @@ def cmd_history args:Array[String] -> Result[(), String]
   mut db = Db.open?
   mut ops = (db.list_operations repo.as_deref plan.as_deref limit)?
   for op in ops
-    _tmp32 = fn (d)
-      _ts31 = d.to_local.format "%Y-%m-%d %H:%M"
-      "$_ts31"
-    _call33 = (datetime.DateTime.from_timestamp_millis op.started_at).map fn (d)
-      _ts31 = d.to_local.format "%Y-%m-%d %H:%M"
-      "$_ts31"
-    mut dt = _call33 ?? ""
-    _ifv34 = do
+    helper = fn (d)
+      ts_val = d.to_local.format "%Y-%m-%d %H:%M"
+      "$ts_val"
+    call_res = (datetime.DateTime.from_timestamp_millis op.started_at).map fn (d)
+      ts_val = d.to_local.format "%Y-%m-%d %H:%M"
+      "$ts_val"
+    mut dt = call_res ?? ""
+    branch_val = do
       if not op.error_message.is_empty
         op.error_message
       elif op.bytes_added > 0
         "+${rclone.human_bytes op.bytes_added}"
       else
         op.snapshot_id ?? ""
-    _fmt35 = _ben_fmt_pad "${op.id}" 4 " " -1
-    print "#$_fmt35 $dt  ${op.kind} ${op.status} ${op.plan_id.as_deref ?? op.repo_id} $_ifv34"
+    formatted = _ben_fmt_pad "${op.id}" 4 " " -1
+    print "#$formatted $dt  ${op.kind} ${op.status} ${op.plan_id.as_deref ?? op.repo_id} $branch_val"
   Ok ()
 
 def cmd_restic args:Array[String] -> Result[(), String]
@@ -561,10 +545,8 @@ def cmd_restic args:Array[String] -> Result[(), String]
   Ok ()
 
 def cmd_btrfs args:Array[String] -> Result[(), String]
-  _le36 = args.first.map (fn (_s:String) = _s)
-  if _le36.is_none
+  let Some(mut sub) = args.first.map (fn (_s:String) = _s) else
     return (Err "usage: cairn btrfs mounts|plans|add|snap|list|restore|delete|remove ...")
-  mut sub = (_le36.unwrap)
   mut rest = args[1:]
   match sub
     "mounts" ->
@@ -587,18 +569,18 @@ def cmd_btrfs args:Array[String] -> Result[(), String]
       mut preset = (flag_val rest "--schedule") ?? "hourly"
       mut time = (flag_val rest "--time") ?? "00:00"
       mut cfg = Config.load?
-      mut _su37 = BtrfsPlan.default
-      _su37.name = name
-      _su37.source_subvolume = source
-      _su37.snapshot_dir = dest
-      _su37.read_only = not (has_flag rest "--writable")
-      _su37.use_pkexec = has_flag rest "--pkexec"
-      mut _su38 = Schedule.default
-      _su38.enabled = preset != "manual"
-      _su38.preset = preset
-      _su38.time = time
-      _su37.schedule = _su38
-      mut saved = (cfg.upsert_btrfs_plan _su37)?
+      mut updated = BtrfsPlan.default
+      updated.name = name
+      updated.source_subvolume = source
+      updated.snapshot_dir = dest
+      updated.read_only = not (has_flag rest "--writable")
+      updated.use_pkexec = has_flag rest "--pkexec"
+      mut updated_2 = Schedule.default
+      updated_2.enabled = preset != "manual"
+      updated_2.preset = preset
+      updated_2.time = time
+      updated.schedule = updated_2
+      mut saved = (cfg.upsert_btrfs_plan updated)?
       cfg.save?
       if cfg.settings.systemd_auto_sync
         systemd.sync_timers cfg

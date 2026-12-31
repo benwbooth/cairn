@@ -58,10 +58,8 @@ pub def overview -> BtrfsOverview
   BtrfsOverview { available: ver.is_some and (not mounts.is_empty), version: ver ?? "", mounts: mounts }
 
 pub def detect_mounts -> Array[BtrfsMount]
-  _le0 = fs.read_to_string "/proc/mounts"
-  if _le0.is_err
+  let Ok(mut raw) = fs.read_to_string "/proc/mounts" else
     return []
-  mut raw = (_le0.unwrap)
   mut seen = Set {}
   mut out = []
   for line in str_lines raw
@@ -71,16 +69,16 @@ pub def detect_mounts -> Array[BtrfsMount]
     mut mp = unescape_mount parts[1]
     if ((mp.starts_with "/nix/store") or (mp.starts_with "/run/")) or (not (seen.insert mp))
       continue
-    _tmp3 = fn (o)
-      _sp1 = o
-      _pfx2 = "subvol="
-      if (_sp1.starts_with _pfx2) == true then Some _sp1[_pfx2.length:] else None
-    _call4 = (parts[3].split ",").find_map fn (o)
-      _sp1 = o
-      _pfx2 = "subvol="
-      if (_sp1.starts_with _pfx2) == true then Some _sp1[_pfx2.length:] else None
-    _ts5 = _call4 ?? "/"
-    mut subvol = "$_ts5"
+    helper = fn (o)
+      text = o
+      prefix_str = "subvol="
+      if (text.starts_with prefix_str) == true then Some text[prefix_str.length:] else None
+    call_res = (parts[3].split ",").find_map fn (o)
+      text = o
+      prefix_str = "subvol="
+      if (text.starts_with prefix_str) == true then Some text[prefix_str.length:] else None
+    ts_val = call_res ?? "/"
+    mut subvol = "$ts_val"
     out.push (BtrfsMount { device: "${parts[0]}", mount_point: mp, subvol: subvol })
   out.sort_by (fn (a, b) = if (a.mount_point < b.mount_point) == true then -1 else (if (a.mount_point > b.mount_point) == true then 1 else 0))
   out
@@ -89,28 +87,27 @@ def unescape_mount s:String -> String
   (((s.replace "\\040" " ").replace "\\011" "\t").replace "\\012" "\n").replace "\\134" "\\"
 
 def run_btrfs use_pkexec:bool args:Array[String] -> Result[String, String]
-  _ifv6 = do
+  mut cmd = do
     if (use_pkexec and true)
       mut c = process.Command.new "pkexec"
       c.arg binary
       c
     else
       process.Command.new binary
-  mut cmd = _ifv6
-  _tmp8 = fn ()
-    _fmt7 = args.join " "
-    "running btrfs $_fmt7"
-  _fmt9 = args.join " "
-  _ctx10 = ((cmd.args args).stdin 2).output
-  mut out = (if (_ctx10.is_ok) == true then Ok (_ctx10.unwrap) else Err "running btrfs $_fmt9")?
+  helper = fn ()
+    formatted = args.join " "
+    "running btrfs $formatted"
+  formatted_2 = args.join " "
+  ctx = ((cmd.args args).stdin 2).output
+  mut out = (if (ctx.is_ok) == true then Ok (ctx.unwrap) else Err "running btrfs $formatted_2")?
   mut stdout = out.stdout
   mut stderr = out.stderr
   if not out.status.success
-    _tmp11 = fn ()
+    helper_2 = fn ()
       (str_lines stdout).find (fn (l) = not l.trim.is_empty)
-    _call12 = ((str_lines stderr).find (fn (l) = not l.trim.is_empty)).or_else fn ()
+    call_res = ((str_lines stderr).find (fn (l) = not l.trim.is_empty)).or_else fn ()
       (str_lines stdout).find (fn (l) = not l.trim.is_empty)
-    mut msg = _call12 ?? "btrfs command failed"
+    mut msg = call_res ?? "btrfs command failed"
     return (Err "${msg.trim}")
   Ok stdout
 
@@ -119,8 +116,8 @@ pub def take_snapshot cfg:Config plan:BtrfsPlan trigger:String -> Result[BtrfsSn
   mut db = Db.open?
   mut op_id = (db.start_operation "btrfs_snapshot" "btrfs:${plan.id}" (Some plan.id) None trigger)?
   mut now = datetime.Utc.now
-  _fmt13 = now.format "%Y%m%d-%H%M%S"
-  mut snap_name = "${plan.id}-$_fmt13"
+  formatted = now.format "%Y%m%d-%H%M%S"
+  mut snap_name = "${plan.id}-$formatted"
   mut dest_dir = Path plan.snapshot_dir
   mut snap_path = dest_dir.join snap_name
   if not dest_dir.exists
@@ -134,24 +131,20 @@ pub def take_snapshot cfg:Config plan:BtrfsPlan trigger:String -> Result[BtrfsSn
     args.push "-r"
   args.push plan.source_subvolume
   args.push snap_path_s
-  _m14 = run_btrfs plan.use_pkexec args
-  match _m14
-    Ok(out) ->
-      mut out = out
+  match run_btrfs plan.use_pkexec args
+    Ok(mut out) ->
       mut log = "Created Btrfs snapshot $snap_path_s"
       if not out.trim.is_empty
         log += "\n"
         log += out.trim
-      if let Ok(_ifb15) = apply_retention plan
-        mut pruned = _ifb15
+      if let Ok(mut pruned) = apply_retention plan
         if pruned > 0
           log += "\nRetention removed $pruned older snapshot(s)."
       db.finish_operation (OperationFinish { op_id: op_id, status: "success", snapshot_id: Some snap_name, files_new: 0, files_changed: 0, files_unmodified: 0, total_files: 0, bytes_added: 0, total_bytes: 0, percent_done: 1.0, summary_json: "", log_text: log, error_message: "" })
       if (trigger == "scheduled") and cfg.settings.notify_success
         notify.send "Btrfs snapshot created: ${plan.name}" snap_name false
       Ok (BtrfsSnapshot { plan_id: plan.id, name: snap_name, path: snap_path_s, created_at: now.to_rfc3339, read_only: plan.read_only })
-    Err(e) ->
-      mut e = e
+    Err(mut e) ->
       mut msg = "$e"
       db.finish_operation (OperationFinish { op_id: op_id, status: "error", snapshot_id: None, files_new: 0, files_changed: 0, files_unmodified: 0, total_files: 0, bytes_added: 0, total_bytes: 0, percent_done: 0.0, summary_json: "", log_text: msg, error_message: msg })
       if cfg.settings.notify_error
@@ -162,15 +155,13 @@ pub def take_snapshot cfg:Config plan:BtrfsPlan trigger:String -> Result[BtrfsSn
 pub def list_snapshots plan:BtrfsPlan -> Array[BtrfsSnapshot]
   if (env.get "CAIRN_DEMO").is_some
     mut now = datetime.Utc.now
-    _fmt16 = (now - (datetime.Duration.hours 1)).format "%Y%m%d-%H%M%S"
-    _fmt17 = (now - (datetime.Duration.hours 2)).format "%Y%m%d-%H%M%S"
-    _fmt18 = (now - (datetime.Duration.days 1)).format "%Y%m%d-%H%M%S"
-    return [BtrfsSnapshot { plan_id: plan.id, name: "${plan.id}-$_fmt16", path: "${plan.snapshot_dir}/${plan.id}-latest", created_at: (now - (datetime.Duration.hours 1)).to_rfc3339, read_only: plan.read_only }, BtrfsSnapshot { plan_id: plan.id, name: "${plan.id}-$_fmt17", path: "${plan.snapshot_dir}/${plan.id}-prev", created_at: (now - (datetime.Duration.hours 2)).to_rfc3339, read_only: plan.read_only }, BtrfsSnapshot { plan_id: plan.id, name: "${plan.id}-$_fmt18", path: "${plan.snapshot_dir}/${plan.id}-yesterday", created_at: (now - (datetime.Duration.days 1)).to_rfc3339, read_only: plan.read_only }]
+    formatted = (now - (datetime.Duration.hours 1)).format "%Y%m%d-%H%M%S"
+    formatted_2 = (now - (datetime.Duration.hours 2)).format "%Y%m%d-%H%M%S"
+    formatted_3 = (now - (datetime.Duration.days 1)).format "%Y%m%d-%H%M%S"
+    return [BtrfsSnapshot { plan_id: plan.id, name: "${plan.id}-$formatted", path: "${plan.snapshot_dir}/${plan.id}-latest", created_at: (now - (datetime.Duration.hours 1)).to_rfc3339, read_only: plan.read_only }, BtrfsSnapshot { plan_id: plan.id, name: "${plan.id}-$formatted_2", path: "${plan.snapshot_dir}/${plan.id}-prev", created_at: (now - (datetime.Duration.hours 2)).to_rfc3339, read_only: plan.read_only }, BtrfsSnapshot { plan_id: plan.id, name: "${plan.id}-$formatted_3", path: "${plan.snapshot_dir}/${plan.id}-yesterday", created_at: (now - (datetime.Duration.days 1)).to_rfc3339, read_only: plan.read_only }]
   mut prefix = "${plan.id}-"
-  _le19 = fs.read_dir plan.snapshot_dir
-  if _le19.is_err
+  let Ok(mut rd) = fs.read_dir plan.snapshot_dir else
     return []
-  mut rd = (_le19.unwrap)
   mut snaps = []
   for entry in rd.flatten
     mut path = entry.path
@@ -180,11 +171,11 @@ pub def list_snapshots plan:BtrfsPlan -> Array[BtrfsSnapshot]
     if not (name.starts_with prefix)
       continue
     mut ts_str = name[prefix.length:]
-    _tmp20 = fn ()
+    helper = fn ()
       (entry.metadata.ok.and_then (fn (m) = m.modified.ok)).map (fn (st) = (datetime.DateTime.r_from st).to_rfc3339)
-    _call21 = ((parse_snap_time ts_str).map (fn (dt) = dt.to_rfc3339)).or_else fn ()
+    call_res = ((parse_snap_time ts_str).map (fn (dt) = dt.to_rfc3339)).or_else fn ()
       (entry.metadata.ok.and_then (fn (m) = m.modified.ok)).map (fn (st) = (datetime.DateTime.r_from st).to_rfc3339)
-    mut created_at = _call21 ?? ""
+    mut created_at = call_res ?? ""
     snaps.push (BtrfsSnapshot { plan_id: plan.id, name: name, path: path.to_string_lossy, created_at: created_at, read_only: plan.read_only })
   snaps.sort_by (fn (a, b) = if (b.created_at < a.created_at) == true then -1 else (if (b.created_at > a.created_at) == true then 1 else 0))
   snaps
@@ -214,16 +205,12 @@ pub def compute_retained_names plan:BtrfsPlan snaps:Array[BtrfsSnapshot] -> Set[
   mut days = Set {}
   mut weeks = Set {}
   mut months = Set {}
-  for _for22 in snaps.enumerate
-    mut idx = _for22.0
-    mut s = _for22.1
+  for (mut idx, mut s) in snaps.enumerate
     if (trunc_u32 idx) < plan.keep_last
       keep.insert s.name
-    _le23 = datetime.DateTime.parse_from_rfc3339 s.created_at
-    if _le23.is_err
+    let Ok(mut dt) = datetime.DateTime.parse_from_rfc3339 s.created_at else
       keep.insert s.name
       continue
-    mut dt = (_le23.unwrap)
     mut dt = dt.to_utc
     mut hkey = (dt.year, dt.ordinal, dt.hour)
     if ((trunc_u32 hours.length) < plan.keep_hourly) and (hours.insert hkey)
@@ -247,14 +234,11 @@ pub def delete_snapshot plan:BtrfsPlan snapshot_name:String -> Result[(), String
   mut db = Db.open?
   mut op_id = (db.start_operation "btrfs_delete" "btrfs:${plan.id}" (Some plan.id) (Some snapshot_name) "manual")?
   mut path_s = snap_path.to_string_lossy
-  _m24 = run_btrfs plan.use_pkexec ["subvolume", "delete", path_s]
-  match _m24
-    Ok(out) ->
-      mut out = out
+  match run_btrfs plan.use_pkexec ["subvolume", "delete", path_s]
+    Ok(mut out) ->
       db.finish_operation (OperationFinish { op_id: op_id, status: "success", snapshot_id: Some snapshot_name, files_new: 0, files_changed: 0, files_unmodified: 0, total_files: 0, bytes_added: 0, total_bytes: 0, percent_done: 1.0, summary_json: "", log_text: "Deleted Btrfs snapshot $path_s\n$out", error_message: "" })
       Ok ()
-    Err(e) ->
-      mut e = e
+    Err(mut e) ->
       mut msg = "$e"
       db.finish_operation (OperationFinish { op_id: op_id, status: "error", snapshot_id: Some snapshot_name, files_new: 0, files_changed: 0, files_unmodified: 0, total_files: 0, bytes_added: 0, total_bytes: 0, percent_done: 0.0, summary_json: "", log_text: msg, error_message: msg })
       return (Err "$msg")
@@ -267,51 +251,30 @@ pub def ls_snapshot plan:BtrfsPlan snapshot_name:String rel_dir:String -> Result
   mut clean_rel = _ben_trim_start_matches rel_dir.trim "/"
   mut target = if (clean_rel.is_empty) == true then root else (root.join clean_rel)
   mut nodes = []
-  _ctx25 = (fs.read_dir target)
-  for entry in (if (_ctx25.is_ok) == true then Ok (_ctx25.unwrap) else Err "reading ${target.display}")?
-    _le26 = entry
-    if _le26.is_err
+  ctx = (fs.read_dir target)
+  for entry in (if (ctx.is_ok) == true then Ok (ctx.unwrap) else Err "reading ${target.display}")?
+    let Ok(mut entry) = entry else
       continue
-    mut entry = (_le26.unwrap)
     mut name = entry.file_name.to_string_lossy
     mut meta = entry.metadata.ok
-    _mv30 = do
-      _ms27 = meta
-      mut _mf28 = false
-      mut _mres29: Option[String] = None
-      if not _mf28
-        if (_ms27.is_some)
-          mut m = (_ms27.unwrap)
-          if (m.is_dir)
-            _mf28 = true
-            _mres29 = Some ("dir")
-      if not _mf28
-        if (_ms27.is_some)
-          mut m = (_ms27.unwrap)
-          if (m.file_type.is_symlink)
-            _mf28 = true
-            _mres29 = Some ("symlink")
-      if not _mf28
-        _mf28 = true
-        _mres29 = Some ("file")
-      _mres29.unwrap
-    mut kind = _mv30
+    mut kind = match meta
+      Some(mut m) if m.is_dir -> "dir"
+      Some(mut m) if m.file_type.is_symlink -> "symlink"
+      _ -> "file"
     mut size = (meta.map (fn (m) = m.length)) ?? 0
     mut mtime = ((meta.and_then (fn (m) = m.modified.ok)).map (fn (st) = (datetime.DateTime.r_from st).to_rfc3339)) ?? ""
     mut rel_path = if (clean_rel.is_empty) == true then "/$name" else "/$clean_rel/$name"
     nodes.push (SnapshotNode { name: name, path: rel_path, kind: kind, size: size, mtime: mtime })
-  _tmp33 = fn (a, b)
+  helper = fn (a, b)
     mut a_dir = a.kind == "dir"
     mut b_dir = b.kind == "dir"
-    _ord31 = if (b_dir < a_dir) == true then -1 else (if (b_dir > a_dir) == true then 1 else 0)
-    _tv32 = if (_ord31 != 0) == true then _ord31 else (if (a.name.to_lower < b.name.to_lower) == true then -1 else (if (a.name.to_lower > b.name.to_lower) == true then 1 else 0))
-    _tv32
+    cmp_ord = if (b_dir < a_dir) == true then -1 else (if (b_dir > a_dir) == true then 1 else 0)
+    if (cmp_ord != 0) == true then cmp_ord else (if (a.name.to_lower < b.name.to_lower) == true then -1 else (if (a.name.to_lower > b.name.to_lower) == true then 1 else 0))
   nodes.sort_by fn (a, b)
     mut a_dir = a.kind == "dir"
     mut b_dir = b.kind == "dir"
-    _ord31 = if (b_dir < a_dir) == true then -1 else (if (b_dir > a_dir) == true then 1 else 0)
-    _tv32 = if (_ord31 != 0) == true then _ord31 else (if (a.name.to_lower < b.name.to_lower) == true then -1 else (if (a.name.to_lower > b.name.to_lower) == true then 1 else 0))
-    _tv32
+    cmp_ord = if (b_dir < a_dir) == true then -1 else (if (b_dir > a_dir) == true then 1 else 0)
+    if (cmp_ord != 0) == true then cmp_ord else (if (a.name.to_lower < b.name.to_lower) == true then -1 else (if (a.name.to_lower > b.name.to_lower) == true then 1 else 0))
   Ok nodes
 
 ## Restore selected files/folders (or the entire snapshot) via instant CoW reflink copy (`cp -a --reflink=auto`).
@@ -331,16 +294,15 @@ pub def restore_files plan:BtrfsPlan snapshot_name:String target_dir:String rel_
       mut err = "Path ${src.display} not found in snapshot"
       db.finish_operation (OperationFinish { op_id: op_id, status: "error", snapshot_id: Some snapshot_name, files_new: 0, files_changed: 0, files_unmodified: 0, total_files: 0, bytes_added: 0, total_bytes: 0, percent_done: 0.0, summary_json: "", log_text: err, error_message: err })
       return (Err "$err")
-    _ifv34 = do
+    mut cmd = do
       if plan.use_pkexec
         mut c = process.Command.new "pkexec"
         c.arg "cp"
         c
       else
         process.Command.new "cp"
-    mut cmd = _ifv34
-    _ctx35 = (((cmd.args ["-a", "--reflink=auto"]).arg src).arg target_dir).output
-    mut out = (if (_ctx35.is_ok) == true then Ok (_ctx35.unwrap) else Err "restoring ${src.display}")?
+    ctx = (((cmd.args ["-a", "--reflink=auto"]).arg src).arg target_dir).output
+    mut out = (if (ctx.is_ok) == true then Ok (ctx.unwrap) else Err "restoring ${src.display}")?
     if not out.status.success
       mut err = out.stderr.trim
       mut err = if (err.is_empty) == true then "cp --reflink=auto restore failed" else err
@@ -364,6 +326,5 @@ pub def clone_writable plan:BtrfsPlan snapshot_name:String target_subvolume:Stri
 
 ## Helper to validate `btrfs` subvolume plan lookup.
 pub def find_plan cfg:Config id:String -> Result[BtrfsPlan, String]
-  _tv36 = if ((cfg.btrfs_plan id).is_some) == true then Ok ((cfg.btrfs_plan id).unwrap) else Err "Btrfs snapshot plan '$id' not found."
-  _tv36
+  if ((cfg.btrfs_plan id).is_some) == true then Ok ((cfg.btrfs_plan id).unwrap) else Err "Btrfs snapshot plan '$id' not found."
 

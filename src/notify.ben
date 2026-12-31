@@ -10,10 +10,8 @@ import dbus
 pub def send summary:String body:String urgent:bool -> ()
   if (env.get "CAIRN_NO_NOTIFY").is_some or (((env.get "DBUS_SESSION_BUS_ADDRESS").map (fn (v) = v == "disabled:")) ?? false)
     return ()
-  _le0 = dbus.zbus_session
-  if _le0.is_err
+  let Ok(mut conn) = dbus.zbus_session else
     return ()
-  mut conn = (_le0.unwrap)
   mut hints: Dict[String, json.Json] = Dict {}
   hints.insert "urgency" (json.empty_obj (if (urgent) == true then 2 else 1))
   hints.insert "desktop-entry" (json.empty_obj "cairn")

@@ -73,97 +73,89 @@ def init_lock -> Mutex[()]
 
 const IDLE_TIMEOUT: i64 = 600 * 1000
 def ensure_reaper -> ()
-  _tmp8 = fn ()
-    _tmp6 = fn ()
-      mut _lres0: Option[i64] = None
+  helper = fn ()
+    helper_2 = fn ()
+      mut match_result: Option[i64] = None
       while true
         sync.sleep_ms (30 * 1000)
-        _mtx1 = mounts
-        mut map = _mtx1.raw_lock
-        mut _held2 = true
+        lock = mounts
+        mut map = lock.raw_lock
+        mut lock_held = true
         defer
-          if _held2
-            _mtx1.raw_store map
-            _mtx1.unlock
-        mut expired: Array[String] = (map.filter (fn (_cp0) = ((os_monotonic_ms ()) - _cp0.1.last_used) > IDLE_TIMEOUT)).map (fn (_cp0) = _cp0.0)
+          if lock_held
+            lock.raw_store map
+            lock.unlock
+        mut expired: Array[String] = (map.filter (fn (pair) = ((os_monotonic_ms ()) - pair.1.last_used) > IDLE_TIMEOUT)).map (fn (pair) = pair.0)
         for k in expired
-          _rmk3 = k
-          _rmv4 = map.get _rmk3
-          _ = map.remove _rmk3
-          _ifl5 = _rmv4
-          if (_ifl5.is_some)
-            mut entry = (_ifl5.unwrap)
+          rem_key = k
+          rem_val = map.get rem_key
+          _ = map.remove rem_key
+          if let Some(mut entry) = rem_val
             teardown_entry entry
-      _lres0.unwrap
-    _call7 = (sync.ThreadBuilder.new.name "cairn-mount-reaper").spawn fn ()
-      mut _lres0: Option[i64] = None
+      match_result.unwrap
+    call_res = (sync.ThreadBuilder.new.name "cairn-mount-reaper").spawn fn ()
+      mut match_result: Option[i64] = None
       while true
         sync.sleep_ms (30 * 1000)
-        _mtx1 = mounts
-        mut map = _mtx1.raw_lock
-        mut _held2 = true
+        lock = mounts
+        mut map = lock.raw_lock
+        mut lock_held = true
         defer
-          if _held2
-            _mtx1.raw_store map
-            _mtx1.unlock
-        mut expired: Array[String] = (map.filter (fn (_cp0) = ((os_monotonic_ms ()) - _cp0.1.last_used) > IDLE_TIMEOUT)).map (fn (_cp0) = _cp0.0)
+          if lock_held
+            lock.raw_store map
+            lock.unlock
+        mut expired: Array[String] = (map.filter (fn (pair) = ((os_monotonic_ms ()) - pair.1.last_used) > IDLE_TIMEOUT)).map (fn (pair) = pair.0)
         for k in expired
-          _rmk3 = k
-          _rmv4 = map.get _rmk3
-          _ = map.remove _rmk3
-          _ifl5 = _rmv4
-          if (_ifl5.is_some)
-            mut entry = (_ifl5.unwrap)
+          rem_key = k
+          rem_val = map.get rem_key
+          _ = map.remove rem_key
+          if let Some(mut entry) = rem_val
             teardown_entry entry
-      _lres0.unwrap
-    _call7.ok
+      match_result.unwrap
+    call_res.ok
     ()
-  _blk17 = do
-    _tmp15 = fn ()
-      mut _lres9: Option[i64] = None
+  block_val = do
+    helper_3 = fn ()
+      mut match_result_2: Option[i64] = None
       while true
         sync.sleep_ms (30 * 1000)
-        _mtx10 = mounts
-        mut map = _mtx10.raw_lock
-        mut _held11 = true
+        lock_2 = mounts
+        mut map = lock_2.raw_lock
+        mut lock_held_2 = true
         defer
-          if _held11
-            _mtx10.raw_store map
-            _mtx10.unlock
-        mut expired: Array[String] = (map.filter (fn (_cp0) = ((os_monotonic_ms ()) - _cp0.1.last_used) > IDLE_TIMEOUT)).map (fn (_cp0) = _cp0.0)
+          if lock_held_2
+            lock_2.raw_store map
+            lock_2.unlock
+        mut expired: Array[String] = (map.filter (fn (pair) = ((os_monotonic_ms ()) - pair.1.last_used) > IDLE_TIMEOUT)).map (fn (pair) = pair.0)
         for k in expired
-          _rmk12 = k
-          _rmv13 = map.get _rmk12
-          _ = map.remove _rmk12
-          _ifl14 = _rmv13
-          if (_ifl14.is_some)
-            mut entry = (_ifl14.unwrap)
+          rem_key_2 = k
+          rem_val_2 = map.get rem_key_2
+          _ = map.remove rem_key_2
+          if let Some(mut entry) = rem_val_2
             teardown_entry entry
-      _lres9.unwrap
-    _call16 = (sync.ThreadBuilder.new.name "cairn-mount-reaper").spawn fn ()
-      mut _lres9: Option[i64] = None
+      match_result_2.unwrap
+    call_res_2 = (sync.ThreadBuilder.new.name "cairn-mount-reaper").spawn fn ()
+      mut match_result_2: Option[i64] = None
       while true
         sync.sleep_ms (30 * 1000)
-        _mtx10 = mounts
-        mut map = _mtx10.raw_lock
-        mut _held11 = true
+        lock_2 = mounts
+        mut map = lock_2.raw_lock
+        mut lock_held_2 = true
         defer
-          if _held11
-            _mtx10.raw_store map
-            _mtx10.unlock
-        mut expired: Array[String] = (map.filter (fn (_cp0) = ((os_monotonic_ms ()) - _cp0.1.last_used) > IDLE_TIMEOUT)).map (fn (_cp0) = _cp0.0)
+          if lock_held_2
+            lock_2.raw_store map
+            lock_2.unlock
+        mut expired: Array[String] = (map.filter (fn (pair) = ((os_monotonic_ms ()) - pair.1.last_used) > IDLE_TIMEOUT)).map (fn (pair) = pair.0)
         for k in expired
-          _rmk12 = k
-          _rmv13 = map.get _rmk12
-          _ = map.remove _rmk12
-          _ifl14 = _rmv13
-          if (_ifl14.is_some)
-            mut entry = (_ifl14.unwrap)
+          rem_key_2 = k
+          rem_val_2 = map.get rem_key_2
+          _ = map.remove rem_key_2
+          if let Some(mut entry) = rem_val_2
             teardown_entry entry
-      _lres9.unwrap
-    _call16.ok
+      match_result_2.unwrap
+    call_res_2.ok
     ()
-  REAPER_STARTED ?? _blk17
+  REAPER_STARTED ?? block_val
 
 pub def fuse_available -> bool
   if (env.get "CAIRN_NO_FUSE").is_some
@@ -183,15 +175,15 @@ def teardown_entry entry_in:MountEntry -> ()
 
 ## Unmount all active Cairn FUSE browse mounts (called cleanly on exit).
 pub def unmount_all -> ()
-  _mtx18 = mounts
-  mut map = _mtx18.raw_lock
-  mut _held19 = true
+  lock = mounts
+  mut map = lock.raw_lock
+  mut lock_held = true
   defer
-    if _held19
-      _mtx18.raw_store map
-      _mtx18.unlock
-  for _for20 in map.drain
-    mut entry = _for20.1
+    if lock_held
+      lock.raw_store map
+      lock.unlock
+  for entry_2 in map.drain
+    mut entry = entry_2.1
     teardown_entry entry
 
 ## Ensure a read-only FUSE mount is active for `repo`, returning its mountpoint.
@@ -199,52 +191,46 @@ pub def ensure_mounted cfg:Config repo:Repo -> Result[Path, String]
   if not fuse_available
     return (Err "FUSE not available")
   ensure_reaper
-  _mtx21 = mounts
-  mut map = _mtx21.raw_lock
-  mut _held22 = true
+  lock = mounts
+  mut map = lock.raw_lock
+  mut lock_held = true
   defer
-    if _held22
-      _mtx21.raw_store map
-      _mtx21.unlock
-  if let Some(_ifb23) = map.get_mut repo.id
-    mut entry = _ifb23
+    if lock_held
+      lock.raw_store map
+      lock.unlock
+  if let Some(mut entry) = map.get_mut repo.id
     mut alive = entry.child.try_wait.ok.flatten.is_none
     if alive and (entry.mount_point.join "ids").is_dir
       entry.last_used = os_monotonic_ms ()
       return Ok entry.mount_point
-    _rmk24 = repo.id
-    _rmv25 = map.get _rmk24
-    _ = map.remove _rmk24
-    _ifl26 = _rmv25
-    if (_ifl26.is_some)
-      mut dead = (_ifl26.unwrap)
+    rem_key = repo.id
+    rem_val = map.get rem_key
+    _ = map.remove rem_key
+    if let Some(mut dead) = rem_val
       teardown_entry dead
-  _mtx27 = init_lock
-  mut _init_guard = _mtx27.raw_lock
-  mut _held28 = true
+  lock_2 = init_lock
+  mut _init_guard = lock_2.raw_lock
+  mut lock_held_2 = true
   defer
-    if _held28
-      _mtx27.raw_store _init_guard
-      _mtx27.unlock
-  _mtx29 = mounts
-  mut map = _mtx29.raw_lock
-  mut _held30 = true
+    if lock_held_2
+      lock_2.raw_store _init_guard
+      lock_2.unlock
+  lock_3 = mounts
+  mut map = lock_3.raw_lock
+  mut lock_held_3 = true
   defer
-    if _held30
-      _mtx29.raw_store map
-      _mtx29.unlock
-  if let Some(_ifb31) = map.get_mut repo.id
-    mut entry = _ifb31
+    if lock_held_3
+      lock_3.raw_store map
+      lock_3.unlock
+  if let Some(mut entry) = map.get_mut repo.id
     mut alive = entry.child.try_wait.ok.flatten.is_none
     if alive and (entry.mount_point.join "ids").is_dir
       entry.last_used = os_monotonic_ms ()
       return Ok entry.mount_point
-    _rmk32 = repo.id
-    _rmv33 = map.get _rmk32
-    _ = map.remove _rmk32
-    _ifl34 = _rmv33
-    if (_ifl34.is_some)
-      mut dead = (_ifl34.unwrap)
+    rem_key_2 = repo.id
+    rem_val_2 = map.get rem_key_2
+    _ = map.remove rem_key_2
+    if let Some(mut dead) = rem_val_2
       teardown_entry dead
   mut mp = (paths.runtime_dir.join "mounts").join repo.id
   unmount_path mp
@@ -255,25 +241,21 @@ pub def ensure_mounted cfg:Config repo:Repo -> Result[Path, String]
   mut child = cmd.spawn?
   mut deadline = (os_monotonic_ms ()) + (20 * 1000)
   while (os_monotonic_ms ()) < deadline
-    _ifl35 = child.try_wait
-    if ((_ifl35.is_ok) and ((_ifl35.unwrap).is_some))
-      mut _status = ((_ifl35.unwrap).unwrap)
+    if let Ok(Some(mut _status)) = child.try_wait
       mut err_s = ""
-      _ifl36 = child.stderr.take
-      if (_ifl36.is_some)
-        mut se = (_ifl36.unwrap)
+      if let Some(mut se) = child.stderr.take
         se.read_to_string err_s
       unmount_path mp
-      _fmt37 = (str_lines err_s).next ?? "unknown error"
-      return (Err "restic mount exited early: $_fmt37")
+      formatted = (str_lines err_s).next ?? "unknown error"
+      return (Err "restic mount exited early: $formatted")
     if (mp.join "ids").is_dir
-      _mtx38 = mounts
-      mut map = _mtx38.raw_lock
-      mut _held39 = true
+      lock_4 = mounts
+      mut map = lock_4.raw_lock
+      mut lock_held_4 = true
       defer
-        if _held39
-          _mtx38.raw_store map
-          _mtx38.unlock
+        if lock_held_4
+          lock_4.raw_store map
+          lock_4.unlock
       map.insert repo.id (MountEntry { mount_point: mp, child: child, _hearth_guard: hearth_guard, last_used: os_monotonic_ms () })
       return Ok mp
     sync.sleep_ms 80
@@ -287,7 +269,7 @@ pub def snapshot_dir_path cfg:Config repo:Repo snapshot_id:String dir_path:Strin
   mut mp = (ensure_mounted cfg repo)?
   mut ids = mp.join "ids"
   mut short: String = (_ben_arr_take_str (_ben_utf8_chars snapshot_id) (8 as i64)).string.join ""
-  _ifv40 = do
+  mut snap_root = do
     if (ids.join snapshot_id).is_dir
       ids.join snapshot_id
     elif (ids.join short).is_dir
@@ -295,7 +277,6 @@ pub def snapshot_dir_path cfg:Config repo:Repo snapshot_id:String dir_path:Strin
     else
       return (Err "Snapshot $short not found in mount")
       ()
-  mut snap_root = _ifv40
   mut clean = _ben_trim_start_matches dir_path.trim "/"
   Ok (if (clean.is_empty) == true then snap_root else (snap_root.join clean))
 
@@ -305,48 +286,27 @@ pub def ls_mounted cfg:Config repo:Repo snapshot_id:String dir_path:String -> Re
   mut clean_prefix = _ben_trim_end_matches (_ben_trim_start_matches dir_path.trim "/") "/"
   mut nodes = []
   for entry in (fs.read_dir target)?
-    _le41 = entry
-    if _le41.is_err
+    let Ok(mut entry) = entry else
       continue
-    mut entry = (_le41.unwrap)
     mut name = entry.file_name.to_string_lossy
     mut meta = entry.metadata.ok
-    _mv45 = do
-      _ms42 = meta
-      mut _mf43 = false
-      mut _mres44: Option[String] = None
-      if not _mf43
-        if (_ms42.is_some)
-          mut m = (_ms42.unwrap)
-          if (m.is_dir)
-            _mf43 = true
-            _mres44 = Some ("dir")
-      if not _mf43
-        if (_ms42.is_some)
-          mut m = (_ms42.unwrap)
-          if (m.file_type.is_symlink)
-            _mf43 = true
-            _mres44 = Some ("symlink")
-      if not _mf43
-        _mf43 = true
-        _mres44 = Some ("file")
-      _mres44.unwrap
-    mut kind = _mv45
+    mut kind = match meta
+      Some(mut m) if m.is_dir -> "dir"
+      Some(mut m) if m.file_type.is_symlink -> "symlink"
+      _ -> "file"
     mut size = (meta.map (fn (m) = m.length)) ?? 0
     mut mtime = ((meta.and_then (fn (m) = m.modified.ok)).map (fn (st) = (datetime.DateTime.r_from st).to_rfc3339)) ?? ""
     mut full_path = if (clean_prefix.is_empty) == true then "/$name" else "/$clean_prefix/$name"
     nodes.push (SnapshotNode { name: name, path: full_path, kind: kind, size: size, mtime: mtime })
-  _tmp48 = fn (a, b)
+  helper = fn (a, b)
     mut a_dir = a.kind == "dir"
     mut b_dir = b.kind == "dir"
-    _ord46 = if (b_dir < a_dir) == true then -1 else (if (b_dir > a_dir) == true then 1 else 0)
-    _tv47 = if (_ord46 != 0) == true then _ord46 else (if (a.name.to_lower < b.name.to_lower) == true then -1 else (if (a.name.to_lower > b.name.to_lower) == true then 1 else 0))
-    _tv47
+    cmp_ord = if (b_dir < a_dir) == true then -1 else (if (b_dir > a_dir) == true then 1 else 0)
+    if (cmp_ord != 0) == true then cmp_ord else (if (a.name.to_lower < b.name.to_lower) == true then -1 else (if (a.name.to_lower > b.name.to_lower) == true then 1 else 0))
   nodes.sort_by fn (a, b)
     mut a_dir = a.kind == "dir"
     mut b_dir = b.kind == "dir"
-    _ord46 = if (b_dir < a_dir) == true then -1 else (if (b_dir > a_dir) == true then 1 else 0)
-    _tv47 = if (_ord46 != 0) == true then _ord46 else (if (a.name.to_lower < b.name.to_lower) == true then -1 else (if (a.name.to_lower > b.name.to_lower) == true then 1 else 0))
-    _tv47
+    cmp_ord = if (b_dir < a_dir) == true then -1 else (if (b_dir > a_dir) == true then 1 else 0)
+    if (cmp_ord != 0) == true then cmp_ord else (if (a.name.to_lower < b.name.to_lower) == true then -1 else (if (a.name.to_lower > b.name.to_lower) == true then 1 else 0))
   Ok nodes
 

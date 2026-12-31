@@ -43,10 +43,8 @@ def _ben_trim_start_matches s:String pat:String -> String
     cur = cur[pat.length:]
   cur
 def run_detached cmd:String args:Array[String] -> bool
-  _m0 = (((((process.Command.new cmd).args args).stdin 2).stdout 2).stderr 2).spawn
-  match _m0
-    Ok(c) ->
-      mut c = c
+  match (((((process.Command.new cmd).args args).stdin 2).stdout 2).stderr 2).spawn
+    Ok(mut c) ->
       c.wait
       true
     Err(_) ->
@@ -56,11 +54,11 @@ pub def show_in_file_manager path:String -> ()
   if run_detached "grove" ["--select", path]
     return ()
   mut uri = "file://$path"
-  _tmp1 = fn (c)
+  helper = fn (c)
     (c.call_method (Some "org.freedesktop.FileManager1") "/org/freedesktop/FileManager1" (Some "org.freedesktop.FileManager1") "ShowItems" ([uri], "")).map (fn (_) = ())
-  _call2 = dbus.zbus_session.and_then fn (c)
+  call_res = dbus.zbus_session.and_then fn (c)
     (c.call_method (Some "org.freedesktop.FileManager1") "/org/freedesktop/FileManager1" (Some "org.freedesktop.FileManager1") "ShowItems" ([uri], "")).map (fn (_) = ())
-  mut ok = _call2.is_ok
+  mut ok = call_res.is_ok
   if not ok
     mut dir = ((Some ((Path path).parent)).map (fn (p) = p.to_string_lossy)) ?? path
     run_detached "xdg-open" [dir]
@@ -84,21 +82,17 @@ pub def choose_folder current:String -> Result[Option[String], String]
     cur.push 0
     opts.insert "current_folder" (json.empty_obj cur)
   ((conn.call_method (Some "org.freedesktop.portal.Desktop") "/org/freedesktop/portal/desktop" (Some "org.freedesktop.portal.FileChooser") "OpenFile" ("", "Choose a Folder", opts)).map_err (fn (e) = "The desktop's folder chooser isn't available ($e)."))?
-  _le3 = responses.next
-  if _le3.is_none
+  let Some(mut msg) = responses.next else
     return (Err "The folder chooser closed unexpectedly.")
-  mut msg = (_le3.unwrap)
   mut (code, results) = msg.body.deserialize?
   if code != 0
     return Ok None
   mut uris: Array[String] = ((results.get "uris").and_then (fn (v) = (Ok v.try_clone.ok?).ok)) ?? []
-  _le4 = uris.first
-  if _le4.is_none
+  let Some(mut uri) = uris.first else
     return Ok None
-  mut uri = (_le4.unwrap)
-  _sp5 = uri
-  _pfx6 = "file://"
-  mut p = (if (_sp5.starts_with _pfx6) == true then Some _sp5[_pfx6.length:] else None) ?? uri
+  text = uri
+  prefix_str = "file://"
+  mut p = (if (text.starts_with prefix_str) == true then Some text[prefix_str.length:] else None) ?? uri
   Ok (Some (percent_decode p))
 
 def percent_decode s:String -> String
@@ -107,8 +101,7 @@ def percent_decode s:String -> String
   mut i = 0
   while i < b.length
     if (b[i] == 37) and ((i + 2) < b.length)
-      if let Ok(_ifb7) = _ben_from_str_radix_u8 s[i + 1:i + 3] (16 as i64)
-        mut v = _ifb7
+      if let Ok(mut v) = _ben_from_str_radix_u8 s[i + 1:i + 3] (16 as i64)
         out.push v
         i += 3
         continue

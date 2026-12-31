@@ -134,23 +134,15 @@ pub def google_client_id -> Option[String]
 ## Tries full Drive scope (`sync`) first, falling back to `drive`.
 ## Returns `(access_token, expires_in_secs, rclone_scope)`.
 pub def access_token account_id:String -> Result[(String, u64, String), String]
-  _mv21 = do
-    _m18 = dbus_call_args "AccessToken" [account_id, "sync"]
-    match _m18
-      Ok(r) ->
-        mut r = r
-        (r, "drive")
-      Err(sync_err) ->
-        mut sync_err = sync_err
-        _mv20 = do
-          _m19 = dbus_call_args "AccessToken" [account_id, "drive"]
-          match _m19
-            Ok(r) ->
-              mut r = r
-              (r, "drive.file")
-            Err(_) -> return Err sync_err
-        _mv20
-  mut (raw, scope) = _mv21
+  match_val = match dbus_call_args "AccessToken" [account_id, "sync"]
+    Ok(mut r) ->
+      (r, "drive")
+    Err(mut sync_err) ->
+      match dbus_call_args "AccessToken" [account_id, "drive"]
+        Ok(mut r) ->
+          (r, "drive.file")
+        Err(_) -> return Err sync_err
+  mut (raw, scope) = match_val
   mut v: json.Json = (json.try_parse raw)?
   mut token = v["token"].as_str ?? ""
   if token.is_empty
@@ -185,7 +177,7 @@ impl HearthDriveEnv
     _ben_getrandom_fill secret_bytes
     mut secret_path: String = secret_bytes.map (fn (b) = "${_ben_fmt_hex (b as i64) 2 false}")
     mut expected_path = "/$secret_path"
-    _tmp27 = fn ()
+    helper = fn ()
       for stream in listener.incoming.flatten
         if stop_bg.load 0
           break
@@ -200,28 +192,20 @@ impl HearthDriveEnv
           s += "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
           Ok ()
           continue
-        _m23 = access_token acc_bg
-        mut _mf24 = false
-        if not _mf24
-          if (_m23.is_ok)
-            mut tok = ((_m23.unwrap)).0
-            mut exp = ((_m23.unwrap)).1
-            _mf24 = true
-            _ts25 = Dict { "access_token": tok, "token_type": "Bearer", "expires_in": exp }
-            mut body = "$_ts25"
+        match access_token acc_bg
+          Ok((mut tok, mut exp)) ->
+            ts_val = Dict { "access_token": tok, "token_type": "Bearer", "expires_in": exp }
+            mut body = "$ts_val"
             s += "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body"
             Ok ()
-        if not _mf24
-          match _m23
-            Err(e) ->
-              _mf24 = true
-              _ts26 = Dict { "error": "invalid_grant", "error_description": "$e" }
-              mut body = "$_ts26"
-              s += "HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body"
-              Ok ()
-            _ -> ()
+          Err(e) ->
+            ts_val_2 = Dict { "error": "invalid_grant", "error_description": "$e" }
+            mut body = "$ts_val_2"
+            s += "HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body"
+            Ok ()
+          _ -> ()
       ()
-    _call28 = (sync.ThreadBuilder.new.name "cairn-hearth-token").spawn fn ()
+    call_res = (sync.ThreadBuilder.new.name "cairn-hearth-token").spawn fn ()
       for stream in listener.incoming.flatten
         if stop_bg.load 0
           break
@@ -236,33 +220,24 @@ impl HearthDriveEnv
           s += "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
           Ok ()
           continue
-        _m23 = access_token acc_bg
-        mut _mf24 = false
-        if not _mf24
-          if (_m23.is_ok)
-            mut tok = ((_m23.unwrap)).0
-            mut exp = ((_m23.unwrap)).1
-            _mf24 = true
-            _ts25 = Dict { "access_token": tok, "token_type": "Bearer", "expires_in": exp }
-            mut body = "$_ts25"
+        match access_token acc_bg
+          Ok((mut tok, mut exp)) ->
+            ts_val = Dict { "access_token": tok, "token_type": "Bearer", "expires_in": exp }
+            mut body = "$ts_val"
             s += "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body"
             Ok ()
-        if not _mf24
-          match _m23
-            Err(e) ->
-              _mf24 = true
-              _ts26 = Dict { "error": "invalid_grant", "error_description": "$e" }
-              mut body = "$_ts26"
-              s += "HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body"
-              Ok ()
-            _ -> ()
+          Err(e) ->
+            ts_val_2 = Dict { "error": "invalid_grant", "error_description": "$e" }
+            mut body = "$ts_val_2"
+            s += "HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body"
+            Ok ()
+          _ -> ()
       ()
-    _call28.ok
-    _ts29 = Dict { "access_token": token, "token_type": "Bearer", "refresh_token": "hearth", "expiry": expiry }
-    mut token_json = "$_ts29"
+    call_res.ok
+    ts_val_3 = Dict { "access_token": token, "token_type": "Bearer", "refresh_token": "hearth", "expiry": expiry }
+    mut token_json = "$ts_val_3"
     mut envs = [("RCLONE_CONFIG_HEARTHGDRIVE_TYPE", "drive"), ("RCLONE_CONFIG_HEARTHGDRIVE_SCOPE", scope), ("RCLONE_CONFIG_HEARTHGDRIVE_TOKEN_URL", "http://$addr/$secret_path"), ("RCLONE_CONFIG_HEARTHGDRIVE_TOKEN", token_json)]
-    if let Some(_ifb30) = google_client_id
-      mut cid = _ifb30
+    if let Some(mut cid) = google_client_id
       envs.push ("RCLONE_CONFIG_HEARTHGDRIVE_CLIENT_ID", cid)
       envs.push ("RCLONE_CONFIG_HEARTHGDRIVE_CLIENT_SECRET", "hearth")
     Ok (HearthDriveEnv { envs: envs, stop: stop, addr: addr })

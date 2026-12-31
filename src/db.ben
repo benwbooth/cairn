@@ -73,11 +73,10 @@ impl Db
     Db.open_at paths.db_file
 
   pub def open_at path:Path -> Result[Db, String]
-    if let Some(_ifb0) = Some (path.parent)
-      mut parent = _ifb0
+    if let Some(mut parent) = Some (path.parent)
       (fs.create_dir_all parent)?
-    _ctx1 = (sqlite.Connection.open path)
-    mut conn = (if (_ctx1.is_ok) == true then Ok (_ctx1.unwrap) else Err "opening SQLite database ${path.display}")?
+    ctx = (sqlite.Connection.open path)
+    mut conn = (if (ctx.is_ok) == true then Ok (ctx.unwrap) else Err "opening SQLite database ${path.display}")?
     (conn.pragma_update "journal_mode" "WAL")?
     (conn.pragma_update "busy_timeout" "5000")?
     (conn.pragma_update "synchronous" "NORMAL")?
@@ -94,9 +93,7 @@ impl Db
     mut stmt = (self.conn.prepare "SELECT id, pid FROM operations WHERE status = 'running'")?
     mut rows: Array[(i64, u32)] = (stmt.query_map [] (fn (r) = Ok ((Ok (r.get_int 0))?, trunc_u32 (Ok (r.get_int 1))?)))?
     mut now = datetime.Utc.now.timestamp_millis
-    for _for2 in rows
-      mut id = _for2.0
-      mut pid = _for2.1
+    for (mut id, mut pid) in rows
       if not (live.pid_alive pid)
         (self.conn.execute "UPDATE operations SET status = 'error', finished_at = ?1, error_message = CASE WHEN error_message = '' THEN 'Interrupted before completion' ELSE error_message END WHERE id = ?2" [sqlite.to_val now, sqlite.to_val id])?
         live.remove_live id
@@ -122,12 +119,10 @@ impl Db
     self.reap_stale_running
     mut sql = "SELECT id, kind, repo_id, plan_id, snapshot_id, trigger_src, status,\n                    started_at, finished_at, pid, files_new, files_changed, files_unmodified,\n                    total_files, bytes_added, total_bytes, percent_done, summary_json,\n                    log_text, error_message\n             FROM operations WHERE 1=1"
     mut binds: Array[sqlite.SqliteValue] = []
-    if let Some(_ifb3) = repo_id.filter (fn (s) = not s.is_empty)
-      mut r = _ifb3
+    if let Some(mut r) = repo_id.filter (fn (s) = not s.is_empty)
       sql += " AND repo_id = ?"
       binds.push (sqlite.to_val "$r")
-    if let Some(_ifb4) = plan_id.filter (fn (s) = not s.is_empty)
-      mut p = _ifb4
+    if let Some(mut p) = plan_id.filter (fn (s) = not s.is_empty)
       sql += " AND plan_id = ?"
       binds.push (sqlite.to_val "$p")
     sql += " ORDER BY started_at DESC LIMIT ?"
@@ -137,8 +132,8 @@ impl Db
     Ok rows
 
   pub def get_operation self id:i64 -> Result[Option[OperationRecord], String]
-    _qopt5 = self.conn.query_row "SELECT id, kind, repo_id, plan_id, snapshot_id, trigger_src, status,\n                        started_at, finished_at, pid, files_new, files_changed, files_unmodified,\n                        total_files, bytes_added, total_bytes, percent_done, summary_json,\n                        log_text, error_message\n                 FROM operations WHERE id = ?1" [sqlite.to_val id] row_to_op
-    match _qopt5
+    opt_val = self.conn.query_row "SELECT id, kind, repo_id, plan_id, snapshot_id, trigger_src, status,\n                        started_at, finished_at, pid, files_new, files_changed, files_unmodified,\n                        total_files, bytes_added, total_bytes, percent_done, summary_json,\n                        log_text, error_message\n                 FROM operations WHERE id = ?1" [sqlite.to_val id] row_to_op
+    match opt_val
       Ok(op) ->
         mut some_op: Option[OperationRecord] = Some op
         Ok some_op
@@ -150,8 +145,8 @@ impl Db
           Err e
 
   pub def last_plan_backup self plan_id:String -> Result[Option[OperationRecord], String]
-    _qopt7 = self.conn.query_row "SELECT id, kind, repo_id, plan_id, snapshot_id, trigger_src, status,\n                        started_at, finished_at, pid, files_new, files_changed, files_unmodified,\n                        total_files, bytes_added, total_bytes, percent_done, summary_json,\n                        log_text, error_message\n                 FROM operations WHERE plan_id = ?1 AND kind = 'backup'\n                 ORDER BY started_at DESC LIMIT 1" [sqlite.to_val plan_id] row_to_op
-    match _qopt7
+    opt_val = self.conn.query_row "SELECT id, kind, repo_id, plan_id, snapshot_id, trigger_src, status,\n                        started_at, finished_at, pid, files_new, files_changed, files_unmodified,\n                        total_files, bytes_added, total_bytes, percent_done, summary_json,\n                        log_text, error_message\n                 FROM operations WHERE plan_id = ?1 AND kind = 'backup'\n                 ORDER BY started_at DESC LIMIT 1" [sqlite.to_val plan_id] row_to_op
+    match opt_val
       Ok(op) ->
         mut some_op: Option[OperationRecord] = Some op
         Ok some_op
@@ -174,21 +169,19 @@ impl Db
   pub def list_cached_snapshots self repo_id:Option[String] plan_id:Option[String] -> Result[Array[CachedSnapshot], String]
     mut sql = "SELECT repo_id, snapshot_id, short_id, time, hostname, username,\n                    paths_json, tags_json, plan_id, total_files, total_bytes, bytes_added\n             FROM snapshots_cache WHERE 1=1"
     mut binds: Array[sqlite.SqliteValue] = []
-    if let Some(_ifb9) = repo_id.filter (fn (s) = not s.is_empty)
-      mut r = _ifb9
+    if let Some(mut r) = repo_id.filter (fn (s) = not s.is_empty)
       sql += " AND repo_id = ?"
       binds.push (sqlite.to_val "$r")
-    if let Some(_ifb10) = plan_id.filter (fn (s) = not s.is_empty)
-      mut p = _ifb10
+    if let Some(mut p) = plan_id.filter (fn (s) = not s.is_empty)
       sql += " AND plan_id = ?"
       binds.push (sqlite.to_val "$p")
     sql += " ORDER BY time DESC"
     mut stmt = (self.conn.prepare sql)?
-    _call11 = stmt.query_map binds fn (r)
+    call_res = stmt.query_map binds fn (r)
       mut paths_s: String = (Ok (r.get_text 6))?
       mut tags_s: String = (Ok (r.get_text 7))?
       Ok (CachedSnapshot { repo_id: (Ok (r.get_text 0))?, snapshot_id: (Ok (r.get_text 1))?, short_id: (Ok (r.get_text 2))?, time: (Ok (r.get_text 3))?, hostname: (Ok (r.get_text 4))?, username: (Ok (r.get_text 5))?, paths: _parse_str_arr paths_s, tags: _parse_str_arr tags_s, plan_id: (Ok (r.get_opt_text 8))?, total_files: trunc_u64 (Ok (r.get_int 9))?, total_bytes: trunc_u64 (Ok (r.get_int 10))?, bytes_added: trunc_u64 (Ok (r.get_int 11))? })
-    mut rows = _call11?
+    mut rows = call_res?
     Ok rows
 
   pub def save_repo_stats self st:CachedRepoStats -> Result[(), String]
@@ -196,9 +189,9 @@ impl Db
     Ok ()
 
   pub def get_repo_stats self repo_id:String -> Result[Option[CachedRepoStats], String]
-    _call12 = self.conn.query_row "SELECT repo_id, total_size, total_file_count, snapshots_count, raw_size, updated_at\n                 FROM repo_stats_cache WHERE repo_id = ?1" [sqlite.to_val repo_id] fn (r)
+    call_res = self.conn.query_row "SELECT repo_id, total_size, total_file_count, snapshots_count, raw_size, updated_at\n                 FROM repo_stats_cache WHERE repo_id = ?1" [sqlite.to_val repo_id] fn (r)
       Ok (CachedRepoStats { repo_id: (Ok (r.get_text 0))?, total_size: trunc_u64 (Ok (r.get_int 1))?, total_file_count: trunc_u64 (Ok (r.get_int 2))?, snapshots_count: trunc_u64 (Ok (r.get_int 3))?, raw_size: trunc_u64 (Ok (r.get_int 4))?, updated_at: (Ok (r.get_int 5))? })
-    match _call12
+    match call_res
       Ok(st) ->
         mut some_st: Option[CachedRepoStats] = Some st
         Ok some_st
@@ -235,18 +228,12 @@ impl Db
       return Ok ()
     mut now = datetime.Utc.now.timestamp_millis
     mut hour = 3600000
-    _ifl15 = (repo_ids.first, plan_ids.first)
-    if ((_ifl15.0.is_some) and (_ifl15.1.is_some))
-      mut r0 = (_ifl15.0.unwrap)
-      mut p0 = (_ifl15.1.unwrap)
+    if let (Some(mut r0), Some(mut p0)) = (repo_ids.first, plan_ids.first)
       (self.conn.execute "INSERT INTO operations (kind, repo_id, plan_id, snapshot_id, trigger_src, status, started_at, finished_at, pid, files_new, files_changed, files_unmodified, total_files, bytes_added, total_bytes, percent_done, log_text)\n                 VALUES ('backup', ?1, ?2, 'a4f91e0c8d2b4f1a', 'scheduled', 'success', ?3, ?4, 0, 14, 27, 18412, 18453, 48234496, 12845056000, 1.0, 'snapshot a4f91e0c saved (46.0 MiB added)')" [sqlite.to_val r0, sqlite.to_val p0, sqlite.to_val (now - (3 * hour)), sqlite.to_val ((now - (3 * hour)) + 42000)])?
       (self.conn.execute "INSERT INTO operations (kind, repo_id, plan_id, snapshot_id, trigger_src, status, started_at, finished_at, pid, files_new, files_changed, files_unmodified, total_files, bytes_added, total_bytes, percent_done, log_text)\n                 VALUES ('backup', ?1, ?2, '7b22c19e3a01f442', 'scheduled', 'success', ?3, ?4, 0, 8, 19, 18398, 18425, 22190080, 12810000000, 1.0, 'snapshot 7b22c19e saved (21.2 MiB added)')" [sqlite.to_val r0, sqlite.to_val p0, sqlite.to_val (now - (27 * hour)), sqlite.to_val ((now - (27 * hour)) + 35000)])?
       (self.save_repo_stats (CachedRepoStats { repo_id: r0, total_size: 4820000000, total_file_count: 18453, snapshots_count: 14, raw_size: 12845056000, updated_at: now - (3 * hour) }))?
       (self.replace_snapshots r0 [CachedSnapshot { repo_id: r0, snapshot_id: "a4f91e0c8d2b4f1a9910c321456789abcdef0123", short_id: "a4f91e0c", time: (datetime.Utc.now - (datetime.Duration.hours 3)).to_rfc3339, hostname: "hearth-workstation", username: "ben", paths: ["/home/ben/Documents", "/home/ben/src"], tags: ["cairn:plan:$p0", "workstation"], plan_id: Some p0, total_files: 18453, total_bytes: 12845056000, bytes_added: 48234496 }, CachedSnapshot { repo_id: r0, snapshot_id: "7b22c19e3a01f4428821b00123456789abcdef45", short_id: "7b22c19e", time: (datetime.Utc.now - (datetime.Duration.hours 27)).to_rfc3339, hostname: "hearth-workstation", username: "ben", paths: ["/home/ben/Documents", "/home/ben/src"], tags: ["cairn:plan:$p0", "workstation"], plan_id: Some p0, total_files: 18425, total_bytes: 12810000000, bytes_added: 22190080 }])?
-    _ifl16 = (repo_ids.get 1, plan_ids.get 1)
-    if ((_ifl16.0.is_some) and (_ifl16.1.is_some))
-      mut r1 = (_ifl16.0.unwrap)
-      mut p1 = (_ifl16.1.unwrap)
+    if let (Some(mut r1), Some(mut p1)) = (repo_ids.get 1, plan_ids.get 1)
       (self.conn.execute "INSERT INTO operations (kind, repo_id, plan_id, snapshot_id, trigger_src, status, started_at, finished_at, pid, files_new, files_changed, files_unmodified, total_files, bytes_added, total_bytes, percent_done, log_text)\n                 VALUES ('backup', ?1, ?2, 'e91d4c3b2a109f88', 'manual', 'success', ?3, ?4, 0, 312, 4, 42100, 42416, 892_000_000, 84_500_000_000, 1.0, 'snapshot e91d4c3b saved (850.7 MiB added)')" [sqlite.to_val r1, sqlite.to_val p1, sqlite.to_val (now - (14 * hour)), sqlite.to_val ((now - (14 * hour)) + 128000)])?
       (self.save_repo_stats (CachedRepoStats { repo_id: r1, total_size: 79200000000, total_file_count: 42416, snapshots_count: 6, raw_size: 84500000000, updated_at: now - (14 * hour) }))?
       (self.replace_snapshots r1 [CachedSnapshot { repo_id: r1, snapshot_id: "e91d4c3b2a109f887766554433221100ffeeddcc", short_id: "e91d4c3b", time: (datetime.Utc.now - (datetime.Duration.hours 14)).to_rfc3339, hostname: "hearth-workstation", username: "ben", paths: ["/home/ben/Pictures"], tags: ["cairn:plan:$p1", "photos"], plan_id: Some p1, total_files: 42416, total_bytes: 84500000000, bytes_added: 892000000 }])?

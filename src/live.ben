@@ -54,8 +54,7 @@ pub def write_live op:LiveOp -> ()
     return ()
   mut path = op_path op.op_id
   mut tmp = dir.join "op-${op.op_id}.json.tmp"
-  if let Ok(_ifb0) = Ok (op.to_json)
-    mut data = _ifb0
+  if let Ok(mut data) = Ok (op.to_json)
     if (fs.write tmp data).is_ok
       fs.rename tmp path
 
@@ -69,24 +68,18 @@ pub def pid_alive pid:u32 -> bool
 
 pub def list_live -> Array[LiveOp]
   mut dir = paths.live_dir
-  _le1 = fs.read_dir dir
-  if _le1.is_err
+  let Ok(mut rd) = fs.read_dir dir else
     return []
-  mut rd = (_le1.unwrap)
   mut out = []
   for entry in rd.flatten
     mut p = entry.path
     if (p.extension.and_then (fn (e) = e.to_str)) != (Some "json")
       continue
-    _le2 = fs.read_to_string p
-    if _le2.is_err
+    let Ok(mut raw) = fs.read_to_string p else
       continue
-    mut raw = (_le2.unwrap)
-    _le3 = (json.try_parse raw).map (fn (_jv:json.Json) -> LiveOp = _jv)
-    if _le3.is_err
+    let Ok(mut op) = (json.try_parse raw).map (fn (_jv:json.Json) -> LiveOp = _jv) else
       fs.remove_file p
       continue
-    mut op = (_le3.unwrap)
     if pid_alive op.pid
       out.push op
     else
@@ -96,10 +89,8 @@ pub def list_live -> Array[LiveOp]
 
 pub def cancel_op op_id:i64 -> Result[(), String]
   mut active = list_live
-  _le4 = active.find (fn (o) = o.op_id == op_id)
-  if _le4.is_none
+  let Some(mut op) = active.find (fn (o) = o.op_id == op_id) else
     return (Err "Operation #$op_id is no longer running.")
-  mut op = (_le4.unwrap)
   mut rc = libc.kill (trunc_i64 op.pid) libc.SIGTERM
   if rc != 0
     return (Err "Couldn't signal process ${op.pid} for operation #$op_id.")

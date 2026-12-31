@@ -109,16 +109,14 @@ impl BtrfsPlan
 
   pub def retention_summary self -> String
     mut parts = []
-    for _for0 in [("last", self.keep_last), ("hourly", self.keep_hourly), ("daily", self.keep_daily), ("weekly", self.keep_weekly), ("monthly", self.keep_monthly)]
-      mut label = _for0.0
-      mut n = _for0.1
+    for (mut label, mut n) in [("last", self.keep_last), ("hourly", self.keep_hourly), ("daily", self.keep_daily), ("weekly", self.keep_weekly), ("monthly", self.keep_monthly)]
       if n > 0
         parts.push "$n $label"
     if parts.is_empty
       "Keep all snapshots"
     else
-      _fmt1 = parts.join ", "
-      "Keep $_fmt1"
+      formatted = parts.join ", "
+      "Keep $formatted"
 
 
 @derive(Debug, Json, FromJson)
@@ -333,8 +331,7 @@ impl Schedule
     if (not self.enabled) or (self.preset == "manual")
       return None
     mut (hh, mm) = parse_hhmm self.time
-    _m2 = self.preset
-    match _m2
+    match self.preset
       "hourly" ->
         Some "hourly"
       "daily" ->
@@ -343,12 +340,12 @@ impl Schedule
         mut day = normalize_weekday self.weekday
         Some "$day *-*-* ${_ben_fmt_dec (hh as i64) 2}:${_ben_fmt_dec (mm as i64) 2}:00"
       "monthly" ->
-        _cl3 = self.day_of_month
-        mut dom = if (_cl3 < 1) == true then 1 else (if (_cl3 > 28) == true then 28 else _cl3)
+        clamped_in = self.day_of_month
+        mut dom = if (clamped_in < 1) == true then 1 else (if (clamped_in > 28) == true then 28 else clamped_in)
         Some "*-*-${_ben_fmt_dec (dom as i64) 2} ${_ben_fmt_dec (hh as i64) 2}:${_ben_fmt_dec (mm as i64) 2}:00"
       "interval" ->
-        _cl4 = self.interval_hours
-        mut h = if (_cl4 < 1) == true then 1 else (if (_cl4 > 24) == true then 24 else _cl4)
+        clamped_in_2 = self.interval_hours
+        mut h = if (clamped_in_2 < 1) == true then 1 else (if (clamped_in_2 > 24) == true then 24 else clamped_in_2)
         Some "*-*-* 00/$h:00:00"
       "calendar" ->
         mut cal = self.on_calendar.trim
@@ -362,8 +359,7 @@ impl Schedule
   pub def human_summary self -> String
     if (not self.enabled) or (self.preset == "manual")
       return "Manual only"
-    _m5 = self.preset
-    match _m5
+    match self.preset
       "hourly" ->
         "Every hour"
       "daily" ->
@@ -371,11 +367,11 @@ impl Schedule
       "weekly" ->
         "Weekly on ${normalize_weekday self.weekday} at ${self.time}"
       "monthly" ->
-        _cl6 = self.day_of_month
-        "Monthly on day ${if (_cl6 < 1) == true then 1 else (if (_cl6 > 28) == true then 28 else _cl6)} at ${self.time}"
+        clamped_in = self.day_of_month
+        "Monthly on day ${if (clamped_in < 1) == true then 1 else (if (clamped_in > 28) == true then 28 else clamped_in)} at ${self.time}"
       "interval" ->
-        _cl7 = self.interval_hours
-        mut h = if (_cl7 < 1) == true then 1 else (if (_cl7 > 24) == true then 24 else _cl7)
+        clamped_in_2 = self.interval_hours
+        mut h = if (clamped_in_2 < 1) == true then 1 else (if (clamped_in_2 > 24) == true then 24 else clamped_in_2)
         if h == 1
           "Every hour"
         else
@@ -413,16 +409,12 @@ impl RetentionPolicy
     if (not self.enabled) or (self.mode == "none")
       return args
     if self.mode == "count"
-      if let Some(_ifb8) = self.keep_last.filter (fn (n) = n > 0)
-        mut n = _ifb8
+      if let Some(mut n) = self.keep_last.filter (fn (n) = n > 0)
         args.push "--keep-last"
         args.push "$n"
       return args
-    for _for9 in [("--keep-last", self.keep_last), ("--keep-hourly", self.keep_hourly), ("--keep-daily", self.keep_daily), ("--keep-weekly", self.keep_weekly), ("--keep-monthly", self.keep_monthly), ("--keep-yearly", self.keep_yearly)]
-      mut flag = _for9.0
-      mut val = _for9.1
-      if let Some(_ifb10) = val.filter (fn (n) = n > 0)
-        mut n = _ifb10
+    for (mut flag, mut val) in [("--keep-last", self.keep_last), ("--keep-hourly", self.keep_hourly), ("--keep-daily", self.keep_daily), ("--keep-weekly", self.keep_weekly), ("--keep-monthly", self.keep_monthly), ("--keep-yearly", self.keep_yearly)]
+      if let Some(mut n) = val.filter (fn (n) = n > 0)
         args.push flag
         args.push "$n"
     if let Some(_w_raw) = self.keep_within
@@ -436,27 +428,12 @@ impl RetentionPolicy
     if (not self.enabled) or (self.mode == "none")
       return "Keep all snapshots"
     if self.mode == "count"
-      _mv15 = do
-        _ms12 = self.keep_last
-        mut _mf13 = false
-        mut _mres14: Option[String] = None
-        if not _mf13
-          if (_ms12.is_some)
-            mut n = (_ms12.unwrap)
-            if (n > 0)
-              _mf13 = true
-              _mres14 = Some ("Keep last $n snapshots")
-        if not _mf13
-          _mf13 = true
-          _mres14 = Some ("Keep all snapshots")
-        _mres14.unwrap
-      return _mv15
+      return match self.keep_last
+        Some(mut n) if n > 0 -> "Keep last $n snapshots"
+        _ -> "Keep all snapshots"
     mut parts = []
-    for _for16 in [("last", self.keep_last), ("hourly", self.keep_hourly), ("daily", self.keep_daily), ("weekly", self.keep_weekly), ("monthly", self.keep_monthly), ("yearly", self.keep_yearly)]
-      mut label = _for16.0
-      mut val = _for16.1
-      if let Some(_ifb17) = val.filter (fn (n) = n > 0)
-        mut n = _ifb17
+    for (mut label, mut val) in [("last", self.keep_last), ("hourly", self.keep_hourly), ("daily", self.keep_daily), ("weekly", self.keep_weekly), ("monthly", self.keep_monthly), ("yearly", self.keep_yearly)]
+      if let Some(mut n) = val.filter (fn (n) = n > 0)
         parts.push "$n $label"
     if let Some(_w_raw) = self.keep_within
       _w_trim = _w_raw.trim
@@ -465,8 +442,8 @@ impl RetentionPolicy
     if parts.is_empty
       "Keep all snapshots"
     else
-      _fmt19 = parts.join ", "
-      "Keep $_fmt19"
+      formatted = parts.join ", "
+      "Keep $formatted"
 
 
 @derive(Debug, Json, FromJson)
@@ -492,14 +469,15 @@ pub def slugify input:String -> String
   mut out = ""
   mut prev_dash = false
   for ch in _ben_utf8_chars input
-    if ((ch >= 48) and (ch <= 57)) or ((ch >= 65) and (ch <= 90)) or ((ch >= 97) and (ch <= 122))
+    b = if ch.is_empty then -1 else str_byte_at ch 0
+    if ((b >= 48) and (b <= 57)) or ((b >= 65) and (b <= 90)) or ((b >= 97) and (b <= 122))
       out += ch.to_lower
       prev_dash = false
     elif (not prev_dash) and (not out.is_empty)
       out += "-"
       prev_dash = true
-  _ts20 = _ben_trim_end_matches (_ben_trim_start_matches out "-") "-"
-  mut trimmed = "$_ts20"
+  ts_val = _ben_trim_end_matches (_ben_trim_start_matches out "-") "-"
+  mut trimmed = "$ts_val"
   if trimmed.is_empty
     "item"
   else
@@ -507,48 +485,23 @@ pub def slugify input:String -> String
 
 def parse_hhmm s:String -> (u32, u32)
   mut parts = s.trim.split ":"
-  _mn21 = (parts.next.and_then (fn (x) = x.parse[u32].ok)) ?? 2
-  _mn22 = 23
-  mut h = if (_mn21 < _mn22) == true then _mn21 else _mn22
-  _mn23 = (parts.next.and_then (fn (x) = x.parse[u32].ok)) ?? 0
-  _mn24 = 59
-  mut m = if (_mn23 < _mn24) == true then _mn23 else _mn24
+  min_val = (parts.next.and_then (fn (x) = x.parse[u32].ok)) ?? 2
+  min_val_2 = 23
+  mut h = if (min_val < min_val_2) == true then min_val else min_val_2
+  min_val_3 = (parts.next.and_then (fn (x) = x.parse[u32].ok)) ?? 0
+  min_val_4 = 59
+  mut m = if (min_val_3 < min_val_4) == true then min_val_3 else min_val_4
   (h, m)
 
 def normalize_weekday s:String -> String
-  _mv28 = do
-    _ms25 = s.trim.to_lower.get 0..3
-    mut _mf26 = false
-    mut _mres27: Option[String] = None
-    if not _mf26
-      if ((_ms25.is_some) and ((_ms25.unwrap) == "mon"))
-        _mf26 = true
-        _mres27 = Some ("Mon")
-    if not _mf26
-      if ((_ms25.is_some) and ((_ms25.unwrap) == "tue"))
-        _mf26 = true
-        _mres27 = Some ("Tue")
-    if not _mf26
-      if ((_ms25.is_some) and ((_ms25.unwrap) == "wed"))
-        _mf26 = true
-        _mres27 = Some ("Wed")
-    if not _mf26
-      if ((_ms25.is_some) and ((_ms25.unwrap) == "thu"))
-        _mf26 = true
-        _mres27 = Some ("Thu")
-    if not _mf26
-      if ((_ms25.is_some) and ((_ms25.unwrap) == "fri"))
-        _mf26 = true
-        _mres27 = Some ("Fri")
-    if not _mf26
-      if ((_ms25.is_some) and ((_ms25.unwrap) == "sat"))
-        _mf26 = true
-        _mres27 = Some ("Sat")
-    if not _mf26
-      _mf26 = true
-      _mres27 = Some ("Sun")
-    _mres27.unwrap
-  _mv28
+  match s.trim.to_lower.get 0..3
+    Some("mon") -> "Mon"
+    Some("tue") -> "Tue"
+    Some("wed") -> "Wed"
+    Some("thu") -> "Thu"
+    Some("fri") -> "Fri"
+    Some("sat") -> "Sat"
+    _ -> "Sun"
 
 impl Config
   pub def load -> Result[Config, String]
@@ -581,8 +534,7 @@ impl Config
     self.save_to paths.config_file
 
   pub def save_to self path:Path -> Result[(), String]
-    if let Some(_ifb31) = Some (path.parent)
-      mut dir = _ifb31
+    if let Some(mut dir) = Some (path.parent)
       (fs.create_dir_all dir)?
     mut data = (Ok (self.to_json))?
     mut tmp = path.with_extension "json.tmp"
@@ -604,8 +556,7 @@ impl Config
       return (Err "Repository name cannot be empty.")
     if repo.uri.is_empty
       return (Err "Repository destination cannot be empty.")
-    if let Some(_ifb32) = self.repos.find (fn (r) = r.id == repo.id)
-      mut existing = _ifb32
+    if let Some(mut existing) = self.repos.find (fn (r) = r.id == repo.id)
       existing = repo
     else
       mut base = repo.id
@@ -634,8 +585,7 @@ impl Config
       return (Err "Choose a repository for this backup plan.")
     if plan.paths.is_empty
       return (Err "Add at least one folder or file to back up.")
-    if let Some(_ifb33) = self.plans.find (fn (p) = p.id == plan.id)
-      mut existing = _ifb33
+    if let Some(mut existing) = self.plans.find (fn (p) = p.id == plan.id)
       existing = plan
     else
       mut base = plan.id
@@ -665,8 +615,7 @@ impl Config
       return (Err "Source subvolume path cannot be empty.")
     if plan.snapshot_dir.is_empty
       return (Err "Snapshot destination folder cannot be empty.")
-    if let Some(_ifb34) = self.btrfs_plans.find (fn (p) = p.id == plan.id)
-      mut existing = _ifb34
+    if let Some(mut existing) = self.btrfs_plans.find (fn (p) = p.id == plan.id)
       existing = plan
     else
       mut base = plan.id

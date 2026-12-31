@@ -200,19 +200,19 @@ def setup_env -> TempDir
 
 @test
 def test_schedule_and_retention_formatting -> ()
-  mut _su2 = config.Schedule.default
-  _su2.enabled = true
-  _su2.preset = "daily"
-  _su2.time = "03:15"
-  mut s = _su2
+  mut updated = config.Schedule.default
+  updated.enabled = true
+  updated.preset = "daily"
+  updated.time = "03:15"
+  mut s = updated
   assert_eq s.to_on_calendar.as_deref (Some "*-*-* 03:15:00")
   assert_eq s.human_summary "Daily at 03:15"
-  mut _su3 = config.Schedule.default
-  _su3.enabled = true
-  _su3.preset = "weekly"
-  _su3.weekday = "wed"
-  _su3.time = "22:30"
-  mut w = _su3
+  mut updated_2 = config.Schedule.default
+  updated_2.enabled = true
+  updated_2.preset = "weekly"
+  updated_2.weekday = "wed"
+  updated_2.time = "22:30"
+  mut w = updated_2
   assert_eq w.to_on_calendar.as_deref (Some "Wed *-*-* 22:30:00")
   mut ret = RetentionPolicy.default_val
   mut args = ret.to_restic_args
@@ -224,26 +224,26 @@ test "schedule_and_retention_formatting"
 
 @test
 def test_systemd_unit_generation_and_cleanup -> ()
-  _mtx4 = ENV_LOCK
-  mut _g = _mtx4.raw_lock
-  mut _held5 = true
+  lock = ENV_LOCK
+  mut _g = lock.raw_lock
+  mut lock_held = true
   defer
-    if _held5
-      _mtx4.raw_store _g
-      _mtx4.unlock
+    if lock_held
+      lock.raw_store _g
+      lock.unlock
   mut dir = setup_env
   mut cfg = Config.default_val
-  mut _su6 = config.Repo.default
-  _su6.name = "Local Test"
-  _su6.kind = "local"
-  _su6.uri = (dir.path.join "repo").to_string_lossy
-  _su6.prune_policy = config.MaintenanceSchedule { enabled: true, calendar: "Sun *-*-* 03:00:00", max_unused: "5%" }
-  mut repo = (cfg.upsert_repo _su6).unwrap
-  mut _su7 = config.Plan.default
-  _su7.name = "Docs"
-  _su7.repo_id = repo.id
-  _su7.paths = ["/tmp"]
-  (cfg.upsert_plan _su7).unwrap
+  mut updated = config.Repo.default
+  updated.name = "Local Test"
+  updated.kind = "local"
+  updated.uri = (dir.path.join "repo").to_string_lossy
+  updated.prune_policy = config.MaintenanceSchedule { enabled: true, calendar: "Sun *-*-* 03:00:00", max_unused: "5%" }
+  mut repo = (cfg.upsert_repo updated).unwrap
+  mut updated_2 = config.Plan.default
+  updated_2.name = "Docs"
+  updated_2.repo_id = repo.id
+  updated_2.paths = ["/tmp"]
+  (cfg.upsert_plan updated_2).unwrap
   mut rep = (systemd.sync_timers cfg).unwrap
   assert (rep.enabled.contains "cairn-plan-docs.timer")
   assert (rep.enabled.contains "cairn-prune-local-test.timer")
@@ -259,13 +259,13 @@ test "systemd_unit_generation_and_cleanup"
 
 @test
 def test_restic_end_to_end_backup_browse_restore_forget -> ()
-  _mtx8 = ENV_LOCK
-  mut _g = _mtx8.raw_lock
-  mut _held9 = true
+  lock = ENV_LOCK
+  mut _g = lock.raw_lock
+  mut lock_held = true
   defer
-    if _held9
-      _mtx8.raw_store _g
-      _mtx8.unlock
+    if lock_held
+      lock.raw_store _g
+      lock.unlock
   mut dir = setup_env
   mut cfg_check = Config.default_val
   if (restic.version cfg_check).is_none
@@ -276,27 +276,27 @@ def test_restic_end_to_end_backup_browse_restore_forget -> ()
   (fs.write_text (src_dir.join "nested/data.json") "{\"ok\":true}\n").unwrap
   mut repo_dir = dir.path.join "repo"
   mut cfg = Config.default_val
-  mut _su10 = config.Repo.default
-  _su10.name = "Test Repo"
-  _su10.kind = "local"
-  _su10.uri = repo_dir.to_string_lossy
-  mut repo = (cfg.upsert_repo _su10).unwrap
+  mut updated = config.Repo.default
+  updated.name = "Test Repo"
+  updated.kind = "local"
+  updated.uri = repo_dir.to_string_lossy
+  mut repo = (cfg.upsert_repo updated).unwrap
   (secrets.save_password repo.id repo.name "test-secret-pass").unwrap
   mut pre = restic.test_repo cfg repo None
   assert (pre.ok and (not pre.initialized))
   (restic.init_repo cfg repo None).unwrap
   mut post = restic.test_repo cfg repo None
   assert (post.ok and post.initialized)
-  mut _su11 = config.Plan.default
-  _su11.name = "Sample Plan"
-  _su11.repo_id = repo.id
-  _su11.paths = [src_dir.to_string_lossy]
-  mut _su12 = config.RetentionPolicy.default
-  _su12.enabled = true
-  _su12.mode = "count"
-  _su12.keep_last = Some 5
-  _su11.retention = _su12
-  mut plan = (cfg.upsert_plan _su11).unwrap
+  mut updated_2 = config.Plan.default
+  updated_2.name = "Sample Plan"
+  updated_2.repo_id = repo.id
+  updated_2.paths = [src_dir.to_string_lossy]
+  mut updated_3 = config.RetentionPolicy.default
+  updated_3.enabled = true
+  updated_3.mode = "count"
+  updated_3.keep_last = Some 5
+  updated_2.retention = updated_3
+  mut plan = (cfg.upsert_plan updated_2).unwrap
   cfg.save.unwrap
   mut outcome = (restic.run_plan cfg plan "manual" false None).unwrap
   assert_eq outcome.status "success"
@@ -310,9 +310,9 @@ def test_restic_end_to_end_backup_browse_restore_forget -> ()
   assert (nodes.any (fn (n) = (n.name == "nested") and (n.kind == "dir")))
   mut restore_dir = dir.path.join "restored"
   (restic.restore_snapshot cfg repo snaps[0].snapshot_id restore_dir.to_string_lossy [] "manual").unwrap
-  _sp13 = src_dir
-  _pfx14 = "/"
-  mut restored_hello = (restore_dir.join (if (_sp13.starts_with _pfx14) == true then Some _sp13[_pfx14.length:] else None).unwrap).join "hello.txt"
+  text = src_dir
+  prefix_str = "/"
+  mut restored_hello = (restore_dir.join (if (text.starts_with prefix_str) == true then Some text[prefix_str.length:] else None).unwrap).join "hello.txt"
   assert_eq (fs.read_text restored_hello).unwrap "hello cairn backup\n"
   mut stats = (restic.stats_repo cfg repo).unwrap
   assert (stats.total_size > 0)
@@ -325,25 +325,25 @@ test "restic_end_to_end_backup_browse_restore_forget"
 
 @test
 def test_btrfs_retention_and_timer_generation -> ()
-  _mtx15 = ENV_LOCK
-  mut _g = _mtx15.raw_lock
-  mut _held16 = true
+  lock = ENV_LOCK
+  mut _g = lock.raw_lock
+  mut lock_held = true
   defer
-    if _held16
-      _mtx15.raw_store _g
-      _mtx15.unlock
+    if lock_held
+      lock.raw_store _g
+      lock.unlock
   mut dir = setup_env
   mut cfg = Config.default_val
-  mut _su17 = config.BtrfsPlan.default
-  _su17.name = "Home Snapshots"
-  _su17.source_subvolume = "/home"
-  _su17.snapshot_dir = "/home/.snapshots"
-  _su17.keep_last = 2
-  _su17.keep_hourly = 0
-  _su17.keep_daily = 0
-  _su17.keep_weekly = 0
-  _su17.keep_monthly = 0
-  mut bp = (cfg.upsert_btrfs_plan _su17).unwrap
+  mut updated = config.BtrfsPlan.default
+  updated.name = "Home Snapshots"
+  updated.source_subvolume = "/home"
+  updated.snapshot_dir = "/home/.snapshots"
+  updated.keep_last = 2
+  updated.keep_hourly = 0
+  updated.keep_daily = 0
+  updated.keep_weekly = 0
+  updated.keep_monthly = 0
+  mut bp = (cfg.upsert_btrfs_plan updated).unwrap
   mut rep = (systemd.sync_timers cfg).unwrap
   assert (rep.enabled.contains "cairn-btrfs-home-snapshots.timer")
   assert (dir.path.join "systemd/cairn-btrfs-home-snapshots.service").exists

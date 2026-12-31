@@ -63,12 +63,10 @@ pub struct RcloneOverview
 pub def binary override_bin:String -> String
   if not override_bin.trim.is_empty
     return override_bin.trim
-  if let Some(_ifb0) = env.get "CAIRN_RCLONE"
-    mut p = _ifb0
+  if let Some(mut p) = env.get "CAIRN_RCLONE"
     if not p.trim.is_empty
       return p
-  if let Some(_ifb1) = paths.find_bundled_tool "rclone"
-    mut bundled = _ifb1
+  if let Some(mut bundled) = paths.find_bundled_tool "rclone"
     return bundled.to_string_lossy
   "rclone"
 
@@ -82,25 +80,23 @@ pub def version override_bin:String -> Option[String]
 pub def hearth_available -> bool
   if ((env.get "DBUS_SESSION_BUS_ADDRESS").map (fn (v) = v == "disabled:")) ?? false
     return false
-  if let Ok(_ifb2) = dbus.zbus_session
-    mut c = _ifb2
+  if let Ok(mut c) = dbus.zbus_session
     if ((c.call_method (Some "org.freedesktop.DBus") "/org/freedesktop/DBus" (Some "org.freedesktop.DBus") "NameHasOwner" ("io.github.benwbooth.Accounts",)).ok.and_then (fn (r) = r.body.deserialize.ok)) == (Some true)
       return true
-    _tmp3 = fn (v)
+    helper = fn (v)
       v.any (fn (n) = n == "io.github.benwbooth.Accounts")
-    _call4 = ((c.call_method (Some "org.freedesktop.DBus") "/org/freedesktop/DBus" (Some "org.freedesktop.DBus") "ListActivatableNames" ()).ok.and_then (fn (r) = r.body.deserialize.ok)).is_some_and fn (v)
+    call_res = ((c.call_method (Some "org.freedesktop.DBus") "/org/freedesktop/DBus" (Some "org.freedesktop.DBus") "ListActivatableNames" ()).ok.and_then (fn (r) = r.body.deserialize.ok)).is_some_and fn (v)
       v.any (fn (n) = n == "io.github.benwbooth.Accounts")
-    if (_call4 and true)
+    if (call_res and true)
       return true
-  _tmp5 = fn (p)
+  helper_2 = fn (p)
     (env.split_paths p).any (fn (d) = (d.join "hearth-ipc").is_file)
   (env.get "PATH").is_some_and fn (p)
     (env.split_paths p).any (fn (d) = (d.join "hearth-ipc").is_file)
 
 ## Open Hearth's Settings › Internet Accounts › Cloud Drives wizard (Linux / Hearth).
 pub def open_hearth_cloud_drives arg:String -> bool
-  if let Ok(_ifb6) = dbus.zbus_session
-    mut c = _ifb6
+  if let Ok(mut c) = dbus.zbus_session
     if ((c.call_method (Some "io.github.benwbooth.Accounts") "/io/github/benwbooth/Accounts" (Some "io.github.benwbooth.Accounts1") "OpenSettings" (arg,)).ok.and_then (fn (m) = m.body.deserialize.ok)) == (Some true)
       return true
   ((((((process.Command.new "hearth-ipc").args ["call", "settings", "open", "accounts:$arg"]).stdin 2).stdout 2).stderr 2).status.map (fn (s) = s.success)) ?? false
@@ -112,20 +108,17 @@ def is_secret_key k:String -> bool
 
 def friendly_title rtype:String provider:Option[String] -> String
   if rtype == "s3"
-    if let Some(_ifb7) = provider
-      mut p = _ifb7
-      _mv8 = do
-        match p
-          "AWS" -> "Amazon S3"
-          "Cloudflare" -> "Cloudflare R2"
-          "Wasabi" -> "Wasabi"
-          "Backblaze" -> "Backblaze B2 (S3)"
-          "DigitalOcean" -> "DigitalOcean Spaces"
-          "Minio" -> "MinIO"
-          _ ->
-            mut other = p
-            "S3 ($other)"
-      return _mv8
+    if let Some(mut p) = provider
+      return match p
+        "AWS" -> "Amazon S3"
+        "Cloudflare" -> "Cloudflare R2"
+        "Wasabi" -> "Wasabi"
+        "Backblaze" -> "Backblaze B2 (S3)"
+        "DigitalOcean" -> "DigitalOcean Spaces"
+        "Minio" -> "MinIO"
+        _ ->
+          mut other = p
+          "S3 ($other)"
     return "S3-compatible Storage"
   match rtype
     "drive" ->
@@ -204,29 +197,21 @@ pub def list_remotes override_bin:String -> RcloneOverview
   mut hearth = hearth_available
   if (env.get "CAIRN_DEMO").is_some
     return RcloneOverview { available: true, version: ver ?? "rclone v1.76.0", hearth_available: true, remotes: [RcloneRemote { name: "b2-backups", rtype: "b2", title: "Backblaze B2", summary: "b2-eu-central", icon: icon_for_type "b2", needs_bucket: true }, RcloneRemote { name: "gdrive", rtype: "drive", title: "Google Drive", summary: "drive", icon: icon_for_type "drive", needs_bucket: false }, RcloneRemote { name: "nas-sftp", rtype: "sftp", title: "SFTP / SSH", summary: "nas.local · ben", icon: icon_for_type "sftp", needs_bucket: false }] }
-  _le9 = ver
-  if _le9.is_none
+  let Some(mut version_str) = ver else
     return RcloneOverview { available: false, version: "", hearth_available: hearth, remotes: [] }
-  mut version_str = (_le9.unwrap)
   mut out = (((process.Command.new (binary override_bin)).args ["config", "dump"]).stdin 2).output
   mut remotes = []
-  if let Ok(_ifb10) = out
-    mut o = _ifb10
+  if let Ok(mut o) = out
     if o.status.success
-      _ifl11 = json.try_parse o.stdout
-      if ((_ifl11.is_ok) and ((_ifl11.unwrap).as_object.is_some))
-        mut map = ((_ifl11.unwrap).as_object.unwrap)
-        for _for12 in map
-          mut name = _for12.0
-          mut conf = _for12.1
-          _ts13 = ((conf.get "type").as_str) ?? ""
-          mut rtype = "$_ts13"
+      if let Ok(json.Json.Object(mut map)) = json.try_parse o.stdout
+        for (mut name, mut conf) in map
+          ts_val = ((conf.get "type").as_str) ?? ""
+          mut rtype = "$ts_val"
           mut provider = (conf.get "provider").as_str
           mut bits = []
           for k in SUMMARY_KEYS
             if not (is_secret_key k)
-              if let Some(_ifb14) = (conf.get k).as_str
-                mut v = _ifb14
+              if let Some(mut v) = (conf.get k).as_str
                 if not v.is_empty
                   bits.push "$v"
           bits.truncate 3
@@ -244,9 +229,7 @@ pub def list_dirs_with_env override_bin:String remote:String path:String extra_e
   mut target = if (path.is_empty) == true then "$remote:" else "$remote:$path"
   mut cmd = process.Command.new (binary override_bin)
   (cmd.args ["lsf", "--dirs-only", "--max-depth", "1", target]).stdin 2
-  for _for15 in extra_env
-    mut k = _for15.0
-    mut v = _for15.1
+  for (mut k, mut v) in extra_env
     cmd.env k v
   mut out = cmd.output?
   if not out.status.success
@@ -266,34 +249,25 @@ pub def test_remote_with_env override_bin:String remote:String extra_env:Array[(
   mut target = "$remote:"
   mut about_cmd = process.Command.new (binary override_bin)
   (about_cmd.args ["about", target, "--json"]).stdin 2
-  for _for16 in extra_env
-    mut k = _for16.0
-    mut v = _for16.1
+  for (mut k, mut v) in extra_env
     about_cmd.env k v
   mut about = about_cmd.output?
   if about.status.success
-    if let Ok(_ifb17) = json.try_parse about.stdout
-      mut v = _ifb17
-      _ifl18 = ((v.get "used").as_u64, (v.get "total").as_u64)
-      if ((_ifl18.0.is_some) and (_ifl18.1.is_some))
-        mut used = (_ifl18.0.unwrap)
-        mut total = (_ifl18.1.unwrap)
+    if let Ok(mut v) = json.try_parse about.stdout
+      if let (Some(mut used), Some(mut total)) = ((v.get "used").as_u64, (v.get "total").as_u64)
         return Ok "Connected (${human_bytes used} used of ${human_bytes total})"
-      if let Some(_ifb19) = (v.get "used").as_u64
-        mut used = _ifb19
+      if let Some(mut used) = (v.get "used").as_u64
         return Ok "Connected (${human_bytes used} used)"
     return Ok "Connected"
   mut lsf_cmd = process.Command.new (binary override_bin)
   (lsf_cmd.args ["lsf", "--dirs-only", "--max-depth", "1", target]).stdin 2
-  for _for20 in extra_env
-    mut k = _for20.0
-    mut v = _for20.1
+  for (mut k, mut v) in extra_env
     lsf_cmd.env k v
   mut lsf = lsf_cmd.output?
   if lsf.status.success
     mut n = ((str_lines lsf.stdout).filter (fn (l) = not l.trim.is_empty)).length
-    _fmt21 = if (n == 1) == true then "" else "s"
-    return Ok "Connected ($n top-level folder$_fmt21)"
+    formatted = if (n == 1) == true then "" else "s"
+    return Ok "Connected ($n top-level folder$formatted)"
   mut err = lsf.stderr
   mut msg = ((str_lines err).rev.find (fn (l) = (not l.trim.is_empty) and (not (l.contains "NOTICE")))) ?? "Remote did not respond"
   return (Err "${msg.trim}")
