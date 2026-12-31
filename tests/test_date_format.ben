@@ -7,7 +7,7 @@ import ui_core
 import ui_items
 import ui_js
 import ui_scene
-import qml.qml_registry
+import ui.qml_registry
 
 struct TestState
   passed: i64 = 0
@@ -27,7 +27,7 @@ def check_eq inout st:TestState got:String want:String name:String -> ()
 def main -> ()
   _ = env.set_env "TZ" "America/Los_Angeles"
   ui_controls_basic.init ()
-  qml.qml_registry.register_all ()
+  ui.qml_registry.register_all ()
 
   mut st = TestState {}
 

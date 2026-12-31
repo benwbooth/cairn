@@ -10,7 +10,7 @@ import mount_browse
 import path
 import paths
 import process
-import qml.qml_registry
+import ui.qml_registry
 import single
 import string
 import ui_controls_basic
@@ -181,7 +181,7 @@ def main -> ()
 
   ui_controls_basic.init ()
   bridge.register_cairn ()
-  qml.qml_registry.register_all ()
+  ui.qml_registry.register_all ()
 
   win = ui_core.create "Main" (ui_core.root_ctx ()) -1
   ui_items.polish_all
