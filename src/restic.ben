@@ -438,7 +438,7 @@ pub def run_plan cfg:Config plan:Plan trigger:String dry_run:bool on_progress:Op
   mut total_bytes: u64 = 0
   mut summary_json = ""
   mut had_file_errors = false
-  mut last_write = (os_monotonic_ms ()) - (1 * 1000)
+  mut last_write = os_monotonic_ms - (1 * 1000)
   if let Some(mut stdout) = child.stdout.take
     while true
       mut raw_line = ""
@@ -463,11 +463,11 @@ pub def run_plan cfg:Config plan:Plan trigger:String dry_run:bool on_progress:Op
           ts_val = ((v["current_files"].as_array.and_then (fn (a) = a.first)).and_then (fn (s) = s.as_str)) ?? ""
           live_state.current_file = "$ts_val"
           live_state.updated_at = datetime.Utc.now.timestamp_millis
-          if ((os_monotonic_ms ()) - last_write) >= 200
+          if (os_monotonic_ms - last_write) >= 200
             live.write_live live_state
             if let Some(mut cb) = on_progress
               cb live_state
-            last_write = os_monotonic_ms ()
+            last_write = os_monotonic_ms
         "summary" ->
           snapshot_id = if (dry_run) == true then None else (v["snapshot_id"].as_str.map (fn (_s) = "$_s"))
           files_new = v["files_new"].as_u64 ?? 0
@@ -575,7 +575,7 @@ pub def restore_snapshot cfg:Config repo:Repo snapshot_id:String target_dir:Stri
   mut total_files: u64 = 0
   mut total_bytes: u64 = 0
   mut summary_json = ""
-  mut last_write = (os_monotonic_ms ()) - (1 * 1000)
+  mut last_write = os_monotonic_ms - (1 * 1000)
   if let Some(mut stdout) = child.stdout.take
     while true
       mut raw_line = ""
@@ -596,9 +596,9 @@ pub def restore_snapshot cfg:Config repo:Repo snapshot_id:String target_dir:Stri
           live_state.total_bytes = v["total_bytes"].as_u64 ?? 0
           live_state.seconds_elapsed = v["seconds_elapsed"].as_u64 ?? 0
           live_state.updated_at = datetime.Utc.now.timestamp_millis
-          if ((os_monotonic_ms ()) - last_write) >= 200
+          if (os_monotonic_ms - last_write) >= 200
             live.write_live live_state
-            last_write = os_monotonic_ms ()
+            last_write = os_monotonic_ms
         "summary" ->
           total_files = v["files_restored"].as_u64 ?? 0
           total_bytes = v["bytes_restored"].as_u64 ?? 0

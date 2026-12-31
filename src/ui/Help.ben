@@ -4,10 +4,10 @@ import ui_items
 import ui_js
 
 def _q_env_root -> Arc[ui_js.JsObj]
-  ui_js.new_obj ()
+  ui_js.new_obj
 
 def _q_env_new _q_p:Arc[ui_js.JsObj] -> Arc[ui_js.JsObj]
-  _q_e = ui_js.new_obj ()
+  _q_e = ui_js.new_obj
   ui_js.obj_put _q_e "@p" (ui_js.Val.Obj _q_p)
   _q_e
 
@@ -46,7 +46,7 @@ def _q_env_call _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_a
   ui_core.lookup_call _q_ctx _q_scope _q_k _q_args
 
 def _q_hdl_0 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "id" (ui_js.arg _q_args 0)
   for _q_t0 in ui_js.for_of_values (_q_env_get _q_ctx _q_scope _q_env "shortcuts")
     ui_js.obj_put _q_env "s" _q_t0
@@ -56,7 +56,7 @@ def _q_hdl_0 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_1 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "id" (ui_js.arg _q_args 0)
   ui_js.obj_put _q_env "e" (_q_env_call _q_ctx _q_scope _q_env "entry" [(_q_env_get _q_ctx _q_scope _q_env "id")])
   mut _q_t1 = (_q_env_get _q_ctx _q_scope _q_env "e")
@@ -71,7 +71,7 @@ def _q_hdl_1 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_hdl_2 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root ()
+  _q_env = _q_env_root
   ui_js.obj_put _q_env "text" (ui_js.arg _q_args 0)
   ui_js.obj_put _q_env "id" (ui_js.arg _q_args 1)
   ui_js.obj_put _q_env "k" (_q_env_call _q_ctx _q_scope _q_env "key" [(_q_env_get _q_ctx _q_scope _q_env "id")])
@@ -84,68 +84,68 @@ def _q_hdl_2 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
   ui_js.Val.Undef
 
 def _q_bind_3 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
-  _q_t4 = ui_js.new_obj ()
+  _q_env = _q_env_root
+  _q_t4 = ui_js.new_obj
   ui_js.obj_put _q_t4 "id" (ui_js.str "overview")
   ui_js.obj_put _q_t4 "group" (ui_js.str "Go")
   ui_js.obj_put _q_t4 "action" (ui_js.str "Overview dashboard")
   ui_js.obj_put _q_t4 "keys" (ui_js.arr [(ui_js.str "Ctrl+1")])
-  _q_t5 = ui_js.new_obj ()
+  _q_t5 = ui_js.new_obj
   ui_js.obj_put _q_t5 "id" (ui_js.str "activity")
   ui_js.obj_put _q_t5 "group" (ui_js.str "Go")
   ui_js.obj_put _q_t5 "action" (ui_js.str "Activity & operation history")
   ui_js.obj_put _q_t5 "keys" (ui_js.arr [(ui_js.str "Ctrl+2")])
-  _q_t6 = ui_js.new_obj ()
+  _q_t6 = ui_js.new_obj
   ui_js.obj_put _q_t6 "id" (ui_js.str "schedules")
   ui_js.obj_put _q_t6 "group" (ui_js.str "Go")
   ui_js.obj_put _q_t6 "action" (ui_js.str "Scheduled systemd timers")
   ui_js.obj_put _q_t6 "keys" (ui_js.arr [(ui_js.str "Ctrl+3")])
-  _q_t7 = ui_js.new_obj ()
+  _q_t7 = ui_js.new_obj
   ui_js.obj_put _q_t7 "id" (ui_js.str "newrepo")
   ui_js.obj_put _q_t7 "group" (ui_js.str "Backups")
   ui_js.obj_put _q_t7 "action" (ui_js.str "Add a repository…")
   ui_js.obj_put _q_t7 "keys" (ui_js.arr [(ui_js.str "Ctrl+Shift+R")])
-  _q_t8 = ui_js.new_obj ()
+  _q_t8 = ui_js.new_obj
   ui_js.obj_put _q_t8 "id" (ui_js.str "newplan")
   ui_js.obj_put _q_t8 "group" (ui_js.str "Backups")
   ui_js.obj_put _q_t8 "action" (ui_js.str "Add a backup plan…")
   ui_js.obj_put _q_t8 "keys" (ui_js.arr [(ui_js.str "Ctrl+N")])
-  _q_t9 = ui_js.new_obj ()
+  _q_t9 = ui_js.new_obj
   ui_js.obj_put _q_t9 "id" (ui_js.str "backupnow")
   ui_js.obj_put _q_t9 "group" (ui_js.str "Backups")
   ui_js.obj_put _q_t9 "action" (ui_js.str "Run selected plan now")
   ui_js.obj_put _q_t9 "keys" (ui_js.arr [(ui_js.str "Ctrl+B")])
-  _q_t10 = ui_js.new_obj ()
+  _q_t10 = ui_js.new_obj
   ui_js.obj_put _q_t10 "id" (ui_js.str "refresh")
   ui_js.obj_put _q_t10 "group" (ui_js.str "Backups")
   ui_js.obj_put _q_t10 "action" (ui_js.str "Refresh status & snapshots")
   ui_js.obj_put _q_t10 "keys" (ui_js.arr [(ui_js.str "F5"), (ui_js.str "Ctrl+R")])
-  _q_t11 = ui_js.new_obj ()
+  _q_t11 = ui_js.new_obj
   ui_js.obj_put _q_t11 "id" (ui_js.str "synctimers")
   ui_js.obj_put _q_t11 "group" (ui_js.str "Backups")
   ui_js.obj_put _q_t11 "action" (ui_js.str "Sync systemd --user timers")
   ui_js.obj_put _q_t11 "keys" (ui_js.arr [(ui_js.str "Ctrl+Shift+T")])
-  _q_t12 = ui_js.new_obj ()
+  _q_t12 = ui_js.new_obj
   ui_js.obj_put _q_t12 "id" (ui_js.str "settings")
   ui_js.obj_put _q_t12 "group" (ui_js.str "Cairn")
   ui_js.obj_put _q_t12 "action" (ui_js.str "Settings")
   ui_js.obj_put _q_t12 "keys" (ui_js.arr [(ui_js.str "Ctrl+,")])
-  _q_t13 = ui_js.new_obj ()
+  _q_t13 = ui_js.new_obj
   ui_js.obj_put _q_t13 "id" (ui_js.str "sidebar")
   ui_js.obj_put _q_t13 "group" (ui_js.str "Cairn")
   ui_js.obj_put _q_t13 "action" (ui_js.str "Show or hide sidebar")
   ui_js.obj_put _q_t13 "keys" (ui_js.arr [(ui_js.str "Ctrl+Alt+S")])
-  _q_t14 = ui_js.new_obj ()
+  _q_t14 = ui_js.new_obj
   ui_js.obj_put _q_t14 "id" (ui_js.str "quit")
   ui_js.obj_put _q_t14 "group" (ui_js.str "Cairn")
   ui_js.obj_put _q_t14 "action" (ui_js.str "Quit Cairn")
   ui_js.obj_put _q_t14 "keys" (ui_js.arr [(ui_js.str "Ctrl+Q")])
-  _q_t15 = ui_js.new_obj ()
+  _q_t15 = ui_js.new_obj
   ui_js.obj_put _q_t15 "id" (ui_js.str "help")
   ui_js.obj_put _q_t15 "group" (ui_js.str "Help")
   ui_js.obj_put _q_t15 "action" (ui_js.str "Cairn Help")
   ui_js.obj_put _q_t15 "keys" (ui_js.arr [(ui_js.str "F1")])
-  _q_t16 = ui_js.new_obj ()
+  _q_t16 = ui_js.new_obj
   ui_js.obj_put _q_t16 "id" (ui_js.str "shortcutlist")
   ui_js.obj_put _q_t16 "group" (ui_js.str "Help")
   ui_js.obj_put _q_t16 "action" (ui_js.str "Keyboard shortcuts")
@@ -153,26 +153,26 @@ def _q_bind_3 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
   (ui_js.arr [(ui_js.Val.Obj _q_t4), (ui_js.Val.Obj _q_t5), (ui_js.Val.Obj _q_t6), (ui_js.Val.Obj _q_t7), (ui_js.Val.Obj _q_t8), (ui_js.Val.Obj _q_t9), (ui_js.Val.Obj _q_t10), (ui_js.Val.Obj _q_t11), (ui_js.Val.Obj _q_t12), (ui_js.Val.Obj _q_t13), (ui_js.Val.Obj _q_t14), (ui_js.Val.Obj _q_t15), (ui_js.Val.Obj _q_t16)])
 
 def _q_bind_4 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root ()
-  _q_t17 = ui_js.new_obj ()
+  _q_env = _q_env_root
+  _q_t17 = ui_js.new_obj
   ui_js.obj_put _q_t17 "title" (ui_js.str "What Cairn does")
   ui_js.obj_put _q_t17 "body" (ui_js.str "Cairn is a native backup manager built on restic, Hearth's rclone Cloud Drives, and systemd user timers.\n• Repositories store encrypted, deduplicated snapshots locally, on SFTP/S3/B2/REST servers, or on any cloud drive configured in Hearth.\n• Backup Plans define which folders to back up, what to exclude, how often systemd should run them, and how many snapshots to retain.\n• Scheduled backups run directly through systemd --user timers — zero idle memory when the window is closed, and live progress appears automatically if you open Cairn while a backup is running.")
-  _q_t18 = ui_js.new_obj ()
+  _q_t18 = ui_js.new_obj
   ui_js.obj_put _q_t18 "title" (ui_js.str "Using Hearth Cloud Drives (rclone)")
   ui_js.obj_put _q_t18 "body" (ui_js.str "Every cloud drive you set up in Hearth (Settings › Internet Accounts › Cloud Drives) is stored in rclone's shared config and shows up automatically when you add a Repository in Cairn.\n1. Click Add Repository and keep Hearth Cloud Drive selected.\n2. Pick a configured cloud drive (Google Drive, Backblaze B2, Cloudflare R2, S3, SFTP, OneDrive, Dropbox, WebDAV, and ~70 more) or click Add Cloud Drive in Hearth Settings… to walk through Hearth's guided wizard.\n3. Pick or type a destination folder (for example Backups/cairn) and set a strong repository password.\n4. Click Test Connection and Save & Initialize.")
-  _q_t19 = ui_js.new_obj ()
+  _q_t19 = ui_js.new_obj
   ui_js.obj_put _q_t19 "title" (ui_js.str "Repository passwords & recovery")
   ui_js.obj_put _q_t19 "body" (ui_js.str "Restic encrypts every chunk of your backups before leaving this computer. By default Cairn stores your repository password in Hearth's Secret Service keyring (oo7) so scheduled systemd backups can unlock it automatically while logged in.\nIMPORTANT: Always keep a copy of each repository password in your password manager (such as Latch) or printed safely offline. Without the password, encrypted backups cannot be restored.")
-  _q_t20 = ui_js.new_obj ()
+  _q_t20 = ui_js.new_obj
   ui_js.obj_put _q_t20 "title" (ui_js.str "Scheduled backups with systemd timers")
   ui_js.obj_put _q_t20 "body" (ui_js.str "Whenever you save a backup plan or repository maintenance schedule, Cairn writes standard unit files into ~/.config/systemd/user/ and enables them with systemctl --user:\n• cairn-plan-<id>.timer & .service — runs `cairn run --scheduled <id>` at idle I/O and low CPU priority.\n• cairn-prune-<repo>.timer & .service — reclaims unused space on your schedule.\n• cairn-check-<repo>.timer & .service — verifies repository integrity.\nWith Persistent catch-up enabled, if your computer was asleep or powered off during a scheduled window, systemd runs the missed backup shortly after you wake or log in.")
-  _q_t21 = ui_js.new_obj ()
+  _q_t21 = ui_js.new_obj
   ui_js.obj_put _q_t21 "title" (ui_js.str "Repository maintenance: prune, check and locks")
   ui_js.obj_put _q_t21 "body" (ui_js.str "Edit a repository to schedule its maintenance:\n• Scheduled Prune removes data no snapshot needs any more (after a plan's retention has forgotten old snapshots). The percentage is how much unused space to allow before repacking: higher saves cloud traffic, lower saves space.\n• Scheduled Check verifies the repository; the percentage is how much of the backed-up data each check downloads and reads (a different part each time).\n• Remove stale locks clears locks left by a crashed run before each operation. Turn it off if another computer backs up to the same repository at the same time.\n• Extra restic flags apply to every command for that repository.\nA repository's password can come from the keyring or from a file (Password: File), for example one shared with another tool.")
-  _q_t22 = ui_js.new_obj ()
+  _q_t22 = ui_js.new_obj
   ui_js.obj_put _q_t22 "title" (ui_js.str "Browsing snapshots & restoring files")
   ui_js.obj_put _q_t22 "body" (ui_js.str "Open any Repository or Plan and click Browse & Restore on any snapshot. You can navigate folders inside the snapshot, tick specific files or folders (or leave everything unticked to restore the whole snapshot), choose a destination folder, and restore without touching your current files.")
-  _q_t23 = ui_js.new_obj ()
+  _q_t23 = ui_js.new_obj
   ui_js.obj_put _q_t23 "title" (ui_js.str "Command line usage")
   ui_js.obj_put _q_t23 "body" (ui_js.str "Cairn is a full CLI as well as a Qt app:\n  cairn status                  Overview of repos, plans, and timers\n  cairn run <plan-id>           Run a backup plan now\n  cairn snapshots <repo-id>     List snapshots\n  cairn ls <repo> <snap> [dir]  List files inside a snapshot\n  cairn restore <r> <s> --target DIR   Restore files\n  cairn timers sync             Regenerate and enable systemd --user timers\n  cairn restic <repo> -- <args> Run any raw restic command with credentials\n  cairn --help                  Full command reference")
   (ui_js.arr [(ui_js.Val.Obj _q_t17), (ui_js.Val.Obj _q_t18), (ui_js.Val.Obj _q_t19), (ui_js.Val.Obj _q_t20), (ui_js.Val.Obj _q_t21), (ui_js.Val.Obj _q_t22), (ui_js.Val.Obj _q_t23)])
@@ -186,13 +186,15 @@ def build_Help _q_req:ui_core.BuildReq -> i64
   ui_core.declare_method _q_o0 "entry" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_0 _q_ctx _q_o0 _q_call.args)
   ui_core.declare_method _q_o0 "key" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_1 _q_ctx _q_o0 _q_call.args)
   ui_core.declare_method _q_o0 "tip" (fn (_q_call:ui_js.Call) -> ui_js.Val = _q_hdl_2 _q_ctx _q_o0 _q_call.args)
-  ui_core.defer_bindings_begin ()
+  ui_core.defer_bindings_begin
   ui_core.bind _q_o0 "shortcuts" (fn () -> ui_js.Val = _q_bind_3 _q_ctx _q_o0)
   ui_core.bind _q_o0 "topics" (fn () -> ui_js.Val = _q_bind_4 _q_ctx _q_o0)
-  ui_core.defer_bindings_end ()
+  ui_core.defer_bindings_end
   _q_o0
 
 pub def register -> ()
-  ui_items.init ()
-  _q_s = build_Help (ui_core.BuildReq { ctx: ui_core.root_ctx (), parent: -1, into: -1 })
+  ui_items.init
+  ui_core.begin_create
+  _q_s = build_Help (ui_core.BuildReq { ctx: ui_core.root_ctx, parent: -1, into: -1 })
   ui_core.register_singleton "Help" _q_s
+  ui_core.end_create

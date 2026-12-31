@@ -54,56 +54,56 @@ import Help
 import Theme
 
 pub def register_all -> ()
-  ActivityView.register ()
-  AppMenu.register ()
-  BtrfsSheet.register ()
-  BtrfsView.register ()
-  BusyDots.register ()
-  ChromeButtons.register ()
-  ChromeResizeEdges.register ()
-  ChromeTitleArea.register ()
-  ConfirmSheet.register ()
-  ConsoleSheet.register ()
-  EmptyState.register ()
-  GButton.register ()
-  GCheck.register ()
-  GCombo.register ()
-  GField.register ()
-  GIcon.register ()
-  GLabel.register ()
-  GScrollBar.register ()
-  GSwitch.register ()
-  GTip.register ()
-  GlassMenu.register ()
-  GlassPanel.register ()
-  HelpWindow.register ()
-  Kinetic.register ()
-  KineticWheel.register ()
-  MacComboBox.register ()
-  MacComboItem.register ()
-  MacComboPopup.register ()
-  MacMenu.register ()
-  MacMenuBackground.register ()
-  MacMenuButton.register ()
-  MacMenuIcon.register ()
-  MacMenuItem.register ()
-  MacMenuSeparator.register ()
-  MacMenuStyle.register ()
-  Main.register ()
-  OpLogSheet.register ()
-  OverviewView.register ()
-  PlanSheet.register ()
-  PlanView.register ()
-  PushButton.register ()
-  RepoSheet.register ()
-  RepoView.register ()
-  SchedulesView.register ()
-  Segmented.register ()
-  SettingsSheet.register ()
-  Sheet.register ()
-  Sidebar.register ()
-  SnapshotBrowserSheet.register ()
-  Toast.register ()
-  Async.register ()
-  Help.register ()
-  Theme.register ()
+  ActivityView.register
+  AppMenu.register
+  BtrfsSheet.register
+  BtrfsView.register
+  BusyDots.register
+  ChromeButtons.register
+  ChromeResizeEdges.register
+  ChromeTitleArea.register
+  ConfirmSheet.register
+  ConsoleSheet.register
+  EmptyState.register
+  GButton.register
+  GCheck.register
+  GCombo.register
+  GField.register
+  GIcon.register
+  GLabel.register
+  GScrollBar.register
+  GSwitch.register
+  GTip.register
+  GlassMenu.register
+  GlassPanel.register
+  HelpWindow.register
+  Kinetic.register
+  KineticWheel.register
+  MacComboBox.register
+  MacComboItem.register
+  MacComboPopup.register
+  MacMenu.register
+  MacMenuBackground.register
+  MacMenuButton.register
+  MacMenuIcon.register
+  MacMenuItem.register
+  MacMenuSeparator.register
+  MacMenuStyle.register
+  Main.register
+  OpLogSheet.register
+  OverviewView.register
+  PlanSheet.register
+  PlanView.register
+  PushButton.register
+  RepoSheet.register
+  RepoView.register
+  SchedulesView.register
+  Segmented.register
+  SettingsSheet.register
+  Sheet.register
+  Sidebar.register
+  SnapshotBrowserSheet.register
+  Toast.register
+  Async.register
+  Help.register
+  Theme.register

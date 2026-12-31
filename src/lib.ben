@@ -70,7 +70,7 @@ pub def full_state_json -> Result[json.Json, String]
     while si < snaps.length
       snaps_j.push (json.parse snaps[si].to_json)
       si += 1
-    mut stats_j = json.null_val ()
+    mut stats_j = json.null_val
     if let Some(st) = stats
       stats_j = json.parse st.to_json
     repos_out.push (json.from_entries [
@@ -87,14 +87,14 @@ pub def full_state_json -> Result[json.Json, String]
     pid = "${cfg.plans[pi].id}"
     prepo = "${cfg.plans[pi].repo_id}"
     mut last = (db.last_plan_backup pid)?
-    mut timer_j = json.null_val ()
+    mut timer_j = json.null_val
     mut ti: i64 = 0
     while ti < timers.length
       if timers[ti].kind == "plan" and timers[ti].target_id == pid
         timer_j = json.parse timers[ti].to_json
         break
       ti += 1
-    mut running_j = json.null_val ()
+    mut running_j = json.null_val
     mut li: i64 = 0
     while li < live_ops.length
       if live_ops[li].plan_id == (Some pid)
@@ -102,7 +102,7 @@ pub def full_state_json -> Result[json.Json, String]
         break
       li += 1
     mut snaps = (db.list_cached_snapshots (Some prepo) (Some pid))?
-    mut last_j = json.null_val ()
+    mut last_j = json.null_val
     if let Some(lb) = last
       last_j = json.parse lb.to_json
     plans_out.push (json.from_entries [
@@ -136,7 +136,7 @@ pub def full_state_json -> Result[json.Json, String]
     while bsi < snaps.length
       snaps_j.push (json.parse snaps[bsi].to_json)
       bsi += 1
-    mut timer_j = json.null_val ()
+    mut timer_j = json.null_val
     mut bti: i64 = 0
     while bti < timers.length
       if timers[bti].kind == "btrfs" and timers[bti].target_id == bpid

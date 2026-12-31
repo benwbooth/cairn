@@ -85,7 +85,7 @@ def ensure_reaper -> ()
           if lock_held
             lock.raw_store map
             lock.unlock
-        mut expired: Array[String] = (map.filter (fn (pair) = ((os_monotonic_ms ()) - pair.1.last_used) > IDLE_TIMEOUT)).map (fn (pair) = pair.0)
+        mut expired: Array[String] = (map.filter (fn (pair) = (os_monotonic_ms - pair.1.last_used) > IDLE_TIMEOUT)).map (fn (pair) = pair.0)
         for k in expired
           rem_key = k
           rem_val = map.get rem_key
@@ -104,7 +104,7 @@ def ensure_reaper -> ()
           if lock_held
             lock.raw_store map
             lock.unlock
-        mut expired: Array[String] = (map.filter (fn (pair) = ((os_monotonic_ms ()) - pair.1.last_used) > IDLE_TIMEOUT)).map (fn (pair) = pair.0)
+        mut expired: Array[String] = (map.filter (fn (pair) = (os_monotonic_ms - pair.1.last_used) > IDLE_TIMEOUT)).map (fn (pair) = pair.0)
         for k in expired
           rem_key = k
           rem_val = map.get rem_key
@@ -126,7 +126,7 @@ def ensure_reaper -> ()
           if lock_held_2
             lock_2.raw_store map
             lock_2.unlock
-        mut expired: Array[String] = (map.filter (fn (pair) = ((os_monotonic_ms ()) - pair.1.last_used) > IDLE_TIMEOUT)).map (fn (pair) = pair.0)
+        mut expired: Array[String] = (map.filter (fn (pair) = (os_monotonic_ms - pair.1.last_used) > IDLE_TIMEOUT)).map (fn (pair) = pair.0)
         for k in expired
           rem_key_2 = k
           rem_val_2 = map.get rem_key_2
@@ -145,7 +145,7 @@ def ensure_reaper -> ()
           if lock_held_2
             lock_2.raw_store map
             lock_2.unlock
-        mut expired: Array[String] = (map.filter (fn (pair) = ((os_monotonic_ms ()) - pair.1.last_used) > IDLE_TIMEOUT)).map (fn (pair) = pair.0)
+        mut expired: Array[String] = (map.filter (fn (pair) = (os_monotonic_ms - pair.1.last_used) > IDLE_TIMEOUT)).map (fn (pair) = pair.0)
         for k in expired
           rem_key_2 = k
           rem_val_2 = map.get rem_key_2
@@ -201,7 +201,7 @@ pub def ensure_mounted cfg:Config repo:Repo -> Result[Path, String]
   if let Some(mut entry) = map.get_mut repo.id
     mut alive = entry.child.try_wait.ok.flatten.is_none
     if alive and (entry.mount_point.join "ids").is_dir
-      entry.last_used = os_monotonic_ms ()
+      entry.last_used = os_monotonic_ms
       return Ok entry.mount_point
     rem_key = repo.id
     rem_val = map.get rem_key
@@ -225,7 +225,7 @@ pub def ensure_mounted cfg:Config repo:Repo -> Result[Path, String]
   if let Some(mut entry) = map.get_mut repo.id
     mut alive = entry.child.try_wait.ok.flatten.is_none
     if alive and (entry.mount_point.join "ids").is_dir
-      entry.last_used = os_monotonic_ms ()
+      entry.last_used = os_monotonic_ms
       return Ok entry.mount_point
     rem_key_2 = repo.id
     rem_val_2 = map.get rem_key_2
@@ -239,8 +239,8 @@ pub def ensure_mounted cfg:Config repo:Repo -> Result[Path, String]
   mut (cmd, hearth_guard) = (restic.build_command cfg repo pw)?
   (((cmd.args ["mount", "--no-lock", "--path-template", "ids/%I", "--path-template", "ids/%i"]).arg mp).stdout 2).stderr 1
   mut child = cmd.spawn?
-  mut deadline = (os_monotonic_ms ()) + (20 * 1000)
-  while (os_monotonic_ms ()) < deadline
+  mut deadline = os_monotonic_ms + (20 * 1000)
+  while os_monotonic_ms < deadline
     if let Ok(Some(mut _status)) = child.try_wait
       mut err_s = ""
       if let Some(mut se) = child.stderr.take
@@ -256,7 +256,7 @@ pub def ensure_mounted cfg:Config repo:Repo -> Result[Path, String]
         if lock_held_4
           lock_4.raw_store map
           lock_4.unlock
-      map.insert repo.id (MountEntry { mount_point: mp, child: child, _hearth_guard: hearth_guard, last_used: os_monotonic_ms () })
+      map.insert repo.id (MountEntry { mount_point: mp, child: child, _hearth_guard: hearth_guard, last_used: os_monotonic_ms })
       return Ok mp
     sync.sleep_ms 80
   child.kill

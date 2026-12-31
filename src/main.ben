@@ -50,7 +50,7 @@ def _setup_icons -> ()
   if not (env.get_env_or "CAIRN_ICONS" "").is_empty
     return ()
   mut cand_dirs: Array[Path] = [Path "${(env.get "CARGO_MANIFEST_DIR") ?? "/home/ben/src/cairn"}/icons"]
-  if let Ok(exe_p) = env.current_exe ()
+  if let Ok(exe_p) = env.current_exe
     cand_dirs.push (((exe_p.parent).parent).join "share/cairn/icons")
   cand_dirs.push (Path "/run/current-system/sw/share/cairn/icons")
   for d in cand_dirs
@@ -155,7 +155,7 @@ def main -> ()
   if not open_id.is_empty
     env.set_env "CAIRN_OPEN_ID" open_id
 
-  _setup_icons ()
+  _setup_icons
 
   has_shot = (not (env.get_env_or "CAIRN_SCREENSHOT" "").is_empty) or (not (env.get_env_or "BENUI_SCREENSHOT" "").is_empty)
   has_test = (not (env.get_env_or "CAIRN_TEST" "").is_empty) or (not (env.get_env_or "UIPROBE_SCRIPT" "").is_empty)
@@ -179,13 +179,13 @@ def main -> ()
       app = v["appearance"]
       env.set_env "CAIRN_HEARTH" "$app"
 
-  ui_controls_basic.init ()
-  bridge.register_cairn ()
-  ui.qml_registry.register_all ()
+  ui_controls_basic.init
+  bridge.register_cairn
+  ui.qml_registry.register_all
 
-  win = ui_core.create "Main" (ui_core.root_ctx ()) -1
+  win = ui_core.create "Main" ui_core.root_ctx -1
   ui_items.polish_all
-  bridge.pump ()
+  bridge.pump
   ui_items.polish_all
 
   if headless
@@ -198,7 +198,7 @@ def main -> ()
         py = ((xy.1 as f64) * win_h) / (tui_rows as f64)
         ui_scene.dispatch_click win px py
         ui_items.polish_all
-        bridge.pump ()
+        bridge.pump
         ui_items.polish_all
     mut lines: Array[String] = []
     _collect_visible_text win lines
@@ -206,12 +206,12 @@ def main -> ()
     mount_browse.unmount_all
     return ()
 
-  pump_timer = ui_core.create "Timer" (ui_core.root_ctx ()) win
+  pump_timer = ui_core.create "Timer" ui_core.root_ctx win
   ui_core.write_raw pump_timer "interval" (ui_js.num 100.0)
   ui_core.write_raw pump_timer "repeat" (ui_js.bool true)
   ui_core.write_raw pump_timer "running" (ui_js.bool true)
   _ = ui_core.connect pump_timer "triggered" (fn (_a:Array[ui_js.Val]) -> ui_js.Val
-    bridge.pump ()
+    bridge.pump
     ui_js.Val.Undef
   ) false
 

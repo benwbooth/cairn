@@ -96,7 +96,7 @@ def collect_nodes item:i64 parent_id:i64 ox:f64 oy:f64 inout seen:Dict[i64, bool
       collect_nodes k item ix iy seen out
 
 def snapshot_tree win:i64 -> Array[RectNode]
-  mut seen: Dict[i64, bool] = Dict.new ()
+  mut seen: Dict[i64, bool] = Dict.new
   mut out: Array[RectNode] = []
   ci = ui_core.peek_ref win "contentItem"
   if ci >= 0 and ui_core.alive ci
@@ -293,11 +293,11 @@ def verify_size inout st:TestState win:i64 win_w:f64 win_h:f64 tag:String -> ()
 
 def main -> ()
   _ = env.set_env "TZ" "America/Los_Angeles"
-  ui_controls_basic.init ()
-  register_mock_cairn (demo_status_json ())
-  ui.qml_registry.register_all ()
+  ui_controls_basic.init
+  register_mock_cairn demo_status_json
+  ui.qml_registry.register_all
 
-  win = ui_core.create "Main" (ui_core.root_ctx ()) -1
+  win = ui_core.create "Main" ui_core.root_ctx -1
   ui_items.polish_all
 
   mut st = TestState {}

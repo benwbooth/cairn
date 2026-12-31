@@ -4,7 +4,7 @@ import path
 import libc
 
 pub def home_dir -> Path
-  if ((((env.get "HOME").or_else (fn () = env.get "USERPROFILE")).map (fn (_p) = Path _p)).is_some) == true then (((env.get "HOME").or_else (fn () = env.get "USERPROFILE")).map (fn (_p) = Path _p)).unwrap else (env.temp_dir ())
+  if ((((env.get "HOME").or_else (fn () = env.get "USERPROFILE")).map (fn (_p) = Path _p)).is_some) == true then (((env.get "HOME").or_else (fn () = env.get "USERPROFILE")).map (fn (_p) = Path _p)).unwrap else env.temp_dir
 
 pub def config_home -> Path
   (((env.get "XDG_CONFIG_HOME").filter (fn (v) = not v.is_empty)).map (fn (_p) = Path _p)) ?? (home_dir.join ".config")

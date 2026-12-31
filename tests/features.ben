@@ -255,15 +255,15 @@ def assert_clean_run pr:ProbeResult baseline_js:Array[String] check_baseline:boo
 
 def load_json_file file_path:String -> json.Json
   if not (fs.path_exists file_path)
-    return json.null_val ()
+    return json.null_val
   raw = (fs.read_text file_path) ?? ""
   if raw.is_empty
-    return json.null_val ()
+    return json.null_val
   json.parse raw
 
 def dump_root dump:json.Json -> json.Json
   if (not dump.is_array) or dump.length == 0
-    return json.null_val ()
+    return json.null_val
   (dump.at 0).g "root"
 
 def walk_tree_rec node:json.Json cur_prefix:String inout out:Array[TreeNode] -> ()
@@ -543,7 +543,7 @@ def run_cli_tests binary:String inout tr:TestRunner td:String -> ()
   ## 2. Isolated demo CLI status --json validation
   c_iso = build_isolated_cmd binary ["status", "--json"] td 30 "" true "" ""
   r_iso = exec_cmd c_iso
-  snap = if r_iso.rc == 0 then json.parse r_iso.stdout else json.null_val ()
+  snap = if r_iso.rc == 0 then json.parse r_iso.stdout else json.null_val
   repos_n = (snap.arr "repos").length
   plans_n = (snap.arr "plans").length
   btrfs_n = (snap.arr "btrfs_plans").length
@@ -970,7 +970,7 @@ def run_gui_tests binary:String inout tr:TestRunner td:String -> ()
     record tr "Window close (ChromeButtons ×)" false "ChromeButtons close button not found"
 
 def main -> ()
-  binary = resolve_binary ()
+  binary = resolve_binary
   if binary.is_empty
     print "[FAIL] Cairn binary not found (checked CAIRN_BIN, ~/.local/bin/cairn, /home/ben/src/cairn/out/cairn)"
     process.exit 1

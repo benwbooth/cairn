@@ -24,7 +24,7 @@ static mut G_HAD_LIVE: Array[bool] = []
 static mut G_CFG_MTIME: Array[i64] = []
 static mut G_DB_MTIME: Array[i64] = []
 static mut G_STARTED: Array[bool] = []
-static mut G_OBJ_TO_IDX: Dict[i64, i64] = Dict.new ()
+static mut G_OBJ_TO_IDX: Dict[i64, i64] = Dict.new
 static mut G_SINGLE: Array[single.SingleInstance] = []
 static mut G_REGISTERED: bool = false
 static mut G_TICK_COUNT: i64 = 0
@@ -157,14 +157,14 @@ def cn_set_icon_theme r:ui_js.HostReq -> ui_js.Val
       low == "dark" or low == "breeze-dark" or low == "true" or low == "1"
     _ -> ui_js.truthy arg0
   if ui_canvas.set_icon_theme_dark is_dark
-    ui_core.mark_dirty ()
+    ui_core.mark_dirty
   ui_js.Val.Undef
 
 def cn_grab_windows r:ui_js.HostReq -> ui_js.Val
   out_path = ui_js.to_str (ui_js.arg r.args 0)
   if out_path.is_empty
     return ui_js.Val.Undef
-  wins = ui_scene.visible_windows ()
+  wins = ui_scene.visible_windows
   mut w: i64 = -1
   if wins.length > 0
     w = wins[0]
