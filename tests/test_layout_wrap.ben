@@ -48,7 +48,9 @@ def abs_f64 v:f64 -> f64
 def register_mock_cairn status_json:String -> ()
   ui_core.register_type "Cairn" "QtObject" false [
     ui_core.prop "statusJson" "string" (ui_js.str status_json),
-    ui_core.prop "liveJson" "string" (ui_js.str "[]")
+    ui_core.prop "liveJson" "string" (ui_js.str "[]"),
+    ui_core.prop "initialSidebarShown" "bool" (ui_js.bool true),
+    ui_core.prop "initialSidebarWidth" "int" (ui_js.num 0.0)
   ]
   ui_core.type_signal "Cairn" "asyncReply" ["key", "json"]
   ui_core.type_signal "Cairn" "activateRequested" ["json"]
@@ -67,6 +69,7 @@ def register_mock_cairn status_json:String -> ()
   )
   ui_core.native_method "Cairn" "setIconTheme" noop
   ui_core.native_method "Cairn" "grabWindows" noop
+  ui_core.native_method "Cairn" "saveSidebarState" noop
 
 def collect_nodes item:i64 parent_id:i64 ox:f64 oy:f64 inout seen:Dict[i64, bool] inout out:Array[RectNode] -> ()
   if item < 0 or not (ui_core.alive item)

@@ -637,27 +637,27 @@ def run_gui_tests binary:String inout tr:TestRunner td:String -> ()
   mut collapse_btn = Point { found: false, x: 0, y: 0 }
   for entry in (find_nodes_by_type init_dump "GButton")
     pt = node_center entry.node
-    if pt.x > 170 and pt.x < 235 and pt.y < 50
+    if pt.x > 255 and pt.x < 330 and pt.y < 60
       collapse_btn = pt
       break
 
   if collapse_btn.found
     nav_script.push "click ${collapse_btn.x} ${collapse_btn.y}"
-    nav_script.push "wait 120"
+    nav_script.push "wait 300"
     nav_script.push "paint"
     nav_script.push "dump sidebar_hidden"
-    nav_script.push "click 24 22"
-    nav_script.push "wait 120"
+    nav_script.push "click 26 29"
+    nav_script.push "wait 300"
     nav_script.push "paint"
     nav_script.push "dump sidebar_shown"
     nav_script.push "quit"
   else
     nav_script.push "key S Ctrl+Alt"
-    nav_script.push "wait 120"
+    nav_script.push "wait 300"
     nav_script.push "paint"
     nav_script.push "dump sidebar_hidden"
     nav_script.push "key S Ctrl+Alt"
-    nav_script.push "wait 120"
+    nav_script.push "wait 300"
     nav_script.push "paint"
     nav_script.push "dump sidebar_shown"
     nav_script.push "quit"
@@ -968,6 +968,56 @@ def run_gui_tests binary:String inout tr:TestRunner td:String -> ()
     record tr "Window close (ChromeButtons ×)" err_cl.is_empty (if not err_cl.is_empty then err_cl else "clicked (${close_pt.x},${close_pt.y})")
   else
     record tr "Window close (ChromeButtons ×)" false "ChromeButtons close button not found"
+
+  ## Pass 8: Sidebar drag-to-resize, double-click reset, and restart persistence
+  sb_td = "$td/pass8_sidebar"
+  p_sb1 = run_probe binary [
+    "wait 300",
+    "paint",
+    "down 259 300",
+    "move 360 300",
+    "up 360 300",
+    "wait 60",
+    "paint",
+    "dump resized",
+    "dblclick 360 300",
+    "wait 60",
+    "paint",
+    "dump reset",
+    "down 259 300",
+    "move 340 300",
+    "up 340 300",
+    "wait 60",
+    "key S Ctrl+Alt",
+    "wait 300",
+    "paint",
+    "quit"
+  ] sb_td "sb_pass1"
+  err_sb1 = assert_clean_run p_sb1 baseline_js true
+  st_after_1 = load_json_file "$sb_td/cfg/cairn/session-state.json"
+  sb_w1 = (st_after_1.g "sidebarWidth").as_i64 ?? 0
+  sb_s1 = (st_after_1.g "sidebarShown").as_bool ?? true
+  resized_sb = find_nodes_by_type (load_json_file "${p_sb1.out_dir}/resized.json") "Sidebar"
+  reset_sb = find_nodes_by_type (load_json_file "${p_sb1.out_dir}/reset.json") "Sidebar"
+  resized_w = if not resized_sb.is_empty then round_i64 (resized_sb[0].node.f "w") else 0
+  reset_w = if not reset_sb.is_empty then round_i64 (reset_sb[0].node.f "w") else 0
+  record tr "Sidebar drag-to-resize & double-click reset" (err_sb1.is_empty and resized_w >= 355 and resized_w <= 365 and reset_w >= 255 and reset_w <= 263) (if not err_sb1.is_empty then err_sb1 else "resized_w=$resized_w, reset_w=$reset_w")
+
+  p_sb2 = run_probe binary [
+    "paint",
+    "dump restored_closed",
+    "key S Ctrl+Alt",
+    "wait 300",
+    "paint",
+    "dump restored_open",
+    "quit"
+  ] sb_td "sb_pass2"
+  err_sb2 = assert_clean_run p_sb2 baseline_js true
+  rc_texts = visible_texts (load_json_file "${p_sb2.out_dir}/restored_closed.json")
+  ro_sb = find_nodes_by_type (load_json_file "${p_sb2.out_dir}/restored_open.json") "Sidebar"
+  ro_w = if not ro_sb.is_empty then round_i64 (ro_sb[0].node.f "w") else 0
+  ok_persist = err_sb1.is_empty and err_sb2.is_empty and (not sb_s1) and sb_w1 == 340 and (not (array_contains rc_texts "Schedules")) and ro_w >= 335 and ro_w <= 345
+  record tr "Sidebar persistence across restart (sidebarShown + sidebarWidth)" ok_persist (if not err_sb2.is_empty then err_sb2 else "saved=($sb_s1,$sb_w1), frame0_hidden=${not (array_contains rc_texts "Schedules")}, reopened_w=$ro_w")
 
 def main -> ()
   binary = resolve_binary

@@ -50,7 +50,33 @@ ApplicationWindow {
 
     property string page: "overview"    // overview | activity | schedules | plan | repo | btrfs
     property string selectedId: ""
-    property bool sidebarShown: true
+    property bool _sidebarReady: false
+    property bool sidebarShown: cairn.initialSidebarShown !== false
+    property int sidebarWidth: {
+        const defW = Math.round(230 * Theme.pt)
+        const minW = Math.round(170 * Theme.pt)
+        const maxW = Math.round(420 * Theme.pt)
+        const saved = cairn.initialSidebarWidth || 0
+        return saved > 0 ? Math.max(minW, Math.min(maxW, saved)) : defW
+    }
+    property real sidebarReveal: win.sidebarShown ? 1.0 : 0.0
+    Behavior on sidebarReveal {
+        enabled: win._sidebarReady && !Theme.reduceMotion
+        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+    }
+    function persistSidebarState() {
+        if (cairn.saveSidebarState) cairn.saveSidebarState(win.sidebarShown, Math.round(win.sidebarWidth))
+    }
+    function toggleSidebar() {
+        win.sidebarShown = !win.sidebarShown
+        win.persistSidebarState()
+    }
+    onWidthChanged: {
+        if (win.width <= 0) return
+        const minW = Math.round(170 * Theme.pt)
+        const maxW = Math.max(minW, Math.min(Math.round(420 * Theme.pt), Math.round(win.width * 0.45)))
+        if (win.sidebarWidth > maxW) win.sidebarWidth = maxW
+    }
     readonly property bool anySheet: repoSheet.visible || planSheet.visible || btrfsSheet.visible || browserSheet.visible || consoleSheet.visible || opLogSheet.visible || settingsSheet.visible || helpWindow.visible || confirm.visible
 
     Binding { target: Theme; property: "mode"; value: win.appSettings.appearance || "auto" }
@@ -62,6 +88,7 @@ ApplicationWindow {
         if (initPage !== "") win.go(initPage, cairn.env("CAIRN_OPEN_ID") || "")
         cairn.setIconTheme(Theme.dark)
         cairn.start()
+        win._sidebarReady = true
         if (testing) testTimer.start()
     }
     Connections { target: Theme; function onDarkChanged() { cairn.setIconTheme(Theme.dark) } }
@@ -245,7 +272,7 @@ ApplicationWindow {
                 { id: "activity", text: "Activity", shortcut: Help.key("activity"), checkable: true, checked: win.page === "activity", icon: "view-history" },
                 { id: "schedules", text: "Schedules", shortcut: Help.key("schedules"), checkable: true, checked: win.page === "schedules", icon: "clock" },
                 { separator: true },
-                { id: "sidebar", text: "Show Sidebar", shortcut: Help.key("sidebar"), checkable: true, checked: win.sidebarShown, icon: "view-sidetree" }
+                { id: "sidebar", text: "Show Sidebar", shortcut: Help.key("sidebar"), checkable: true, checked: win.sidebarShown, icon: "sidebar-show-symbolic" }
             ]
         },
         {
@@ -273,7 +300,7 @@ ApplicationWindow {
         case "overview": go("overview"); break
         case "activity": go("activity"); break
         case "schedules": go("schedules"); break
-        case "sidebar": sidebarShown = !sidebarShown; break
+        case "sidebar": toggleSidebar(); break
         case "help": helpWindow.openAt(0); break
         case "shortcuts": helpWindow.openAt(1); break
         }
@@ -309,7 +336,7 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+R"; enabled: !win.anySheet; onActivated: win.menuAction("refresh") }
     Shortcut { sequence: "Ctrl+Shift+T"; enabled: !win.anySheet; onActivated: win.syncTimers() }
     Shortcut { sequence: "Ctrl+,"; enabled: !win.anySheet; onActivated: settingsSheet.openSettings() }
-    Shortcut { sequence: "Ctrl+Alt+S"; enabled: !win.anySheet; onActivated: win.sidebarShown = !win.sidebarShown }
+    Shortcut { sequence: "Ctrl+Alt+S"; enabled: !win.anySheet; onActivated: win.toggleSidebar() }
     Shortcut { sequence: "Ctrl+Q"; onActivated: win.quitApp() }
     Shortcut { sequence: "F1"; onActivated: helpWindow.openAt(0) }
     Shortcut { sequence: "Ctrl+/"; onActivated: helpWindow.openAt(1) }
@@ -320,52 +347,56 @@ ApplicationWindow {
         anchors.fill: parent
         transform: Translate { x: 0.001; y: 0.001 }
 
-        // Main split: Sidebar | Content + Toolbar
-        Row {
+        // Main split: animated Sidebar | Content + Toolbar
+        Item {
+            id: splitArea
             anchors.fill: parent
 
-            // Left sidebar column (with macOS/Hearth window buttons on top-left)
-            Rectangle {
-                visible: win.sidebarShown
-                width: Math.round(230 * Theme.pt)
-                height: parent.height
-                color: Theme.sidebar
+            // Left sidebar column (animated reveal width + fixed-width sliding inner panel)
+            Item {
+                id: sidebarClip
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: Math.round(win.sidebarWidth * win.sidebarReveal)
+                visible: win.sidebarReveal > 0.005
+                clip: true
 
-                // Top-left sidebar header (draggable window area + brand + toggle)
-                Item {
-                    id: sideTop
-                    width: parent.width
-                    height: Theme.toolbarHeight
-                    ChromeTitleArea { anchors.fill: parent; window: win; menuDark: Theme.dark; menuAccent: Theme.accent }
-                    Row {
-                        anchors.left: parent.left; anchors.leftMargin: 14
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 8
-                        GIcon { name: "cairn|drive-harddisk"; size: 20; anchors.verticalCenter: parent.verticalCenter }
-                        GLabel { text: "Cairn"; font.pixelSize: Theme.title; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
-                    }
-                    GButton {
-                        anchors.right: parent.right; anchors.rightMargin: 8
-                        anchors.verticalCenter: parent.verticalCenter
-                        iconName: "view-sidetree|sidebar-collapse"
-                        tip: Help.tip("Hide sidebar", "sidebar")
-                        onClicked: win.sidebarShown = false
-                    }
-                }
-                Sidebar {
-                    anchors.top: sideTop.bottom; anchors.bottom: parent.bottom
-                    anchors.left: parent.left; anchors.right: parent.right
-                    win: win
-                }
                 Rectangle {
-                    anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom
-                    width: 1; color: Theme.separator
+                    id: sidebarPanel
+                    width: win.sidebarWidth
+                    height: parent.height
+                    x: parent.width - width
+                    color: Theme.sidebar
+
+                    // Top-left sidebar header (draggable window area + brand)
+                    Item {
+                        id: sideTop
+                        width: parent.width
+                        height: Theme.toolbarHeight
+                        ChromeTitleArea { anchors.fill: parent; window: win; menuDark: Theme.dark; menuAccent: Theme.accent }
+                        Row {
+                            anchors.left: parent.left; anchors.leftMargin: 14
+                            anchors.right: parent.right; anchors.rightMargin: 14
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 8
+                            GIcon { name: "cairn|drive-harddisk"; size: 20; anchors.verticalCenter: parent.verticalCenter }
+                            GLabel { text: "Cairn"; font.pixelSize: Theme.title; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                        }
+                    }
+                    Sidebar {
+                        anchors.top: sideTop.bottom; anchors.bottom: parent.bottom
+                        anchors.left: parent.left; anchors.right: parent.right
+                        win: win
+                    }
                 }
             }
 
             // Right main pane (toolbar + active page)
             Item {
-                width: parent.width - (win.sidebarShown ? Math.round(230 * Theme.pt) : 0)
+                id: mainPane
+                x: sidebarClip.width
+                width: parent.width - x
                 height: parent.height
 
                 // Toolbar / Title bar
@@ -379,14 +410,15 @@ ApplicationWindow {
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 14; anchors.rightMargin: 6
+                        anchors.leftMargin: 10; anchors.rightMargin: 6
                         spacing: 8
 
                         GButton {
-                            visible: !win.sidebarShown
-                            iconName: "view-sidetree|sidebar-expand"
-                            tip: Help.tip("Show sidebar", "sidebar")
-                            onClicked: win.sidebarShown = true
+                            id: sidebarToggleBtn
+                            iconName: "sidebar-show-symbolic"
+                            checked: win.sidebarShown
+                            tip: Help.tip(win.sidebarShown ? "Hide sidebar" : "Show sidebar", "sidebar")
+                            onClicked: win.toggleSidebar()
                         }
                         GLabel {
                             font.weight: Font.DemiBold
@@ -461,6 +493,85 @@ ApplicationWindow {
                     PlanView { anchors.fill: parent; visible: win.page === "plan"; win: win }
                     RepoView { anchors.fill: parent; visible: win.page === "repo"; win: win }
                     BtrfsView { anchors.fill: parent; visible: win.page === "btrfs"; win: win }
+                }
+            }
+
+            // Crisp 1px sidebar divider (widens/brightens on hover or active drag)
+            Rectangle {
+                id: sidebarDivider
+                visible: win.sidebarReveal > 0.005
+                x: Math.max(0, sidebarClip.width - 1)
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: (sidebarResizeHandle.dragging || sidebarResizeHandle.containsMouse) ? 2 : 1
+                color: sidebarResizeHandle.dragging ? Theme.accent
+                     : sidebarResizeHandle.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
+                     : Theme.separator
+                z: 999
+                Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: 100 } }
+            }
+
+            // Drag-to-resize handle along the right edge of the sidebar (double-click resets)
+            MouseArea {
+                id: sidebarResizeHandle
+                visible: win.sidebarShown && win.sidebarReveal > 0.95
+                x: sidebarClip.width - 4
+                anchors.top: parent.top; anchors.topMargin: 6
+                anchors.bottom: parent.bottom; anchors.bottomMargin: 6
+                width: 9
+                z: 1000
+                hoverEnabled: true
+                preventStealing: true
+                acceptedButtons: Qt.LeftButton
+                cursorShape: Qt.SplitHCursor
+
+                property bool dragging: false
+                property real startX: 0
+                property int startWidth: 0
+
+                onPressed: mouse => {
+                    if (mouse.button !== Qt.LeftButton) return
+                    const p = mapToItem(null, mouse.x, mouse.y)
+                    if (p.x < 0 || p.y < 0) return
+                    dragging = true
+                    startX = p.x
+                    startWidth = win.sidebarWidth
+                }
+                onPositionChanged: mouse => {
+                    if (!dragging) return
+                    if (!(mouse.buttons & Qt.LeftButton)) {
+                        dragging = false
+                        return
+                    }
+                    const p = mapToItem(null, mouse.x, mouse.y)
+                    if (p.x < 0 || p.y < 0) return
+                    const minW = Math.round(170 * Theme.pt)
+                    const maxW = Math.max(minW, Math.min(Math.round(420 * Theme.pt), Math.round(win.width * 0.45)))
+                    win.sidebarWidth = Math.max(minW, Math.min(maxW, Math.round(startWidth + (p.x - startX))))
+                }
+                onReleased: mouse => {
+                    if (!dragging) return
+                    dragging = false
+                    win.persistSidebarState()
+                }
+                onPressedChanged: {
+                    if (!pressed && dragging) {
+                        dragging = false
+                        win.persistSidebarState()
+                    }
+                }
+                onDoubleClicked: mouse => {
+                    if (mouse.button !== Qt.LeftButton) return
+                    dragging = false
+                    win.sidebarWidth = Math.round(230 * Theme.pt)
+                    win.persistSidebarState()
+                }
+
+                GTip {
+                    visible: sidebarResizeHandle.containsMouse && !sidebarResizeHandle.dragging
+                    text: "Drag to resize · double-click to reset"
+                    x: 12
+                    y: Math.max(16, Math.min(sidebarResizeHandle.height - 40, sidebarResizeHandle.mouseY + 14))
                 }
             }
         }

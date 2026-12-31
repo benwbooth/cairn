@@ -74,10 +74,50 @@ def _refresh_idx idx:i64 -> ()
 def _emit_async_reply obj:i64 key:String payload_json:String -> ()
   ui_core.emit obj "asyncReply" [(ui_js.str key), (ui_js.str payload_json)]
 
+def _session_io_suppressed -> bool
+  shot = (env.get_env_or "CAIRN_SCREENSHOT" "") + (env.get_env_or "BENUI_SCREENSHOT" "")
+  (not shot.is_empty) and ((env.get_env_or "BEN_TEST_RESTORE" "") != "1")
+
+def _session_file -> Path
+  paths.config_dir.join "session-state.json"
+
+def _load_ui_state obj:i64 -> ()
+  ui_core.write_raw obj "initialSidebarShown" (ui_js.bool true)
+  ui_core.write_raw obj "initialSidebarWidth" (ui_js.num 0.0)
+  if _session_io_suppressed
+    return ()
+  if let Ok(txt) = fs.read_text _session_file
+    if let Ok(v) = json.try_parse txt
+      if v.is_object
+        if let Some(sh) = v["sidebarShown"].as_bool
+          ui_core.write_raw obj "initialSidebarShown" (ui_js.bool sh)
+        if let Some(sw) = v["sidebarWidth"].as_i64
+          if sw > 0
+            ui_core.write_raw obj "initialSidebarWidth" (ui_js.num (sw as f64))
+
+def cn_save_sidebar_state r:ui_js.HostReq -> ui_js.Val
+  if _session_io_suppressed
+    return ui_js.Val.Undef
+  shown = ui_js.truthy (ui_js.arg r.args 0)
+  w_num = ui_js.to_num (ui_js.arg r.args 1)
+  width = if w_num > 0.0 then ((w_num + 0.5) as i64) else 0
+  dir = paths.config_dir
+  _ = fs.create_dir_all dir
+  p = dir.join "session-state.json"
+  tmp = dir.join "session-state.json.new"
+  doc = json.from_entries [
+    ("sidebarShown", json.from_bool shown),
+    ("sidebarWidth", json.from_i64 width)
+  ]
+  if let Ok(_) = fs.write tmp "$doc"
+    _ = fs.rename tmp p
+  ui_js.Val.Undef
+
 def init_cairn obj:i64 -> ()
   idx = _ensure_obj obj
   ui_core.write_raw obj "statusJson" (ui_js.str "{}")
   ui_core.write_raw obj "liveJson" (ui_js.str "[]")
+  _load_ui_state obj
   _refresh_idx idx
 
 def cn_start r:ui_js.HostReq -> ui_js.Val
@@ -220,7 +260,9 @@ pub def register_cairn -> ()
   G_REGISTERED = true
   ui_core.register_type "Cairn" "QtObject" false [
     ui_core.prop "statusJson" "string" (ui_js.str "{}"),
-    ui_core.prop "liveJson" "string" (ui_js.str "[]")
+    ui_core.prop "liveJson" "string" (ui_js.str "[]"),
+    ui_core.prop "initialSidebarShown" "bool" (ui_js.bool true),
+    ui_core.prop "initialSidebarWidth" "int" (ui_js.num 0.0)
   ]
   ui_core.type_init "Cairn" init_cairn
   ui_core.type_signal "Cairn" "asyncReply" ["key", "json"]
@@ -236,3 +278,4 @@ pub def register_cairn -> ()
   ui_core.native_method "Cairn" "env" cn_env
   ui_core.native_method "Cairn" "setIconTheme" cn_set_icon_theme
   ui_core.native_method "Cairn" "grabWindows" cn_grab_windows
+  ui_core.native_method "Cairn" "saveSidebarState" cn_save_sidebar_state
