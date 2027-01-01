@@ -2,7 +2,7 @@ import EmptyState
 import ui_core
 import ui_items
 import ui_scene
-import ui_js
+import ui_values as v
 import ui_shared.GLabel
 import ui_shared.PushButton
 import Theme
@@ -10,23 +10,23 @@ import GTip
 
 static mut calls:Array[String] = []
 
-def newRepo c:ui_js.Call -> ui_js.Val
+def newRepo c:v.Call -> v.Value
   calls.push "new"
-  ui_js.Val.Undef
+  v.undefined
 
-def api c:ui_js.Call -> ui_js.Val
-  calls.push (ui_js.to_str c.args[0])
-  calls.push (ui_js.to_str (ui_js.get c.args[1] "arg"))
-  ui_js.Val.Undef
+def api c:v.Call -> v.Value
+  calls.push (v.to_str c.args[0])
+  calls.push (v.to_str (v.get c.args[1] "arg"))
+  v.undefined
 
-def makeStatus enabled:bool -> ui_js.Val
-  rclone = ui_js.new_obj
-  ui_js.obj_put rclone "hearth_available" (ui_js.bool enabled)
+def makeStatus enabled:bool -> v.Value
+  rclone = v.new_obj
+  v.obj_put rclone "hearth_available" (v.bool enabled)
   if enabled
-    ui_js.obj_put rclone "remotes" (ui_js.arr [ui_js.str "home", ui_js.str "work"])
-  state = ui_js.new_obj
-  ui_js.obj_put state "rclone" (ui_js.Val.Obj rclone)
-  ui_js.Val.Obj state
+    v.obj_put rclone "remotes" (v.arr [v.str "home", v.str "work"])
+  state = v.new_obj
+  v.obj_put state "rclone" (v.object rclone)
+  v.object state
 
 test "EmptyState reacts to resizing and account changes and dispatches both actions"
   ui_items.init
@@ -37,17 +37,17 @@ test "EmptyState reacts to resizing and account changes and dispatches both acti
   EmptyState.register
   ctx = ui_core.ctx_new -1
   win = ui_core.create "Window" ctx -1
-  ui_core.set_value win "width" (ui_js.num 800.0)
-  ui_core.set_value win "height" (ui_js.num 700.0)
-  ui_core.set_value win "visible" (ui_js.bool true)
+  ui_core.set_value win "width" (v.num 800.0)
+  ui_core.set_value win "height" (v.num 700.0)
+  ui_core.set_value win "visible" (v.bool true)
   parent = ui_core.peek_ref win "contentItem"
   ui_core.declare win "status" "var" (makeStatus false)
   ui_core.declare_method win "openNewRepo" newRepo
   ui_core.declare_method win "api" api
   root = ui_core.create "EmptyState" ctx parent
-  ui_core.set_value root "height" (ui_js.num 650.0)
-  ui_core.set_value root "win" (ui_js.ref win)
-  ui_core.set_value root "width" (ui_js.num 400.0)
+  ui_core.set_value root "height" (v.num 650.0)
+  ui_core.set_value root "win" (v.ref win)
+  ui_core.set_value root "width" (v.num 400.0)
   ui_core.flush_completion
   ui_core.run_deferred
   column = (ui_core.children_of root)[0]
@@ -56,7 +56,7 @@ test "EmptyState reacts to resizing and account changes and dispatches both acti
   assert (buttons.length == 2)
   assert (ui_core.read_num column "width" == 320.0)
   assert (ui_core.read_num content[2] "width" == 320.0)
-  ui_core.set_value root "width" (ui_js.num 370.0)
+  ui_core.set_value root "width" (v.num 370.0)
   ui_core.run_deferred
   assert (ui_core.read_num column "width" == 290.0)
   assert (ui_core.read_num content[5] "width" == 290.0)

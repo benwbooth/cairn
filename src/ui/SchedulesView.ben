@@ -4,34 +4,6 @@ import ui_items
 import ui_values as dataValue
 
 
-pub def sv_inspectTimerCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "r1" (dataValue.arg arguments 0)
-  mut _q_t1 = (dataValue.get (dataValue.lookup context scopeObject locals "t") "service_file")
-  if dataValue.truthy _q_t1
-    _q_t1 = (dataValue.gt (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "t") "service_file") "length") (dataValue.num 0.0))
-  if dataValue.truthy _q_t1
-    _q_t2 = dataValue.new_obj
-    dataValue.obj_put _q_t2 "path" (dataValue.get (dataValue.lookup context scopeObject locals "t") "service_file")
-    readUnitFileReply = fn (inputs1:dataValue.Call) -> dataValue.Value
-      callbackScope1 = dataValue.childScope locals
-      dataValue.obj_put callbackScope1 "r2" (dataValue.arg inputs1.args 0)
-      mut _q_t3 = (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "r1") "content")
-      if not (dataValue.truthy _q_t3)
-        _q_t3 = (dataValue.str "")
-      mut _q_t4 = (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "r2") "content")
-      if not (dataValue.truthy _q_t4)
-        _q_t4 = (dataValue.str "")
-      _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope1 "sv") "inspectedUnitText" (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.str "# ") (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "t") "timer_file")) (dataValue.str "\n")) _q_t3) (dataValue.str "\n\n# ")) (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "t") "service_file")) (dataValue.str "\n")) _q_t4))
-      dataValue.undefined
-    _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "sv") "win") "api" [(dataValue.str "read_unit_file"), (dataValue.object _q_t2), (dataValue.fun "" readUnitFileReply)])
-  else
-    mut _q_t5 = (dataValue.get (dataValue.lookup context scopeObject locals "r1") "content")
-    if not (dataValue.truthy _q_t5)
-      _q_t5 = (dataValue.str "")
-    _ = (dataValue.set (dataValue.lookup context scopeObject locals "sv") "inspectedUnitText" (dataValue.add (dataValue.add (dataValue.add (dataValue.str "# ") (dataValue.get (dataValue.lookup context scopeObject locals "t") "timer_file")) (dataValue.str "\n")) _q_t5))
-  dataValue.undefined
-
 pub def buildItem_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
@@ -197,7 +169,34 @@ def view2 -> ui.Entry
       _ = (dataValue.set (dataValue.lookup context scopeObject locals "sv") "inspectedTitle" (dataValue.get (dataValue.lookup context scopeObject locals "t") "unit"))
       _q_t0 = dataValue.new_obj
       dataValue.obj_put _q_t0 "path" (dataValue.get (dataValue.lookup context scopeObject locals "t") "timer_file")
-      _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "sv") "win") "api" [(dataValue.str "read_unit_file"), (dataValue.object _q_t0), (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = sv_inspectTimerCallback context scopeObject locals invocation.args))])
+      handleTimerUnit = fn (reply1:dataValue.Call) -> dataValue.Value
+        responseScope1 = dataValue.childScope locals
+        dataValue.obj_put responseScope1 "r1" (dataValue.arg reply1.args 0)
+        mut _q_t1 = (dataValue.get (dataValue.lookup context scopeObject responseScope1 "t") "service_file")
+        if dataValue.truthy _q_t1
+          _q_t1 = (dataValue.gt (dataValue.get (dataValue.get (dataValue.lookup context scopeObject responseScope1 "t") "service_file") "length") (dataValue.num 0.0))
+        if dataValue.truthy _q_t1
+          _q_t2 = dataValue.new_obj
+          dataValue.obj_put _q_t2 "path" (dataValue.get (dataValue.lookup context scopeObject responseScope1 "t") "service_file")
+          readUnitFileReply = fn (inputs1:dataValue.Call) -> dataValue.Value
+            callbackScope1 = dataValue.childScope responseScope1
+            dataValue.obj_put callbackScope1 "r2" (dataValue.arg inputs1.args 0)
+            mut _q_t3 = (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "r1") "content")
+            if not (dataValue.truthy _q_t3)
+              _q_t3 = (dataValue.str "")
+            mut _q_t4 = (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "r2") "content")
+            if not (dataValue.truthy _q_t4)
+              _q_t4 = (dataValue.str "")
+            _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope1 "sv") "inspectedUnitText" (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.str "# ") (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "t") "timer_file")) (dataValue.str "\n")) _q_t3) (dataValue.str "\n\n# ")) (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "t") "service_file")) (dataValue.str "\n")) _q_t4))
+            dataValue.undefined
+          _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject responseScope1 "sv") "win") "api" [(dataValue.str "read_unit_file"), (dataValue.object _q_t2), (dataValue.fun "" readUnitFileReply)])
+        else
+          mut _q_t5 = (dataValue.get (dataValue.lookup context scopeObject responseScope1 "r1") "content")
+          if not (dataValue.truthy _q_t5)
+            _q_t5 = (dataValue.str "")
+          _ = (dataValue.set (dataValue.lookup context scopeObject responseScope1 "sv") "inspectedUnitText" (dataValue.add (dataValue.add (dataValue.add (dataValue.str "# ") (dataValue.get (dataValue.lookup context scopeObject responseScope1 "t") "timer_file")) (dataValue.str "\n")) _q_t5))
+        dataValue.undefined
+      _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "sv") "win") "api" [(dataValue.str "read_unit_file"), (dataValue.object _q_t0), (dataValue.fun "" handleTimerUnit)])
       dataValue.undefined
     ui.text "inspectedTitle" ""
     ui.text "inspectedUnitText" ""

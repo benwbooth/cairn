@@ -208,20 +208,6 @@ pub def handleSelectClick context:i64 scopeObject:i64 arguments:Array[dataValue.
     _ = (dataValue.assign context scopeObject locals "selectedPaths" (dataValue.invoke context scopeObject locals "addSelectionTo" [(dataValue.lookup context scopeObject locals "selectedPaths"), (dataValue.lookup context scopeObject locals "path")]))
   dataValue.undefined
 
-pub def doRestoreCallback context:i64 scopeObject:i64 parentEnv:Arc[dataValue.Object] arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.childScope parentEnv
-  dataValue.obj_put locals "r" (dataValue.arg arguments 0)
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "sh") "restoring" (dataValue.bool false))
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "sh") "close" [])
-  _q_t56 = dataValue.new_obj
-  dataValue.obj_put _q_t56 "text" (dataValue.str "Show in Files")
-  runConfirmedRestore = fn (inputs1:dataValue.Call) -> dataValue.Value
-    callbackScope1 = dataValue.childScope locals
-    (dataValue.call_method (dataValue.get (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "sh") "win") "cn") "showInFiles" [(dataValue.lookup context scopeObject callbackScope1 "dest")])
-  dataValue.obj_put _q_t56 "run" (dataValue.fun "" runConfirmedRestore)
-  _ = (dataValue.call_method (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "sh") "win") "toast") "show" [(dataValue.add (dataValue.str "Restored into ") (dataValue.lookup context scopeObject locals "dest")), (dataValue.arr [(dataValue.object _q_t56)])])
-  dataValue.undefined
-
 pub def doRestore context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
   locals = dataValue.rootScope
   dataValue.obj_put locals "dest" (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "targetField") "text") "trim" [])
@@ -258,7 +244,20 @@ pub def doRestore context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -
     _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope4 "sh") "restoring" (dataValue.bool false))
     _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope4 "sh") "errorText" (dataValue.lookup context scopeObject callbackScope4 "err"))
     dataValue.undefined
-  _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "sh") "win") "api" [(dataValue.lookup context scopeObject locals "cmd"), (dataValue.lookup context scopeObject locals "args"), (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = doRestoreCallback context scopeObject locals invocation.args)), (dataValue.fun "" restoreReply)])
+  handleRestoreResponse = fn (reply1:dataValue.Call) -> dataValue.Value
+    responseScope1 = dataValue.childScope locals
+    dataValue.obj_put responseScope1 "r" (dataValue.arg reply1.args 0)
+    _ = (dataValue.set (dataValue.lookup context scopeObject responseScope1 "sh") "restoring" (dataValue.bool false))
+    _ = (dataValue.call_method (dataValue.lookup context scopeObject responseScope1 "sh") "close" [])
+    _q_t56 = dataValue.new_obj
+    dataValue.obj_put _q_t56 "text" (dataValue.str "Show in Files")
+    runConfirmedRestore = fn (inputs1:dataValue.Call) -> dataValue.Value
+      callbackScope1 = dataValue.childScope responseScope1
+      (dataValue.call_method (dataValue.get (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "sh") "win") "cn") "showInFiles" [(dataValue.lookup context scopeObject callbackScope1 "dest")])
+    dataValue.obj_put _q_t56 "run" (dataValue.fun "" runConfirmedRestore)
+    _ = (dataValue.call_method (dataValue.get (dataValue.get (dataValue.lookup context scopeObject responseScope1 "sh") "win") "toast") "show" [(dataValue.add (dataValue.str "Restored into ") (dataValue.lookup context scopeObject responseScope1 "dest")), (dataValue.arr [(dataValue.object _q_t56)])])
+    dataValue.undefined
+  _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "sh") "win") "api" [(dataValue.lookup context scopeObject locals "cmd"), (dataValue.lookup context scopeObject locals "args"), (dataValue.fun "" handleRestoreResponse), (dataValue.fun "" restoreReply)])
   dataValue.undefined
 
 pub def Rectangle_border_width context:i64 scopeObject:i64 -> dataValue.Value

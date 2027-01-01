@@ -1,61 +1,61 @@
 import math
 import ui_core
 import ui_items
-import ui_js
+import ui_values as v
 import ui_tree as ui
 
-def columnWidth s:ui.Scope -> ui_js.Val
-  available = ui_js.to_num (ui.parentWidth s)
-  limit = math.round (500.0 * (ui_js.to_num (ui_js.get (ui.lookup s "Theme") "pt")))
-  ui_js.num (math.min_f64 (available - 80.0) limit)
+def columnWidth s:ui.Scope -> v.Value
+  available = v.to_num (ui.parentWidth s)
+  limit = math.round (500.0 * (v.to_num (v.get (ui.lookup s "Theme") "pt")))
+  v.num (math.min_f64 (available - 80.0) limit)
 
-def window s:ui.Scope -> ui_js.Val
-  ui_js.get (ui.lookup s "es") "win"
+def window s:ui.Scope -> v.Value
+  v.get (ui.lookup s "es") "win"
 
-def status s:ui.Scope -> ui_js.Val
-  if ui_js.is_nullish (window s)
-    return ui_js.Val.Undef
-  ui_js.get (window s) "status"
+def status s:ui.Scope -> v.Value
+  if v.is_nullish (window s)
+    return v.undefined
+  v.get (window s) "status"
 
-def cloudAvailable s:ui.Scope -> ui_js.Val
+def cloudAvailable s:ui.Scope -> v.Value
   state = status s
-  if ui_js.is_nullish state
-    return ui_js.bool false
-  rclone = ui_js.get state "rclone"
-  if ui_js.is_nullish rclone
-    return ui_js.bool false
-  ui_js.seq (ui_js.get rclone "hearth_available") (ui_js.bool true)
+  if v.is_nullish state
+    return v.bool false
+  rclone = v.get state "rclone"
+  if v.is_nullish rclone
+    return v.bool false
+  v.seq (v.get rclone "hearth_available") (v.bool true)
 
-def openRepository s:ui.Scope -> ui_js.Val
-  ui_js.call_method (window s) "openNewRepo" []
+def openRepository s:ui.Scope -> v.Value
+  v.call_method (window s) "openNewRepo" []
 
-def openCloudDrives s:ui.Scope -> ui_js.Val
-  options = ui_js.new_obj
-  ui_js.obj_put options "arg" (ui_js.str "clouddrives:add")
-  ui_js.call_method (window s) "api" [ui_js.str "open_hearth_cloud_drives", ui_js.Val.Obj options]
+def openCloudDrives s:ui.Scope -> v.Value
+  options = v.new_obj
+  v.obj_put options "arg" (v.str "clouddrives:add")
+  v.call_method (window s) "api" [v.str "open_hearth_cloud_drives", v.object options]
 
-def count group:ui_js.Val key:String -> i64
-  if not (ui_js.truthy group)
+def count group:v.Value key:String -> i64
+  if not (v.truthy group)
     return 0
-  entries = ui_js.get group key
-  if not (ui_js.truthy entries)
+  entries = v.get group key
+  if not (v.truthy entries)
     return 0
-  (ui_js.to_num (ui_js.get entries "length")) as i64
+  (v.to_num (v.get entries "length")) as i64
 
 def describe n:i64 label:String -> String
   if n == 1
     return "1 " + label
-  (ui_js.num_to_str (n as f64)) + " " + label + "s"
+  (v.num_to_str (n as f64)) + " " + label + "s"
 
-def fallback -> ui_js.Val
-  ui_js.str "Step 1: Add a destination repository.  Step 2: Create a backup plan with a schedule."
+def fallback -> v.Value
+  v.str "Step 1: Add a destination repository.  Step 2: Create a backup plan with a schedule."
 
-def instructions s:ui.Scope -> ui_js.Val
+def instructions s:ui.Scope -> v.Value
   state = status s
-  if ui_js.is_nullish state
+  if v.is_nullish state
     return fallback
-  google = count (ui_js.get state "hearth_accounts") "google_accounts"
-  remotes = count (ui_js.get state "rclone") "remotes"
+  google = count (v.get state "hearth_accounts") "google_accounts"
+  remotes = count (v.get state "rclone") "remotes"
   mut parts:Array[String] = []
   if google > 0
     parts.push (describe google "Hearth Google Drive account")
@@ -63,15 +63,15 @@ def instructions s:ui.Scope -> ui_js.Val
     parts.push (describe remotes "rclone cloud drive")
   if parts.is_empty
     return fallback
-  ui_js.str ((parts.join " and ") + " ready to use.")
+  v.str ((parts.join " and ") + " ready to use.")
 
 pub def view -> ui.Node
   ui.Item id="es" propertyVar="win"
     ui.Column centerIn=ui.parent width=(ui.bind columnWidth) spacing=14.0
       ui.image
         horizontalCenter: ui.bind ui.horizontalCenter
-        source: ui.method "Theme" "iconUrl" [ui_js.str "cairn|drive-harddisk|folder-cloud"]
-        sourceSize: ui.method "Qt" "size" [ui_js.num 64.0, ui_js.num 64.0]
+        source: ui.method "Theme" "iconUrl" [v.str "cairn|drive-harddisk|folder-cloud"]
+        sourceSize: ui.method "Qt" "size" [v.num 64.0, v.num 64.0]
         width: ui.number 64.0
         height: ui.number 64.0
 
