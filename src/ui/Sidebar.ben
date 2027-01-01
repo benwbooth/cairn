@@ -1,22 +1,25 @@
+from ui_values import orDefault
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import str, bool, num, color, truthy, get, undefined, call_method
+from ui_values import sub, gt, add, rootScope, invoke, lookup, sne, mul
+from ui_values import nullValue, seq, arr
 
 
-pub def buildSidebar__NavRow_NavRow buildRequest:ui_core.BuildReq -> i64
+pub def buildSidebarNavRow_NavRow buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "r"
-    ui.property "label" "string" (dataValue.str "")
-    ui.property "icon" "string" (dataValue.str "")
-    ui.property "selected" "bool" (dataValue.bool false)
-    ui.property "count" "int" (dataValue.num 0.0)
-    ui.property "alert" "bool" (dataValue.bool false)
-    ui.property "dotColor" "color" (dataValue.color 0)
-    ui.property "tip" "string" (dataValue.str "")
+  Item
+    @id r
+    @property label: string = (str "")
+    @property icon: string = (str "")
+    @property selected: bool = (bool false)
+    @property count: int = (num 0.0)
+    @property alert: bool = (bool false)
+    @property dotColor: color = (color 0)
+    @property tip: string = (str "")
     ui.signal "clicked" []
     label: ""
     icon: ""
@@ -25,393 +28,373 @@ def view1 -> ui.Entry
     alert: false
     dotColor: "transparent"
     tip: ""
-    ui.explicit "width"
     width:
-      if dataValue.truthy (ui.lookup s "parent")
-        (dataValue.get (ui.lookup s "parent") "width")
+      if truthy (ui.lookup s "parent")
+        (get (ui.lookup s "parent") "width")
       else
-        (dataValue.num 220.0)
-    ui.explicit "height"
-    height: dataValue.get (ui.lookup s "Theme") "sidebarRow"
-    ui.Widget "Rectangle"
+        (num 220.0)
+    height: get (ui.lookup s "Theme") "sidebarRow"
+    Rectangle
       anchors.fill: ui.lookup s "parent"
-      ui.value "leftMargin" (dataValue.num 8.0) "anchors"
-      ui.value "rightMargin" (dataValue.num 8.0) "anchors"
-      radius: dataValue.get (ui.lookup s "Theme") "radius"
+      ui.value "leftMargin" (num 8.0) "anchors"
+      ui.value "rightMargin" (num 8.0) "anchors"
+      radius: get (ui.lookup s "Theme") "radius"
       color:
-        mut _q_t1 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "r") "selected")
-          _q_t1 = (dataValue.get (ui.lookup s "Theme") "accent")
+        mut value1 = undefined
+        if truthy (get (ui.lookup s "r") "selected")
+          value1 = (get (ui.lookup s "Theme") "accent")
         else
-          mut _q_t2 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "ma") "containsMouse")
-            _q_t2 = (dataValue.get (ui.lookup s "Theme") "hover")
+          mut value2 = undefined
+          if truthy (get (ui.lookup s "ma") "containsMouse")
+            value2 = (get (ui.lookup s "Theme") "hover")
           else
-            _q_t2 = (dataValue.str "transparent")
-          _q_t1 = _q_t2
-        _q_t1
-    ui.Widget "Row"
-      anchors.left: dataValue.get (ui.lookup s "parent") "left"
-      ui.value "leftMargin" (dataValue.num 16.0) "anchors"
-      anchors.right: dataValue.get (ui.lookup s "badgeRow") "left"
-      ui.value "rightMargin" (dataValue.num 6.0) "anchors"
-      anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
+            value2 = (str "transparent")
+          value1 = value2
+        value1
+    Row
+      anchors.left: get (ui.lookup s "parent") "left"
+      ui.value "leftMargin" (num 16.0) "anchors"
+      anchors.right: get (ui.lookup s "badgeRow") "left"
+      ui.value "rightMargin" (num 6.0) "anchors"
+      anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
       spacing: 8.0
-      ui.Widget "GIcon"
-        name: dataValue.get (ui.lookup s "r") "icon"
+      GIcon
+        name: get (ui.lookup s "r") "icon"
         size: 16.0
-        anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
+        anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
         tint:
-          if dataValue.truthy (dataValue.get (ui.lookup s "r") "selected")
-            (dataValue.get (ui.lookup s "Theme") "accentText")
+          if truthy (get (ui.lookup s "r") "selected")
+            (get (ui.lookup s "Theme") "accentText")
           else
-            (dataValue.get (ui.lookup s "Theme") "fgSecondary")
-      ui.Widget "GLabel"
-        text: dataValue.get (ui.lookup s "r") "label"
+            (get (ui.lookup s "Theme") "fgSecondary")
+      GLabel
+        text: get (ui.lookup s "r") "label"
         color:
-          if dataValue.truthy (dataValue.get (ui.lookup s "r") "selected")
-            (dataValue.get (ui.lookup s "Theme") "accentText")
+          if truthy (get (ui.lookup s "r") "selected")
+            (get (ui.lookup s "Theme") "accentText")
           else
-            (dataValue.get (ui.lookup s "Theme") "fg")
-        ui.explicit "width"
-        width: dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 20.0), (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 24.0))]
-    ui.Widget "Row"
-      ui.id "badgeRow"
-      anchors.right: dataValue.get (ui.lookup s "parent") "right"
-      ui.value "rightMargin" (dataValue.num 14.0) "anchors"
-      anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
+            (get (ui.lookup s "Theme") "fg")
+        width: call_method (ui.lookup s "Math") "max" [(num 20.0), (sub (get (ui.lookup s "parent") "width") (num 24.0))]
+    Row
+      @id badgeRow
+      anchors.right: get (ui.lookup s "parent") "right"
+      ui.value "rightMargin" (num 14.0) "anchors"
+      anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
       spacing: 6.0
-      ui.Widget "Rectangle"
-        visible: dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "r") "dotColor") "a") (dataValue.num 0.0)
-        ui.explicit "width"
+      Rectangle
+        visible: gt (get (get (ui.lookup s "r") "dotColor") "a") (num 0.0)
         width: 7.0
-        ui.explicit "height"
         height: 7.0
         radius: 3.5
-        anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
+        anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
         color:
-          if dataValue.truthy (dataValue.get (ui.lookup s "r") "selected")
-            (dataValue.get (ui.lookup s "Theme") "accentText")
+          if truthy (get (ui.lookup s "r") "selected")
+            (get (ui.lookup s "Theme") "accentText")
           else
-            (dataValue.get (ui.lookup s "r") "dotColor")
-      ui.Widget "Rectangle"
-        visible: dataValue.gt (dataValue.get (ui.lookup s "r") "count") (dataValue.num 0.0)
-        ui.explicit "height"
+            (get (ui.lookup s "r") "dotColor")
+      Rectangle
+        visible: gt (get (ui.lookup s "r") "count") (num 0.0)
         height: 17.0
-        ui.explicit "width"
-        width: dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 17.0), (dataValue.add (dataValue.get (ui.lookup s "n") "implicitWidth") (dataValue.num 10.0))]
+        width: call_method (ui.lookup s "Math") "max" [(num 17.0), (add (get (ui.lookup s "n") "implicitWidth") (num 10.0))]
         radius: 8.5
-        anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
+        anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
         color:
-          mut _q_t6 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "r") "selected")
-            _q_t6 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.25)])
+          mut value6 = undefined
+          if truthy (get (ui.lookup s "r") "selected")
+            value6 = (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.25)])
           else
-            mut _q_t7 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "r") "alert")
-              _q_t7 = (dataValue.get (ui.lookup s "Theme") "danger")
+            mut value7 = undefined
+            if truthy (get (ui.lookup s "r") "alert")
+              value7 = (get (ui.lookup s "Theme") "danger")
             else
-              _q_t7 = (dataValue.get (ui.lookup s "Theme") "field")
-            _q_t6 = _q_t7
-          _q_t6
-        ui.Widget "GLabel"
-          ui.id "n"
+              value7 = (get (ui.lookup s "Theme") "field")
+            value6 = value7
+          value6
+        GLabel
+          @id n
           anchors.centerIn: ui.lookup s "parent"
           ui.bind "text" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.invoke context scopeObject locals "String" [(dataValue.get (dataValue.lookup context scopeObject locals "r") "count")])
-          font.pixelSize: dataValue.get (ui.lookup s "Theme") "caption"
-          ui.value "bold" (dataValue.bool true) "font"
+            locals = rootScope
+            (invoke context scopeObject locals "String" [(get (lookup context scopeObject locals "r") "count")])
+          font.pixelSize: get (ui.lookup s "Theme") "caption"
+          ui.value "bold" (bool true) "font"
           color:
-            mut _q_t8 = (dataValue.get (ui.lookup s "r") "alert")
-            if not (dataValue.truthy _q_t8)
-              _q_t8 = (dataValue.get (ui.lookup s "r") "selected")
-            if dataValue.truthy _q_t8
-              (dataValue.str "white")
+            mut value8 = (get (ui.lookup s "r") "alert")
+            if not (truthy value8)
+              value8 = (get (ui.lookup s "r") "selected")
+            if truthy value8
+              (str "white")
             else
-              (dataValue.get (ui.lookup s "Theme") "fgSecondary")
-    ui.Widget "MouseArea"
-      ui.id "ma"
+              (get (ui.lookup s "Theme") "fgSecondary")
+    MouseArea
+      @id ma
       anchors.fill: ui.lookup s "parent"
       hoverEnabled: true
-      cursorShape: dataValue.get (ui.lookup s "Qt") "PointingHandCursor"
-      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "r") "clicked" []))
-    ui.Widget "GTip"
+      cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
+      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "r") "clicked" []))
+    GTip
       visible:
-        value = (dataValue.get (ui.lookup s "ma") "containsMouse")
-        if dataValue.truthy value
-          (dataValue.sne (dataValue.get (ui.lookup s "r") "tip") (dataValue.str ""))
+        value = (get (ui.lookup s "ma") "containsMouse")
+        if truthy value
+          (sne (get (ui.lookup s "r") "tip") (str ""))
         else
           value
-      text: dataValue.get (ui.lookup s "r") "tip"
+      text: get (ui.lookup s "r") "tip"
 
-pub def buildSidebar__SectionHeader_SectionHeader buildRequest:ui_core.BuildReq -> i64
+pub def buildSidebarSectionHeader_SectionHeader buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Item"
-    ui.property "label" "string" (dataValue.str "")
-    ui.property "canAdd" "bool" (dataValue.bool false)
-    ui.property "addTip" "string" (dataValue.str "")
+  Item
+    @property label: string = (str "")
+    @property canAdd: bool = (bool false)
+    @property addTip: string = (str "")
     ui.signal "addClicked" []
     label: ""
     canAdd: false
     addTip: ""
-    ui.explicit "width"
     width:
-      if dataValue.truthy (ui.lookup s "parent")
-        (dataValue.get (ui.lookup s "parent") "width")
+      if truthy (ui.lookup s "parent")
+        (get (ui.lookup s "parent") "width")
       else
-        (dataValue.num 220.0)
-    ui.explicit "height"
-    height: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 30.0) (dataValue.get (ui.lookup s "Theme") "pt"))]
-    ui.Widget "GLabel"
-      anchors.left: dataValue.get (ui.lookup s "parent") "left"
-      ui.value "leftMargin" (dataValue.num 16.0) "anchors"
-      anchors.bottom: dataValue.get (ui.lookup s "parent") "bottom"
-      ui.value "bottomMargin" (dataValue.num 4.0) "anchors"
-      text: dataValue.get (ui.lookup s "parent") "label"
-      font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-      font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
-      color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-    ui.Widget "GButton"
-      visible: dataValue.get (ui.lookup s "parent") "canAdd"
-      anchors.right: dataValue.get (ui.lookup s "parent") "right"
-      ui.value "rightMargin" (dataValue.num 8.0) "anchors"
-      anchors.bottom: dataValue.get (ui.lookup s "parent") "bottom"
+        (num 220.0)
+    height: call_method (ui.lookup s "Math") "round" [(mul (num 30.0) (get (ui.lookup s "Theme") "pt"))]
+    GLabel
+      anchors.left: get (ui.lookup s "parent") "left"
+      ui.value "leftMargin" (num 16.0) "anchors"
+      anchors.bottom: get (ui.lookup s "parent") "bottom"
+      ui.value "bottomMargin" (num 4.0) "anchors"
+      text: get (ui.lookup s "parent") "label"
+      font.pixelSize: get (ui.lookup s "Theme") "small"
+      font.weight: get (ui.lookup s "Font") "DemiBold"
+      color: get (ui.lookup s "Theme") "fgSecondary"
+    GButton
+      visible: get (ui.lookup s "parent") "canAdd"
+      anchors.right: get (ui.lookup s "parent") "right"
+      ui.value "rightMargin" (num 8.0) "anchors"
+      anchors.bottom: get (ui.lookup s "parent") "bottom"
       implicitHeight: 22.0
       iconName: "list-add"
       iconSize: 13.0
-      tip: dataValue.get (ui.lookup s "parent") "addTip"
-      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "parent") "addClicked" []))
+      tip: get (ui.lookup s "parent") "addTip"
+      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "parent") "addClicked" []))
 
-pub def buildSidebar__NavRow_delegate buildRequest:ui_core.BuildReq -> i64
+pub def buildSidebarNavRow_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view3
 
 def view3 -> ui.Entry
-  ui.Widget "Sidebar__NavRow"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.readonly "p" "var" (dataValue.undefined)
-    ui.readonly "isRunning" "bool" (dataValue.bool false)
-    p: dataValue.get (ui.lookup s "modelData") "plan"
-    isRunning: dataValue.sne (dataValue.call_method (dataValue.get (ui.lookup s "sb") "win") "liveForPlan" [(dataValue.get (ui.lookup s "p") "id")]) dataValue.nullValue
-    label: dataValue.get (ui.lookup s "p") "name"
+  Sidebar.NavRow
+    @required modelData: var = (undefined)
+    @readonly p: var = (undefined)
+    @readonly isRunning: bool = (bool false)
+    p: get (ui.lookup s "modelData") "plan"
+    isRunning: sne (call_method (get (ui.lookup s "sb") "win") "liveForPlan" [(get (ui.lookup s "p") "id")]) nullValue
+    label: get (ui.lookup s "p") "name"
     icon: "document-save|folder-sync|folder"
     selected:
-      value = (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "sb") "win") "page") (dataValue.str "plan"))
-      if dataValue.truthy value
-        (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "sb") "win") "selectedId") (dataValue.get (ui.lookup s "p") "id"))
+      value = (seq (get (get (ui.lookup s "sb") "win") "page") (str "plan"))
+      if truthy value
+        (seq (get (get (ui.lookup s "sb") "win") "selectedId") (get (ui.lookup s "p") "id"))
       else
         value
     dotColor:
-      mut _q_t13 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "isRunning")
-        _q_t13 = (dataValue.get (ui.lookup s "Theme") "accent")
+      mut value13 = undefined
+      if truthy (ui.lookup s "isRunning")
+        value13 = (get (ui.lookup s "Theme") "accent")
       else
-        mut _q_t14 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "modelData") "last_backup")
-          _q_t14 = (dataValue.call_method (ui.lookup s "Theme") "statusColor" [(dataValue.get (dataValue.get (ui.lookup s "modelData") "last_backup") "status")])
+        mut value14 = undefined
+        if truthy (get (ui.lookup s "modelData") "last_backup")
+          value14 = (call_method (ui.lookup s "Theme") "statusColor" [(get (get (ui.lookup s "modelData") "last_backup") "status")])
         else
-          _q_t14 = (dataValue.get (ui.lookup s "Theme") "fgTertiary")
-        _q_t13 = _q_t14
-      _q_t13
+          value14 = (get (ui.lookup s "Theme") "fgTertiary")
+        value13 = value14
+      value13
     tip:
-      mut _q_t15 = (dataValue.get (ui.lookup s "modelData") "schedule_summary")
-      if not (dataValue.truthy _q_t15)
-        _q_t15 = (dataValue.str "Manual")
-      (dataValue.add (dataValue.add (dataValue.get (ui.lookup s "p") "name") (dataValue.str " — ")) _q_t15)
-    ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "sb") "win") "go" [(dataValue.str "plan"), (dataValue.get (ui.lookup s "p") "id")]))
+      value15 = orDefault (get (ui.lookup s "modelData") "schedule_summary") (str "Manual")
+      (add (add (get (ui.lookup s "p") "name") (str " — ")) value15)
+    ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "sb") "win") "go" [(str "plan"), (get (ui.lookup s "p") "id")]))
 
-pub def buildSidebar__NavRow_delegate2 buildRequest:ui_core.BuildReq -> i64
+pub def buildSidebarNavRow_delegate2 buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view4
 
 def view4 -> ui.Entry
-  ui.Widget "Sidebar__NavRow"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.readonly "bp" "var" (dataValue.undefined)
-    bp: dataValue.get (ui.lookup s "modelData") "plan"
-    label: dataValue.get (ui.lookup s "bp") "name"
+  Sidebar.NavRow
+    @required modelData: var = (undefined)
+    @readonly bp: var = (undefined)
+    bp: get (ui.lookup s "modelData") "plan"
+    label: get (ui.lookup s "bp") "name"
     icon: "drive-harddisk|camera-photo|view-history"
     selected:
-      value = (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "sb") "win") "page") (dataValue.str "btrfs"))
-      if dataValue.truthy value
-        (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "sb") "win") "selectedId") (dataValue.get (ui.lookup s "bp") "id"))
+      value = (seq (get (get (ui.lookup s "sb") "win") "page") (str "btrfs"))
+      if truthy value
+        (seq (get (get (ui.lookup s "sb") "win") "selectedId") (get (ui.lookup s "bp") "id"))
       else
         value
     count:
-      value = (dataValue.get (ui.lookup s "modelData") "snapshots_count")
-      if dataValue.truthy value
+      value = (get (ui.lookup s "modelData") "snapshots_count")
+      if truthy value
         value
       else
-        (dataValue.num 0.0)
+        (num 0.0)
     tip:
-      mut _q_t18 = (dataValue.get (ui.lookup s "modelData") "schedule_summary")
-      if not (dataValue.truthy _q_t18)
-        _q_t18 = (dataValue.str "Manual")
-      (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.get (ui.lookup s "bp") "source_subvolume") (dataValue.str " → ")) (dataValue.get (ui.lookup s "bp") "snapshot_dir")) (dataValue.str " (")) _q_t18) (dataValue.str ")"))
-    ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "sb") "win") "go" [(dataValue.str "btrfs"), (dataValue.get (ui.lookup s "bp") "id")]))
+      value18 = orDefault (get (ui.lookup s "modelData") "schedule_summary") (str "Manual")
+      (add (add (add (add (add (get (ui.lookup s "bp") "source_subvolume") (str " → ")) (get (ui.lookup s "bp") "snapshot_dir")) (str " (")) value18) (str ")"))
+    ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "sb") "win") "go" [(str "btrfs"), (get (ui.lookup s "bp") "id")]))
 
-pub def buildSidebar__NavRow_delegate3 buildRequest:ui_core.BuildReq -> i64
+pub def buildSidebarNavRow_delegate3 buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view5
 
 def view5 -> ui.Entry
-  ui.Widget "Sidebar__NavRow"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.readonly "r" "var" (dataValue.undefined)
-    r: dataValue.get (ui.lookup s "modelData") "repo"
-    label: dataValue.get (ui.lookup s "r") "name"
+  Sidebar.NavRow
+    @required modelData: var = (undefined)
+    @readonly r: var = (undefined)
+    r: get (ui.lookup s "modelData") "repo"
+    label: get (ui.lookup s "r") "name"
     icon:
-      mut _q_t19 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "r") "kind") (dataValue.str "hearth_google"))
-        _q_t19 = (dataValue.str "folder-gdrive|folder-cloud")
+      mut value19 = undefined
+      if truthy (seq (get (ui.lookup s "r") "kind") (str "hearth_google"))
+        value19 = (str "folder-gdrive|folder-cloud")
       else
-        mut _q_t20 = dataValue.undefined
-        if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "r") "kind") (dataValue.str "rclone"))
-          _q_t20 = (dataValue.str "folder-cloud|network-server")
+        mut value20 = undefined
+        if truthy (seq (get (ui.lookup s "r") "kind") (str "rclone"))
+          value20 = (str "folder-cloud|network-server")
         else
-          mut _q_t21 = dataValue.undefined
-          if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "r") "kind") (dataValue.str "local"))
-            _q_t21 = (dataValue.str "drive-harddisk|folder")
+          mut value21 = undefined
+          if truthy (seq (get (ui.lookup s "r") "kind") (str "local"))
+            value21 = (str "drive-harddisk|folder")
           else
-            _q_t21 = (dataValue.str "network-server|folder-remote")
-          _q_t20 = _q_t21
-        _q_t19 = _q_t20
-      _q_t19
+            value21 = (str "network-server|folder-remote")
+          value20 = value21
+        value19 = value20
+      value19
     selected:
-      value = (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "sb") "win") "page") (dataValue.str "repo"))
-      if dataValue.truthy value
-        (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "sb") "win") "selectedId") (dataValue.get (ui.lookup s "r") "id"))
+      value = (seq (get (get (ui.lookup s "sb") "win") "page") (str "repo"))
+      if truthy value
+        (seq (get (get (ui.lookup s "sb") "win") "selectedId") (get (ui.lookup s "r") "id"))
       else
         value
-    tip: dataValue.get (ui.lookup s "r") "uri"
-    ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "sb") "win") "go" [(dataValue.str "repo"), (dataValue.get (ui.lookup s "r") "id")]))
+    tip: get (ui.lookup s "r") "uri"
+    ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "sb") "win") "go" [(str "repo"), (get (ui.lookup s "r") "id")]))
 
 pub def build_Sidebar buildRequest:ui_core.BuildReq -> i64
   ui.mount "Sidebar" buildRequest view6
 
 def view6 -> ui.Entry
-  ui.Widget "Rectangle"
-    ui.id "sb"
-    ui.component "NavRow" "Sidebar__NavRow" buildSidebar__NavRow_NavRow
-    ui.component "SectionHeader" "Sidebar__SectionHeader" buildSidebar__SectionHeader_SectionHeader
-    ui.property "win" "var" (dataValue.undefined)
-    color: dataValue.get (ui.lookup s "Theme") "sidebar"
-    ui.Widget "Flickable"
-      ui.id "sideFlick"
+  Rectangle
+    @id sb
+    ui.component "NavRow" "Sidebar.NavRow" buildSidebarNavRow_NavRow
+    ui.component "SectionHeader" "Sidebar.SectionHeader" buildSidebarSectionHeader_SectionHeader
+    @property win: var = (undefined)
+    color: get (ui.lookup s "Theme") "sidebar"
+    Flickable
+      @id sideFlick
       anchors.fill: ui.lookup s "parent"
-      ui.value "topMargin" (dataValue.num 6.0) "anchors"
-      contentHeight: dataValue.add (dataValue.get (ui.lookup s "col") "implicitHeight") (dataValue.num 20.0)
+      ui.value "topMargin" (num 6.0) "anchors"
+      contentHeight: add (get (ui.lookup s "col") "implicitHeight") (num 20.0)
       clip: true
-      ui.Attached "ScrollBar"
+      @attached ScrollBar
         ui.reference "vertical" 2
       ui.leaf "GScrollBar"
-      ui.Widget "KineticWheel"
+      KineticWheel
         flickable: ui.lookup s "sideFlick"
-        notch: dataValue.mul (dataValue.get (ui.lookup s "Theme") "sidebarRow") (dataValue.num 2.0)
-      ui.Widget "Column"
-        ui.id "col"
-        ui.explicit "width"
-        width: dataValue.get (ui.lookup s "parent") "width"
-        ui.Widget "Sidebar__SectionHeader"
+        notch: mul (get (ui.lookup s "Theme") "sidebarRow") (num 2.0)
+      Column
+        @id col
+        width: get (ui.lookup s "parent") "width"
+        Sidebar.SectionHeader
           label: "Cairn"
-        ui.Widget "Sidebar__NavRow"
+        Sidebar.NavRow
           label: "Overview"
           icon: "view-dashboard|go-home|computer"
-          selected: dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "sb") "win") "page") (dataValue.str "overview")
-          count: dataValue.get (dataValue.get (dataValue.get (ui.lookup s "sb") "win") "liveOps") "length"
-          tip: dataValue.call_method (ui.lookup s "Help") "tip" [(dataValue.str "Backup health, active runs, and upcoming schedules"), (dataValue.str "overview")]
-          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "sb") "win") "go" [(dataValue.str "overview")]))
-        ui.Widget "Sidebar__NavRow"
+          selected: seq (get (get (ui.lookup s "sb") "win") "page") (str "overview")
+          count: get (get (get (ui.lookup s "sb") "win") "liveOps") "length"
+          tip: call_method (ui.lookup s "Help") "tip" [(str "Backup health, active runs, and upcoming schedules"), (str "overview")]
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "sb") "win") "go" [(str "overview")]))
+        Sidebar.NavRow
           label: "Activity"
           icon: "document-open-recent|view-history|appointment-soon"
-          selected: dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "sb") "win") "page") (dataValue.str "activity")
-          count: dataValue.get (dataValue.get (ui.lookup s "sb") "win") "recentErrorCount"
-          alert: dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "sb") "win") "recentErrorCount") (dataValue.num 0.0)
-          tip: dataValue.call_method (ui.lookup s "Help") "tip" [(dataValue.str "Backup, restore, prune, and check history"), (dataValue.str "activity")]
-          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "sb") "win") "go" [(dataValue.str "activity")]))
-        ui.Widget "Sidebar__NavRow"
+          selected: seq (get (get (ui.lookup s "sb") "win") "page") (str "activity")
+          count: get (get (ui.lookup s "sb") "win") "recentErrorCount"
+          alert: gt (get (get (ui.lookup s "sb") "win") "recentErrorCount") (num 0.0)
+          tip: call_method (ui.lookup s "Help") "tip" [(str "Backup, restore, prune, and check history"), (str "activity")]
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "sb") "win") "go" [(str "activity")]))
+        Sidebar.NavRow
           label: "Schedules"
           icon: "clock|preferences-system-time|appointment-soon"
-          selected: dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "sb") "win") "page") (dataValue.str "schedules")
-          count: dataValue.get (dataValue.get (ui.lookup s "sb") "win") "activeTimerCount"
-          tip: dataValue.call_method (ui.lookup s "Help") "tip" [(dataValue.str "Manage systemd --user backup timers"), (dataValue.str "schedules")]
-          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "sb") "win") "go" [(dataValue.str "schedules")]))
-        ui.Widget "Item"
-          ui.explicit "width"
+          selected: seq (get (get (ui.lookup s "sb") "win") "page") (str "schedules")
+          count: get (get (ui.lookup s "sb") "win") "activeTimerCount"
+          tip: call_method (ui.lookup s "Help") "tip" [(str "Manage systemd --user backup timers"), (str "schedules")]
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "sb") "win") "go" [(str "schedules")]))
+        Item
           width: 1.0
-          ui.explicit "height"
           height: 6.0
-        ui.Widget "Sidebar__SectionHeader"
+        Sidebar.SectionHeader
           label: "Backup Plans"
-          canAdd: dataValue.gt (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "sb") "win") "repos") "length") (dataValue.num 0.0)
-          addTip: dataValue.call_method (ui.lookup s "Help") "tip" [(dataValue.str "Create a new backup plan"), (dataValue.str "newplan")]
-          ui.action "addClicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "sb") "win") "openNewPlan" []))
-        ui.Widget "Repeater"
-          model: dataValue.get (dataValue.get (ui.lookup s "sb") "win") "plans"
-          ui.delegate "delegate" "Sidebar__NavRow" buildSidebar__NavRow_delegate
-        ui.Widget "Sidebar__NavRow"
+          canAdd: gt (get (get (get (ui.lookup s "sb") "win") "repos") "length") (num 0.0)
+          addTip: call_method (ui.lookup s "Help") "tip" [(str "Create a new backup plan"), (str "newplan")]
+          ui.action "addClicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "sb") "win") "openNewPlan" []))
+        Repeater
+          model: get (get (ui.lookup s "sb") "win") "plans"
+          ui.delegate "delegate" "Sidebar.NavRow" buildSidebarNavRow_delegate
+        Sidebar.NavRow
           visible:
-            value = (dataValue.seq (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "sb") "win") "plans") "length") (dataValue.num 0.0))
-            if dataValue.truthy value
-              (dataValue.gt (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "sb") "win") "repos") "length") (dataValue.num 0.0))
+            value = (seq (get (get (get (ui.lookup s "sb") "win") "plans") "length") (num 0.0))
+            if truthy value
+              (gt (get (get (get (ui.lookup s "sb") "win") "repos") "length") (num 0.0))
             else
               value
           label: "Add Backup Plan…"
           icon: "list-add"
           tip: "Create your first scheduled backup plan"
-          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "sb") "win") "openNewPlan" []))
-        ui.Widget "Item"
-          visible: dataValue.get (dataValue.get (ui.lookup s "sb") "win") "btrfsVisible"
-          ui.explicit "width"
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "sb") "win") "openNewPlan" []))
+        Item
+          visible: get (get (ui.lookup s "sb") "win") "btrfsVisible"
           width: 1.0
-          ui.explicit "height"
           height: 6.0
-        ui.Widget "Sidebar__SectionHeader"
-          visible: dataValue.get (dataValue.get (ui.lookup s "sb") "win") "btrfsVisible"
+        Sidebar.SectionHeader
+          visible: get (get (ui.lookup s "sb") "win") "btrfsVisible"
           label: "Btrfs Snapshots"
           canAdd: true
           addTip: "Create a scheduled local Btrfs subvolume snapshot plan"
-          ui.action "addClicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "sb") "win") "openNewBtrfs" []))
-        ui.Widget "Repeater"
+          ui.action "addClicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "sb") "win") "openNewBtrfs" []))
+        Repeater
           model:
-            if dataValue.truthy (dataValue.get (dataValue.get (ui.lookup s "sb") "win") "btrfsVisible")
-              (dataValue.get (dataValue.get (ui.lookup s "sb") "win") "btrfsPlans")
+            if truthy (get (get (ui.lookup s "sb") "win") "btrfsVisible")
+              (get (get (ui.lookup s "sb") "win") "btrfsPlans")
             else
-              (dataValue.arr [])
-          ui.delegate "delegate" "Sidebar__NavRow" buildSidebar__NavRow_delegate2
-        ui.Widget "Sidebar__NavRow"
+              (arr [])
+          ui.delegate "delegate" "Sidebar.NavRow" buildSidebarNavRow_delegate2
+        Sidebar.NavRow
           visible:
-            value = (dataValue.get (dataValue.get (ui.lookup s "sb") "win") "btrfsVisible")
-            if dataValue.truthy value
-              (dataValue.seq (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "sb") "win") "btrfsPlans") "length") (dataValue.num 0.0))
+            value = (get (get (ui.lookup s "sb") "win") "btrfsVisible")
+            if truthy value
+              (seq (get (get (get (ui.lookup s "sb") "win") "btrfsPlans") "length") (num 0.0))
             else
               value
           label: "Add Btrfs Plan…"
           icon: "list-add"
           tip: "Schedule local instant Btrfs snapshots for a subvolume"
-          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "sb") "win") "openNewBtrfs" []))
-        ui.Widget "Item"
-          ui.explicit "width"
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "sb") "win") "openNewBtrfs" []))
+        Item
           width: 1.0
-          ui.explicit "height"
           height: 6.0
-        ui.Widget "Sidebar__SectionHeader"
+        Sidebar.SectionHeader
           label: "Repositories"
           canAdd: true
-          addTip: dataValue.call_method (ui.lookup s "Help") "tip" [(dataValue.str "Add a restic repository (Hearth Cloud Drive, local, SFTP, S3…)"), (dataValue.str "newrepo")]
-          ui.action "addClicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "sb") "win") "openNewRepo" []))
-        ui.Widget "Repeater"
-          model: dataValue.get (dataValue.get (ui.lookup s "sb") "win") "repos"
-          ui.delegate "delegate" "Sidebar__NavRow" buildSidebar__NavRow_delegate3
-        ui.Widget "Sidebar__NavRow"
-          visible: dataValue.seq (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "sb") "win") "repos") "length") (dataValue.num 0.0)
+          addTip: call_method (ui.lookup s "Help") "tip" [(str "Add a restic repository (Hearth Cloud Drive, local, SFTP, S3…)"), (str "newrepo")]
+          ui.action "addClicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "sb") "win") "openNewRepo" []))
+        Repeater
+          model: get (get (ui.lookup s "sb") "win") "repos"
+          ui.delegate "delegate" "Sidebar.NavRow" buildSidebarNavRow_delegate3
+        Sidebar.NavRow
+          visible: seq (get (get (get (ui.lookup s "sb") "win") "repos") "length") (num 0.0)
           label: "Add Repository…"
           icon: "list-add"
           tip: "Connect a Hearth Cloud Drive or local folder as a restic repository"
-          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "sb") "win") "openNewRepo" []))
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "sb") "win") "openNewRepo" []))
 
 pub def register -> ()
   ui_items.init
-  ui_core.register_component "Sidebar__NavRow" "Item" buildSidebar__NavRow_NavRow
-  ui_core.register_component "Sidebar__SectionHeader" "Item" buildSidebar__SectionHeader_SectionHeader
+  ui_core.register_component "Sidebar.NavRow" "Item" buildSidebarNavRow_NavRow
+  ui_core.register_component "Sidebar.SectionHeader" "Item" buildSidebarSectionHeader_SectionHeader
   ui_core.register_component "Sidebar" "Rectangle" build_Sidebar

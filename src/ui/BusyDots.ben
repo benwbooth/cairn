@@ -1,7 +1,7 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import num, get, mul, sub, bool, color
 
 
 pub def buildRectangle_delegate buildRequest:ui_core.BuildReq -> i64
@@ -9,19 +9,19 @@ pub def buildRectangle_delegate buildRequest:ui_core.BuildReq -> i64
 
 def view1 -> ui.Entry
   Rectangle
-    @required index: int = (dataValue.num 0.0)
+    @required index: int = (num 0.0)
     width: 6.0
     height: 6.0
     radius: 3.0
-    color: dataValue.get (ui.lookup s "d") "color"
+    color: get (ui.lookup s "d") "color"
     opacity: 0.3
     SequentialAnimation
-      running: dataValue.get (ui.lookup s "d") "running"
-      loops: dataValue.get (ui.lookup s "Animation") "Infinite"
+      running: get (ui.lookup s "d") "running"
+      loops: get (ui.lookup s "Animation") "Infinite"
       ui.reference "target" 0
       property: "opacity"
       PauseAnimation
-        duration: dataValue.mul (ui.lookup s "index") (dataValue.num 160.0)
+        duration: mul (ui.lookup s "index") (num 160.0)
       NumberAnimation
         to: 1.0
         duration: 320.0
@@ -29,7 +29,7 @@ def view1 -> ui.Entry
         to: 0.3
         duration: 320.0
       PauseAnimation
-        duration: dataValue.mul (dataValue.sub (dataValue.num 2.0) (ui.lookup s "index")) (dataValue.num 160.0)
+        duration: mul (sub (num 2.0) (ui.lookup s "index")) (num 160.0)
 
 pub def build_BusyDots buildRequest:ui_core.BuildReq -> i64
   ui.mount "BusyDots" buildRequest view2
@@ -37,10 +37,10 @@ pub def build_BusyDots buildRequest:ui_core.BuildReq -> i64
 def view2 -> ui.Entry
   Row
     @id d
-    @property running: bool = (dataValue.bool false)
-    @property color: color = (dataValue.color 0)
+    @property running: bool = (bool false)
+    @property color: color = (color 0)
     running: true
-    color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
+    color: get (ui.lookup s "Theme") "fgSecondary"
     visible: ui.lookup s "running"
     spacing: 5.0
     Repeater

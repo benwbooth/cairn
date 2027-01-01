@@ -1,93 +1,90 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, get, lookup, truthy, str, undefined, call_method
+from ui_values import lnot, bool, invoke, arr, bor, sub, num, add
+from ui_values import obj_put, arg
 
 
-pub def row_icon_name context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  value = (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "icon")
-  if dataValue.truthy value
+pub def row_icon_name context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value = (get (lookup context scopeObject locals "modelData") "icon")
+  if truthy value
     value
   else
-    (dataValue.str "")
+    (str "")
 
 pub def buildMacMenuItem_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "MacMenuItem"
-    ui.id "row"
-    ui.required "modelData" "var" (dataValue.undefined)
-    text: dataValue.get (ui.lookup s "modelData") "text"
+  MacMenuItem
+    @id row
+    @required modelData: var = (undefined)
+    text: get (ui.lookup s "modelData") "text"
     ui.bind "name" row_icon_name "icon"
-    ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "gm") "triggered" [(dataValue.get (ui.lookup s "modelData") "id")]))
-    ui.Widget "GTip"
+    ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "gm") "triggered" [(get (ui.lookup s "modelData") "id")]))
+    GTip
       visible:
-        value = (dataValue.get (ui.lookup s "row") "hovered")
-        if dataValue.truthy value
-          (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "row") "modelData") "tip")))
+        value = (get (ui.lookup s "row") "hovered")
+        if truthy value
+          (lnot (lnot (get (get (ui.lookup s "row") "modelData") "tip")))
         else
           value
       text:
-        value = (dataValue.get (dataValue.get (ui.lookup s "row") "modelData") "tip")
-        if dataValue.truthy value
+        value = (get (get (ui.lookup s "row") "modelData") "tip")
+        if truthy value
           value
         else
-          (dataValue.str "")
+          (str "")
 
 pub def build_GlassMenu buildRequest:ui_core.BuildReq -> i64
   ui.mount "GlassMenu" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "MacMenu"
-    ui.id "gm"
-    ui.property "anchorItem" "var" (dataValue.undefined)
-    ui.property "model" "var" (dataValue.undefined)
-    ui.property "alignRight" "bool" (dataValue.bool false)
+  MacMenu
+    @id gm
+    @property anchorItem: var = (undefined)
+    @property model: var = (undefined)
+    @property alignRight: bool = (bool false)
     ui.signal "triggered" ["id"]
     ui.method "toggle" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      mut _q_t0 = dataValue.undefined
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "visible")
-        _q_t0 = (dataValue.invoke context scopeObject locals "close" [])
-      else
-        _q_t0 = (dataValue.invoke context scopeObject locals "open" [])
-      _ = _q_t0
-      dataValue.undefined
+      locals = rootScope
+      value0 = if truthy (lookup context scopeObject locals "visible") then (invoke context scopeObject locals "close" []) else (invoke context scopeObject locals "open" [])
+      undefined
     ui.factoryId "row" "MacMenuItem" buildMacMenuItem_delegate
-    model: dataValue.arr []
+    model: arr []
     alignRight: true
-    dark: dataValue.get (ui.lookup s "Theme") "dark"
-    accent: dataValue.get (ui.lookup s "Theme") "accent"
+    dark: get (ui.lookup s "Theme") "dark"
+    accent: get (ui.lookup s "Theme") "accent"
     parent: ui.lookup s "anchorItem"
-    closePolicy: dataValue.bor (dataValue.get (ui.lookup s "Popup") "CloseOnEscape") (dataValue.get (ui.lookup s "Popup") "CloseOnPressOutsideParent")
+    closePolicy: bor (get (ui.lookup s "Popup") "CloseOnEscape") (get (ui.lookup s "Popup") "CloseOnPressOutsideParent")
     x:
-      mut _q_t4 = (ui.lookup s "alignRight")
-      if dataValue.truthy _q_t4
-        _q_t4 = (ui.lookup s "anchorItem")
-      if dataValue.truthy _q_t4
-        (dataValue.sub (dataValue.get (ui.lookup s "anchorItem") "width") (ui.lookup s "width"))
+      mut value4 = (ui.lookup s "alignRight")
+      if truthy value4
+        value4 = (ui.lookup s "anchorItem")
+      if truthy value4
+        (sub (get (ui.lookup s "anchorItem") "width") (ui.lookup s "width"))
       else
-        (dataValue.num 0.0)
+        (num 0.0)
     y:
-      if dataValue.truthy (ui.lookup s "anchorItem")
-        (dataValue.add (dataValue.get (ui.lookup s "anchorItem") "height") (dataValue.num 4.0))
+      if truthy (ui.lookup s "anchorItem")
+        (add (get (ui.lookup s "anchorItem") "height") (num 4.0))
       else
-        (dataValue.num 0.0)
-    ui.Widget "Instantiator"
-      model: dataValue.get (ui.lookup s "gm") "model"
+        (num 0.0)
+    Instantiator
+      model: get (ui.lookup s "gm") "model"
       ui.delegate "delegate" "MacMenuItem" buildMacMenuItem_delegate
       ui.on "objectAdded" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        dataValue.obj_put locals "i" (dataValue.arg arguments 0)
-        dataValue.obj_put locals "o" (dataValue.arg arguments 1)
-        (dataValue.call_method (dataValue.lookup context scopeObject locals "gm") "insertItem" [(dataValue.lookup context scopeObject locals "i"), (dataValue.lookup context scopeObject locals "o")])
+        locals = rootScope
+        obj_put locals "i" (arg arguments 0)
+        obj_put locals "o" (arg arguments 1)
+        (call_method (lookup context scopeObject locals "gm") "insertItem" [(lookup context scopeObject locals "i"), (lookup context scopeObject locals "o")])
       ui.on "objectRemoved" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        dataValue.obj_put locals "i" (dataValue.arg arguments 0)
-        dataValue.obj_put locals "o" (dataValue.arg arguments 1)
-        (dataValue.call_method (dataValue.lookup context scopeObject locals "gm") "removeItem" [(dataValue.lookup context scopeObject locals "o")])
+        locals = rootScope
+        obj_put locals "i" (arg arguments 0)
+        obj_put locals "o" (arg arguments 1)
+        (call_method (lookup context scopeObject locals "gm") "removeItem" [(lookup context scopeObject locals "o")])
 
 pub def register -> ()
   ui_items.init

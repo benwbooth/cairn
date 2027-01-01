@@ -1,99 +1,100 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import num, undefined, str, bool, color, nullValue, truthy, get
+from ui_values import childScope, rootScope, lnot, lookup, obj_put, sne, get_idx, invoke
+from ui_values import call_method, seq, add, mul, sub, div
 
 
 pub def build_MacComboItem buildRequest:ui_core.BuildReq -> i64
   ui.mount "MacComboItem" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "ItemDelegate"
-    ui.id "row"
-    ui.required "index" "int" (dataValue.num 0.0)
-    ui.required "model" "var" (dataValue.undefined)
-    ui.property "combo" "var" (dataValue.undefined)
-    ui.readonly "st" "var" (dataValue.undefined)
-    ui.readonly "label" "string" (dataValue.str "")
-    ui.readonly "current" "bool" (dataValue.bool false)
-    ui.readonly "lit" "bool" (dataValue.bool false)
-    ui.readonly "textColor" "color" (dataValue.color 0)
-    ui.value "combo" (dataValue.nullValue)
+  ItemDelegate
+    @id row
+    @required index: int = (num 0.0)
+    @required model: var = (undefined)
+    @property combo: var = (undefined)
+    @readonly st: var = (undefined)
+    @readonly label: string = (str "")
+    @readonly current: bool = (bool false)
+    @readonly lit: bool = (bool false)
+    @readonly textColor: color = (color 0)
+    ui.value "combo" (nullValue)
     st:
-      mut _q_t1 = (ui.lookup s "combo")
-      if dataValue.truthy _q_t1
-        _q_t1 = (dataValue.get (ui.lookup s "combo") "popup")
-      mut _q_t0 = _q_t1
-      if dataValue.truthy _q_t0
-        _q_t0 = (dataValue.get (dataValue.get (ui.lookup s "combo") "popup") "macStyle")
-      if dataValue.truthy _q_t0
-        (dataValue.get (dataValue.get (ui.lookup s "combo") "popup") "macStyle")
+      mut value1 = (ui.lookup s "combo")
+      if truthy value1
+        value1 = (get (ui.lookup s "combo") "popup")
+      mut value0 = value1
+      if truthy value0
+        value0 = (get (get (ui.lookup s "combo") "popup") "macStyle")
+      if truthy value0
+        (get (get (ui.lookup s "combo") "popup") "macStyle")
       else
         (ui.lookup s "ownStyle")
     label:
       context = s.ctx
       scopeObject = s.item
-      locals = dataValue.childScope dataValue.rootScope
-      if dataValue.truthy (dataValue.lnot (dataValue.lookup s.ctx s.item locals "combo"))
-        return (dataValue.str "")
-      dataValue.obj_put locals "m" (dataValue.get (dataValue.lookup s.ctx s.item locals "row") "model")
-      dataValue.obj_put locals "role" (dataValue.get (dataValue.lookup s.ctx s.item locals "combo") "textRole")
-      if dataValue.truthy (dataValue.lookup s.ctx s.item locals "role")
-        mut _q_t3 = (dataValue.lookup s.ctx s.item locals "m")
-        if dataValue.truthy _q_t3
-          _q_t3 = (dataValue.sne (dataValue.get_idx (dataValue.lookup s.ctx s.item locals "m") (dataValue.lookup s.ctx s.item locals "role")) dataValue.undefined)
-        if dataValue.truthy _q_t3
-          return (dataValue.invoke s.ctx s.item locals "String" [(dataValue.get_idx (dataValue.lookup s.ctx s.item locals "m") (dataValue.lookup s.ctx s.item locals "role"))])
-        mut _q_t5 = (dataValue.lookup s.ctx s.item locals "m")
-        if dataValue.truthy _q_t5
-          _q_t5 = (dataValue.get (dataValue.lookup s.ctx s.item locals "m") "modelData")
-        mut _q_t4 = _q_t5
-        if dataValue.truthy _q_t4
-          _q_t4 = (dataValue.sne (dataValue.get_idx (dataValue.get (dataValue.lookup s.ctx s.item locals "m") "modelData") (dataValue.lookup s.ctx s.item locals "role")) dataValue.undefined)
-        if dataValue.truthy _q_t4
-          return (dataValue.invoke s.ctx s.item locals "String" [(dataValue.get_idx (dataValue.get (dataValue.lookup s.ctx s.item locals "m") "modelData") (dataValue.lookup s.ctx s.item locals "role"))])
-      mut _q_t6 = (dataValue.lookup s.ctx s.item locals "m")
-      if dataValue.truthy _q_t6
-        _q_t6 = (dataValue.sne (dataValue.get (dataValue.lookup s.ctx s.item locals "m") "modelData") dataValue.undefined)
-      if dataValue.truthy _q_t6
-        return (dataValue.invoke s.ctx s.item locals "String" [(dataValue.get (dataValue.lookup s.ctx s.item locals "m") "modelData")])
-      return (dataValue.call_method (dataValue.lookup s.ctx s.item locals "combo") "textAt" [(dataValue.lookup s.ctx s.item locals "index")])
-      dataValue.undefined
+      locals = childScope rootScope
+      if truthy (lnot (lookup s.ctx s.item locals "combo"))
+        return (str "")
+      obj_put locals "m" (get (lookup s.ctx s.item locals "row") "model")
+      obj_put locals "role" (get (lookup s.ctx s.item locals "combo") "textRole")
+      if truthy (lookup s.ctx s.item locals "role")
+        mut value3 = (lookup s.ctx s.item locals "m")
+        if truthy value3
+          value3 = (sne (get_idx (lookup s.ctx s.item locals "m") (lookup s.ctx s.item locals "role")) undefined)
+        if truthy value3
+          return (invoke s.ctx s.item locals "String" [(get_idx (lookup s.ctx s.item locals "m") (lookup s.ctx s.item locals "role"))])
+        mut value5 = (lookup s.ctx s.item locals "m")
+        if truthy value5
+          value5 = (get (lookup s.ctx s.item locals "m") "modelData")
+        mut value4 = value5
+        if truthy value4
+          value4 = (sne (get_idx (get (lookup s.ctx s.item locals "m") "modelData") (lookup s.ctx s.item locals "role")) undefined)
+        if truthy value4
+          return (invoke s.ctx s.item locals "String" [(get_idx (get (lookup s.ctx s.item locals "m") "modelData") (lookup s.ctx s.item locals "role"))])
+      mut value6 = (lookup s.ctx s.item locals "m")
+      if truthy value6
+        value6 = (sne (get (lookup s.ctx s.item locals "m") "modelData") undefined)
+      if truthy value6
+        return (invoke s.ctx s.item locals "String" [(get (lookup s.ctx s.item locals "m") "modelData")])
+      return (call_method (lookup s.ctx s.item locals "combo") "textAt" [(lookup s.ctx s.item locals "index")])
+      undefined
     current:
       value = (ui.lookup s "combo")
-      if dataValue.truthy value
-        (dataValue.seq (dataValue.get (ui.lookup s "combo") "currentIndex") (ui.lookup s "index"))
+      if truthy value
+        (seq (get (ui.lookup s "combo") "currentIndex") (ui.lookup s "index"))
       else
         value
     lit:
-      mut _q_t9 = (ui.lookup s "enabled")
-      if dataValue.truthy _q_t9
-        _q_t9 = (ui.lookup s "combo")
-      value = _q_t9
-      if dataValue.truthy value
-        (dataValue.seq (dataValue.get (ui.lookup s "combo") "highlightedIndex") (ui.lookup s "index"))
+      mut value9 = (ui.lookup s "enabled")
+      if truthy value9
+        value9 = (ui.lookup s "combo")
+      value = value9
+      if truthy value
+        (seq (get (ui.lookup s "combo") "highlightedIndex") (ui.lookup s "index"))
       else
         value
     textColor:
-      mut _q_t10 = dataValue.undefined
-      if dataValue.truthy (dataValue.lnot (ui.lookup s "enabled"))
-        _q_t10 = (dataValue.get (ui.lookup s "st") "fgDisabled")
+      mut value10 = undefined
+      if truthy (lnot (ui.lookup s "enabled"))
+        value10 = (get (ui.lookup s "st") "fgDisabled")
       else
-        mut _q_t11 = dataValue.undefined
-        if dataValue.truthy (ui.lookup s "lit")
-          _q_t11 = (dataValue.get (ui.lookup s "st") "accentText")
+        mut value11 = undefined
+        if truthy (ui.lookup s "lit")
+          value11 = (get (ui.lookup s "st") "accentText")
         else
-          _q_t11 = (dataValue.get (ui.lookup s "st") "fg")
-        _q_t10 = _q_t11
-      _q_t10
-    ui.explicit "width"
+          value11 = (get (ui.lookup s "st") "fg")
+        value10 = value11
+      value10
     width:
-      if dataValue.truthy (dataValue.get (ui.lookup s "ListView") "view")
-        (dataValue.get (dataValue.get (ui.lookup s "ListView") "view") "width")
+      if truthy (get (ui.lookup s "ListView") "view")
+        (get (get (ui.lookup s "ListView") "view") "width")
       else
         (ui.lookup s "implicitWidth")
-    implicitWidth: (dataValue.add (dataValue.add (dataValue.get (ui.lookup s "st") "gutter") (dataValue.get (ui.lookup s "lbl") "implicitWidth")) (dataValue.mul (dataValue.num 2.0) (dataValue.get (ui.lookup s "st") "textInset")))
-    implicitHeight: dataValue.get (ui.lookup s "st") "rowHeight"
+    implicitWidth: (add (add (get (ui.lookup s "st") "gutter") (get (ui.lookup s "lbl") "implicitWidth")) (mul (num 2.0) (get (ui.lookup s "st") "textInset")))
+    implicitHeight: get (ui.lookup s "st") "rowHeight"
     padding: 0.0
     leftPadding: 0.0
     rightPadding: 0.0
@@ -103,46 +104,45 @@ def view1 -> ui.Entry
     highlighted: ui.lookup s "lit"
     ui.reference "background" 1
     ui.reference "contentItem" 2
-    ui.Widget "Rectangle"
-      radius: dataValue.get (dataValue.get (ui.lookup s "row") "st") "selectionRadius"
-      color: dataValue.get (dataValue.get (ui.lookup s "row") "st") "accent"
+    Rectangle
+      radius: get (get (ui.lookup s "row") "st") "selectionRadius"
+      color: get (get (ui.lookup s "row") "st") "accent"
       opacity:
-        if dataValue.truthy (dataValue.get (ui.lookup s "row") "lit")
-          (dataValue.num 1.0)
+        if truthy (get (ui.lookup s "row") "lit")
+          (num 1.0)
         else
-          (dataValue.num 0.0)
-    ui.Widget "Item"
-      ui.Widget "Text"
+          (num 0.0)
+    Item
+      Text
         x:
-          (dataValue.sub (dataValue.add (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 5.0) (dataValue.get (dataValue.get (ui.lookup s "row") "st") "pt"))]) (dataValue.div (dataValue.sub (dataValue.sub (dataValue.get (dataValue.get (ui.lookup s "row") "st") "gutter") (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 5.0) (dataValue.get (dataValue.get (ui.lookup s "row") "st") "pt"))])) (ui.lookup s "width")) (dataValue.num 2.0))) (dataValue.num 2.0))
-        anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
-        ui.value "verticalCenterOffset" (dataValue.num 0.001) "anchors"
-        visible: dataValue.get (ui.lookup s "row") "current"
+          (sub (add (call_method (ui.lookup s "Math") "round" [(mul (num 5.0) (get (get (ui.lookup s "row") "st") "pt"))]) (div (sub (sub (get (get (ui.lookup s "row") "st") "gutter") (call_method (ui.lookup s "Math") "round" [(mul (num 5.0) (get (get (ui.lookup s "row") "st") "pt"))])) (ui.lookup s "width")) (num 2.0))) (num 2.0))
+        anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+        ui.value "verticalCenterOffset" (num 0.001) "anchors"
+        visible: get (ui.lookup s "row") "current"
         text: "✓"
-        color: dataValue.get (ui.lookup s "row") "textColor"
-        font.family: dataValue.get (dataValue.get (ui.lookup s "row") "st") "family"
-        font.pixelSize: dataValue.get (dataValue.get (ui.lookup s "row") "st") "fontSize"
-        font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
-        renderType: dataValue.get (ui.lookup s "Text") "NativeRendering"
-      ui.Widget "Text"
-        ui.id "lbl"
-        x: dataValue.add (dataValue.get (dataValue.get (ui.lookup s "row") "st") "gutter") (dataValue.num 0.001)
-        ui.explicit "width"
-        width: (dataValue.sub (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.get (dataValue.get (ui.lookup s "row") "st") "gutter")) (dataValue.get (dataValue.get (ui.lookup s "row") "st") "textInset"))
-        anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
-        ui.value "verticalCenterOffset" (dataValue.num 0.001) "anchors"
-        text: dataValue.get (ui.lookup s "row") "label"
-        color: dataValue.get (ui.lookup s "row") "textColor"
-        font.family: dataValue.get (dataValue.get (ui.lookup s "row") "st") "family"
-        font.pixelSize: dataValue.get (dataValue.get (ui.lookup s "row") "st") "fontSize"
-        font.letterSpacing: dataValue.get (dataValue.get (ui.lookup s "row") "st") "letterSpacing"
-        elide: dataValue.get (ui.lookup s "Text") "ElideRight"
-        textFormat: dataValue.get (ui.lookup s "Text") "PlainText"
-        renderType: dataValue.get (ui.lookup s "Text") "NativeRendering"
-    ui.Widget "MacMenuStyle"
-      ui.id "ownStyle"
-      window: dataValue.get (dataValue.get (ui.lookup s "row") "palette") "window"
-      highlight: dataValue.get (dataValue.get (ui.lookup s "row") "palette") "highlight"
+        color: get (ui.lookup s "row") "textColor"
+        font.family: get (get (ui.lookup s "row") "st") "family"
+        font.pixelSize: get (get (ui.lookup s "row") "st") "fontSize"
+        font.weight: get (ui.lookup s "Font") "DemiBold"
+        renderType: get (ui.lookup s "Text") "NativeRendering"
+      Text
+        @id lbl
+        x: add (get (get (ui.lookup s "row") "st") "gutter") (num 0.001)
+        width: (sub (sub (get (ui.lookup s "parent") "width") (get (get (ui.lookup s "row") "st") "gutter")) (get (get (ui.lookup s "row") "st") "textInset"))
+        anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+        ui.value "verticalCenterOffset" (num 0.001) "anchors"
+        text: get (ui.lookup s "row") "label"
+        color: get (ui.lookup s "row") "textColor"
+        font.family: get (get (ui.lookup s "row") "st") "family"
+        font.pixelSize: get (get (ui.lookup s "row") "st") "fontSize"
+        font.letterSpacing: get (get (ui.lookup s "row") "st") "letterSpacing"
+        elide: get (ui.lookup s "Text") "ElideRight"
+        textFormat: get (ui.lookup s "Text") "PlainText"
+        renderType: get (ui.lookup s "Text") "NativeRendering"
+    MacMenuStyle
+      @id ownStyle
+      window: get (get (ui.lookup s "row") "palette") "window"
+      highlight: get (get (ui.lookup s "row") "palette") "highlight"
 
 pub def register -> ()
   ui_items.init

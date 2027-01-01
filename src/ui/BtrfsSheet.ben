@@ -1,240 +1,177 @@
+from ui_values import objectOrEmpty
+from ui_values import orDefault
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, assign, bool, str, set, lookup, undefined
+from ui_values import truthy, get, call_method, fun, Call, seq, arg, get_idx
+from ui_values import num, obj_put, add, invoke, sne, childScope, new_obj, object
+from ui_values import ge, arr, sub, mul, gt, lnot
 
 
-pub def openNew context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  _ = (dataValue.assign context scopeObject locals "editing" (dataValue.bool false))
-  _ = (dataValue.assign context scopeObject locals "planId" (dataValue.str ""))
-  _ = (dataValue.assign context scopeObject locals "errorText" (dataValue.str ""))
-  _ = (dataValue.assign context scopeObject locals "saving" (dataValue.bool false))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "nameField") "text" (dataValue.str "Home Snapshots"))
-  mut _q_t0 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "mounts") "length")
-    mut _q_t1 = (dataValue.call_method (dataValue.lookup context scopeObject locals "mounts") "find" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.seq (dataValue.get (dataValue.arg invocation.args 0) "mount_point") (dataValue.str "/home"))))])
-    if not (dataValue.truthy _q_t1)
-      _q_t1 = (dataValue.get_idx (dataValue.lookup context scopeObject locals "mounts") (dataValue.num 0.0))
-    _q_t0 = (dataValue.get _q_t1 "mount_point")
+pub def openNew context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  assign context scopeObject locals "editing" (bool false)
+  assign context scopeObject locals "planId" (str "")
+  assign context scopeObject locals "errorText" (str "")
+  assign context scopeObject locals "saving" (bool false)
+  set (lookup context scopeObject locals "nameField") "text" (str "Home Snapshots")
+  mut value0 = undefined
+  if truthy (get (lookup context scopeObject locals "mounts") "length")
+    mut value1 = (call_method (lookup context scopeObject locals "mounts") "find" [(fun "" (fn (invocation:Call) -> Value = (seq (get (arg invocation.args 0) "mount_point") (str "/home"))))])
+    if not (truthy value1)
+      value1 = (get_idx (lookup context scopeObject locals "mounts") (num 0.0))
+    value0 = (get value1 "mount_point")
   else
-    _q_t0 = (dataValue.str "/home")
-  dataValue.obj_put locals "firstMount" _q_t0
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "sourceField") "text" (dataValue.lookup context scopeObject locals "firstMount"))
-  mut _q_t2 = dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "firstMount") (dataValue.str "/"))
-    _q_t2 = (dataValue.str "/.snapshots")
-  else
-    _q_t2 = (dataValue.add (dataValue.lookup context scopeObject locals "firstMount") (dataValue.str "/.snapshots"))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "destField") "text" _q_t2)
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "roSwitch") "checked" (dataValue.bool true))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "pkexecSwitch") "checked" (dataValue.seq (dataValue.lookup context scopeObject locals "firstMount") (dataValue.str "/")))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "schedEnabled") "checked" (dataValue.bool true))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "presetCombo") "currentIndex" (dataValue.num 0.0))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "timeField") "text" (dataValue.str "00:00"))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "keepLastField") "text" (dataValue.str "5"))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "keepHourlyField") "text" (dataValue.str "24"))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "keepDailyField") "text" (dataValue.str "7"))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "keepWeeklyField") "text" (dataValue.str "4"))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "keepMonthlyField") "text" (dataValue.str "6"))
-  _ = (dataValue.invoke context scopeObject locals "open" [])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "nameField") "forceActiveFocus" [])
-  dataValue.undefined
+    value0 = (str "/home")
+  obj_put locals "firstMount" value0
+  set (lookup context scopeObject locals "sourceField") "text" (lookup context scopeObject locals "firstMount")
+  value2 = if truthy (seq (lookup context scopeObject locals "firstMount") (str "/")) then (str "/.snapshots") else (add (lookup context scopeObject locals "firstMount") (str "/.snapshots"))
+  set (lookup context scopeObject locals "destField") "text" value2
+  set (lookup context scopeObject locals "roSwitch") "checked" (bool true)
+  set (lookup context scopeObject locals "pkexecSwitch") "checked" (seq (lookup context scopeObject locals "firstMount") (str "/"))
+  set (lookup context scopeObject locals "schedEnabled") "checked" (bool true)
+  set (lookup context scopeObject locals "presetCombo") "currentIndex" (num 0.0)
+  set (lookup context scopeObject locals "timeField") "text" (str "00:00")
+  set (lookup context scopeObject locals "keepLastField") "text" (str "5")
+  set (lookup context scopeObject locals "keepHourlyField") "text" (str "24")
+  set (lookup context scopeObject locals "keepDailyField") "text" (str "7")
+  set (lookup context scopeObject locals "keepWeeklyField") "text" (str "4")
+  set (lookup context scopeObject locals "keepMonthlyField") "text" (str "6")
+  invoke context scopeObject locals "open" []
+  call_method (lookup context scopeObject locals "nameField") "forceActiveFocus" []
+  undefined
 
-pub def openEdit context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "bp" (dataValue.arg arguments 0)
-  _ = (dataValue.assign context scopeObject locals "editing" (dataValue.bool true))
-  _ = (dataValue.assign context scopeObject locals "planId" (dataValue.get (dataValue.lookup context scopeObject locals "bp") "id"))
-  _ = (dataValue.assign context scopeObject locals "errorText" (dataValue.str ""))
-  _ = (dataValue.assign context scopeObject locals "saving" (dataValue.bool false))
-  mut _q_t3 = (dataValue.get (dataValue.lookup context scopeObject locals "bp") "name")
-  if not (dataValue.truthy _q_t3)
-    _q_t3 = (dataValue.str "")
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "nameField") "text" _q_t3)
-  mut _q_t4 = (dataValue.get (dataValue.lookup context scopeObject locals "bp") "source_subvolume")
-  if not (dataValue.truthy _q_t4)
-    _q_t4 = (dataValue.str "")
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "sourceField") "text" _q_t4)
-  mut _q_t5 = (dataValue.get (dataValue.lookup context scopeObject locals "bp") "snapshot_dir")
-  if not (dataValue.truthy _q_t5)
-    _q_t5 = (dataValue.str "")
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "destField") "text" _q_t5)
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "roSwitch") "checked" (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "bp") "read_only") (dataValue.bool false)))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "pkexecSwitch") "checked" (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "bp") "use_pkexec") (dataValue.bool true)))
-  mut _q_t6 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "bp") "schedule")
-    _q_t6 = (dataValue.sne (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "bp") "schedule") "enabled") (dataValue.bool false))
-  else
-    _q_t6 = (dataValue.bool true)
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "schedEnabled") "checked" _q_t6)
-  callback1 = fn (inputs1:dataValue.Call) -> dataValue.Value
-    callbackScope1 = dataValue.childScope locals
-    dataValue.obj_put callbackScope1 "x" (dataValue.arg inputs1.args 0)
-    mut _q_t8 = (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "bp") "schedule")
-    if not (dataValue.truthy _q_t8)
-      _q_t9 = dataValue.new_obj
-      _q_t8 = (dataValue.object _q_t9)
-    mut _q_t7 = (dataValue.get _q_t8 "preset")
-    if not (dataValue.truthy _q_t7)
-      _q_t7 = (dataValue.str "hourly")
-    (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "x") "id") _q_t7)
-  dataValue.obj_put locals "pidx" (dataValue.call_method (dataValue.lookup context scopeObject locals "presetList") "findIndex" [(dataValue.fun "" callback1)])
-  mut _q_t10 = dataValue.undefined
-  if dataValue.truthy (dataValue.ge (dataValue.lookup context scopeObject locals "pidx") (dataValue.num 0.0))
-    _q_t10 = (dataValue.lookup context scopeObject locals "pidx")
-  else
-    _q_t10 = (dataValue.num 0.0)
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "presetCombo") "currentIndex" _q_t10)
-  mut _q_t12 = (dataValue.get (dataValue.lookup context scopeObject locals "bp") "schedule")
-  if not (dataValue.truthy _q_t12)
-    _q_t13 = dataValue.new_obj
-    _q_t12 = (dataValue.object _q_t13)
-  mut _q_t11 = (dataValue.get _q_t12 "time")
-  if not (dataValue.truthy _q_t11)
-    _q_t11 = (dataValue.str "00:00")
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "timeField") "text" _q_t11)
-  mut _q_t14 = dataValue.undefined
-  if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "bp") "keep_last") dataValue.undefined)
-    _q_t14 = (dataValue.get (dataValue.lookup context scopeObject locals "bp") "keep_last")
-  else
-    _q_t14 = (dataValue.num 5.0)
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "keepLastField") "text" (dataValue.invoke context scopeObject locals "String" [_q_t14]))
-  mut _q_t15 = dataValue.undefined
-  if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "bp") "keep_hourly") dataValue.undefined)
-    _q_t15 = (dataValue.get (dataValue.lookup context scopeObject locals "bp") "keep_hourly")
-  else
-    _q_t15 = (dataValue.num 24.0)
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "keepHourlyField") "text" (dataValue.invoke context scopeObject locals "String" [_q_t15]))
-  mut _q_t16 = dataValue.undefined
-  if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "bp") "keep_daily") dataValue.undefined)
-    _q_t16 = (dataValue.get (dataValue.lookup context scopeObject locals "bp") "keep_daily")
-  else
-    _q_t16 = (dataValue.num 7.0)
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "keepDailyField") "text" (dataValue.invoke context scopeObject locals "String" [_q_t16]))
-  mut _q_t17 = dataValue.undefined
-  if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "bp") "keep_weekly") dataValue.undefined)
-    _q_t17 = (dataValue.get (dataValue.lookup context scopeObject locals "bp") "keep_weekly")
-  else
-    _q_t17 = (dataValue.num 4.0)
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "keepWeeklyField") "text" (dataValue.invoke context scopeObject locals "String" [_q_t17]))
-  mut _q_t18 = dataValue.undefined
-  if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "bp") "keep_monthly") dataValue.undefined)
-    _q_t18 = (dataValue.get (dataValue.lookup context scopeObject locals "bp") "keep_monthly")
-  else
-    _q_t18 = (dataValue.num 6.0)
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "keepMonthlyField") "text" (dataValue.invoke context scopeObject locals "String" [_q_t18]))
-  _ = (dataValue.invoke context scopeObject locals "open" [])
-  dataValue.undefined
+pub def openEdit context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "bp" (arg arguments 0)
+  assign context scopeObject locals "editing" (bool true)
+  assign context scopeObject locals "planId" (get (lookup context scopeObject locals "bp") "id")
+  assign context scopeObject locals "errorText" (str "")
+  assign context scopeObject locals "saving" (bool false)
+  value3 = orDefault (get (lookup context scopeObject locals "bp") "name") (str "")
+  set (lookup context scopeObject locals "nameField") "text" value3
+  value4 = orDefault (get (lookup context scopeObject locals "bp") "source_subvolume") (str "")
+  set (lookup context scopeObject locals "sourceField") "text" value4
+  value5 = orDefault (get (lookup context scopeObject locals "bp") "snapshot_dir") (str "")
+  set (lookup context scopeObject locals "destField") "text" value5
+  set (lookup context scopeObject locals "roSwitch") "checked" (sne (get (lookup context scopeObject locals "bp") "read_only") (bool false))
+  set (lookup context scopeObject locals "pkexecSwitch") "checked" (seq (get (lookup context scopeObject locals "bp") "use_pkexec") (bool true))
+  value6 = if truthy (get (lookup context scopeObject locals "bp") "schedule") then (sne (get (get (lookup context scopeObject locals "bp") "schedule") "enabled") (bool false)) else (bool true)
+  set (lookup context scopeObject locals "schedEnabled") "checked" value6
+  callback1 = fn (inputs1:Call) -> Value
+    callbackScope1 = childScope locals
+    obj_put callbackScope1 "x" (arg inputs1.args 0)
+    value8 = objectOrEmpty (get (lookup context scopeObject callbackScope1 "bp") "schedule")
+    value7 = orDefault (get value8 "preset") (str "hourly")
+    (seq (get (lookup context scopeObject callbackScope1 "x") "id") value7)
+  obj_put locals "pidx" (call_method (lookup context scopeObject locals "presetList") "findIndex" [(fun "" callback1)])
+  value10 = if truthy (ge (lookup context scopeObject locals "pidx") (num 0.0)) then (lookup context scopeObject locals "pidx") else (num 0.0)
+  set (lookup context scopeObject locals "presetCombo") "currentIndex" value10
+  value12 = objectOrEmpty (get (lookup context scopeObject locals "bp") "schedule")
+  value11 = orDefault (get value12 "time") (str "00:00")
+  set (lookup context scopeObject locals "timeField") "text" value11
+  value14 = if truthy (sne (get (lookup context scopeObject locals "bp") "keep_last") undefined) then (get (lookup context scopeObject locals "bp") "keep_last") else (num 5.0)
+  set (lookup context scopeObject locals "keepLastField") "text" (invoke context scopeObject locals "String" [value14])
+  value15 = if truthy (sne (get (lookup context scopeObject locals "bp") "keep_hourly") undefined) then (get (lookup context scopeObject locals "bp") "keep_hourly") else (num 24.0)
+  set (lookup context scopeObject locals "keepHourlyField") "text" (invoke context scopeObject locals "String" [value15])
+  value16 = if truthy (sne (get (lookup context scopeObject locals "bp") "keep_daily") undefined) then (get (lookup context scopeObject locals "bp") "keep_daily") else (num 7.0)
+  set (lookup context scopeObject locals "keepDailyField") "text" (invoke context scopeObject locals "String" [value16])
+  value17 = if truthy (sne (get (lookup context scopeObject locals "bp") "keep_weekly") undefined) then (get (lookup context scopeObject locals "bp") "keep_weekly") else (num 4.0)
+  set (lookup context scopeObject locals "keepWeeklyField") "text" (invoke context scopeObject locals "String" [value17])
+  value18 = if truthy (sne (get (lookup context scopeObject locals "bp") "keep_monthly") undefined) then (get (lookup context scopeObject locals "bp") "keep_monthly") else (num 6.0)
+  set (lookup context scopeObject locals "keepMonthlyField") "text" (invoke context scopeObject locals "String" [value18])
+  invoke context scopeObject locals "open" []
+  undefined
 
-pub def save context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  _ = (dataValue.assign context scopeObject locals "errorText" (dataValue.str ""))
-  _ = (dataValue.assign context scopeObject locals "saving" (dataValue.bool true))
-  dataValue.obj_put locals "preset" (dataValue.get (dataValue.get_idx (dataValue.lookup context scopeObject locals "presetList") (dataValue.get (dataValue.lookup context scopeObject locals "presetCombo") "currentIndex")) "id")
-  _q_t19 = dataValue.new_obj
-  mut _q_t20 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "editing")
-    _q_t20 = (dataValue.lookup context scopeObject locals "planId")
-  else
-    _q_t20 = (dataValue.str "")
-  dataValue.obj_put _q_t19 "id" _q_t20
-  dataValue.obj_put _q_t19 "name" (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "nameField") "text") "trim" [])
-  dataValue.obj_put _q_t19 "source_subvolume" (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "sourceField") "text") "trim" [])
-  dataValue.obj_put _q_t19 "snapshot_dir" (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "destField") "text") "trim" [])
-  dataValue.obj_put _q_t19 "read_only" (dataValue.get (dataValue.lookup context scopeObject locals "roSwitch") "checked")
-  dataValue.obj_put _q_t19 "use_pkexec" (dataValue.get (dataValue.lookup context scopeObject locals "pkexecSwitch") "checked")
-  _q_t21 = dataValue.new_obj
-  mut _q_t22 = (dataValue.get (dataValue.lookup context scopeObject locals "schedEnabled") "checked")
-  if dataValue.truthy _q_t22
-    _q_t22 = (dataValue.sne (dataValue.lookup context scopeObject locals "preset") (dataValue.str "manual"))
-  dataValue.obj_put _q_t21 "enabled" _q_t22
-  dataValue.obj_put _q_t21 "preset" (dataValue.lookup context scopeObject locals "preset")
-  mut _q_t23 = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "timeField") "text") "trim" [])
-  if not (dataValue.truthy _q_t23)
-    _q_t23 = (dataValue.str "00:00")
-  dataValue.obj_put _q_t21 "time" _q_t23
-  dataValue.obj_put _q_t21 "weekday" (dataValue.str "Sun")
-  dataValue.obj_put _q_t21 "day_of_month" (dataValue.num 1.0)
-  dataValue.obj_put _q_t21 "interval_hours" (dataValue.num 4.0)
-  dataValue.obj_put _q_t21 "on_calendar" (dataValue.str "")
-  dataValue.obj_put _q_t21 "persistent" (dataValue.bool true)
-  dataValue.obj_put _q_t21 "randomized_delay_sec" (dataValue.num 120.0)
-  dataValue.obj_put _q_t19 "schedule" (dataValue.object _q_t21)
-  mut _q_t24 = (dataValue.invoke context scopeObject locals "parseInt" [(dataValue.get (dataValue.lookup context scopeObject locals "keepLastField") "text")])
-  if not (dataValue.truthy _q_t24)
-    _q_t24 = (dataValue.num 0.0)
-  dataValue.obj_put _q_t19 "keep_last" _q_t24
-  mut _q_t25 = (dataValue.invoke context scopeObject locals "parseInt" [(dataValue.get (dataValue.lookup context scopeObject locals "keepHourlyField") "text")])
-  if not (dataValue.truthy _q_t25)
-    _q_t25 = (dataValue.num 0.0)
-  dataValue.obj_put _q_t19 "keep_hourly" _q_t25
-  mut _q_t26 = (dataValue.invoke context scopeObject locals "parseInt" [(dataValue.get (dataValue.lookup context scopeObject locals "keepDailyField") "text")])
-  if not (dataValue.truthy _q_t26)
-    _q_t26 = (dataValue.num 0.0)
-  dataValue.obj_put _q_t19 "keep_daily" _q_t26
-  mut _q_t27 = (dataValue.invoke context scopeObject locals "parseInt" [(dataValue.get (dataValue.lookup context scopeObject locals "keepWeeklyField") "text")])
-  if not (dataValue.truthy _q_t27)
-    _q_t27 = (dataValue.num 0.0)
-  dataValue.obj_put _q_t19 "keep_weekly" _q_t27
-  mut _q_t28 = (dataValue.invoke context scopeObject locals "parseInt" [(dataValue.get (dataValue.lookup context scopeObject locals "keepMonthlyField") "text")])
-  if not (dataValue.truthy _q_t28)
-    _q_t28 = (dataValue.num 0.0)
-  dataValue.obj_put _q_t19 "keep_monthly" _q_t28
-  dataValue.obj_put locals "plan" (dataValue.object _q_t19)
-  _q_t29 = dataValue.new_obj
-  dataValue.obj_put _q_t29 "plan" (dataValue.lookup context scopeObject locals "plan")
-  callback2 = fn (inputs2:dataValue.Call) -> dataValue.Value
-    callbackScope2 = dataValue.childScope locals
-    dataValue.obj_put callbackScope2 "r" (dataValue.arg inputs2.args 0)
-    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope2 "sh") "saving" (dataValue.bool false))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject callbackScope2 "sh") "close" [])
-    _ = (dataValue.call_method (dataValue.get (dataValue.get (dataValue.lookup context scopeObject callbackScope2 "sh") "win") "toast") "show" [(dataValue.add (dataValue.add (dataValue.str "Saved Btrfs plan “") (dataValue.get (dataValue.get (dataValue.lookup context scopeObject callbackScope2 "r") "plan") "name")) (dataValue.str "”"))])
-    _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject callbackScope2 "sh") "win") "go" [(dataValue.str "btrfs"), (dataValue.get (dataValue.get (dataValue.lookup context scopeObject callbackScope2 "r") "plan") "id")])
-    dataValue.undefined
-  callback3Part2 = fn (inputs3:dataValue.Call) -> dataValue.Value
-    callbackScope3 = dataValue.childScope locals
-    dataValue.obj_put callbackScope3 "err" (dataValue.arg inputs3.args 0)
-    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope3 "sh") "saving" (dataValue.bool false))
-    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope3 "sh") "errorText" (dataValue.lookup context scopeObject callbackScope3 "err"))
-    dataValue.undefined
-  _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "sh") "win") "api" [(dataValue.str "save_btrfs_plan"), (dataValue.object _q_t29), (dataValue.fun "" callback2), (dataValue.fun "" callback3Part2)])
-  dataValue.undefined
+pub def save context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  assign context scopeObject locals "errorText" (str "")
+  assign context scopeObject locals "saving" (bool true)
+  obj_put locals "preset" (get (get_idx (lookup context scopeObject locals "presetList") (get (lookup context scopeObject locals "presetCombo") "currentIndex")) "id")
+  value19 = new_obj
+  value20 = if truthy (lookup context scopeObject locals "editing") then (lookup context scopeObject locals "planId") else (str "")
+  obj_put value19 "id" value20
+  obj_put value19 "name" (call_method (get (lookup context scopeObject locals "nameField") "text") "trim" [])
+  obj_put value19 "source_subvolume" (call_method (get (lookup context scopeObject locals "sourceField") "text") "trim" [])
+  obj_put value19 "snapshot_dir" (call_method (get (lookup context scopeObject locals "destField") "text") "trim" [])
+  obj_put value19 "read_only" (get (lookup context scopeObject locals "roSwitch") "checked")
+  obj_put value19 "use_pkexec" (get (lookup context scopeObject locals "pkexecSwitch") "checked")
+  value21 = new_obj
+  mut value22 = (get (lookup context scopeObject locals "schedEnabled") "checked")
+  if truthy value22
+    value22 = (sne (lookup context scopeObject locals "preset") (str "manual"))
+  obj_put value21 "enabled" value22
+  obj_put value21 "preset" (lookup context scopeObject locals "preset")
+  value23 = orDefault (call_method (get (lookup context scopeObject locals "timeField") "text") "trim" []) (str "00:00")
+  obj_put value21 "time" value23
+  obj_put value21 "weekday" (str "Sun")
+  obj_put value21 "day_of_month" (num 1.0)
+  obj_put value21 "interval_hours" (num 4.0)
+  obj_put value21 "on_calendar" (str "")
+  obj_put value21 "persistent" (bool true)
+  obj_put value21 "randomized_delay_sec" (num 120.0)
+  obj_put value19 "schedule" (object value21)
+  value24 = orDefault (invoke context scopeObject locals "parseInt" [(get (lookup context scopeObject locals "keepLastField") "text")]) (num 0.0)
+  obj_put value19 "keep_last" value24
+  value25 = orDefault (invoke context scopeObject locals "parseInt" [(get (lookup context scopeObject locals "keepHourlyField") "text")]) (num 0.0)
+  obj_put value19 "keep_hourly" value25
+  value26 = orDefault (invoke context scopeObject locals "parseInt" [(get (lookup context scopeObject locals "keepDailyField") "text")]) (num 0.0)
+  obj_put value19 "keep_daily" value26
+  value27 = orDefault (invoke context scopeObject locals "parseInt" [(get (lookup context scopeObject locals "keepWeeklyField") "text")]) (num 0.0)
+  obj_put value19 "keep_weekly" value27
+  value28 = orDefault (invoke context scopeObject locals "parseInt" [(get (lookup context scopeObject locals "keepMonthlyField") "text")]) (num 0.0)
+  obj_put value19 "keep_monthly" value28
+  obj_put locals "plan" (object value19)
+  value29 = new_obj
+  obj_put value29 "plan" (lookup context scopeObject locals "plan")
+  callback2 = fn (inputs2:Call) -> Value
+    callbackScope2 = childScope locals
+    obj_put callbackScope2 "r" (arg inputs2.args 0)
+    set (lookup context scopeObject callbackScope2 "sh") "saving" (bool false)
+    call_method (lookup context scopeObject callbackScope2 "sh") "close" []
+    call_method (get (get (lookup context scopeObject callbackScope2 "sh") "win") "toast") "show" [(add (add (str "Saved Btrfs plan “") (get (get (lookup context scopeObject callbackScope2 "r") "plan") "name")) (str "”"))]
+    call_method (get (lookup context scopeObject callbackScope2 "sh") "win") "go" [(str "btrfs"), (get (get (lookup context scopeObject callbackScope2 "r") "plan") "id")]
+    undefined
+  callback3Part2 = fn (inputs3:Call) -> Value
+    callbackScope3 = childScope locals
+    obj_put callbackScope3 "err" (arg inputs3.args 0)
+    set (lookup context scopeObject callbackScope3 "sh") "saving" (bool false)
+    set (lookup context scopeObject callbackScope3 "sh") "errorText" (lookup context scopeObject callbackScope3 "err")
+    undefined
+  call_method (get (lookup context scopeObject locals "sh") "win") "api" [(str "save_btrfs_plan"), (object value29), (fun "" callback2), (fun "" callback3Part2)]
+  undefined
 
 pub def buildPushButton_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "PushButton"
-    ui.required "modelData" "var" (dataValue.undefined)
-    text: (dataValue.add (dataValue.add (dataValue.add (dataValue.get (ui.lookup s "modelData") "mount_point") (dataValue.str "  (")) (dataValue.get (ui.lookup s "modelData") "subvol")) (dataValue.str ")"))
-    tip: dataValue.add (dataValue.str "Device ") (dataValue.get (ui.lookup s "modelData") "device")
+  PushButton
+    @required modelData: var = (undefined)
+    text: (add (add (add (get (ui.lookup s "modelData") "mount_point") (str "  (")) (get (ui.lookup s "modelData") "subvol")) (str ")"))
+    tip: add (str "Device ") (get (ui.lookup s "modelData") "device")
     ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "sourceField") "text" (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "mount_point"))
-      mut _q_t30 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "mount_point") (dataValue.str "/"))
-        _q_t30 = (dataValue.str "/.snapshots")
-      else
-        _q_t30 = (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "mount_point") (dataValue.str "/.snapshots"))
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "destField") "text" _q_t30)
-      if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "mount_point") (dataValue.str "/"))
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "pkexecSwitch") "checked" (dataValue.bool true))
-      dataValue.undefined
+      locals = rootScope
+      set (lookup context scopeObject locals "sourceField") "text" (get (lookup context scopeObject locals "modelData") "mount_point")
+      value30 = if truthy (seq (get (lookup context scopeObject locals "modelData") "mount_point") (str "/")) then (str "/.snapshots") else (add (get (lookup context scopeObject locals "modelData") "mount_point") (str "/.snapshots"))
+      set (lookup context scopeObject locals "destField") "text" value30
+      if truthy (seq (get (lookup context scopeObject locals "modelData") "mount_point") (str "/"))
+        set (lookup context scopeObject locals "pkexecSwitch") "checked" (bool true)
+      undefined
 
 pub def build_BtrfsSheet buildRequest:ui_core.BuildReq -> i64
   ui.mount "BtrfsSheet" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Sheet"
-    ui.id "sh"
-    ui.property "win" "var" (dataValue.undefined)
-    ui.property "editing" "bool" (dataValue.bool false)
-    ui.property "planId" "string" (dataValue.str "")
-    ui.property "errorText" "string" (dataValue.str "")
-    ui.property "saving" "bool" (dataValue.bool false)
-    ui.readonly "mounts" "var" (dataValue.undefined)
-    ui.readonly "presetList" "var" (dataValue.undefined)
+  Sheet
+    @id sh
+    @property win: var = (undefined)
+    @property editing: bool = (bool false)
+    @property planId: string = (str "")
+    @property errorText: string = (str "")
+    @property saving: bool = (bool false)
+    @readonly mounts: var = (undefined)
+    @readonly presetList: var = (undefined)
     ui.method "openNew" openNew
     ui.method "openEdit" openEdit
     ui.method "save" save
@@ -243,262 +180,251 @@ def view2 -> ui.Entry
     errorText: ""
     saving: false
     mounts:
-      mut _q_t33 = (ui.lookup s "win")
-      if dataValue.truthy _q_t33
-        _q_t33 = (dataValue.get (ui.lookup s "win") "status")
-      mut _q_t32 = _q_t33
-      if dataValue.truthy _q_t32
-        _q_t32 = (dataValue.get (dataValue.get (ui.lookup s "win") "status") "btrfs")
-      mut _q_t34 = dataValue.undefined
-      if dataValue.truthy _q_t32
-        _q_t34 = (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "win") "status") "btrfs") "mounts")
-      else
-        _q_t34 = (dataValue.arr [])
-      value = _q_t34
-      if dataValue.truthy value
+      mut value33 = (ui.lookup s "win")
+      if truthy value33
+        value33 = (get (ui.lookup s "win") "status")
+      mut value32 = value33
+      if truthy value32
+        value32 = (get (get (ui.lookup s "win") "status") "btrfs")
+      value34 = if truthy value32 then (get (get (get (ui.lookup s "win") "status") "btrfs") "mounts") else (arr [])
+      value = value34
+      if truthy value
         value
       else
-        (dataValue.arr [])
+        (arr [])
     presetList:
-      _q_t35 = dataValue.new_obj
-      dataValue.obj_put _q_t35 "id" (dataValue.str "hourly")
-      dataValue.obj_put _q_t35 "label" (dataValue.str "Hourly")
-      _q_t36 = dataValue.new_obj
-      dataValue.obj_put _q_t36 "id" (dataValue.str "daily")
-      dataValue.obj_put _q_t36 "label" (dataValue.str "Daily")
-      _q_t37 = dataValue.new_obj
-      dataValue.obj_put _q_t37 "id" (dataValue.str "weekly")
-      dataValue.obj_put _q_t37 "label" (dataValue.str "Weekly")
-      _q_t38 = dataValue.new_obj
-      dataValue.obj_put _q_t38 "id" (dataValue.str "interval")
-      dataValue.obj_put _q_t38 "label" (dataValue.str "Every N hours")
-      _q_t39 = dataValue.new_obj
-      dataValue.obj_put _q_t39 "id" (dataValue.str "manual")
-      dataValue.obj_put _q_t39 "label" (dataValue.str "Manual only")
-      (dataValue.arr [(dataValue.object _q_t35), (dataValue.object _q_t36), (dataValue.object _q_t37), (dataValue.object _q_t38), (dataValue.object _q_t39)])
+      value35 = new_obj
+      obj_put value35 "id" (str "hourly")
+      obj_put value35 "label" (str "Hourly")
+      value36 = new_obj
+      obj_put value36 "id" (str "daily")
+      obj_put value36 "label" (str "Daily")
+      value37 = new_obj
+      obj_put value37 "id" (str "weekly")
+      obj_put value37 "label" (str "Weekly")
+      value38 = new_obj
+      obj_put value38 "id" (str "interval")
+      obj_put value38 "label" (str "Every N hours")
+      value39 = new_obj
+      obj_put value39 "id" (str "manual")
+      obj_put value39 "label" (str "Manual only")
+      (arr [(object value35), (object value36), (object value37), (object value38), (object value39)])
     title:
-      if dataValue.truthy (ui.lookup s "editing")
-        (dataValue.str "Edit Btrfs Snapshot Plan")
+      if truthy (ui.lookup s "editing")
+        (str "Edit Btrfs Snapshot Plan")
       else
-        (dataValue.str "New Btrfs Snapshot Plan")
-    ui.explicit "width"
+        (str "New Btrfs Snapshot Plan")
     width:
-      mut _q_t41 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "parent")
-        _q_t41 = (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 40.0))
-      else
-        _q_t41 = (dataValue.num 620.0)
-      (dataValue.call_method (ui.lookup s "Math") "min" [_q_t41, (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 580.0) (dataValue.get (ui.lookup s "Theme") "pt"))])])
-    ui.Widget "ColumnLayout"
-      ui.explicit "width"
-      width: dataValue.get (ui.lookup s "parent") "width"
+      value41 = if truthy (ui.lookup s "parent") then (sub (get (ui.lookup s "parent") "width") (num 40.0)) else (num 620.0)
+      (call_method (ui.lookup s "Math") "min" [value41, (call_method (ui.lookup s "Math") "round" [(mul (num 580.0) (get (ui.lookup s "Theme") "pt"))])])
+    ColumnLayout
+      width: get (ui.lookup s "parent") "width"
       spacing: 10.0
-      ui.Widget "GLabel"
+      GLabel
         text: "Plan Name"
-        font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-        color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-      ui.Widget "GField"
-        ui.id "nameField"
-        ui.Attached "Layout"
+        font.pixelSize: get (ui.lookup s "Theme") "small"
+        color: get (ui.lookup s "Theme") "fgSecondary"
+      GField
+        @id nameField
+        @attached Layout
           fillWidth: true
         placeholderText: "e.g. Home Snapshots"
-      ui.Widget "GLabel"
-        visible: dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "sh") "mounts") "length") (dataValue.num 0.0)
+      GLabel
+        visible: gt (get (get (ui.lookup s "sh") "mounts") "length") (num 0.0)
         text: "Detected Btrfs Mounts (click to select)"
-        font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-        color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-      ui.Widget "Flow"
-        visible: dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "sh") "mounts") "length") (dataValue.num 0.0)
-        ui.Attached "Layout"
+        font.pixelSize: get (ui.lookup s "Theme") "small"
+        color: get (ui.lookup s "Theme") "fgSecondary"
+      Flow
+        visible: gt (get (get (ui.lookup s "sh") "mounts") "length") (num 0.0)
+        @attached Layout
           fillWidth: true
         spacing: 6.0
-        ui.Widget "Repeater"
-          model: dataValue.get (ui.lookup s "sh") "mounts"
+        Repeater
+          model: get (ui.lookup s "sh") "mounts"
           ui.delegate "delegate" "PushButton" buildPushButton_delegate
-      ui.Widget "RowLayout"
-        ui.Attached "Layout"
+      RowLayout
+        @attached Layout
           fillWidth: true
         spacing: 10.0
-        ui.Widget "ColumnLayout"
-          ui.Attached "Layout"
+        ColumnLayout
+          @attached Layout
             fillWidth: true
           spacing: 4.0
-          ui.Widget "GLabel"
+          GLabel
             text: "Source Subvolume"
-            font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-            color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-          ui.Widget "GField"
-            ui.id "sourceField"
-            ui.Attached "Layout"
+            font.pixelSize: get (ui.lookup s "Theme") "small"
+            color: get (ui.lookup s "Theme") "fgSecondary"
+          GField
+            @id sourceField
+            @attached Layout
               fillWidth: true
             placeholderText: "/home"
-        ui.Widget "ColumnLayout"
-          ui.Attached "Layout"
+        ColumnLayout
+          @attached Layout
             fillWidth: true
           spacing: 4.0
-          ui.Widget "GLabel"
+          GLabel
             text: "Snapshots Folder"
-            font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-            color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-          ui.Widget "GField"
-            ui.id "destField"
-            ui.Attached "Layout"
+            font.pixelSize: get (ui.lookup s "Theme") "small"
+            color: get (ui.lookup s "Theme") "fgSecondary"
+          GField
+            @id destField
+            @attached Layout
               fillWidth: true
             placeholderText: "/home/.snapshots"
-      ui.Widget "RowLayout"
-        ui.Attached "Layout"
+      RowLayout
+        @attached Layout
           fillWidth: true
         spacing: 16.0
-        ui.Widget "RowLayout"
+        RowLayout
           spacing: 8.0
-          ui.Widget "GSwitch"
-            ui.id "roSwitch"
+          GSwitch
+            @id roSwitch
             checked: true
             tip: "Immutable read-only snapshots (recommended)"
-          ui.Widget "GLabel"
+          GLabel
             text: "Read-only snapshots"
-        ui.Widget "RowLayout"
+        RowLayout
           spacing: 8.0
-          ui.Widget "GSwitch"
-            ui.id "pkexecSwitch"
+          GSwitch
+            @id pkexecSwitch
             checked: false
             tip: "Elevate with pkexec when snapshotting root-owned subvolumes"
-          ui.Widget "GLabel"
+          GLabel
             text: "Use pkexec (root)"
-      ui.Widget "Rectangle"
-        ui.Attached "Layout"
+      Rectangle
+        @attached Layout
           fillWidth: true
-        ui.explicit "height"
         height: 1.0
-        color: dataValue.get (ui.lookup s "Theme") "separator"
-      ui.Widget "RowLayout"
-        ui.Attached "Layout"
+        color: get (ui.lookup s "Theme") "separator"
+      RowLayout
+        @attached Layout
           fillWidth: true
         spacing: 10.0
-        ui.Widget "GSwitch"
-          ui.id "schedEnabled"
+        GSwitch
+          @id schedEnabled
           checked: true
           tip: "Enable automatic systemd --user timer"
-        ui.Widget "GLabel"
+        GLabel
           text: "Schedule"
-          font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
-        ui.Widget "GCombo"
-          ui.id "presetCombo"
-          enabled: dataValue.get (ui.lookup s "schedEnabled") "checked"
+          font.weight: get (ui.lookup s "Font") "DemiBold"
+        GCombo
+          @id presetCombo
+          enabled: get (ui.lookup s "schedEnabled") "checked"
           ui.bind "model" fn (context:i64, scopeObject:i64) -> ui.Value
-            locals = dataValue.rootScope
-            (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "sh") "presetList") "map" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.get (dataValue.arg invocation.args 0) "label")))])
+            locals = rootScope
+            (call_method (get (lookup context scopeObject locals "sh") "presetList") "map" [(fun "" (fn (invocation:Call) -> Value = (get (arg invocation.args 0) "label")))])
           implicitWidth: 160.0
-        ui.Widget "GField"
-          ui.id "timeField"
+        GField
+          @id timeField
           visible:
-            mut _q_t52 = (dataValue.get (ui.lookup s "schedEnabled") "checked")
-            if dataValue.truthy _q_t52
-              mut _q_t53 = (dataValue.seq (dataValue.get (ui.lookup s "presetCombo") "currentIndex") (dataValue.num 1.0))
-              if not (dataValue.truthy _q_t53)
-                _q_t53 = (dataValue.seq (dataValue.get (ui.lookup s "presetCombo") "currentIndex") (dataValue.num 2.0))
-              _q_t52 = _q_t53
-            _q_t52
+            mut value52 = (get (ui.lookup s "schedEnabled") "checked")
+            if truthy value52
+              mut value53 = (seq (get (ui.lookup s "presetCombo") "currentIndex") (num 1.0))
+              if not (truthy value53)
+                value53 = (seq (get (ui.lookup s "presetCombo") "currentIndex") (num 2.0))
+              value52 = value53
+            value52
           implicitWidth: 80.0
           placeholderText: "02:00"
-        ui.Widget "Item"
-          ui.Attached "Layout"
+        Item
+          @attached Layout
             fillWidth: true
-      ui.Widget "GLabel"
+      GLabel
         text: "Snapshot Retention (0 = unlimited)"
-        font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-        color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-      ui.Widget "RowLayout"
-        ui.Attached "Layout"
+        font.pixelSize: get (ui.lookup s "Theme") "small"
+        color: get (ui.lookup s "Theme") "fgSecondary"
+      RowLayout
+        @attached Layout
           fillWidth: true
         spacing: 8.0
-        ui.Widget "ColumnLayout"
-          ui.Attached "Layout"
+        ColumnLayout
+          @attached Layout
             fillWidth: true
           spacing: 2.0
-          ui.Widget "GLabel"
+          GLabel
             text: "Last"
-            font.pixelSize: dataValue.get (ui.lookup s "Theme") "caption"
-            color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-          ui.Widget "GField"
-            ui.id "keepLastField"
-            ui.Attached "Layout"
+            font.pixelSize: get (ui.lookup s "Theme") "caption"
+            color: get (ui.lookup s "Theme") "fgSecondary"
+          GField
+            @id keepLastField
+            @attached Layout
               fillWidth: true
-        ui.Widget "ColumnLayout"
-          ui.Attached "Layout"
+        ColumnLayout
+          @attached Layout
             fillWidth: true
           spacing: 2.0
-          ui.Widget "GLabel"
+          GLabel
             text: "Hourly"
-            font.pixelSize: dataValue.get (ui.lookup s "Theme") "caption"
-            color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-          ui.Widget "GField"
-            ui.id "keepHourlyField"
-            ui.Attached "Layout"
+            font.pixelSize: get (ui.lookup s "Theme") "caption"
+            color: get (ui.lookup s "Theme") "fgSecondary"
+          GField
+            @id keepHourlyField
+            @attached Layout
               fillWidth: true
-        ui.Widget "ColumnLayout"
-          ui.Attached "Layout"
+        ColumnLayout
+          @attached Layout
             fillWidth: true
           spacing: 2.0
-          ui.Widget "GLabel"
+          GLabel
             text: "Daily"
-            font.pixelSize: dataValue.get (ui.lookup s "Theme") "caption"
-            color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-          ui.Widget "GField"
-            ui.id "keepDailyField"
-            ui.Attached "Layout"
+            font.pixelSize: get (ui.lookup s "Theme") "caption"
+            color: get (ui.lookup s "Theme") "fgSecondary"
+          GField
+            @id keepDailyField
+            @attached Layout
               fillWidth: true
-        ui.Widget "ColumnLayout"
-          ui.Attached "Layout"
+        ColumnLayout
+          @attached Layout
             fillWidth: true
           spacing: 2.0
-          ui.Widget "GLabel"
+          GLabel
             text: "Weekly"
-            font.pixelSize: dataValue.get (ui.lookup s "Theme") "caption"
-            color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-          ui.Widget "GField"
-            ui.id "keepWeeklyField"
-            ui.Attached "Layout"
+            font.pixelSize: get (ui.lookup s "Theme") "caption"
+            color: get (ui.lookup s "Theme") "fgSecondary"
+          GField
+            @id keepWeeklyField
+            @attached Layout
               fillWidth: true
-        ui.Widget "ColumnLayout"
-          ui.Attached "Layout"
+        ColumnLayout
+          @attached Layout
             fillWidth: true
           spacing: 2.0
-          ui.Widget "GLabel"
+          GLabel
             text: "Monthly"
-            font.pixelSize: dataValue.get (ui.lookup s "Theme") "caption"
-            color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-          ui.Widget "GField"
-            ui.id "keepMonthlyField"
-            ui.Attached "Layout"
+            font.pixelSize: get (ui.lookup s "Theme") "caption"
+            color: get (ui.lookup s "Theme") "fgSecondary"
+          GField
+            @id keepMonthlyField
+            @attached Layout
               fillWidth: true
-      ui.Widget "GLabel"
-        visible: dataValue.sne (dataValue.get (ui.lookup s "sh") "errorText") (dataValue.str "")
-        ui.Attached "Layout"
+      GLabel
+        visible: sne (get (ui.lookup s "sh") "errorText") (str "")
+        @attached Layout
           fillWidth: true
-        wrapMode: dataValue.get (ui.lookup s "Text") "WordWrap"
-        elide: dataValue.get (ui.lookup s "Text") "ElideNone"
-        color: dataValue.get (ui.lookup s "Theme") "danger"
-        text: dataValue.get (ui.lookup s "sh") "errorText"
-      ui.Widget "RowLayout"
-        ui.Attached "Layout"
+        wrapMode: get (ui.lookup s "Text") "WordWrap"
+        elide: get (ui.lookup s "Text") "ElideNone"
+        color: get (ui.lookup s "Theme") "danger"
+        text: get (ui.lookup s "sh") "errorText"
+      RowLayout
+        @attached Layout
           fillWidth: true
         spacing: 8.0
-        ui.Widget "Item"
-          ui.Attached "Layout"
+        Item
+          @attached Layout
             fillWidth: true
-        ui.Widget "PushButton"
+        PushButton
           text: "Cancel"
-          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "sh") "close" []))
-        ui.Widget "PushButton"
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "sh") "close" []))
+        PushButton
           text:
-            if dataValue.truthy (dataValue.get (ui.lookup s "sh") "saving")
-              (dataValue.str "Saving…")
+            if truthy (get (ui.lookup s "sh") "saving")
+              (str "Saving…")
             else
-              (dataValue.str "Save Plan")
+              (str "Save Plan")
           primary: true
-          enabled: dataValue.lnot (dataValue.get (ui.lookup s "sh") "saving")
-          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "sh") "save" []))
+          enabled: lnot (get (ui.lookup s "sh") "saving")
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "sh") "save" []))
 
 pub def register -> ()
   ui_items.init

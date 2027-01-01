@@ -1,669 +1,523 @@
+from ui_values import objectOrEmpty
+from ui_values import orDefault
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, obj_put, arg, truthy, seq, get, lookup
+from ui_values import str, add, lnot, ge, call_method, num, undefined, assign
+from ui_values import nullValue, set, invoke, bool, arr, gt, get_idx, new_obj
+from ui_values import object, sne, new_regexp, fun, Call, childScope, for_of_values, sub
+from ui_values import mul
 
 
-pub def autoNameFor context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "item" (dataValue.arg arguments 0)
-  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "item") "source") (dataValue.str "hearth_google"))
-    return (dataValue.add (dataValue.add (dataValue.str "Google Drive (") (dataValue.get (dataValue.lookup context scopeObject locals "item") "name")) (dataValue.str ")"))
-  mut _q_t0 = (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "item") "title"))
-  if not (dataValue.truthy _q_t0)
-    _q_t0 = (dataValue.ge (dataValue.call_method (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "item") "name") "toLowerCase" []) "indexOf" [(dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "item") "title") "toLowerCase" [])]) (dataValue.num 0.0))
-  if dataValue.truthy _q_t0
-    return (dataValue.get (dataValue.lookup context scopeObject locals "item") "name")
-  return (dataValue.add (dataValue.add (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "item") "title") (dataValue.str " (")) (dataValue.get (dataValue.lookup context scopeObject locals "item") "name")) (dataValue.str ")"))
-  dataValue.undefined
+pub def autoNameFor context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  item = arg arguments 0
+  name = get item "name"
+  if truthy (seq (get item "source") (str "hearth_google"))
+    return add (add (str "Google Drive (") name) (str ")")
+  title = get item "title"
+  if not (truthy title)
+    return name
+  lowerName = call_method name "toLowerCase" []
+  lowerTitle = call_method title "toLowerCase" []
+  if truthy (ge (call_method lowerName "indexOf" [lowerTitle]) (num 0.0))
+    return name
+  add (add (add title (str " (")) name) (str ")")
 
-pub def selectCloudChoice context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "item" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "autoName" (dataValue.arg arguments 1)
-  _ = (dataValue.assign context scopeObject locals "selectedSource" (dataValue.get (dataValue.lookup context scopeObject locals "item") "source"))
-  _ = (dataValue.assign context scopeObject locals "selectedNeedsBucket" (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "item") "needs_bucket"))))
-  _ = (dataValue.assign context scopeObject locals "errorText" (dataValue.str ""))
-  _ = (dataValue.assign context scopeObject locals "testResult" dataValue.nullValue)
-  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "item") "source") (dataValue.str "hearth_google"))
-    _ = (dataValue.assign context scopeObject locals "selectedHearthId" (dataValue.get (dataValue.lookup context scopeObject locals "item") "id"))
-    _ = (dataValue.assign context scopeObject locals "selectedHearthEmail" (dataValue.get (dataValue.lookup context scopeObject locals "item") "name"))
-    _ = (dataValue.assign context scopeObject locals "selectedRemote" (dataValue.str ""))
+pub def selectCloudChoice context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  item = arg arguments 0
+  autoName = arg arguments 1
+  assign context scopeObject locals "selectedSource" (get item "source")
+  assign context scopeObject locals "selectedNeedsBucket" (lnot (lnot (get item "needs_bucket")))
+  assign context scopeObject locals "errorText" (str "")
+  assign context scopeObject locals "testResult" nullValue
+  if truthy (seq (get item "source") (str "hearth_google"))
+    assign context scopeObject locals "selectedHearthId" (get item "id")
+    assign context scopeObject locals "selectedHearthEmail" (get item "name")
+    assign context scopeObject locals "selectedRemote" (str "")
   else
-    _ = (dataValue.assign context scopeObject locals "selectedRemote" (dataValue.get (dataValue.lookup context scopeObject locals "item") "name"))
-    _ = (dataValue.assign context scopeObject locals "selectedHearthId" (dataValue.str ""))
-    _ = (dataValue.assign context scopeObject locals "selectedHearthEmail" (dataValue.str ""))
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "autoName")
-    _ = (dataValue.set (dataValue.lookup context scopeObject locals "nameField") "text" (dataValue.invoke context scopeObject locals "autoNameFor" [(dataValue.lookup context scopeObject locals "item")]))
-  _ = (dataValue.assign context scopeObject locals "showBrowser" (dataValue.bool false))
-  _ = (dataValue.assign context scopeObject locals "remoteDirs" (dataValue.arr []))
-  _ = (dataValue.assign context scopeObject locals "listedBasePath" (dataValue.str ""))
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "editing"))
-    if dataValue.truthy (dataValue.lookup context scopeObject locals "selectedNeedsBucket")
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "rclonePathField") "text" (dataValue.str ""))
-      _ = (dataValue.invoke context scopeObject locals "browseRemote" [(dataValue.str "")])
+    assign context scopeObject locals "selectedRemote" (get item "name")
+    assign context scopeObject locals "selectedHearthId" (str "")
+    assign context scopeObject locals "selectedHearthEmail" (str "")
+  if truthy autoName
+    set (lookup context scopeObject locals "nameField") "text" (invoke context scopeObject locals "autoNameFor" [item])
+  assign context scopeObject locals "showBrowser" (bool false)
+  assign context scopeObject locals "remoteDirs" (arr [])
+  assign context scopeObject locals "listedBasePath" (str "")
+  if truthy (lnot (lookup context scopeObject locals "editing"))
+    if truthy (lookup context scopeObject locals "selectedNeedsBucket")
+      set (lookup context scopeObject locals "rclonePathField") "text" (str "")
+      invoke context scopeObject locals "browseRemote" [(str "")]
     else
-      if dataValue.truthy (dataValue.lnot (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "rclonePathField") "text") "trim" []))
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "rclonePathField") "text" (dataValue.str "Backups/cairn"))
-  dataValue.undefined
+      if truthy (lnot (call_method (get (lookup context scopeObject locals "rclonePathField") "text") "trim" []))
+        set (lookup context scopeObject locals "rclonePathField") "text" (str "Backups/cairn")
+  undefined
 
-pub def openNew context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  _ = (dataValue.assign context scopeObject locals "editing" (dataValue.bool false))
-  _ = (dataValue.assign context scopeObject locals "repoId" (dataValue.str ""))
-  _ = (dataValue.assign context scopeObject locals "errorText" (dataValue.str ""))
-  _ = (dataValue.assign context scopeObject locals "testResult" dataValue.nullValue)
-  _ = (dataValue.assign context scopeObject locals "testing" (dataValue.bool false))
-  _ = (dataValue.assign context scopeObject locals "saving" (dataValue.bool false))
-  _ = (dataValue.assign context scopeObject locals "showBrowser" (dataValue.bool false))
-  _ = (dataValue.assign context scopeObject locals "remoteDirs" (dataValue.arr []))
-  _ = (dataValue.assign context scopeObject locals "showPassword" (dataValue.bool false))
-  _ = (dataValue.assign context scopeObject locals "destTab" (dataValue.num 0.0))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "nameField") "text" (dataValue.str ""))
-  if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "cloudChoices") "length") (dataValue.num 0.0))
-    _ = (dataValue.invoke context scopeObject locals "selectCloudChoice" [(dataValue.get_idx (dataValue.lookup context scopeObject locals "cloudChoices") (dataValue.num 0.0)), (dataValue.bool true)])
+pub def openNew context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  assign context scopeObject locals "editing" (bool false)
+  assign context scopeObject locals "repoId" (str "")
+  assign context scopeObject locals "errorText" (str "")
+  assign context scopeObject locals "testResult" nullValue
+  assign context scopeObject locals "testing" (bool false)
+  assign context scopeObject locals "saving" (bool false)
+  assign context scopeObject locals "showBrowser" (bool false)
+  assign context scopeObject locals "remoteDirs" (arr [])
+  assign context scopeObject locals "showPassword" (bool false)
+  assign context scopeObject locals "destTab" (num 0.0)
+  set (lookup context scopeObject locals "nameField") "text" (str "")
+  if truthy (gt (get (lookup context scopeObject locals "cloudChoices") "length") (num 0.0))
+    invoke context scopeObject locals "selectCloudChoice" [(get_idx (lookup context scopeObject locals "cloudChoices") (num 0.0)), (bool true)]
   else
-    _ = (dataValue.assign context scopeObject locals "selectedSource" (dataValue.str "rclone"))
-    _ = (dataValue.assign context scopeObject locals "selectedRemote" (dataValue.str ""))
-    _ = (dataValue.assign context scopeObject locals "selectedHearthId" (dataValue.str ""))
-    _ = (dataValue.assign context scopeObject locals "selectedHearthEmail" (dataValue.str ""))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "rclonePathField") "text" (dataValue.str "Backups/cairn"))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "uriField") "text" (dataValue.str ""))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "pwField") "text" (dataValue.str ""))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "pwSourceSeg") "current" (dataValue.num 0.0))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "pwFileField") "text" (dataValue.str ""))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "initCheck") "checked" (dataValue.bool true))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "pruneSwitch") "checked" (dataValue.bool false))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "pruneCalField") "text" (dataValue.str "Sun *-*-* 03:30:00"))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "checkSwitch") "checked" (dataValue.bool false))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "checkCalField") "text" (dataValue.str "Mon *-*-* 04:00:00"))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "checkSubField") "text" (dataValue.str "5%"))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "pruneUnusedField") "text" (dataValue.str "5%"))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "autoUnlockCheck") "checked" (dataValue.bool true))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "repoFlagsField") "text" (dataValue.str ""))
-  _q_t1 = dataValue.new_obj
-  _ = (dataValue.assign context scopeObject locals "keepEnv" (dataValue.object _q_t1))
-  _ = (dataValue.invoke context scopeObject locals "open" [])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "nameField") "forceActiveFocus" [])
-  dataValue.undefined
+    assign context scopeObject locals "selectedSource" (str "rclone")
+    assign context scopeObject locals "selectedRemote" (str "")
+    assign context scopeObject locals "selectedHearthId" (str "")
+    assign context scopeObject locals "selectedHearthEmail" (str "")
+  set (lookup context scopeObject locals "rclonePathField") "text" (str "Backups/cairn")
+  set (lookup context scopeObject locals "uriField") "text" (str "")
+  set (lookup context scopeObject locals "pwField") "text" (str "")
+  set (lookup context scopeObject locals "pwSourceSeg") "current" (num 0.0)
+  set (lookup context scopeObject locals "pwFileField") "text" (str "")
+  set (lookup context scopeObject locals "initCheck") "checked" (bool true)
+  set (lookup context scopeObject locals "pruneSwitch") "checked" (bool false)
+  set (lookup context scopeObject locals "pruneCalField") "text" (str "Sun *-*-* 03:30:00")
+  set (lookup context scopeObject locals "checkSwitch") "checked" (bool false)
+  set (lookup context scopeObject locals "checkCalField") "text" (str "Mon *-*-* 04:00:00")
+  set (lookup context scopeObject locals "checkSubField") "text" (str "5%")
+  set (lookup context scopeObject locals "pruneUnusedField") "text" (str "5%")
+  set (lookup context scopeObject locals "autoUnlockCheck") "checked" (bool true)
+  set (lookup context scopeObject locals "repoFlagsField") "text" (str "")
+  value1 = new_obj
+  assign context scopeObject locals "keepEnv" (object value1)
+  invoke context scopeObject locals "open" []
+  call_method (lookup context scopeObject locals "nameField") "forceActiveFocus" []
+  undefined
 
-pub def openEdit context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "r" (dataValue.arg arguments 0)
-  _ = (dataValue.assign context scopeObject locals "editing" (dataValue.bool true))
-  _ = (dataValue.assign context scopeObject locals "repoId" (dataValue.get (dataValue.lookup context scopeObject locals "r") "id"))
-  _ = (dataValue.assign context scopeObject locals "errorText" (dataValue.str ""))
-  _ = (dataValue.assign context scopeObject locals "testResult" dataValue.nullValue)
-  _ = (dataValue.assign context scopeObject locals "testing" (dataValue.bool false))
-  _ = (dataValue.assign context scopeObject locals "saving" (dataValue.bool false))
-  _ = (dataValue.assign context scopeObject locals "showBrowser" (dataValue.bool false))
-  _ = (dataValue.assign context scopeObject locals "remoteDirs" (dataValue.arr []))
-  _ = (dataValue.assign context scopeObject locals "showPassword" (dataValue.bool false))
-  mut _q_t2 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "r") "kind") (dataValue.str "rclone"))
-  if not (dataValue.truthy _q_t2)
-    _q_t2 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "r") "kind") (dataValue.str "hearth_google"))
-  mut _q_t3 = dataValue.undefined
-  if dataValue.truthy _q_t2
-    _q_t3 = (dataValue.num 0.0)
-  else
-    mut _q_t4 = dataValue.undefined
-    if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "r") "kind") (dataValue.str "local"))
-      _q_t4 = (dataValue.num 1.0)
-    else
-      mut _q_t5 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "r") "kind") (dataValue.str "sftp"))
-        _q_t5 = (dataValue.num 2.0)
-      else
-        _q_t5 = (dataValue.num 3.0)
-      _q_t4 = _q_t5
-    _q_t3 = _q_t4
-  _ = (dataValue.assign context scopeObject locals "destTab" _q_t3)
-  mut _q_t6 = (dataValue.get (dataValue.lookup context scopeObject locals "r") "name")
-  if not (dataValue.truthy _q_t6)
-    _q_t6 = (dataValue.str "")
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "nameField") "text" _q_t6)
-  mut _q_t7 = dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "r") "kind") (dataValue.str "hearth_google"))
-    _q_t7 = (dataValue.str "hearth_google")
-  else
-    _q_t7 = (dataValue.str "rclone")
-  _ = (dataValue.assign context scopeObject locals "selectedSource" _q_t7)
-  mut _q_t8 = (dataValue.get (dataValue.lookup context scopeObject locals "r") "hearth_account_id")
-  if not (dataValue.truthy _q_t8)
-    _q_t8 = (dataValue.str "")
-  _ = (dataValue.assign context scopeObject locals "selectedHearthId" _q_t8)
-  mut _q_t9 = (dataValue.get (dataValue.lookup context scopeObject locals "r") "hearth_email")
-  if not (dataValue.truthy _q_t9)
-    _q_t9 = (dataValue.str "")
-  _ = (dataValue.assign context scopeObject locals "selectedHearthEmail" _q_t9)
-  mut _q_t10 = (dataValue.get (dataValue.lookup context scopeObject locals "r") "rclone_remote")
-  if not (dataValue.truthy _q_t10)
-    _q_t10 = (dataValue.str "")
-  _ = (dataValue.assign context scopeObject locals "selectedRemote" _q_t10)
-  mut _q_t11 = (dataValue.get (dataValue.lookup context scopeObject locals "r") "rclone_path")
-  if not (dataValue.truthy _q_t11)
-    _q_t11 = (dataValue.str "")
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "rclonePathField") "text" _q_t11)
-  mut _q_t12 = (dataValue.get (dataValue.lookup context scopeObject locals "r") "uri")
-  if not (dataValue.truthy _q_t12)
-    _q_t12 = (dataValue.str "")
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "uriField") "text" _q_t12)
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "pwField") "text" (dataValue.str ""))
-  mut _q_t13 = dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "r") "password_source") (dataValue.str "file"))
-    _q_t13 = (dataValue.num 1.0)
-  else
-    _q_t13 = (dataValue.num 0.0)
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "pwSourceSeg") "current" _q_t13)
-  mut _q_t14 = (dataValue.get (dataValue.lookup context scopeObject locals "r") "password_file")
-  if not (dataValue.truthy _q_t14)
-    _q_t14 = (dataValue.str "")
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "pwFileField") "text" _q_t14)
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "initCheck") "checked" (dataValue.bool false))
-  mut _q_t15 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "r") "prune_policy")
-    _q_t15 = (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "r") "prune_policy") "enabled") (dataValue.bool true))
-  else
-    _q_t15 = (dataValue.bool false)
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "pruneSwitch") "checked" _q_t15)
-  mut _q_t16 = (dataValue.get (dataValue.lookup context scopeObject locals "r") "prune_policy")
-  if dataValue.truthy _q_t16
-    _q_t16 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "r") "prune_policy") "calendar")
-  mut _q_t17 = dataValue.undefined
-  if dataValue.truthy _q_t16
-    _q_t17 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "r") "prune_policy") "calendar")
-  else
-    _q_t17 = (dataValue.str "Sun *-*-* 03:30:00")
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "pruneCalField") "text" _q_t17)
-  mut _q_t18 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "r") "check_policy")
-    _q_t18 = (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "r") "check_policy") "enabled") (dataValue.bool true))
-  else
-    _q_t18 = (dataValue.bool false)
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "checkSwitch") "checked" _q_t18)
-  mut _q_t19 = (dataValue.get (dataValue.lookup context scopeObject locals "r") "check_policy")
-  if dataValue.truthy _q_t19
-    _q_t19 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "r") "check_policy") "calendar")
-  mut _q_t20 = dataValue.undefined
-  if dataValue.truthy _q_t19
-    _q_t20 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "r") "check_policy") "calendar")
-  else
-    _q_t20 = (dataValue.str "Mon *-*-* 04:00:00")
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "checkCalField") "text" _q_t20)
-  mut _q_t21 = (dataValue.get (dataValue.lookup context scopeObject locals "r") "check_policy")
-  if dataValue.truthy _q_t21
-    _q_t21 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "r") "check_policy") "read_data_subset")
-  mut _q_t22 = dataValue.undefined
-  if dataValue.truthy _q_t21
-    _q_t22 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "r") "check_policy") "read_data_subset")
-  else
-    _q_t22 = (dataValue.str "5%")
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "checkSubField") "text" _q_t22)
-  mut _q_t23 = (dataValue.get (dataValue.lookup context scopeObject locals "r") "prune_policy")
-  if dataValue.truthy _q_t23
-    _q_t23 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "r") "prune_policy") "max_unused")
-  mut _q_t24 = dataValue.undefined
-  if dataValue.truthy _q_t23
-    _q_t24 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "r") "prune_policy") "max_unused")
-  else
-    _q_t24 = (dataValue.str "5%")
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "pruneUnusedField") "text" _q_t24)
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "autoUnlockCheck") "checked" (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "r") "auto_unlock") (dataValue.bool false)))
-  mut _q_t25 = (dataValue.get (dataValue.lookup context scopeObject locals "r") "flags")
-  if not (dataValue.truthy _q_t25)
-    _q_t25 = (dataValue.arr [])
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "repoFlagsField") "text" (dataValue.call_method _q_t25 "join" [(dataValue.str " ")]))
-  mut _q_t26 = (dataValue.get (dataValue.lookup context scopeObject locals "r") "env")
-  if not (dataValue.truthy _q_t26)
-    _q_t27 = dataValue.new_obj
-    _q_t26 = (dataValue.object _q_t27)
-  _ = (dataValue.assign context scopeObject locals "keepEnv" _q_t26)
-  _ = (dataValue.invoke context scopeObject locals "open" [])
-  dataValue.undefined
+pub def openEdit context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "r" (arg arguments 0)
+  assign context scopeObject locals "editing" (bool true)
+  assign context scopeObject locals "repoId" (get (lookup context scopeObject locals "r") "id")
+  assign context scopeObject locals "errorText" (str "")
+  assign context scopeObject locals "testResult" nullValue
+  assign context scopeObject locals "testing" (bool false)
+  assign context scopeObject locals "saving" (bool false)
+  assign context scopeObject locals "showBrowser" (bool false)
+  assign context scopeObject locals "remoteDirs" (arr [])
+  assign context scopeObject locals "showPassword" (bool false)
+  kind = get (lookup context scopeObject locals "r") "kind"
+  mut tab = 3.0
+  if truthy (seq kind (str "rclone")) or truthy (seq kind (str "hearth_google"))
+    tab = 0.0
+  elif truthy (seq kind (str "local"))
+    tab = 1.0
+  elif truthy (seq kind (str "sftp"))
+    tab = 2.0
+  assign context scopeObject locals "destTab" (num tab)
+  value6 = orDefault (get (lookup context scopeObject locals "r") "name") (str "")
+  set (lookup context scopeObject locals "nameField") "text" value6
+  value7 = if truthy (seq (get (lookup context scopeObject locals "r") "kind") (str "hearth_google")) then (str "hearth_google") else (str "rclone")
+  assign context scopeObject locals "selectedSource" value7
+  value8 = orDefault (get (lookup context scopeObject locals "r") "hearth_account_id") (str "")
+  assign context scopeObject locals "selectedHearthId" value8
+  value9 = orDefault (get (lookup context scopeObject locals "r") "hearth_email") (str "")
+  assign context scopeObject locals "selectedHearthEmail" value9
+  value10 = orDefault (get (lookup context scopeObject locals "r") "rclone_remote") (str "")
+  assign context scopeObject locals "selectedRemote" value10
+  value11 = orDefault (get (lookup context scopeObject locals "r") "rclone_path") (str "")
+  set (lookup context scopeObject locals "rclonePathField") "text" value11
+  value12 = orDefault (get (lookup context scopeObject locals "r") "uri") (str "")
+  set (lookup context scopeObject locals "uriField") "text" value12
+  set (lookup context scopeObject locals "pwField") "text" (str "")
+  value13 = if truthy (seq (get (lookup context scopeObject locals "r") "password_source") (str "file")) then (num 1.0) else (num 0.0)
+  set (lookup context scopeObject locals "pwSourceSeg") "current" value13
+  value14 = orDefault (get (lookup context scopeObject locals "r") "password_file") (str "")
+  set (lookup context scopeObject locals "pwFileField") "text" value14
+  set (lookup context scopeObject locals "initCheck") "checked" (bool false)
+  value15 = if truthy (get (lookup context scopeObject locals "r") "prune_policy") then (seq (get (get (lookup context scopeObject locals "r") "prune_policy") "enabled") (bool true)) else (bool false)
+  set (lookup context scopeObject locals "pruneSwitch") "checked" value15
+  mut value16 = (get (lookup context scopeObject locals "r") "prune_policy")
+  if truthy value16
+    value16 = (get (get (lookup context scopeObject locals "r") "prune_policy") "calendar")
+  value17 = if truthy value16 then (get (get (lookup context scopeObject locals "r") "prune_policy") "calendar") else (str "Sun *-*-* 03:30:00")
+  set (lookup context scopeObject locals "pruneCalField") "text" value17
+  value18 = if truthy (get (lookup context scopeObject locals "r") "check_policy") then (seq (get (get (lookup context scopeObject locals "r") "check_policy") "enabled") (bool true)) else (bool false)
+  set (lookup context scopeObject locals "checkSwitch") "checked" value18
+  mut value19 = (get (lookup context scopeObject locals "r") "check_policy")
+  if truthy value19
+    value19 = (get (get (lookup context scopeObject locals "r") "check_policy") "calendar")
+  value20 = if truthy value19 then (get (get (lookup context scopeObject locals "r") "check_policy") "calendar") else (str "Mon *-*-* 04:00:00")
+  set (lookup context scopeObject locals "checkCalField") "text" value20
+  mut value21 = (get (lookup context scopeObject locals "r") "check_policy")
+  if truthy value21
+    value21 = (get (get (lookup context scopeObject locals "r") "check_policy") "read_data_subset")
+  value22 = if truthy value21 then (get (get (lookup context scopeObject locals "r") "check_policy") "read_data_subset") else (str "5%")
+  set (lookup context scopeObject locals "checkSubField") "text" value22
+  mut value23 = (get (lookup context scopeObject locals "r") "prune_policy")
+  if truthy value23
+    value23 = (get (get (lookup context scopeObject locals "r") "prune_policy") "max_unused")
+  value24 = if truthy value23 then (get (get (lookup context scopeObject locals "r") "prune_policy") "max_unused") else (str "5%")
+  set (lookup context scopeObject locals "pruneUnusedField") "text" value24
+  set (lookup context scopeObject locals "autoUnlockCheck") "checked" (sne (get (lookup context scopeObject locals "r") "auto_unlock") (bool false))
+  mut value25 = (get (lookup context scopeObject locals "r") "flags")
+  if not (truthy value25)
+    value25 = (arr [])
+  set (lookup context scopeObject locals "repoFlagsField") "text" (call_method value25 "join" [(str " ")])
+  value26 = objectOrEmpty (get (lookup context scopeObject locals "r") "env")
+  assign context scopeObject locals "keepEnv" value26
+  invoke context scopeObject locals "open" []
+  undefined
 
-pub def buildRepoObj context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t28 = dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "destTab") (dataValue.num 0.0))
-    mut _q_t29 = dataValue.undefined
-    if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "selectedSource") (dataValue.str "hearth_google"))
-      _q_t29 = (dataValue.str "hearth_google")
+pub def buildRepoObj context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  mut value28 = undefined
+  if truthy (seq (lookup context scopeObject locals "destTab") (num 0.0))
+    value29 = if truthy (seq (lookup context scopeObject locals "selectedSource") (str "hearth_google")) then (str "hearth_google") else (str "rclone")
+    value28 = value29
+  else
+    mut value30 = undefined
+    if truthy (seq (lookup context scopeObject locals "destTab") (num 1.0))
+      value30 = (str "local")
     else
-      _q_t29 = (dataValue.str "rclone")
-    _q_t28 = _q_t29
+      value31 = if truthy (seq (lookup context scopeObject locals "destTab") (num 2.0)) then (str "sftp") else (str "custom")
+      value30 = value31
+    value28 = value30
+  obj_put locals "kind" value28
+  obj_put locals "uri" (call_method (get (lookup context scopeObject locals "uriField") "text") "trim" [])
+  if truthy (seq (lookup context scopeObject locals "kind") (str "hearth_google"))
+    obj_put locals "p" (call_method (call_method (get (lookup context scopeObject locals "rclonePathField") "text") "trim" []) "replace" [(new_regexp "^\\/+" ""), (str "")])
+    value32 = if truthy (lookup context scopeObject locals "selectedHearthId") then (add (str "rclone:hearthgdrive:") (lookup context scopeObject locals "p")) else (str "")
+    assign context scopeObject locals "uri" value32
   else
-    mut _q_t30 = dataValue.undefined
-    if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "destTab") (dataValue.num 1.0))
-      _q_t30 = (dataValue.str "local")
+    if truthy (seq (lookup context scopeObject locals "kind") (str "rclone"))
+      obj_put locals "p" (call_method (call_method (get (lookup context scopeObject locals "rclonePathField") "text") "trim" []) "replace" [(new_regexp "^\\/+" ""), (str "")])
+      value33 = if truthy (lookup context scopeObject locals "selectedRemote") then (add (add (add (str "rclone:") (lookup context scopeObject locals "selectedRemote")) (str ":")) (lookup context scopeObject locals "p")) else (str "")
+      assign context scopeObject locals "uri" value33
     else
-      mut _q_t31 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "destTab") (dataValue.num 2.0))
-        _q_t31 = (dataValue.str "sftp")
-      else
-        _q_t31 = (dataValue.str "custom")
-      _q_t30 = _q_t31
-    _q_t28 = _q_t30
-  dataValue.obj_put locals "kind" _q_t28
-  dataValue.obj_put locals "uri" (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "uriField") "text") "trim" [])
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "kind") (dataValue.str "hearth_google"))
-    dataValue.obj_put locals "p" (dataValue.call_method (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "rclonePathField") "text") "trim" []) "replace" [(dataValue.new_regexp "^\\/+" ""), (dataValue.str "")])
-    mut _q_t32 = dataValue.undefined
-    if dataValue.truthy (dataValue.lookup context scopeObject locals "selectedHearthId")
-      _q_t32 = (dataValue.add (dataValue.str "rclone:hearthgdrive:") (dataValue.lookup context scopeObject locals "p"))
-    else
-      _q_t32 = (dataValue.str "")
-    _ = (dataValue.assign context scopeObject locals "uri" _q_t32)
-  else
-    if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "kind") (dataValue.str "rclone"))
-      dataValue.obj_put locals "p" (dataValue.call_method (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "rclonePathField") "text") "trim" []) "replace" [(dataValue.new_regexp "^\\/+" ""), (dataValue.str "")])
-      mut _q_t33 = dataValue.undefined
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "selectedRemote")
-        _q_t33 = (dataValue.add (dataValue.add (dataValue.add (dataValue.str "rclone:") (dataValue.lookup context scopeObject locals "selectedRemote")) (dataValue.str ":")) (dataValue.lookup context scopeObject locals "p"))
-      else
-        _q_t33 = (dataValue.str "")
-      _ = (dataValue.assign context scopeObject locals "uri" _q_t33)
-    else
-      mut _q_t35 = (dataValue.seq (dataValue.lookup context scopeObject locals "kind") (dataValue.str "sftp"))
-      if dataValue.truthy _q_t35
-        _q_t35 = (dataValue.lookup context scopeObject locals "uri")
-      mut _q_t34 = _q_t35
-      if dataValue.truthy _q_t34
-        _q_t34 = (dataValue.lnot (dataValue.call_method (dataValue.lookup context scopeObject locals "uri") "startsWith" [(dataValue.str "sftp:")]))
-      if dataValue.truthy _q_t34
-        _ = (dataValue.assign context scopeObject locals "uri" (dataValue.add (dataValue.str "sftp:") (dataValue.lookup context scopeObject locals "uri")))
-  _q_t36 = dataValue.new_obj
-  mut _q_t37 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "editing")
-    _q_t37 = (dataValue.lookup context scopeObject locals "repoId")
-  else
-    _q_t37 = (dataValue.str "")
-  dataValue.obj_put _q_t36 "id" _q_t37
-  dataValue.obj_put _q_t36 "name" (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "nameField") "text") "trim" [])
-  dataValue.obj_put _q_t36 "kind" (dataValue.lookup context scopeObject locals "kind")
-  mut _q_t38 = dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "kind") (dataValue.str "hearth_google"))
-    _q_t38 = (dataValue.lookup context scopeObject locals "selectedHearthId")
-  else
-    _q_t38 = (dataValue.str "")
-  dataValue.obj_put _q_t36 "hearth_account_id" _q_t38
-  mut _q_t39 = dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "kind") (dataValue.str "hearth_google"))
-    _q_t39 = (dataValue.lookup context scopeObject locals "selectedHearthEmail")
-  else
-    _q_t39 = (dataValue.str "")
-  dataValue.obj_put _q_t36 "hearth_email" _q_t39
-  mut _q_t40 = dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "kind") (dataValue.str "rclone"))
-    _q_t40 = (dataValue.lookup context scopeObject locals "selectedRemote")
-  else
-    _q_t40 = (dataValue.str "")
-  dataValue.obj_put _q_t36 "rclone_remote" _q_t40
-  mut _q_t41 = (dataValue.seq (dataValue.lookup context scopeObject locals "kind") (dataValue.str "rclone"))
-  if not (dataValue.truthy _q_t41)
-    _q_t41 = (dataValue.seq (dataValue.lookup context scopeObject locals "kind") (dataValue.str "hearth_google"))
-  mut _q_t42 = dataValue.undefined
-  if dataValue.truthy _q_t41
-    _q_t42 = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "rclonePathField") "text") "trim" [])
-  else
-    _q_t42 = (dataValue.str "")
-  dataValue.obj_put _q_t36 "rclone_path" _q_t42
-  dataValue.obj_put _q_t36 "uri" (dataValue.lookup context scopeObject locals "uri")
-  mut _q_t43 = dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "pwSourceSeg") "current") (dataValue.num 1.0))
-    _q_t43 = (dataValue.str "file")
-  else
-    _q_t43 = (dataValue.str "keyring")
-  dataValue.obj_put _q_t36 "password_source" _q_t43
-  mut _q_t44 = dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "pwSourceSeg") "current") (dataValue.num 1.0))
-    _q_t44 = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "pwFileField") "text") "trim" [])
-  else
-    _q_t44 = (dataValue.str "")
-  dataValue.obj_put _q_t36 "password_file" _q_t44
-  dataValue.obj_put _q_t36 "env" (dataValue.lookup context scopeObject locals "keepEnv")
-  dataValue.obj_put _q_t36 "flags" (dataValue.call_method (dataValue.call_method (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "repoFlagsField") "text") "trim" []) "split" [(dataValue.new_regexp "\\s+" "")]) "filter" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.gt (dataValue.get (dataValue.arg invocation.args 0) "length") (dataValue.num 0.0))))])
-  dataValue.obj_put _q_t36 "auto_unlock" (dataValue.get (dataValue.lookup context scopeObject locals "autoUnlockCheck") "checked")
-  _q_t45 = dataValue.new_obj
-  dataValue.obj_put _q_t45 "enabled" (dataValue.get (dataValue.lookup context scopeObject locals "pruneSwitch") "checked")
-  mut _q_t46 = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "pruneCalField") "text") "trim" [])
-  if not (dataValue.truthy _q_t46)
-    _q_t46 = (dataValue.str "Sun *-*-* 03:30:00")
-  dataValue.obj_put _q_t45 "calendar" _q_t46
-  mut _q_t47 = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "pruneUnusedField") "text") "trim" [])
-  if not (dataValue.truthy _q_t47)
-    _q_t47 = (dataValue.str "5%")
-  dataValue.obj_put _q_t45 "max_unused" _q_t47
-  dataValue.obj_put _q_t36 "prune_policy" (dataValue.object _q_t45)
-  _q_t48 = dataValue.new_obj
-  dataValue.obj_put _q_t48 "enabled" (dataValue.get (dataValue.lookup context scopeObject locals "checkSwitch") "checked")
-  mut _q_t49 = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "checkCalField") "text") "trim" [])
-  if not (dataValue.truthy _q_t49)
-    _q_t49 = (dataValue.str "Mon *-*-* 04:00:00")
-  dataValue.obj_put _q_t48 "calendar" _q_t49
-  dataValue.obj_put _q_t48 "read_data_subset" (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "checkSubField") "text") "trim" [])
-  dataValue.obj_put _q_t36 "check_policy" (dataValue.object _q_t48)
-  return (dataValue.object _q_t36)
-  dataValue.undefined
+      mut value35 = (seq (lookup context scopeObject locals "kind") (str "sftp"))
+      if truthy value35
+        value35 = (lookup context scopeObject locals "uri")
+      mut value34 = value35
+      if truthy value34
+        value34 = (lnot (call_method (lookup context scopeObject locals "uri") "startsWith" [(str "sftp:")]))
+      if truthy value34
+        assign context scopeObject locals "uri" (add (str "sftp:") (lookup context scopeObject locals "uri"))
+  value36 = new_obj
+  value37 = if truthy (lookup context scopeObject locals "editing") then (lookup context scopeObject locals "repoId") else (str "")
+  obj_put value36 "id" value37
+  obj_put value36 "name" (call_method (get (lookup context scopeObject locals "nameField") "text") "trim" [])
+  obj_put value36 "kind" (lookup context scopeObject locals "kind")
+  value38 = if truthy (seq (lookup context scopeObject locals "kind") (str "hearth_google")) then (lookup context scopeObject locals "selectedHearthId") else (str "")
+  obj_put value36 "hearth_account_id" value38
+  value39 = if truthy (seq (lookup context scopeObject locals "kind") (str "hearth_google")) then (lookup context scopeObject locals "selectedHearthEmail") else (str "")
+  obj_put value36 "hearth_email" value39
+  value40 = if truthy (seq (lookup context scopeObject locals "kind") (str "rclone")) then (lookup context scopeObject locals "selectedRemote") else (str "")
+  obj_put value36 "rclone_remote" value40
+  mut value41 = (seq (lookup context scopeObject locals "kind") (str "rclone"))
+  if not (truthy value41)
+    value41 = (seq (lookup context scopeObject locals "kind") (str "hearth_google"))
+  value42 = if truthy value41 then (call_method (get (lookup context scopeObject locals "rclonePathField") "text") "trim" []) else (str "")
+  obj_put value36 "rclone_path" value42
+  obj_put value36 "uri" (lookup context scopeObject locals "uri")
+  value43 = if truthy (seq (get (lookup context scopeObject locals "pwSourceSeg") "current") (num 1.0)) then (str "file") else (str "keyring")
+  obj_put value36 "password_source" value43
+  value44 = if truthy (seq (get (lookup context scopeObject locals "pwSourceSeg") "current") (num 1.0)) then (call_method (get (lookup context scopeObject locals "pwFileField") "text") "trim" []) else (str "")
+  obj_put value36 "password_file" value44
+  obj_put value36 "env" (lookup context scopeObject locals "keepEnv")
+  obj_put value36 "flags" (call_method (call_method (call_method (get (lookup context scopeObject locals "repoFlagsField") "text") "trim" []) "split" [(new_regexp "\\s+" "")]) "filter" [(fun "" (fn (invocation:Call) -> Value = (gt (get (arg invocation.args 0) "length") (num 0.0))))])
+  obj_put value36 "auto_unlock" (get (lookup context scopeObject locals "autoUnlockCheck") "checked")
+  value45 = new_obj
+  obj_put value45 "enabled" (get (lookup context scopeObject locals "pruneSwitch") "checked")
+  value46 = orDefault (call_method (get (lookup context scopeObject locals "pruneCalField") "text") "trim" []) (str "Sun *-*-* 03:30:00")
+  obj_put value45 "calendar" value46
+  value47 = orDefault (call_method (get (lookup context scopeObject locals "pruneUnusedField") "text") "trim" []) (str "5%")
+  obj_put value45 "max_unused" value47
+  obj_put value36 "prune_policy" (object value45)
+  value48 = new_obj
+  obj_put value48 "enabled" (get (lookup context scopeObject locals "checkSwitch") "checked")
+  value49 = orDefault (call_method (get (lookup context scopeObject locals "checkCalField") "text") "trim" []) (str "Mon *-*-* 04:00:00")
+  obj_put value48 "calendar" value49
+  obj_put value48 "read_data_subset" (call_method (get (lookup context scopeObject locals "checkSubField") "text") "trim" [])
+  obj_put value36 "check_policy" (object value48)
+  return (object value36)
+  undefined
 
-pub def browseRemote context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "path" (dataValue.arg arguments 0)
-  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "selectedSource") (dataValue.str "hearth_google"))
-    if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "selectedHearthId"))
-      return dataValue.undefined
-    _ = (dataValue.assign context scopeObject locals "showBrowser" (dataValue.bool true))
-    _ = (dataValue.assign context scopeObject locals "loadingDirs" (dataValue.bool true))
-    _q_t50 = dataValue.new_obj
-    dataValue.obj_put _q_t50 "account_id" (dataValue.lookup context scopeObject locals "selectedHearthId")
-    mut _q_t51 = (dataValue.lookup context scopeObject locals "path")
-    if not (dataValue.truthy _q_t51)
-      _q_t51 = (dataValue.str "")
-    dataValue.obj_put _q_t50 "path" _q_t51
-    listCloudFolder = fn (inputs1:dataValue.Call) -> dataValue.Value
-      callbackScope1 = dataValue.childScope locals
-      dataValue.obj_put callbackScope1 "r" (dataValue.arg inputs1.args 0)
-      _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope1 "sh") "loadingDirs" (dataValue.bool false))
-      mut _q_t52 = (dataValue.lookup context scopeObject callbackScope1 "r")
-      if dataValue.truthy _q_t52
-        _q_t52 = (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "r") "dirs")
-      mut _q_t53 = dataValue.undefined
-      if dataValue.truthy _q_t52
-        _q_t53 = (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "r") "dirs")
-      else
-        _q_t53 = (dataValue.arr [])
-      _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope1 "sh") "remoteDirs" _q_t53)
-      mut _q_t54 = (dataValue.lookup context scopeObject callbackScope1 "r")
-      if dataValue.truthy _q_t54
-        _q_t54 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "r") "listed_path") dataValue.undefined)
-      mut _q_t55 = dataValue.undefined
-      if dataValue.truthy _q_t54
-        _q_t55 = (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "r") "listed_path")
-      else
-        _q_t55 = (dataValue.str "")
-      _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope1 "sh") "listedBasePath" _q_t55)
-      dataValue.undefined
-    showCloudFolder = fn (inputs2:dataValue.Call) -> dataValue.Value
-      callbackScope2 = dataValue.childScope locals
-      dataValue.obj_put callbackScope2 "err" (dataValue.arg inputs2.args 0)
-      _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope2 "sh") "loadingDirs" (dataValue.bool false))
-      _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope2 "sh") "errorText" (dataValue.lookup context scopeObject callbackScope2 "err"))
-      dataValue.undefined
-    _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "sh") "win") "api" [(dataValue.str "hearth_google_ls"), (dataValue.object _q_t50), (dataValue.fun "" listCloudFolder), (dataValue.fun "" showCloudFolder)])
-    return dataValue.undefined
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "selectedRemote"))
-    return dataValue.undefined
-  _ = (dataValue.assign context scopeObject locals "showBrowser" (dataValue.bool true))
-  _ = (dataValue.assign context scopeObject locals "loadingDirs" (dataValue.bool true))
-  _q_t56 = dataValue.new_obj
-  dataValue.obj_put _q_t56 "remote" (dataValue.lookup context scopeObject locals "selectedRemote")
-  mut _q_t57 = (dataValue.lookup context scopeObject locals "path")
-  if not (dataValue.truthy _q_t57)
-    _q_t57 = (dataValue.str "")
-  dataValue.obj_put _q_t56 "path" _q_t57
-  listRemoteFolder = fn (inputs3:dataValue.Call) -> dataValue.Value
-    callbackScope3 = dataValue.childScope locals
-    dataValue.obj_put callbackScope3 "r" (dataValue.arg inputs3.args 0)
-    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope3 "sh") "loadingDirs" (dataValue.bool false))
-    mut _q_t58 = (dataValue.lookup context scopeObject callbackScope3 "r")
-    if dataValue.truthy _q_t58
-      _q_t58 = (dataValue.get (dataValue.lookup context scopeObject callbackScope3 "r") "dirs")
-    mut _q_t59 = dataValue.undefined
-    if dataValue.truthy _q_t58
-      _q_t59 = (dataValue.get (dataValue.lookup context scopeObject callbackScope3 "r") "dirs")
-    else
-      _q_t59 = (dataValue.arr [])
-    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope3 "sh") "remoteDirs" _q_t59)
-    mut _q_t60 = (dataValue.lookup context scopeObject callbackScope3 "r")
-    if dataValue.truthy _q_t60
-      _q_t60 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject callbackScope3 "r") "listed_path") dataValue.undefined)
-    mut _q_t61 = dataValue.undefined
-    if dataValue.truthy _q_t60
-      _q_t61 = (dataValue.get (dataValue.lookup context scopeObject callbackScope3 "r") "listed_path")
-    else
-      _q_t61 = (dataValue.str "")
-    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope3 "sh") "listedBasePath" _q_t61)
-    dataValue.undefined
-  showRemoteFolder = fn (inputs4:dataValue.Call) -> dataValue.Value
-    callbackScope4 = dataValue.childScope locals
-    dataValue.obj_put callbackScope4 "err" (dataValue.arg inputs4.args 0)
-    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope4 "sh") "loadingDirs" (dataValue.bool false))
-    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope4 "sh") "errorText" (dataValue.lookup context scopeObject callbackScope4 "err"))
-    dataValue.undefined
-  _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "sh") "win") "api" [(dataValue.str "rclone_ls"), (dataValue.object _q_t56), (dataValue.fun "" listRemoteFolder), (dataValue.fun "" showRemoteFolder)])
-  dataValue.undefined
+pub def browseRemote context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "path" (arg arguments 0)
+  if truthy (seq (lookup context scopeObject locals "selectedSource") (str "hearth_google"))
+    if truthy (lnot (lookup context scopeObject locals "selectedHearthId"))
+      return undefined
+    assign context scopeObject locals "showBrowser" (bool true)
+    assign context scopeObject locals "loadingDirs" (bool true)
+    value50 = new_obj
+    obj_put value50 "account_id" (lookup context scopeObject locals "selectedHearthId")
+    value51 = orDefault (lookup context scopeObject locals "path") (str "")
+    obj_put value50 "path" value51
+    listCloudFolder = fn (inputs1:Call) -> Value
+      callbackScope1 = childScope locals
+      obj_put callbackScope1 "r" (arg inputs1.args 0)
+      set (lookup context scopeObject callbackScope1 "sh") "loadingDirs" (bool false)
+      mut value52 = (lookup context scopeObject callbackScope1 "r")
+      if truthy value52
+        value52 = (get (lookup context scopeObject callbackScope1 "r") "dirs")
+      value53 = if truthy value52 then (get (lookup context scopeObject callbackScope1 "r") "dirs") else (arr [])
+      set (lookup context scopeObject callbackScope1 "sh") "remoteDirs" value53
+      mut value54 = (lookup context scopeObject callbackScope1 "r")
+      if truthy value54
+        value54 = (sne (get (lookup context scopeObject callbackScope1 "r") "listed_path") undefined)
+      value55 = if truthy value54 then (get (lookup context scopeObject callbackScope1 "r") "listed_path") else (str "")
+      set (lookup context scopeObject callbackScope1 "sh") "listedBasePath" value55
+      undefined
+    showCloudFolder = fn (inputs2:Call) -> Value
+      callbackScope2 = childScope locals
+      obj_put callbackScope2 "err" (arg inputs2.args 0)
+      set (lookup context scopeObject callbackScope2 "sh") "loadingDirs" (bool false)
+      set (lookup context scopeObject callbackScope2 "sh") "errorText" (lookup context scopeObject callbackScope2 "err")
+      undefined
+    call_method (get (lookup context scopeObject locals "sh") "win") "api" [(str "hearth_google_ls"), (object value50), (fun "" listCloudFolder), (fun "" showCloudFolder)]
+    return undefined
+  if truthy (lnot (lookup context scopeObject locals "selectedRemote"))
+    return undefined
+  assign context scopeObject locals "showBrowser" (bool true)
+  assign context scopeObject locals "loadingDirs" (bool true)
+  value56 = new_obj
+  obj_put value56 "remote" (lookup context scopeObject locals "selectedRemote")
+  value57 = orDefault (lookup context scopeObject locals "path") (str "")
+  obj_put value56 "path" value57
+  listRemoteFolder = fn (inputs3:Call) -> Value
+    callbackScope3 = childScope locals
+    obj_put callbackScope3 "r" (arg inputs3.args 0)
+    set (lookup context scopeObject callbackScope3 "sh") "loadingDirs" (bool false)
+    mut value58 = (lookup context scopeObject callbackScope3 "r")
+    if truthy value58
+      value58 = (get (lookup context scopeObject callbackScope3 "r") "dirs")
+    value59 = if truthy value58 then (get (lookup context scopeObject callbackScope3 "r") "dirs") else (arr [])
+    set (lookup context scopeObject callbackScope3 "sh") "remoteDirs" value59
+    mut value60 = (lookup context scopeObject callbackScope3 "r")
+    if truthy value60
+      value60 = (sne (get (lookup context scopeObject callbackScope3 "r") "listed_path") undefined)
+    value61 = if truthy value60 then (get (lookup context scopeObject callbackScope3 "r") "listed_path") else (str "")
+    set (lookup context scopeObject callbackScope3 "sh") "listedBasePath" value61
+    undefined
+  showRemoteFolder = fn (inputs4:Call) -> Value
+    callbackScope4 = childScope locals
+    obj_put callbackScope4 "err" (arg inputs4.args 0)
+    set (lookup context scopeObject callbackScope4 "sh") "loadingDirs" (bool false)
+    set (lookup context scopeObject callbackScope4 "sh") "errorText" (lookup context scopeObject callbackScope4 "err")
+    undefined
+  call_method (get (lookup context scopeObject locals "sh") "win") "api" [(str "rclone_ls"), (object value56), (fun "" listRemoteFolder), (fun "" showRemoteFolder)]
+  undefined
 
-pub def save context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  _ = (dataValue.assign context scopeObject locals "errorText" (dataValue.str ""))
-  dataValue.obj_put locals "repo" (dataValue.invoke context scopeObject locals "buildRepoObj" [])
-  if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "repo") "name"))
-    _ = (dataValue.assign context scopeObject locals "errorText" (dataValue.str "Enter a repository name."))
-    return dataValue.undefined
-  if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "repo") "uri"))
-    mut _q_t64 = dataValue.undefined
-    if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "destTab") (dataValue.num 0.0))
-      _q_t64 = (dataValue.str "Select a Hearth Google Drive account or rclone cloud drive.")
+pub def save context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  assign context scopeObject locals "errorText" (str "")
+  obj_put locals "repo" (invoke context scopeObject locals "buildRepoObj" [])
+  if truthy (lnot (get (lookup context scopeObject locals "repo") "name"))
+    assign context scopeObject locals "errorText" (str "Enter a repository name.")
+    return undefined
+  if truthy (lnot (get (lookup context scopeObject locals "repo") "uri"))
+    value64 = if truthy (seq (lookup context scopeObject locals "destTab") (num 0.0)) then (str "Select a Hearth Google Drive account or rclone cloud drive.") else (str "Enter a repository destination.")
+    assign context scopeObject locals "errorText" value64
+    return undefined
+  mut value66 = (lnot (lookup context scopeObject locals "editing"))
+  if truthy value66
+    value66 = (seq (get (lookup context scopeObject locals "repo") "password_source") (str "keyring"))
+  mut value65 = value66
+  if truthy value65
+    value65 = (lnot (get (lookup context scopeObject locals "pwField") "text"))
+  if truthy value65
+    assign context scopeObject locals "errorText" (str "Enter or generate a repository encryption password.")
+    return undefined
+  assign context scopeObject locals "saving" (bool true)
+  value67 = new_obj
+  obj_put value67 "repo" (lookup context scopeObject locals "repo")
+  obj_put value67 "password" (get (lookup context scopeObject locals "pwField") "text")
+  obj_put value67 "init" (get (lookup context scopeObject locals "initCheck") "checked")
+  saveRequest = fn (inputs5:Call) -> Value
+    callbackScope5 = childScope locals
+    obj_put callbackScope5 "saved" (arg inputs5.args 0)
+    set (lookup context scopeObject callbackScope5 "sh") "saving" (bool false)
+    call_method (lookup context scopeObject callbackScope5 "sh") "close" []
+    mut value68 = undefined
+    if truthy (get (lookup context scopeObject callbackScope5 "sh") "editing")
+      value68 = (str "Updated")
     else
-      _q_t64 = (dataValue.str "Enter a repository destination.")
-    _ = (dataValue.assign context scopeObject locals "errorText" _q_t64)
-    return dataValue.undefined
-  mut _q_t66 = (dataValue.lnot (dataValue.lookup context scopeObject locals "editing"))
-  if dataValue.truthy _q_t66
-    _q_t66 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "repo") "password_source") (dataValue.str "keyring"))
-  mut _q_t65 = _q_t66
-  if dataValue.truthy _q_t65
-    _q_t65 = (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "pwField") "text"))
-  if dataValue.truthy _q_t65
-    _ = (dataValue.assign context scopeObject locals "errorText" (dataValue.str "Enter or generate a repository encryption password."))
-    return dataValue.undefined
-  _ = (dataValue.assign context scopeObject locals "saving" (dataValue.bool true))
-  _q_t67 = dataValue.new_obj
-  dataValue.obj_put _q_t67 "repo" (dataValue.lookup context scopeObject locals "repo")
-  dataValue.obj_put _q_t67 "password" (dataValue.get (dataValue.lookup context scopeObject locals "pwField") "text")
-  dataValue.obj_put _q_t67 "init" (dataValue.get (dataValue.lookup context scopeObject locals "initCheck") "checked")
-  saveRequest = fn (inputs5:dataValue.Call) -> dataValue.Value
-    callbackScope5 = dataValue.childScope locals
-    dataValue.obj_put callbackScope5 "saved" (dataValue.arg inputs5.args 0)
-    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope5 "sh") "saving" (dataValue.bool false))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject callbackScope5 "sh") "close" [])
-    mut _q_t68 = dataValue.undefined
-    if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject callbackScope5 "sh") "editing")
-      _q_t68 = (dataValue.str "Updated")
-    else
-      mut _q_t69 = dataValue.undefined
-      if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject callbackScope5 "initCheck") "checked")
-        _q_t69 = (dataValue.str "Initialized")
-      else
-        _q_t69 = (dataValue.str "Added")
-      _q_t68 = _q_t69
-    _ = (dataValue.call_method (dataValue.get (dataValue.get (dataValue.lookup context scopeObject callbackScope5 "sh") "win") "toast") "show" [(dataValue.add (dataValue.add (dataValue.add _q_t68 (dataValue.str " repository “")) (dataValue.get (dataValue.lookup context scopeObject callbackScope5 "saved") "name")) (dataValue.str "”"))])
-    _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject callbackScope5 "sh") "win") "go" [(dataValue.str "repo"), (dataValue.get (dataValue.lookup context scopeObject callbackScope5 "saved") "id")])
-    dataValue.undefined
-  saveReply = fn (inputs6:dataValue.Call) -> dataValue.Value
-    callbackScope6 = dataValue.childScope locals
-    dataValue.obj_put callbackScope6 "err" (dataValue.arg inputs6.args 0)
-    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope6 "sh") "saving" (dataValue.bool false))
-    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope6 "sh") "errorText" (dataValue.lookup context scopeObject callbackScope6 "err"))
-    dataValue.undefined
-  _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "sh") "win") "api" [(dataValue.str "save_repo"), (dataValue.object _q_t67), (dataValue.fun "" saveRequest), (dataValue.fun "" saveReply)])
-  dataValue.undefined
+      value69 = if truthy (get (lookup context scopeObject callbackScope5 "initCheck") "checked") then (str "Initialized") else (str "Added")
+      value68 = value69
+    call_method (get (get (lookup context scopeObject callbackScope5 "sh") "win") "toast") "show" [(add (add (add value68 (str " repository “")) (get (lookup context scopeObject callbackScope5 "saved") "name")) (str "”"))]
+    call_method (get (lookup context scopeObject callbackScope5 "sh") "win") "go" [(str "repo"), (get (lookup context scopeObject callbackScope5 "saved") "id")]
+    undefined
+  saveReply = fn (inputs6:Call) -> Value
+    callbackScope6 = childScope locals
+    obj_put callbackScope6 "err" (arg inputs6.args 0)
+    set (lookup context scopeObject callbackScope6 "sh") "saving" (bool false)
+    set (lookup context scopeObject callbackScope6 "sh") "errorText" (lookup context scopeObject callbackScope6 "err")
+    undefined
+  call_method (get (lookup context scopeObject locals "sh") "win") "api" [(str "save_repo"), (object value67), (fun "" saveRequest), (fun "" saveReply)]
+  undefined
 
 pub def buildRectangle_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Rectangle"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.readonly "sel" "bool" (dataValue.bool false)
+  Rectangle
+    @required modelData: var = (undefined)
+    @readonly sel: bool = (bool false)
     sel:
-      mut _q_t70 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "modelData") "source") (dataValue.str "hearth_google"))
-        mut _q_t71 = (dataValue.seq (dataValue.get (ui.lookup s "sh") "selectedSource") (dataValue.str "hearth_google"))
-        if dataValue.truthy _q_t71
-          _q_t71 = (dataValue.seq (dataValue.get (ui.lookup s "sh") "selectedHearthId") (dataValue.get (ui.lookup s "modelData") "id"))
-        _q_t70 = _q_t71
+      mut value70 = undefined
+      if truthy (seq (get (ui.lookup s "modelData") "source") (str "hearth_google"))
+        mut value71 = (seq (get (ui.lookup s "sh") "selectedSource") (str "hearth_google"))
+        if truthy value71
+          value71 = (seq (get (ui.lookup s "sh") "selectedHearthId") (get (ui.lookup s "modelData") "id"))
+        value70 = value71
       else
-        mut _q_t72 = (dataValue.seq (dataValue.get (ui.lookup s "sh") "selectedSource") (dataValue.str "rclone"))
-        if dataValue.truthy _q_t72
-          _q_t72 = (dataValue.seq (dataValue.get (ui.lookup s "sh") "selectedRemote") (dataValue.get (ui.lookup s "modelData") "name"))
-        _q_t70 = _q_t72
-      _q_t70
-    ui.explicit "width"
-    width: dataValue.get (ui.lookup s "parent") "width"
-    ui.explicit "height"
+        mut value72 = (seq (get (ui.lookup s "sh") "selectedSource") (str "rclone"))
+        if truthy value72
+          value72 = (seq (get (ui.lookup s "sh") "selectedRemote") (get (ui.lookup s "modelData") "name"))
+        value70 = value72
+      value70
+    width: get (ui.lookup s "parent") "width"
     height: 40.0
-    radius: dataValue.get (ui.lookup s "Theme") "radius"
+    radius: get (ui.lookup s "Theme") "radius"
     color:
-      mut _q_t73 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "sel")
-        _q_t73 = (dataValue.get (ui.lookup s "Theme") "accent")
+      mut value73 = undefined
+      if truthy (ui.lookup s "sel")
+        value73 = (get (ui.lookup s "Theme") "accent")
       else
-        mut _q_t74 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "rma") "containsMouse")
-          _q_t74 = (dataValue.get (ui.lookup s "Theme") "hover")
-        else
-          _q_t74 = (dataValue.str "transparent")
-        _q_t73 = _q_t74
-      _q_t73
-    ui.Widget "MouseArea"
-      ui.id "rma"
+        value74 = if truthy (get (ui.lookup s "rma") "containsMouse") then (get (ui.lookup s "Theme") "hover") else (str "transparent")
+        value73 = value74
+      value73
+    MouseArea
+      @id rma
       anchors.fill: ui.lookup s "parent"
       hoverEnabled: true
-      cursorShape: dataValue.get (ui.lookup s "Qt") "PointingHandCursor"
+      cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
       ui.action "clicked" fn (s:ui.Scope) -> ui.Value
-        _ = (dataValue.call_method (ui.lookup s "sh") "selectCloudChoice" [(ui.lookup s "modelData"), (dataValue.lnot (dataValue.get (ui.lookup s "sh") "editing"))])
-        dataValue.undefined
-    ui.Widget "RowLayout"
+        call_method (ui.lookup s "sh") "selectCloudChoice" [(ui.lookup s "modelData"), (lnot (get (ui.lookup s "sh") "editing"))]
+        undefined
+    RowLayout
       anchors.fill: ui.lookup s "parent"
-      ui.value "leftMargin" (dataValue.num 10.0) "anchors"
-      ui.value "rightMargin" (dataValue.num 10.0) "anchors"
+      ui.value "leftMargin" (num 10.0) "anchors"
+      ui.value "rightMargin" (num 10.0) "anchors"
       spacing: 8.0
-      ui.Widget "GIcon"
+      GIcon
         name:
-          mut _q_t75 = (dataValue.get (ui.lookup s "modelData") "icon")
-          if not (dataValue.truthy _q_t75)
-            _q_t75 = (dataValue.str "folder-cloud")
-          (dataValue.call_method (ui.lookup s "Theme") "glyph" [_q_t75])
+          value75 = orDefault (get (ui.lookup s "modelData") "icon") (str "folder-cloud")
+          (call_method (ui.lookup s "Theme") "glyph" [value75])
         size: 18.0
         tint:
-          if dataValue.truthy (ui.lookup s "sel")
-            (dataValue.get (ui.lookup s "Theme") "accentText")
+          if truthy (ui.lookup s "sel")
+            (get (ui.lookup s "Theme") "accentText")
           else
-            (dataValue.get (ui.lookup s "Theme") "fgSecondary")
-      ui.Widget "GLabel"
-        text: dataValue.get (ui.lookup s "modelData") "name"
-        font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
+            (get (ui.lookup s "Theme") "fgSecondary")
+      GLabel
+        text: get (ui.lookup s "modelData") "name"
+        font.weight: get (ui.lookup s "Font") "DemiBold"
         color:
-          if dataValue.truthy (ui.lookup s "sel")
-            (dataValue.get (ui.lookup s "Theme") "accentText")
+          if truthy (ui.lookup s "sel")
+            (get (ui.lookup s "Theme") "accentText")
           else
-            (dataValue.get (ui.lookup s "Theme") "fg")
-      ui.Widget "GLabel"
-        ui.id "cloudSumLbl"
-        ui.Attached "Layout"
+            (get (ui.lookup s "Theme") "fg")
+      GLabel
+        @id cloudSumLbl
+        @attached Layout
           fillWidth: true
-        font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+        font.pixelSize: get (ui.lookup s "Theme") "small"
         color:
-          if dataValue.truthy (ui.lookup s "sel")
-            (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.82)])
+          if truthy (ui.lookup s "sel")
+            (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.82)])
           else
-            (dataValue.get (ui.lookup s "Theme") "fgSecondary")
+            (get (ui.lookup s "Theme") "fgSecondary")
         text:
-          mut _q_t80 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "modelData") "summary")
-            _q_t80 = (dataValue.add (dataValue.str " · ") (dataValue.get (ui.lookup s "modelData") "summary"))
-          else
-            _q_t80 = (dataValue.str "")
-          (dataValue.add (dataValue.get (ui.lookup s "modelData") "title") _q_t80)
-        ui.Widget "GTip"
-          text: dataValue.get (ui.lookup s "cloudSumLbl") "text"
+          value80 = if truthy (get (ui.lookup s "modelData") "summary") then (add (str " · ") (get (ui.lookup s "modelData") "summary")) else (str "")
+          (add (get (ui.lookup s "modelData") "title") value80)
+        GTip
+          text: get (ui.lookup s "cloudSumLbl") "text"
           visible:
-            value = (dataValue.get (ui.lookup s "cloudSumHover") "hovered")
-            if dataValue.truthy value
-              (dataValue.get (ui.lookup s "cloudSumLbl") "truncated")
+            value = (get (ui.lookup s "cloudSumHover") "hovered")
+            if truthy value
+              (get (ui.lookup s "cloudSumLbl") "truncated")
             else
               value
-        ui.Widget "HoverHandler"
-          ui.id "cloudSumHover"
-      ui.Widget "PushButton"
+        HoverHandler
+          @id cloudSumHover
+      PushButton
         visible:
-          mut _q_t82 = (dataValue.seq (dataValue.get (ui.lookup s "modelData") "source") (dataValue.str "hearth_google"))
-          if dataValue.truthy _q_t82
-            mut _q_t83 = (dataValue.get (ui.lookup s "modelData") "signed_out")
-            if not (dataValue.truthy _q_t83)
-              _q_t83 = (dataValue.lnot (dataValue.get (ui.lookup s "modelData") "can_drive"))
-            _q_t82 = _q_t83
-          _q_t82
+          mut value82 = (seq (get (ui.lookup s "modelData") "source") (str "hearth_google"))
+          if truthy value82
+            mut value83 = (get (ui.lookup s "modelData") "signed_out")
+            if not (truthy value83)
+              value83 = (lnot (get (ui.lookup s "modelData") "can_drive"))
+            value82 = value83
+          value82
         text: "Sign In"
         tip: "Re-authenticate this Google account in Hearth Internet Accounts"
         ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-          locals = dataValue.rootScope
-          _q_t84 = dataValue.new_obj
-          dataValue.obj_put _q_t84 "account_id" (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "id")
-          onPushButton_clickedResult7 = fn (inputs7:dataValue.Call) -> dataValue.Value
-            callbackScope7 = dataValue.childScope locals
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject callbackScope7 "hearthPoll") "start" [])
-            _ = (dataValue.call_method (dataValue.get (dataValue.get (dataValue.lookup context scopeObject callbackScope7 "sh") "win") "toast") "show" [(dataValue.str "Finish signing in in your browser…")])
-            dataValue.undefined
-          _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "sh") "win") "api" [(dataValue.str "hearth_google_signin"), (dataValue.object _q_t84), (dataValue.fun "" onPushButton_clickedResult7)])
-          dataValue.undefined
+          locals = rootScope
+          value84 = new_obj
+          obj_put value84 "account_id" (get (lookup context scopeObject locals "modelData") "id")
+          onPushButton_clickedResult7 = fn (inputs7:Call) -> Value
+            callbackScope7 = childScope locals
+            call_method (lookup context scopeObject callbackScope7 "hearthPoll") "start" []
+            call_method (get (get (lookup context scopeObject callbackScope7 "sh") "win") "toast") "show" [(str "Finish signing in in your browser…")]
+            undefined
+          call_method (get (lookup context scopeObject locals "sh") "win") "api" [(str "hearth_google_signin"), (object value84), (fun "" onPushButton_clickedResult7)]
+          undefined
 
 pub def buildPushButton_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "PushButton"
-    ui.required "modelData" "string" (dataValue.str "")
-    text: dataValue.add (ui.lookup s "modelData") (dataValue.str "/")
+  PushButton
+    @required modelData: string = (str "")
+    text: add (ui.lookup s "modelData") (str "/")
     ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      mut _q_t85 = dataValue.undefined
-      if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "sh") "listedBasePath")
-        _q_t85 = (dataValue.add (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "sh") "listedBasePath") (dataValue.str "/")) (dataValue.lookup context scopeObject locals "modelData"))
-      else
-        _q_t85 = (dataValue.lookup context scopeObject locals "modelData")
-      dataValue.obj_put locals "base" _q_t85
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "rclonePathField") "text" (dataValue.lookup context scopeObject locals "base"))
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "sh") "browseRemote" [(dataValue.lookup context scopeObject locals "base")])
-      dataValue.undefined
+      locals = rootScope
+      value85 = if truthy (get (lookup context scopeObject locals "sh") "listedBasePath") then (add (add (get (lookup context scopeObject locals "sh") "listedBasePath") (str "/")) (lookup context scopeObject locals "modelData")) else (lookup context scopeObject locals "modelData")
+      obj_put locals "base" value85
+      set (lookup context scopeObject locals "rclonePathField") "text" (lookup context scopeObject locals "base")
+      call_method (lookup context scopeObject locals "sh") "browseRemote" [(lookup context scopeObject locals "base")]
+      undefined
 
-pub def GLabel_font_weight context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "dirCol") "looksLikeRestic")
-    (dataValue.get (dataValue.lookup context scopeObject locals "Font") "DemiBold")
+pub def GLabel_font_weight context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  if truthy (get (lookup context scopeObject locals "dirCol") "looksLikeRestic")
+    (get (lookup context scopeObject locals "Font") "DemiBold")
   else
-    (dataValue.get (dataValue.lookup context scopeObject locals "Font") "Normal")
+    (get (lookup context scopeObject locals "Font") "Normal")
 
 pub def build_RepoSheet buildRequest:ui_core.BuildReq -> i64
   ui.mount "RepoSheet" buildRequest view3
 
 def view3 -> ui.Entry
-  ui.Widget "Sheet"
-    ui.id "sh"
-    ui.property "win" "var" (dataValue.undefined)
-    ui.property "editing" "bool" (dataValue.bool false)
-    ui.property "repoId" "string" (dataValue.str "")
-    ui.property "destTab" "int" (dataValue.num 0.0)
-    ui.property "selectedRemote" "string" (dataValue.str "")
-    ui.property "selectedSource" "string" (dataValue.str "")
-    ui.property "selectedHearthId" "string" (dataValue.str "")
-    ui.property "selectedHearthEmail" "string" (dataValue.str "")
-    ui.property "selectedNeedsBucket" "bool" (dataValue.bool false)
-    ui.property "remoteDirs" "var" (dataValue.undefined)
-    ui.property "listedBasePath" "string" (dataValue.str "")
-    ui.property "loadingDirs" "bool" (dataValue.bool false)
-    ui.property "showBrowser" "bool" (dataValue.bool false)
-    ui.property "testing" "bool" (dataValue.bool false)
-    ui.property "saving" "bool" (dataValue.bool false)
-    ui.property "testResult" "var" (dataValue.undefined)
-    ui.property "errorText" "string" (dataValue.str "")
-    ui.property "showPassword" "bool" (dataValue.bool false)
-    ui.property "keepEnv" "var" (dataValue.undefined)
-    ui.readonly "rcloneInfo" "var" (dataValue.undefined)
-    ui.readonly "remotes" "var" (dataValue.undefined)
-    ui.readonly "hearthInfo" "var" (dataValue.undefined)
-    ui.readonly "googleAccounts" "var" (dataValue.undefined)
-    ui.readonly "cloudChoices" "var" (dataValue.undefined)
+  Sheet
+    @id sh
+    @property win: var = (undefined)
+    @property editing: bool = (bool false)
+    @property repoId: string = (str "")
+    @property destTab: int = (num 0.0)
+    @property selectedRemote: string = (str "")
+    @property selectedSource: string = (str "")
+    @property selectedHearthId: string = (str "")
+    @property selectedHearthEmail: string = (str "")
+    @property selectedNeedsBucket: bool = (bool false)
+    @property remoteDirs: var = (undefined)
+    @property listedBasePath: string = (str "")
+    @property loadingDirs: bool = (bool false)
+    @property showBrowser: bool = (bool false)
+    @property testing: bool = (bool false)
+    @property saving: bool = (bool false)
+    @property testResult: var = (undefined)
+    @property errorText: string = (str "")
+    @property showPassword: bool = (bool false)
+    @property keepEnv: var = (undefined)
+    @readonly rcloneInfo: var = (undefined)
+    @readonly remotes: var = (undefined)
+    @readonly hearthInfo: var = (undefined)
+    @readonly googleAccounts: var = (undefined)
+    @readonly cloudChoices: var = (undefined)
     ui.method "autoNameFor" autoNameFor
     ui.method "selectCloudChoice" selectCloudChoice
     ui.method "openNew" openNew
@@ -671,33 +525,33 @@ def view3 -> ui.Entry
     ui.method "buildRepoObj" buildRepoObj
     ui.method "browseRemote" browseRemote
     ui.method "runTest" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.assign context scopeObject locals "errorText" (dataValue.str ""))
-      _ = (dataValue.assign context scopeObject locals "testResult" dataValue.nullValue)
-      _ = (dataValue.assign context scopeObject locals "testing" (dataValue.bool true))
-      dataValue.obj_put locals "repo" (dataValue.invoke context scopeObject locals "buildRepoObj" [])
-      _q_t62 = dataValue.new_obj
-      dataValue.obj_put _q_t62 "repo" (dataValue.lookup context scopeObject locals "repo")
-      dataValue.obj_put _q_t62 "password" (dataValue.get (dataValue.lookup context scopeObject locals "pwField") "text")
-      testRequest = fn (inputs8:dataValue.Call) -> dataValue.Value
-        callbackScope8 = dataValue.childScope locals
-        dataValue.obj_put callbackScope8 "r" (dataValue.arg inputs8.args 0)
-        _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope8 "sh") "testing" (dataValue.bool false))
-        _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope8 "sh") "testResult" (dataValue.lookup context scopeObject callbackScope8 "r"))
-        mut _q_t63 = (dataValue.lookup context scopeObject callbackScope8 "r")
-        if dataValue.truthy _q_t63
-          _q_t63 = (dataValue.get (dataValue.lookup context scopeObject callbackScope8 "r") "ok")
-        if dataValue.truthy _q_t63
-          _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope8 "initCheck") "checked" (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject callbackScope8 "r") "initialized")))
-        dataValue.undefined
-      testReply = fn (inputs9:dataValue.Call) -> dataValue.Value
-        callbackScope9 = dataValue.childScope locals
-        dataValue.obj_put callbackScope9 "err" (dataValue.arg inputs9.args 0)
-        _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope9 "sh") "testing" (dataValue.bool false))
-        _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope9 "sh") "errorText" (dataValue.lookup context scopeObject callbackScope9 "err"))
-        dataValue.undefined
-      _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "sh") "win") "api" [(dataValue.str "test_repo"), (dataValue.object _q_t62), (dataValue.fun "" testRequest), (dataValue.fun "" testReply)])
-      dataValue.undefined
+      locals = rootScope
+      assign context scopeObject locals "errorText" (str "")
+      assign context scopeObject locals "testResult" nullValue
+      assign context scopeObject locals "testing" (bool true)
+      obj_put locals "repo" (invoke context scopeObject locals "buildRepoObj" [])
+      value62 = new_obj
+      obj_put value62 "repo" (lookup context scopeObject locals "repo")
+      obj_put value62 "password" (get (lookup context scopeObject locals "pwField") "text")
+      testRequest = fn (inputs8:Call) -> Value
+        callbackScope8 = childScope locals
+        obj_put callbackScope8 "r" (arg inputs8.args 0)
+        set (lookup context scopeObject callbackScope8 "sh") "testing" (bool false)
+        set (lookup context scopeObject callbackScope8 "sh") "testResult" (lookup context scopeObject callbackScope8 "r")
+        mut value63 = (lookup context scopeObject callbackScope8 "r")
+        if truthy value63
+          value63 = (get (lookup context scopeObject callbackScope8 "r") "ok")
+        if truthy value63
+          set (lookup context scopeObject callbackScope8 "initCheck") "checked" (lnot (get (lookup context scopeObject callbackScope8 "r") "initialized"))
+        undefined
+      testReply = fn (inputs9:Call) -> Value
+        callbackScope9 = childScope locals
+        obj_put callbackScope9 "err" (arg inputs9.args 0)
+        set (lookup context scopeObject callbackScope9 "sh") "testing" (bool false)
+        set (lookup context scopeObject callbackScope9 "sh") "errorText" (lookup context scopeObject callbackScope9 "err")
+        undefined
+      call_method (get (lookup context scopeObject locals "sh") "win") "api" [(str "test_repo"), (object value62), (fun "" testRequest), (fun "" testReply)]
+      undefined
     ui.method "save" save
     editing: false
     repoId: ""
@@ -707,831 +561,763 @@ def view3 -> ui.Entry
     selectedHearthId: ""
     selectedHearthEmail: ""
     selectedNeedsBucket: false
-    remoteDirs: dataValue.arr []
+    remoteDirs: arr []
     listedBasePath: ""
     loadingDirs: false
     showBrowser: false
     testing: false
     saving: false
-    ui.value "testResult" (dataValue.nullValue)
+    ui.value "testResult" (nullValue)
     errorText: ""
     showPassword: false
     keepEnv:
-      _q_t86 = dataValue.new_obj
-      (dataValue.object _q_t86)
+      value86 = new_obj
+      (object value86)
     rcloneInfo:
-      mut _q_t88 = (ui.lookup s "win")
-      if dataValue.truthy _q_t88
-        _q_t88 = (dataValue.get (ui.lookup s "win") "status")
-      mut _q_t87 = _q_t88
-      if dataValue.truthy _q_t87
-        _q_t87 = (dataValue.get (dataValue.get (ui.lookup s "win") "status") "rclone")
-      mut _q_t89 = dataValue.undefined
-      if dataValue.truthy _q_t87
-        _q_t89 = (dataValue.get (dataValue.get (ui.lookup s "win") "status") "rclone")
+      mut value88 = (ui.lookup s "win")
+      if truthy value88
+        value88 = (get (ui.lookup s "win") "status")
+      mut value87 = value88
+      if truthy value87
+        value87 = (get (get (ui.lookup s "win") "status") "rclone")
+      mut value89 = undefined
+      if truthy value87
+        value89 = (get (get (ui.lookup s "win") "status") "rclone")
       else
-        _q_t90 = dataValue.new_obj
-        dataValue.obj_put _q_t90 "available" (dataValue.bool false)
-        dataValue.obj_put _q_t90 "remotes" (dataValue.arr [])
-        dataValue.obj_put _q_t90 "hearth_available" (dataValue.bool false)
-        _q_t89 = (dataValue.object _q_t90)
-      _q_t89
+        value90 = new_obj
+        obj_put value90 "available" (bool false)
+        obj_put value90 "remotes" (arr [])
+        obj_put value90 "hearth_available" (bool false)
+        value89 = (object value90)
+      value89
     remotes:
-      value = (dataValue.get (ui.lookup s "rcloneInfo") "remotes")
-      if dataValue.truthy value
+      value = (get (ui.lookup s "rcloneInfo") "remotes")
+      if truthy value
         value
       else
-        (dataValue.arr [])
+        (arr [])
     hearthInfo:
-      mut _q_t93 = (ui.lookup s "win")
-      if dataValue.truthy _q_t93
-        _q_t93 = (dataValue.get (ui.lookup s "win") "status")
-      mut _q_t92 = _q_t93
-      if dataValue.truthy _q_t92
-        _q_t92 = (dataValue.get (dataValue.get (ui.lookup s "win") "status") "hearth_accounts")
-      mut _q_t94 = dataValue.undefined
-      if dataValue.truthy _q_t92
-        _q_t94 = (dataValue.get (dataValue.get (ui.lookup s "win") "status") "hearth_accounts")
+      mut value93 = (ui.lookup s "win")
+      if truthy value93
+        value93 = (get (ui.lookup s "win") "status")
+      mut value92 = value93
+      if truthy value92
+        value92 = (get (get (ui.lookup s "win") "status") "hearth_accounts")
+      mut value94 = undefined
+      if truthy value92
+        value94 = (get (get (ui.lookup s "win") "status") "hearth_accounts")
       else
-        _q_t95 = dataValue.new_obj
-        dataValue.obj_put _q_t95 "available" (dataValue.bool false)
-        dataValue.obj_put _q_t95 "google_accounts" (dataValue.arr [])
-        _q_t94 = (dataValue.object _q_t95)
-      _q_t94
+        value95 = new_obj
+        obj_put value95 "available" (bool false)
+        obj_put value95 "google_accounts" (arr [])
+        value94 = (object value95)
+      value94
     googleAccounts:
-      value = (dataValue.get (ui.lookup s "hearthInfo") "google_accounts")
-      if dataValue.truthy value
+      value = (get (ui.lookup s "hearthInfo") "google_accounts")
+      if truthy value
         value
       else
-        (dataValue.arr [])
+        (arr [])
     cloudChoices:
       context = s.ctx
       scopeObject = s.item
-      locals = dataValue.childScope dataValue.rootScope
-      dataValue.obj_put locals "list" (dataValue.arr [])
-      for _q_t97 in dataValue.for_of_values (dataValue.lookup s.ctx s.item locals "googleAccounts")
-        dataValue.obj_put locals "g" _q_t97
-        _q_t98 = dataValue.new_obj
-        dataValue.obj_put _q_t98 "source" (dataValue.str "hearth_google")
-        dataValue.obj_put _q_t98 "id" (dataValue.get (dataValue.lookup s.ctx s.item locals "g") "id")
-        mut _q_t99 = (dataValue.get (dataValue.lookup s.ctx s.item locals "g") "email")
-        if not (dataValue.truthy _q_t99)
-          _q_t99 = (dataValue.get (dataValue.lookup s.ctx s.item locals "g") "name")
-        dataValue.obj_put _q_t98 "name" _q_t99
-        dataValue.obj_put _q_t98 "title" (dataValue.str "Google Drive (Hearth Account)")
-        mut _q_t100 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (dataValue.lookup s.ctx s.item locals "g") "signed_out")
-          _q_t100 = (dataValue.str "Signed out — sign in again")
+      locals = childScope rootScope
+      obj_put locals "list" (arr [])
+      for value97 in for_of_values (lookup s.ctx s.item locals "googleAccounts")
+        obj_put locals "g" value97
+        value98 = new_obj
+        obj_put value98 "source" (str "hearth_google")
+        obj_put value98 "id" (get (lookup s.ctx s.item locals "g") "id")
+        mut value99 = (get (lookup s.ctx s.item locals "g") "email")
+        if not (truthy value99)
+          value99 = (get (lookup s.ctx s.item locals "g") "name")
+        obj_put value98 "name" value99
+        obj_put value98 "title" (str "Google Drive (Hearth Account)")
+        mut value100 = undefined
+        if truthy (get (lookup s.ctx s.item locals "g") "signed_out")
+          value100 = (str "Signed out — sign in again")
         else
-          mut _q_t101 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (dataValue.lookup s.ctx s.item locals "g") "can_drive")
-            _q_t101 = (dataValue.str "Ready via Hearth Internet Accounts")
-          else
-            _q_t101 = (dataValue.str "Needs Drive permission")
-          _q_t100 = _q_t101
-        dataValue.obj_put _q_t98 "summary" _q_t100
-        dataValue.obj_put _q_t98 "icon" (dataValue.str "folder-gdrive|folder-cloud")
-        dataValue.obj_put _q_t98 "signed_out" (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup s.ctx s.item locals "g") "signed_out")))
-        dataValue.obj_put _q_t98 "can_drive" (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup s.ctx s.item locals "g") "can_drive")))
-        dataValue.obj_put _q_t98 "needs_bucket" (dataValue.bool false)
-        _ = (dataValue.call_method (dataValue.lookup s.ctx s.item locals "list") "push" [(dataValue.object _q_t98)])
-      for _q_t102 in dataValue.for_of_values (dataValue.lookup s.ctx s.item locals "remotes")
-        dataValue.obj_put locals "r" _q_t102
-        _q_t103 = dataValue.new_obj
-        dataValue.obj_put _q_t103 "source" (dataValue.str "rclone")
-        dataValue.obj_put _q_t103 "id" (dataValue.get (dataValue.lookup s.ctx s.item locals "r") "name")
-        dataValue.obj_put _q_t103 "name" (dataValue.get (dataValue.lookup s.ctx s.item locals "r") "name")
-        dataValue.obj_put _q_t103 "title" (dataValue.get (dataValue.lookup s.ctx s.item locals "r") "title")
-        mut _q_t104 = (dataValue.get (dataValue.lookup s.ctx s.item locals "r") "summary")
-        if not (dataValue.truthy _q_t104)
-          _q_t104 = (dataValue.str "")
-        dataValue.obj_put _q_t103 "summary" _q_t104
-        mut _q_t105 = (dataValue.get (dataValue.lookup s.ctx s.item locals "r") "icon")
-        if not (dataValue.truthy _q_t105)
-          _q_t105 = (dataValue.str "folder-cloud")
-        dataValue.obj_put _q_t103 "icon" _q_t105
-        dataValue.obj_put _q_t103 "signed_out" (dataValue.bool false)
-        dataValue.obj_put _q_t103 "can_drive" (dataValue.bool true)
-        dataValue.obj_put _q_t103 "needs_bucket" (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.lookup s.ctx s.item locals "r") "needs_bucket")))
-        _ = (dataValue.call_method (dataValue.lookup s.ctx s.item locals "list") "push" [(dataValue.object _q_t103)])
-      return (dataValue.lookup s.ctx s.item locals "list")
-      dataValue.undefined
+          value101 = if truthy (get (lookup s.ctx s.item locals "g") "can_drive") then (str "Ready via Hearth Internet Accounts") else (str "Needs Drive permission")
+          value100 = value101
+        obj_put value98 "summary" value100
+        obj_put value98 "icon" (str "folder-gdrive|folder-cloud")
+        obj_put value98 "signed_out" (lnot (lnot (get (lookup s.ctx s.item locals "g") "signed_out")))
+        obj_put value98 "can_drive" (lnot (lnot (get (lookup s.ctx s.item locals "g") "can_drive")))
+        obj_put value98 "needs_bucket" (bool false)
+        call_method (lookup s.ctx s.item locals "list") "push" [(object value98)]
+      for value102 in for_of_values (lookup s.ctx s.item locals "remotes")
+        obj_put locals "r" value102
+        value103 = new_obj
+        obj_put value103 "source" (str "rclone")
+        obj_put value103 "id" (get (lookup s.ctx s.item locals "r") "name")
+        obj_put value103 "name" (get (lookup s.ctx s.item locals "r") "name")
+        obj_put value103 "title" (get (lookup s.ctx s.item locals "r") "title")
+        value104 = orDefault (get (lookup s.ctx s.item locals "r") "summary") (str "")
+        obj_put value103 "summary" value104
+        value105 = orDefault (get (lookup s.ctx s.item locals "r") "icon") (str "folder-cloud")
+        obj_put value103 "icon" value105
+        obj_put value103 "signed_out" (bool false)
+        obj_put value103 "can_drive" (bool true)
+        obj_put value103 "needs_bucket" (lnot (lnot (get (lookup s.ctx s.item locals "r") "needs_bucket")))
+        call_method (lookup s.ctx s.item locals "list") "push" [(object value103)]
+      return (lookup s.ctx s.item locals "list")
+      undefined
     title:
-      if dataValue.truthy (ui.lookup s "editing")
-        (dataValue.str "Edit Repository")
+      if truthy (ui.lookup s "editing")
+        (str "Edit Repository")
       else
-        (dataValue.str "Add Repository")
-    ui.explicit "width"
+        (str "Add Repository")
     width:
-      mut _q_t107 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "parent")
-        _q_t107 = (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 40.0))
-      else
-        _q_t107 = (dataValue.num 680.0)
-      (dataValue.call_method (ui.lookup s "Math") "min" [_q_t107, (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 640.0) (dataValue.get (ui.lookup s "Theme") "pt"))])])
-    ui.action "closed" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "hearthPoll") "stop" []))
-    ui.Widget "Timer"
-      ui.id "hearthPoll"
+      value107 = if truthy (ui.lookup s "parent") then (sub (get (ui.lookup s "parent") "width") (num 40.0)) else (num 680.0)
+      (call_method (ui.lookup s "Math") "min" [value107, (call_method (ui.lookup s "Math") "round" [(mul (num 640.0) (get (ui.lookup s "Theme") "pt"))])])
+    ui.action "closed" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "hearthPoll") "stop" []))
+    Timer
+      @id hearthPoll
       interval: 2500.0
       repeat: true
       running: false
-      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (dataValue.get (ui.lookup s "sh") "win") "cn") "refresh" []))
-    ui.Widget "Flickable"
-      ui.id "sf"
-      ui.explicit "width"
-      width: dataValue.get (ui.lookup s "parent") "width"
-      ui.explicit "height"
+      ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (get (get (ui.lookup s "sh") "win") "cn") "refresh" []))
+    Flickable
+      @id sf
+      width: get (ui.lookup s "parent") "width"
       height:
-        mut _q_t108 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "sh") "parent")
-          _q_t108 = (dataValue.sub (dataValue.get (dataValue.get (ui.lookup s "sh") "parent") "height") (dataValue.num 230.0))
-        else
-          _q_t108 = (dataValue.num 480.0)
-        (dataValue.call_method (ui.lookup s "Math") "min" [(ui.lookup s "contentHeight"), _q_t108])
+        value108 = if truthy (get (ui.lookup s "sh") "parent") then (sub (get (get (ui.lookup s "sh") "parent") "height") (num 230.0)) else (num 480.0)
+        (call_method (ui.lookup s "Math") "min" [(ui.lookup s "contentHeight"), value108])
       contentWidth: ui.lookup s "width"
-      contentHeight: dataValue.add (dataValue.get (ui.lookup s "form") "implicitHeight") (dataValue.num 6.0)
+      contentHeight: add (get (ui.lookup s "form") "implicitHeight") (num 6.0)
       clip: true
-      ui.Attached "ScrollBar"
+      @attached ScrollBar
         ui.reference "vertical" 3
       ui.leaf "GScrollBar"
-      ui.Widget "KineticWheel"
+      KineticWheel
         flickable: ui.lookup s "sf"
-      ui.Widget "ColumnLayout"
-        ui.id "form"
-        ui.explicit "width"
-        width: dataValue.sub (dataValue.get (ui.lookup s "sf") "width") (dataValue.num 8.0)
+      ColumnLayout
+        @id form
+        width: sub (get (ui.lookup s "sf") "width") (num 8.0)
         spacing: 10.0
-        ui.Widget "Segmented"
-          ui.Attached "Layout"
+        Segmented
+          @attached Layout
             fillWidth: true
-          current: dataValue.get (ui.lookup s "sh") "destTab"
+          current: get (ui.lookup s "sh") "destTab"
           model:
-            _q_t111 = dataValue.new_obj
-            dataValue.obj_put _q_t111 "text" (dataValue.str "Hearth Cloud Drive")
-            dataValue.obj_put _q_t111 "tip" (dataValue.str "Any cloud drive configured in Hearth / rclone (Google Drive, B2, S3, SFTP, OneDrive, Dropbox…)")
-            _q_t112 = dataValue.new_obj
-            dataValue.obj_put _q_t112 "text" (dataValue.str "Local Disk")
-            dataValue.obj_put _q_t112 "tip" (dataValue.str "External USB drive, NAS mount, or local directory")
-            _q_t113 = dataValue.new_obj
-            dataValue.obj_put _q_t113 "text" (dataValue.str "SFTP / SSH")
-            dataValue.obj_put _q_t113 "tip" (dataValue.str "Direct restic SFTP backend (sftp:user@host:/path)")
-            _q_t114 = dataValue.new_obj
-            dataValue.obj_put _q_t114 "text" (dataValue.str "Other URI")
-            dataValue.obj_put _q_t114 "tip" (dataValue.str "S3, Backblaze B2, rest-server, or custom restic URI")
-            (dataValue.arr [(dataValue.object _q_t111), (dataValue.object _q_t112), (dataValue.object _q_t113), (dataValue.object _q_t114)])
+            value111 = new_obj
+            obj_put value111 "text" (str "Hearth Cloud Drive")
+            obj_put value111 "tip" (str "Any cloud drive configured in Hearth / rclone (Google Drive, B2, S3, SFTP, OneDrive, Dropbox…)")
+            value112 = new_obj
+            obj_put value112 "text" (str "Local Disk")
+            obj_put value112 "tip" (str "External USB drive, NAS mount, or local directory")
+            value113 = new_obj
+            obj_put value113 "text" (str "SFTP / SSH")
+            obj_put value113 "tip" (str "Direct restic SFTP backend (sftp:user@host:/path)")
+            value114 = new_obj
+            obj_put value114 "text" (str "Other URI")
+            obj_put value114 "tip" (str "S3, Backblaze B2, rest-server, or custom restic URI")
+            (arr [(object value111), (object value112), (object value113), (object value114)])
           ui.on "picked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            dataValue.obj_put locals "i" (dataValue.arg arguments 0)
-            _ = (dataValue.set (dataValue.lookup context scopeObject locals "sh") "destTab" (dataValue.lookup context scopeObject locals "i"))
-            _ = (dataValue.set (dataValue.lookup context scopeObject locals "sh") "testResult" dataValue.nullValue)
-            _ = (dataValue.set (dataValue.lookup context scopeObject locals "sh") "errorText" (dataValue.str ""))
-            dataValue.undefined
-        ui.Widget "GLabel"
+            locals = rootScope
+            obj_put locals "i" (arg arguments 0)
+            set (lookup context scopeObject locals "sh") "destTab" (lookup context scopeObject locals "i")
+            set (lookup context scopeObject locals "sh") "testResult" nullValue
+            set (lookup context scopeObject locals "sh") "errorText" (str "")
+            undefined
+        GLabel
           text: "Repository Name"
-          font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-          color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-        ui.Widget "GField"
-          ui.id "nameField"
-          ui.Attached "Layout"
+          font.pixelSize: get (ui.lookup s "Theme") "small"
+          color: get (ui.lookup s "Theme") "fgSecondary"
+        GField
+          @id nameField
+          @attached Layout
             fillWidth: true
           placeholderText: "e.g. Backblaze B2, Home NAS, Google Drive"
-        ui.Widget "ColumnLayout"
-          visible: dataValue.seq (dataValue.get (ui.lookup s "sh") "destTab") (dataValue.num 0.0)
-          ui.Attached "Layout"
+        ColumnLayout
+          visible: seq (get (ui.lookup s "sh") "destTab") (num 0.0)
+          @attached Layout
             fillWidth: true
           spacing: 8.0
-          ui.Widget "RowLayout"
-            ui.Attached "Layout"
+          RowLayout
+            @attached Layout
               fillWidth: true
-            ui.Widget "GLabel"
-              ui.Attached "Layout"
+            GLabel
+              @attached Layout
                 fillWidth: true
               text: "Hearth Google Drive & Cloud Drives (rclone)"
-              font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-              color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-            ui.Widget "GButton"
+              font.pixelSize: get (ui.lookup s "Theme") "small"
+              color: get (ui.lookup s "Theme") "fgSecondary"
+            GButton
               text:
-                if dataValue.truthy (dataValue.get (dataValue.get (ui.lookup s "sh") "rcloneInfo") "hearth_available")
-                  (dataValue.str "Add Drive in Hearth…")
+                if truthy (get (get (ui.lookup s "sh") "rcloneInfo") "hearth_available")
+                  (str "Add Drive in Hearth…")
                 else
-                  (dataValue.str "Refresh")
+                  (str "Refresh")
               iconName:
-                if dataValue.truthy (dataValue.get (dataValue.get (ui.lookup s "sh") "rcloneInfo") "hearth_available")
-                  (dataValue.str "list-add")
+                if truthy (get (get (ui.lookup s "sh") "rcloneInfo") "hearth_available")
+                  (str "list-add")
                 else
-                  (dataValue.str "view-refresh")
+                  (str "view-refresh")
               tip:
-                if dataValue.truthy (dataValue.get (dataValue.get (ui.lookup s "sh") "rcloneInfo") "hearth_available")
-                  (dataValue.str "Opens Hearth Settings › Internet Accounts › Cloud Drives wizard")
+                if truthy (get (get (ui.lookup s "sh") "rcloneInfo") "hearth_available")
+                  (str "Opens Hearth Settings › Internet Accounts › Cloud Drives wizard")
                 else
-                  (dataValue.str "Re-read rclone remotes")
+                  (str "Re-read rclone remotes")
               ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-                locals = dataValue.rootScope
-                if dataValue.truthy (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "sh") "rcloneInfo") "hearth_available")
-                  _q_t122 = dataValue.new_obj
-                  dataValue.obj_put _q_t122 "arg" (dataValue.str "clouddrives:add")
-                  _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "sh") "win") "api" [(dataValue.str "open_hearth_cloud_drives"), (dataValue.object _q_t122)])
-                  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "hearthPoll") "start" [])
-                  _ = (dataValue.call_method (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "sh") "win") "toast") "show" [(dataValue.str "Add your cloud drive in Hearth Settings — it will appear here automatically.")])
+                locals = rootScope
+                if truthy (get (get (lookup context scopeObject locals "sh") "rcloneInfo") "hearth_available")
+                  value122 = new_obj
+                  obj_put value122 "arg" (str "clouddrives:add")
+                  call_method (get (lookup context scopeObject locals "sh") "win") "api" [(str "open_hearth_cloud_drives"), (object value122)]
+                  call_method (lookup context scopeObject locals "hearthPoll") "start" []
+                  call_method (get (get (lookup context scopeObject locals "sh") "win") "toast") "show" [(str "Add your cloud drive in Hearth Settings — it will appear here automatically.")]
                 else
-                  _ = (dataValue.call_method (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "sh") "win") "cn") "refresh" [])
-                dataValue.undefined
-            ui.Widget "GButton"
+                  call_method (get (get (lookup context scopeObject locals "sh") "win") "cn") "refresh" []
+                undefined
+            GButton
               iconName: "view-refresh"
               tip: "Reload Hearth accounts and rclone remotes"
-              ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (dataValue.get (ui.lookup s "sh") "win") "cn") "refresh" []))
-          ui.Widget "Rectangle"
-            ui.Attached "Layout"
+              ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (get (ui.lookup s "sh") "win") "cn") "refresh" []))
+          Rectangle
+            @attached Layout
               fillWidth: true
             implicitHeight:
-              mut _q_t124 = dataValue.undefined
-              if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "sh") "cloudChoices") "length") (dataValue.num 0.0))
-                _q_t124 = (dataValue.add (dataValue.get (ui.lookup s "emptyCloudLbl") "implicitHeight") (dataValue.num 20.0))
-              else
-                _q_t124 = (dataValue.add (dataValue.get (ui.lookup s "remCol") "implicitHeight") (dataValue.num 8.0))
-              (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.num 164.0), (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 46.0), _q_t124])])
-            radius: dataValue.get (ui.lookup s "Theme") "radius"
-            color: dataValue.get (ui.lookup s "Theme") "field"
-            border.color: dataValue.get (ui.lookup s "Theme") "separator"
+              value124 = if truthy (seq (get (get (ui.lookup s "sh") "cloudChoices") "length") (num 0.0)) then (add (get (ui.lookup s "emptyCloudLbl") "implicitHeight") (num 20.0)) else (add (get (ui.lookup s "remCol") "implicitHeight") (num 8.0))
+              (call_method (ui.lookup s "Math") "min" [(num 164.0), (call_method (ui.lookup s "Math") "max" [(num 46.0), value124])])
+            radius: get (ui.lookup s "Theme") "radius"
+            color: get (ui.lookup s "Theme") "field"
+            border.color: get (ui.lookup s "Theme") "separator"
             clip: true
-            ui.Widget "GLabel"
-              ui.id "emptyCloudLbl"
-              visible: dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "sh") "cloudChoices") "length") (dataValue.num 0.0)
-              anchors.left: dataValue.get (ui.lookup s "parent") "left"
-              anchors.right: dataValue.get (ui.lookup s "parent") "right"
-              anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
-              ui.value "margins" (dataValue.num 10.0) "anchors"
-              horizontalAlignment: dataValue.get (ui.lookup s "Text") "AlignHCenter"
-              wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
-              elide: dataValue.get (ui.lookup s "Text") "ElideNone"
-              color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-              font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+            GLabel
+              @id emptyCloudLbl
+              visible: seq (get (get (ui.lookup s "sh") "cloudChoices") "length") (num 0.0)
+              anchors.left: get (ui.lookup s "parent") "left"
+              anchors.right: get (ui.lookup s "parent") "right"
+              anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+              ui.value "margins" (num 10.0) "anchors"
+              horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
+              wrapMode: get (ui.lookup s "Text") "Wrap"
+              elide: get (ui.lookup s "Text") "ElideNone"
+              color: get (ui.lookup s "Theme") "fgSecondary"
+              font.pixelSize: get (ui.lookup s "Theme") "small"
               text:
-                if dataValue.truthy (dataValue.get (dataValue.get (ui.lookup s "sh") "rcloneInfo") "available")
-                  (dataValue.str "No Hearth Google accounts or rclone cloud drives yet. Click Add Drive in Hearth… above.")
+                if truthy (get (get (ui.lookup s "sh") "rcloneInfo") "available")
+                  (str "No Hearth Google accounts or rclone cloud drives yet. Click Add Drive in Hearth… above.")
                 else
-                  (dataValue.str "rclone is not installed.")
-            ui.Widget "Flickable"
-              ui.id "cloudFlick"
+                  (str "rclone is not installed.")
+            Flickable
+              @id cloudFlick
               anchors.fill: ui.lookup s "parent"
-              ui.value "margins" (dataValue.num 4.0) "anchors"
-              contentHeight: dataValue.get (ui.lookup s "remCol") "implicitHeight"
+              ui.value "margins" (num 4.0) "anchors"
+              contentHeight: get (ui.lookup s "remCol") "implicitHeight"
               clip: true
-              boundsBehavior: dataValue.get (ui.lookup s "Flickable") "StopAtBounds"
-              ui.Attached "ScrollBar"
+              boundsBehavior: get (ui.lookup s "Flickable") "StopAtBounds"
+              @attached ScrollBar
                 ui.reference "vertical" 17
               ui.leaf "GScrollBar"
-              ui.Widget "KineticWheel"
+              KineticWheel
                 flickable: ui.lookup s "cloudFlick"
-              ui.Widget "Column"
-                ui.id "remCol"
-                ui.explicit "width"
-                width: dataValue.get (ui.lookup s "parent") "width"
+              Column
+                @id remCol
+                width: get (ui.lookup s "parent") "width"
                 spacing: 2.0
-                ui.Widget "Repeater"
-                  model: dataValue.get (ui.lookup s "sh") "cloudChoices"
+                Repeater
+                  model: get (ui.lookup s "sh") "cloudChoices"
                   ui.delegate "delegate" "Rectangle" buildRectangle_delegate
-          ui.Widget "RowLayout"
-            ui.Attached "Layout"
+          RowLayout
+            @attached Layout
               fillWidth: true
             spacing: 8.0
-            ui.Widget "GField"
-              ui.id "rclonePathField"
-              ui.Attached "Layout"
+            GField
+              @id rclonePathField
+              @attached Layout
                 fillWidth: true
               placeholderText:
-                if dataValue.truthy (dataValue.get (ui.lookup s "sh") "selectedNeedsBucket")
-                  (dataValue.str "your-bucket-name/cairn (pick an existing bucket below)")
+                if truthy (get (ui.lookup s "sh") "selectedNeedsBucket")
+                  (str "your-bucket-name/cairn (pick an existing bucket below)")
                 else
-                  (dataValue.str "Folder path on remote (e.g. Backups/cairn)")
-            ui.Widget "PushButton"
+                  (str "Folder path on remote (e.g. Backups/cairn)")
+            PushButton
               text:
-                mut _q_t130 = dataValue.undefined
-                if dataValue.truthy (dataValue.get (ui.lookup s "sh") "loadingDirs")
-                  _q_t130 = (dataValue.str "Loading…")
+                mut value130 = undefined
+                if truthy (get (ui.lookup s "sh") "loadingDirs")
+                  value130 = (str "Loading…")
                 else
-                  mut _q_t131 = dataValue.undefined
-                  if dataValue.truthy (dataValue.get (ui.lookup s "sh") "selectedNeedsBucket")
-                    _q_t131 = (dataValue.str "List Buckets")
-                  else
-                    _q_t131 = (dataValue.str "Browse Folders")
-                  _q_t130 = _q_t131
-                _q_t130
+                  value131 = if truthy (get (ui.lookup s "sh") "selectedNeedsBucket") then (str "List Buckets") else (str "Browse Folders")
+                  value130 = value131
+                value130
               enabled:
-                mut _q_t134 = (dataValue.seq (dataValue.get (ui.lookup s "sh") "selectedSource") (dataValue.str "hearth_google"))
-                if dataValue.truthy _q_t134
-                  _q_t134 = (dataValue.sne (dataValue.get (ui.lookup s "sh") "selectedHearthId") (dataValue.str ""))
-                mut _q_t133 = _q_t134
-                if not (dataValue.truthy _q_t133)
-                  mut _q_t135 = (dataValue.seq (dataValue.get (ui.lookup s "sh") "selectedSource") (dataValue.str "rclone"))
-                  if dataValue.truthy _q_t135
-                    _q_t135 = (dataValue.sne (dataValue.get (ui.lookup s "sh") "selectedRemote") (dataValue.str ""))
-                  _q_t133 = _q_t135
-                value = _q_t133
-                if dataValue.truthy value
-                  (dataValue.lnot (dataValue.get (ui.lookup s "sh") "loadingDirs"))
+                mut value134 = (seq (get (ui.lookup s "sh") "selectedSource") (str "hearth_google"))
+                if truthy value134
+                  value134 = (sne (get (ui.lookup s "sh") "selectedHearthId") (str ""))
+                mut value133 = value134
+                if not (truthy value133)
+                  mut value135 = (seq (get (ui.lookup s "sh") "selectedSource") (str "rclone"))
+                  if truthy value135
+                    value135 = (sne (get (ui.lookup s "sh") "selectedRemote") (str ""))
+                  value133 = value135
+                value = value133
+                if truthy value
+                  (lnot (get (ui.lookup s "sh") "loadingDirs"))
                 else
                   value
               tip:
-                if dataValue.truthy (dataValue.get (ui.lookup s "sh") "selectedNeedsBucket")
-                  (dataValue.str "List existing buckets & folders on this B2/S3 remote")
+                if truthy (get (ui.lookup s "sh") "selectedNeedsBucket")
+                  (str "List existing buckets & folders on this B2/S3 remote")
                 else
-                  (dataValue.str "List existing folders on the selected drive")
-              ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "sh") "browseRemote" [(dataValue.get (ui.lookup s "rclonePathField") "text")]))
-          ui.Widget "Rectangle"
-            visible: dataValue.get (ui.lookup s "sh") "showBrowser"
-            ui.Attached "Layout"
+                  (str "List existing folders on the selected drive")
+              ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "sh") "browseRemote" [(get (ui.lookup s "rclonePathField") "text")]))
+          Rectangle
+            visible: get (ui.lookup s "sh") "showBrowser"
+            @attached Layout
               fillWidth: true
             implicitHeight:
-              mut _q_t138 = dataValue.undefined
-              if dataValue.truthy (dataValue.get (ui.lookup s "sh") "loadingDirs")
-                _q_t138 = (dataValue.num 40.0)
+              mut value138 = undefined
+              if truthy (get (ui.lookup s "sh") "loadingDirs")
+                value138 = (num 40.0)
               else
-                mut _q_t139 = dataValue.undefined
-                if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "sh") "remoteDirs") "length") (dataValue.num 0.0))
-                  _q_t139 = (dataValue.add (dataValue.get (ui.lookup s "emptyDirsLbl") "implicitHeight") (dataValue.num 20.0))
-                else
-                  _q_t139 = (dataValue.add (dataValue.get (ui.lookup s "dirCol") "implicitHeight") (dataValue.num 16.0))
-                _q_t138 = _q_t139
-              (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.num 140.0), (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 40.0), _q_t138])])
-            radius: dataValue.get (ui.lookup s "Theme") "radius"
-            color: dataValue.get (ui.lookup s "Theme") "window"
-            border.color: dataValue.get (ui.lookup s "Theme") "separator"
+                value139 = if truthy (seq (get (get (ui.lookup s "sh") "remoteDirs") "length") (num 0.0)) then (add (get (ui.lookup s "emptyDirsLbl") "implicitHeight") (num 20.0)) else (add (get (ui.lookup s "dirCol") "implicitHeight") (num 16.0))
+                value138 = value139
+              (call_method (ui.lookup s "Math") "min" [(num 140.0), (call_method (ui.lookup s "Math") "max" [(num 40.0), value138])])
+            radius: get (ui.lookup s "Theme") "radius"
+            color: get (ui.lookup s "Theme") "window"
+            border.color: get (ui.lookup s "Theme") "separator"
             clip: true
-            ui.Widget "GLabel"
-              visible: dataValue.get (ui.lookup s "sh") "loadingDirs"
+            GLabel
+              visible: get (ui.lookup s "sh") "loadingDirs"
               anchors.centerIn: ui.lookup s "parent"
-              font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-              color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
+              font.pixelSize: get (ui.lookup s "Theme") "small"
+              color: get (ui.lookup s "Theme") "fgSecondary"
               text:
-                if dataValue.truthy (dataValue.get (ui.lookup s "sh") "selectedNeedsBucket")
-                  (dataValue.str "Listing buckets…")
+                if truthy (get (ui.lookup s "sh") "selectedNeedsBucket")
+                  (str "Listing buckets…")
                 else
-                  (dataValue.str "Listing folders…")
-            ui.Widget "GLabel"
-              ui.id "emptyDirsLbl"
+                  (str "Listing folders…")
+            GLabel
+              @id emptyDirsLbl
               visible:
-                value = (dataValue.lnot (dataValue.get (ui.lookup s "sh") "loadingDirs"))
-                if dataValue.truthy value
-                  (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "sh") "remoteDirs") "length") (dataValue.num 0.0))
+                value = (lnot (get (ui.lookup s "sh") "loadingDirs"))
+                if truthy value
+                  (seq (get (get (ui.lookup s "sh") "remoteDirs") "length") (num 0.0))
                 else
                   value
-              anchors.left: dataValue.get (ui.lookup s "parent") "left"
-              anchors.right: dataValue.get (ui.lookup s "parent") "right"
-              anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
-              ui.value "margins" (dataValue.num 10.0) "anchors"
-              horizontalAlignment: dataValue.get (ui.lookup s "Text") "AlignHCenter"
-              wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
-              elide: dataValue.get (ui.lookup s "Text") "ElideNone"
-              font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-              color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
+              anchors.left: get (ui.lookup s "parent") "left"
+              anchors.right: get (ui.lookup s "parent") "right"
+              anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+              ui.value "margins" (num 10.0) "anchors"
+              horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
+              wrapMode: get (ui.lookup s "Text") "Wrap"
+              elide: get (ui.lookup s "Text") "ElideNone"
+              font.pixelSize: get (ui.lookup s "Theme") "small"
+              color: get (ui.lookup s "Theme") "fgSecondary"
               text:
-                mut _q_t142 = (dataValue.get (ui.lookup s "sh") "selectedNeedsBucket")
-                if dataValue.truthy _q_t142
-                  _q_t142 = (dataValue.lnot (dataValue.get (ui.lookup s "sh") "listedBasePath"))
-                if dataValue.truthy _q_t142
-                  (dataValue.str "No existing buckets found — enter a globally unique bucket name above (e.g. myname-cairn-backups).")
+                mut value142 = (get (ui.lookup s "sh") "selectedNeedsBucket")
+                if truthy value142
+                  value142 = (lnot (get (ui.lookup s "sh") "listedBasePath"))
+                if truthy value142
+                  (str "No existing buckets found — enter a globally unique bucket name above (e.g. myname-cairn-backups).")
                 else
-                  (dataValue.str "No subfolders here yet (Cairn will create this folder on init).")
-            ui.Widget "Column"
-              ui.id "dirCol"
-              ui.readonly "looksLikeRestic" "bool" (dataValue.bool false)
+                  (str "No subfolders here yet (Cairn will create this folder on init).")
+            Column
+              @id dirCol
+              @readonly looksLikeRestic: bool = (bool false)
               looksLikeRestic:
-                mut _q_t145 = (dataValue.ge (dataValue.call_method (dataValue.get (ui.lookup s "sh") "remoteDirs") "indexOf" [(dataValue.str "data")]) (dataValue.num 0.0))
-                if dataValue.truthy _q_t145
-                  _q_t145 = (dataValue.ge (dataValue.call_method (dataValue.get (ui.lookup s "sh") "remoteDirs") "indexOf" [(dataValue.str "keys")]) (dataValue.num 0.0))
-                value = _q_t145
-                if dataValue.truthy value
-                  (dataValue.ge (dataValue.call_method (dataValue.get (ui.lookup s "sh") "remoteDirs") "indexOf" [(dataValue.str "snapshots")]) (dataValue.num 0.0))
+                mut value145 = (ge (call_method (get (ui.lookup s "sh") "remoteDirs") "indexOf" [(str "data")]) (num 0.0))
+                if truthy value145
+                  value145 = (ge (call_method (get (ui.lookup s "sh") "remoteDirs") "indexOf" [(str "keys")]) (num 0.0))
+                value = value145
+                if truthy value
+                  (ge (call_method (get (ui.lookup s "sh") "remoteDirs") "indexOf" [(str "snapshots")]) (num 0.0))
                 else
                   value
               visible:
-                value = (dataValue.lnot (dataValue.get (ui.lookup s "sh") "loadingDirs"))
-                if dataValue.truthy value
-                  (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "sh") "remoteDirs") "length") (dataValue.num 0.0))
+                value = (lnot (get (ui.lookup s "sh") "loadingDirs"))
+                if truthy value
+                  (gt (get (get (ui.lookup s "sh") "remoteDirs") "length") (num 0.0))
                 else
                   value
-              anchors.left: dataValue.get (ui.lookup s "parent") "left"
-              anchors.right: dataValue.get (ui.lookup s "parent") "right"
-              ui.value "margins" (dataValue.num 8.0) "anchors"
+              anchors.left: get (ui.lookup s "parent") "left"
+              anchors.right: get (ui.lookup s "parent") "right"
+              ui.value "margins" (num 8.0) "anchors"
               y: 8.0
               spacing: 6.0
               ui.action "looksLikeResticChanged" fn (s:ui.Scope) -> ui.Value
-                mut _q_t147 = (ui.lookup s "looksLikeRestic")
-                if dataValue.truthy _q_t147
-                  _q_t147 = (dataValue.lnot (dataValue.get (ui.lookup s "sh") "editing"))
-                if dataValue.truthy _q_t147
-                  _ = (dataValue.set (ui.lookup s "initCheck") "checked" (dataValue.bool false))
-                dataValue.undefined
-              ui.Widget "RowLayout"
-                ui.explicit "width"
-                width: dataValue.get (ui.lookup s "parent") "width"
+                mut value147 = (ui.lookup s "looksLikeRestic")
+                if truthy value147
+                  value147 = (lnot (get (ui.lookup s "sh") "editing"))
+                if truthy value147
+                  set (ui.lookup s "initCheck") "checked" (bool false)
+                undefined
+              RowLayout
+                width: get (ui.lookup s "parent") "width"
                 spacing: 8.0
-                ui.Widget "GLabel"
-                  ui.Attached "Layout"
+                GLabel
+                  @attached Layout
                     fillWidth: true
-                  wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
-                  elide: dataValue.get (ui.lookup s "Text") "ElideNone"
-                  font.pixelSize: dataValue.get (ui.lookup s "Theme") "caption"
+                  wrapMode: get (ui.lookup s "Text") "Wrap"
+                  elide: get (ui.lookup s "Text") "ElideNone"
+                  font.pixelSize: get (ui.lookup s "Theme") "caption"
                   ui.bind "weight" GLabel_font_weight "font"
                   color:
-                    if dataValue.truthy (dataValue.get (ui.lookup s "dirCol") "looksLikeRestic")
-                      (dataValue.get (ui.lookup s "Theme") "good")
+                    if truthy (get (ui.lookup s "dirCol") "looksLikeRestic")
+                      (get (ui.lookup s "Theme") "good")
                     else
-                      (dataValue.get (ui.lookup s "Theme") "fgSecondary")
+                      (get (ui.lookup s "Theme") "fgSecondary")
                   text:
-                    mut _q_t151 = dataValue.undefined
-                    if dataValue.truthy (dataValue.get (ui.lookup s "dirCol") "looksLikeRestic")
-                      _q_t151 = (dataValue.add (dataValue.add (dataValue.str "Existing restic repository detected in /") (dataValue.get (ui.lookup s "sh") "listedBasePath")) (dataValue.str " — ready to import!"))
+                    mut value151 = undefined
+                    if truthy (get (ui.lookup s "dirCol") "looksLikeRestic")
+                      value151 = (add (add (str "Existing restic repository detected in /") (get (ui.lookup s "sh") "listedBasePath")) (str " — ready to import!"))
                     else
-                      mut _q_t152 = (dataValue.get (ui.lookup s "sh") "selectedNeedsBucket")
-                      if dataValue.truthy _q_t152
-                        _q_t152 = (dataValue.lnot (dataValue.get (ui.lookup s "sh") "listedBasePath"))
-                      mut _q_t153 = dataValue.undefined
-                      if dataValue.truthy _q_t152
-                        _q_t153 = (dataValue.str "Existing buckets (click one to pick it or browse inside):")
-                      else
-                        _q_t153 = (dataValue.add (dataValue.add (dataValue.str "Folders in /") (dataValue.get (ui.lookup s "sh") "listedBasePath")) (dataValue.str ":"))
-                      _q_t151 = _q_t153
-                    _q_t151
-                ui.Widget "GButton"
-                  visible: dataValue.sne (dataValue.get (ui.lookup s "sh") "listedBasePath") (dataValue.str "")
+                      mut value152 = (get (ui.lookup s "sh") "selectedNeedsBucket")
+                      if truthy value152
+                        value152 = (lnot (get (ui.lookup s "sh") "listedBasePath"))
+                      value153 = if truthy value152 then (str "Existing buckets (click one to pick it or browse inside):") else (add (add (str "Folders in /") (get (ui.lookup s "sh") "listedBasePath")) (str ":"))
+                      value151 = value153
+                    value151
+                GButton
+                  visible: sne (get (ui.lookup s "sh") "listedBasePath") (str "")
                   text: "↑ Up"
                   tip: "Go up one folder"
                   ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-                    locals = dataValue.rootScope
-                    dataValue.obj_put locals "idx" (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "sh") "listedBasePath") "lastIndexOf" [(dataValue.str "/")])
-                    mut _q_t154 = dataValue.undefined
-                    if dataValue.truthy (dataValue.gt (dataValue.lookup context scopeObject locals "idx") (dataValue.num 0.0))
-                      _q_t154 = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "sh") "listedBasePath") "slice" [(dataValue.num 0.0), (dataValue.lookup context scopeObject locals "idx")])
-                    else
-                      _q_t154 = (dataValue.str "")
-                    dataValue.obj_put locals "up" _q_t154
-                    _ = (dataValue.set (dataValue.lookup context scopeObject locals "rclonePathField") "text" (dataValue.lookup context scopeObject locals "up"))
-                    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "sh") "browseRemote" [(dataValue.lookup context scopeObject locals "up")])
-                    dataValue.undefined
-              ui.Widget "Flow"
-                visible: dataValue.lnot (dataValue.get (ui.lookup s "dirCol") "looksLikeRestic")
-                ui.explicit "width"
-                width: dataValue.get (ui.lookup s "parent") "width"
+                    locals = rootScope
+                    obj_put locals "idx" (call_method (get (lookup context scopeObject locals "sh") "listedBasePath") "lastIndexOf" [(str "/")])
+                    value154 = if truthy (gt (lookup context scopeObject locals "idx") (num 0.0)) then (call_method (get (lookup context scopeObject locals "sh") "listedBasePath") "slice" [(num 0.0), (lookup context scopeObject locals "idx")]) else (str "")
+                    obj_put locals "up" value154
+                    set (lookup context scopeObject locals "rclonePathField") "text" (lookup context scopeObject locals "up")
+                    call_method (lookup context scopeObject locals "sh") "browseRemote" [(lookup context scopeObject locals "up")]
+                    undefined
+              Flow
+                visible: lnot (get (ui.lookup s "dirCol") "looksLikeRestic")
+                width: get (ui.lookup s "parent") "width"
                 spacing: 6.0
-                ui.Widget "Repeater"
-                  model: dataValue.get (ui.lookup s "sh") "remoteDirs"
+                Repeater
+                  model: get (ui.lookup s "sh") "remoteDirs"
                   ui.delegate "delegate" "PushButton" buildPushButton_delegate
-              ui.Widget "GLabel"
+              GLabel
                 visible:
-                  mut _q_t158 = (dataValue.lnot (dataValue.get (ui.lookup s "dirCol") "looksLikeRestic"))
-                  if dataValue.truthy _q_t158
-                    _q_t158 = (dataValue.lnot (dataValue.get (ui.lookup s "sh") "editing"))
-                  mut _q_t157 = _q_t158
-                  if dataValue.truthy _q_t157
-                    _q_t157 = (dataValue.get (ui.lookup s "initCheck") "checked")
-                  mut _q_t156 = _q_t157
-                  if dataValue.truthy _q_t156
-                    _q_t156 = (dataValue.sne (dataValue.get (ui.lookup s "sh") "listedBasePath") (dataValue.str ""))
-                  value = _q_t156
-                  if dataValue.truthy value
-                    (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "sh") "remoteDirs") "length") (dataValue.num 0.0))
+                  mut value158 = (lnot (get (ui.lookup s "dirCol") "looksLikeRestic"))
+                  if truthy value158
+                    value158 = (lnot (get (ui.lookup s "sh") "editing"))
+                  mut value157 = value158
+                  if truthy value157
+                    value157 = (get (ui.lookup s "initCheck") "checked")
+                  mut value156 = value157
+                  if truthy value156
+                    value156 = (sne (get (ui.lookup s "sh") "listedBasePath") (str ""))
+                  value = value156
+                  if truthy value
+                    (gt (get (get (ui.lookup s "sh") "remoteDirs") "length") (num 0.0))
                   else
                     value
-                ui.explicit "width"
-                width: dataValue.get (ui.lookup s "parent") "width"
-                wrapMode: dataValue.get (ui.lookup s "Text") "WordWrap"
-                elide: dataValue.get (ui.lookup s "Text") "ElideNone"
-                font.pixelSize: dataValue.get (ui.lookup s "Theme") "caption"
-                color: dataValue.get (ui.lookup s "Theme") "warn"
+                width: get (ui.lookup s "parent") "width"
+                wrapMode: get (ui.lookup s "Text") "WordWrap"
+                elide: get (ui.lookup s "Text") "ElideNone"
+                font.pixelSize: get (ui.lookup s "Theme") "caption"
+                color: get (ui.lookup s "Theme") "warn"
                 text: "Tip: Click into a subfolder above if your existing restic repo is inside it, or append a new folder name (e.g. /cairn) to initialize a separate repo."
-        ui.Widget "ColumnLayout"
-          visible: dataValue.sne (dataValue.get (ui.lookup s "sh") "destTab") (dataValue.num 0.0)
-          ui.Attached "Layout"
+        ColumnLayout
+          visible: sne (get (ui.lookup s "sh") "destTab") (num 0.0)
+          @attached Layout
             fillWidth: true
           spacing: 6.0
-          ui.Widget "GLabel"
-            font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-            color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
+          GLabel
+            font.pixelSize: get (ui.lookup s "Theme") "small"
+            color: get (ui.lookup s "Theme") "fgSecondary"
             text:
-              mut _q_t160 = dataValue.undefined
-              if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "sh") "destTab") (dataValue.num 1.0))
-                _q_t160 = (dataValue.str "Local Repository Folder")
+              mut value160 = undefined
+              if truthy (seq (get (ui.lookup s "sh") "destTab") (num 1.0))
+                value160 = (str "Local Repository Folder")
               else
-                mut _q_t161 = dataValue.undefined
-                if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "sh") "destTab") (dataValue.num 2.0))
-                  _q_t161 = (dataValue.str "SFTP Destination (user@host:/path/to/repo)")
-                else
-                  _q_t161 = (dataValue.str "Restic Repository URI")
-                _q_t160 = _q_t161
-              _q_t160
-          ui.Widget "RowLayout"
-            ui.Attached "Layout"
+                value161 = if truthy (seq (get (ui.lookup s "sh") "destTab") (num 2.0)) then (str "SFTP Destination (user@host:/path/to/repo)") else (str "Restic Repository URI")
+                value160 = value161
+              value160
+          RowLayout
+            @attached Layout
               fillWidth: true
             spacing: 8.0
-            ui.Widget "GField"
-              ui.id "uriField"
-              ui.Attached "Layout"
+            GField
+              @id uriField
+              @attached Layout
                 fillWidth: true
               placeholderText:
-                mut _q_t164 = dataValue.undefined
-                if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "sh") "destTab") (dataValue.num 1.0))
-                  _q_t164 = (dataValue.str "/mnt/backup/cairn-repo")
+                mut value164 = undefined
+                if truthy (seq (get (ui.lookup s "sh") "destTab") (num 1.0))
+                  value164 = (str "/mnt/backup/cairn-repo")
                 else
-                  mut _q_t165 = dataValue.undefined
-                  if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "sh") "destTab") (dataValue.num 2.0))
-                    _q_t165 = (dataValue.str "sftp:ben@nas.local:/backups/cairn")
-                  else
-                    _q_t165 = (dataValue.str "s3:https://... or rest:https://... or b2:bucket:path")
-                  _q_t164 = _q_t165
-                _q_t164
-            ui.Widget "PushButton"
-              visible: dataValue.seq (dataValue.get (ui.lookup s "sh") "destTab") (dataValue.num 1.0)
+                  value165 = if truthy (seq (get (ui.lookup s "sh") "destTab") (num 2.0)) then (str "sftp:ben@nas.local:/backups/cairn") else (str "s3:https://... or rest:https://... or b2:bucket:path")
+                  value164 = value165
+                value164
+            PushButton
+              visible: seq (get (ui.lookup s "sh") "destTab") (num 1.0)
               text: "Choose Folder…"
               tip: "Browse for a local or mounted drive folder"
               ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-                locals = dataValue.rootScope
-                onPushButton_clicked2Result10 = fn (inputs10:dataValue.Call) -> dataValue.Value
-                  callbackScope10 = dataValue.childScope locals
-                  dataValue.obj_put callbackScope10 "k" (dataValue.arg inputs10.args 0)
-                  (dataValue.call_method (dataValue.get (dataValue.get (dataValue.lookup context scopeObject callbackScope10 "sh") "win") "cn") "chooseFolder" [(dataValue.lookup context scopeObject callbackScope10 "k"), (dataValue.get (dataValue.lookup context scopeObject callbackScope10 "uriField") "text")])
-                onPushButton_clicked3Result11 = fn (inputs11:dataValue.Call) -> dataValue.Value
-                  callbackScope11 = dataValue.childScope locals
-                  dataValue.obj_put callbackScope11 "r" (dataValue.arg inputs11.args 0)
-                  mut _q_t166 = (dataValue.lookup context scopeObject callbackScope11 "r")
-                  if dataValue.truthy _q_t166
-                    _q_t166 = (dataValue.get (dataValue.lookup context scopeObject callbackScope11 "r") "folder")
-                  if dataValue.truthy _q_t166
-                    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope11 "uriField") "text" (dataValue.get (dataValue.lookup context scopeObject callbackScope11 "r") "folder"))
-                  dataValue.undefined
-                _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Async") "call" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "sh") "win") "cn"), (dataValue.fun "" onPushButton_clicked2Result10), (dataValue.fun "" onPushButton_clicked3Result11)])
-                dataValue.undefined
-        ui.Widget "Rectangle"
-          ui.Attached "Layout"
+                locals = rootScope
+                onPushButton_clicked2Result10 = fn (inputs10:Call) -> Value
+                  callbackScope10 = childScope locals
+                  obj_put callbackScope10 "k" (arg inputs10.args 0)
+                  (call_method (get (get (lookup context scopeObject callbackScope10 "sh") "win") "cn") "chooseFolder" [(lookup context scopeObject callbackScope10 "k"), (get (lookup context scopeObject callbackScope10 "uriField") "text")])
+                onPushButton_clicked3Result11 = fn (inputs11:Call) -> Value
+                  callbackScope11 = childScope locals
+                  obj_put callbackScope11 "r" (arg inputs11.args 0)
+                  mut value166 = (lookup context scopeObject callbackScope11 "r")
+                  if truthy value166
+                    value166 = (get (lookup context scopeObject callbackScope11 "r") "folder")
+                  if truthy value166
+                    set (lookup context scopeObject callbackScope11 "uriField") "text" (get (lookup context scopeObject callbackScope11 "r") "folder")
+                  undefined
+                call_method (lookup context scopeObject locals "Async") "call" [(get (get (lookup context scopeObject locals "sh") "win") "cn"), (fun "" onPushButton_clicked2Result10), (fun "" onPushButton_clicked3Result11)]
+                undefined
+        Rectangle
+          @attached Layout
             fillWidth: true
-          ui.explicit "height"
           height: 1.0
-          color: dataValue.get (ui.lookup s "Theme") "separator"
-        ui.Widget "RowLayout"
-          ui.Attached "Layout"
+          color: get (ui.lookup s "Theme") "separator"
+        RowLayout
+          @attached Layout
             fillWidth: true
-          ui.Widget "GLabel"
-            ui.Attached "Layout"
+          GLabel
+            @attached Layout
               fillWidth: true
             text: "Repository Encryption Password"
-            font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-            color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-          ui.Widget "Segmented"
-            ui.id "pwSourceSeg"
+            font.pixelSize: get (ui.lookup s "Theme") "small"
+            color: get (ui.lookup s "Theme") "fgSecondary"
+          Segmented
+            @id pwSourceSeg
             model:
-              _q_t170 = dataValue.new_obj
-              dataValue.obj_put _q_t170 "text" (dataValue.str "System Keyring")
-              dataValue.obj_put _q_t170 "tip" (dataValue.str "Store password securely in Hearth / OS keyring")
-              _q_t171 = dataValue.new_obj
-              dataValue.obj_put _q_t171 "text" (dataValue.str "Password File")
-              dataValue.obj_put _q_t171 "tip" (dataValue.str "Read password from a local file")
-              (dataValue.arr [(dataValue.object _q_t170), (dataValue.object _q_t171)])
+              value170 = new_obj
+              obj_put value170 "text" (str "System Keyring")
+              obj_put value170 "tip" (str "Store password securely in Hearth / OS keyring")
+              value171 = new_obj
+              obj_put value171 "text" (str "Password File")
+              obj_put value171 "tip" (str "Read password from a local file")
+              (arr [(object value170), (object value171)])
             ui.on "picked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-              locals = dataValue.rootScope
-              dataValue.obj_put locals "i" (dataValue.arg arguments 0)
-              (dataValue.set (dataValue.lookup context scopeObject locals "pwSourceSeg") "current" (dataValue.lookup context scopeObject locals "i"))
-        ui.Widget "RowLayout"
-          visible: dataValue.seq (dataValue.get (ui.lookup s "pwSourceSeg") "current") (dataValue.num 0.0)
-          ui.Attached "Layout"
+              locals = rootScope
+              obj_put locals "i" (arg arguments 0)
+              (set (lookup context scopeObject locals "pwSourceSeg") "current" (lookup context scopeObject locals "i"))
+        RowLayout
+          visible: seq (get (ui.lookup s "pwSourceSeg") "current") (num 0.0)
+          @attached Layout
             fillWidth: true
           spacing: 8.0
-          ui.Widget "GField"
-            ui.id "pwField"
-            ui.Attached "Layout"
+          GField
+            @id pwField
+            @attached Layout
               fillWidth: true
             echoMode:
-              if dataValue.truthy (dataValue.get (ui.lookup s "sh") "showPassword")
-                (dataValue.get (ui.lookup s "TextInput") "Normal")
+              if truthy (get (ui.lookup s "sh") "showPassword")
+                (get (ui.lookup s "TextInput") "Normal")
               else
-                (dataValue.get (ui.lookup s "TextInput") "Password")
+                (get (ui.lookup s "TextInput") "Password")
             placeholderText:
-              if dataValue.truthy (dataValue.get (ui.lookup s "sh") "editing")
-                (dataValue.str "Leave blank to keep existing saved password")
+              if truthy (get (ui.lookup s "sh") "editing")
+                (str "Leave blank to keep existing saved password")
               else
-                (dataValue.str "Enter or generate a strong encryption password")
-          ui.Widget "GButton"
+                (str "Enter or generate a strong encryption password")
+          GButton
             iconName:
-              if dataValue.truthy (dataValue.get (ui.lookup s "sh") "showPassword")
-                (dataValue.str "view-hidden|password-show-off")
+              if truthy (get (ui.lookup s "sh") "showPassword")
+                (str "view-hidden|password-show-off")
               else
-                (dataValue.str "view-visible|password-show-on")
+                (str "view-visible|password-show-on")
             tip:
-              if dataValue.truthy (dataValue.get (ui.lookup s "sh") "showPassword")
-                (dataValue.str "Hide password")
+              if truthy (get (ui.lookup s "sh") "showPassword")
+                (str "Hide password")
               else
-                (dataValue.str "Show password")
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "sh") "showPassword" (dataValue.lnot (dataValue.get (ui.lookup s "sh") "showPassword"))))
-          ui.Widget "PushButton"
+                (str "Show password")
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "sh") "showPassword" (lnot (get (ui.lookup s "sh") "showPassword"))))
+          PushButton
             text: "Generate"
             tip: "Generate a strong random restic repository password"
             ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-              locals = dataValue.rootScope
-              _q_t178 = dataValue.new_obj
-              onPushButton_clicked4Result12 = fn (inputs12:dataValue.Call) -> dataValue.Value
-                callbackScope12 = dataValue.childScope locals
-                dataValue.obj_put callbackScope12 "r" (dataValue.arg inputs12.args 0)
-                mut _q_t179 = (dataValue.lookup context scopeObject callbackScope12 "r")
-                if dataValue.truthy _q_t179
-                  _q_t179 = (dataValue.get (dataValue.lookup context scopeObject callbackScope12 "r") "password")
-                if dataValue.truthy _q_t179
-                  _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope12 "pwField") "text" (dataValue.get (dataValue.lookup context scopeObject callbackScope12 "r") "password"))
-                  _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope12 "sh") "showPassword" (dataValue.bool true))
-                dataValue.undefined
-              _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "sh") "win") "api" [(dataValue.str "generate_password"), (dataValue.object _q_t178), (dataValue.fun "" onPushButton_clicked4Result12)])
-              dataValue.undefined
-          ui.Widget "GButton"
+              locals = rootScope
+              value178 = new_obj
+              onPushButton_clicked4Result12 = fn (inputs12:Call) -> Value
+                callbackScope12 = childScope locals
+                obj_put callbackScope12 "r" (arg inputs12.args 0)
+                mut value179 = (lookup context scopeObject callbackScope12 "r")
+                if truthy value179
+                  value179 = (get (lookup context scopeObject callbackScope12 "r") "password")
+                if truthy value179
+                  set (lookup context scopeObject callbackScope12 "pwField") "text" (get (lookup context scopeObject callbackScope12 "r") "password")
+                  set (lookup context scopeObject callbackScope12 "sh") "showPassword" (bool true)
+                undefined
+              call_method (get (lookup context scopeObject locals "sh") "win") "api" [(str "generate_password"), (object value178), (fun "" onPushButton_clicked4Result12)]
+              undefined
+          GButton
             iconName: "edit-copy"
-            enabled: dataValue.sne (dataValue.get (ui.lookup s "pwField") "text") (dataValue.str "")
+            enabled: sne (get (ui.lookup s "pwField") "text") (str "")
             tip: "Copy password (save a recovery copy in your password manager!)"
             ui.action "clicked" fn (s:ui.Scope) -> ui.Value
-              _ = (dataValue.call_method (dataValue.get (dataValue.get (ui.lookup s "sh") "win") "cn") "copyText" [(dataValue.get (ui.lookup s "pwField") "text")])
-              _ = (dataValue.call_method (dataValue.get (dataValue.get (ui.lookup s "sh") "win") "toast") "show" [(dataValue.str "Password copied — store a recovery copy safely!")])
-              dataValue.undefined
-        ui.Widget "GField"
-          ui.id "pwFileField"
-          visible: dataValue.seq (dataValue.get (ui.lookup s "pwSourceSeg") "current") (dataValue.num 1.0)
-          ui.Attached "Layout"
+              call_method (get (get (ui.lookup s "sh") "win") "cn") "copyText" [(get (ui.lookup s "pwField") "text")]
+              call_method (get (get (ui.lookup s "sh") "win") "toast") "show" [(str "Password copied — store a recovery copy safely!")]
+              undefined
+        GField
+          @id pwFileField
+          visible: seq (get (ui.lookup s "pwSourceSeg") "current") (num 1.0)
+          @attached Layout
             fillWidth: true
           placeholderText: "/path/to/restic-password.txt"
-        ui.Widget "Rectangle"
-          ui.Attached "Layout"
+        Rectangle
+          @attached Layout
             fillWidth: true
-          ui.explicit "height"
           height: 1.0
-          color: dataValue.get (ui.lookup s "Theme") "separator"
-        ui.Widget "GLabel"
+          color: get (ui.lookup s "Theme") "separator"
+        GLabel
           text: "Automated Repository Maintenance (optional)"
-          font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-          color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-        ui.Widget "RowLayout"
-          ui.Attached "Layout"
+          font.pixelSize: get (ui.lookup s "Theme") "small"
+          color: get (ui.lookup s "Theme") "fgSecondary"
+        RowLayout
+          @attached Layout
             fillWidth: true
           spacing: 10.0
-          ui.Widget "GSwitch"
-            ui.id "pruneSwitch"
+          GSwitch
+            @id pruneSwitch
             tip: "Schedule automatic restic prune timer"
-          ui.Widget "GLabel"
+          GLabel
             text: "Scheduled Prune"
-            ui.explicit "width"
             width: 120.0
-          ui.Widget "GField"
-            ui.id "pruneCalField"
-            enabled: dataValue.get (ui.lookup s "pruneSwitch") "checked"
-            ui.Attached "Layout"
+          GField
+            @id pruneCalField
+            enabled: get (ui.lookup s "pruneSwitch") "checked"
+            @attached Layout
               fillWidth: true
             placeholderText: "Sun *-*-* 03:30:00"
             tip: "When to prune: a systemd OnCalendar time (e.g. Sun *-*-08..14 03:30:00 is the second Sunday of each month)"
-          ui.Widget "GField"
-            ui.id "pruneUnusedField"
-            enabled: dataValue.get (ui.lookup s "pruneSwitch") "checked"
+          GField
+            @id pruneUnusedField
+            enabled: get (ui.lookup s "pruneSwitch") "checked"
             implicitWidth: 72.0
             placeholderText: "5%"
             tip: "Prune repacks data only once more than this share of the repository is unused (restic --max-unused). Higher means fewer uploads and downloads, lower means less wasted space"
-        ui.Widget "RowLayout"
-          ui.Attached "Layout"
+        RowLayout
+          @attached Layout
             fillWidth: true
           spacing: 10.0
-          ui.Widget "GSwitch"
-            ui.id "checkSwitch"
+          GSwitch
+            @id checkSwitch
             tip: "Schedule automatic restic integrity check timer"
-          ui.Widget "GLabel"
+          GLabel
             text: "Scheduled Check"
-            ui.explicit "width"
             width: 120.0
-          ui.Widget "GField"
-            ui.id "checkCalField"
-            enabled: dataValue.get (ui.lookup s "checkSwitch") "checked"
-            ui.Attached "Layout"
+          GField
+            @id checkCalField
+            enabled: get (ui.lookup s "checkSwitch") "checked"
+            @attached Layout
               fillWidth: true
             placeholderText: "Mon *-*-* 04:00:00"
             tip: "When to check: a systemd OnCalendar time (e.g. Mon *-*-01..07 04:00:00 is the first Monday of each month)"
-          ui.Widget "GField"
-            ui.id "checkSubField"
-            enabled: dataValue.get (ui.lookup s "checkSwitch") "checked"
+          GField
+            @id checkSubField
+            enabled: get (ui.lookup s "checkSwitch") "checked"
             implicitWidth: 72.0
             placeholderText: "5%"
             tip: "Share of the backed-up data to download and verify on each check (restic --read-data-subset). Each check reads a different part, so 5% monthly covers everything in about 20 months"
-        ui.Widget "RowLayout"
-          ui.Attached "Layout"
+        RowLayout
+          @attached Layout
             fillWidth: true
           spacing: 10.0
-          ui.Widget "GCheck"
-            ui.id "autoUnlockCheck"
+          GCheck
+            @id autoUnlockCheck
             text: "Remove stale locks automatically"
             tip: "Before each run, clear restic locks left by a crashed or killed run (restic unlock). Turn off if other computers write to this repository at the same time"
-          ui.Widget "GField"
-            ui.id "repoFlagsField"
-            ui.Attached "Layout"
+          GField
+            @id repoFlagsField
+            @attached Layout
               fillWidth: true
             placeholderText: "Extra restic flags (e.g. --limit-upload 5000)"
             tip: "Flags added to every restic command for this repository, separated by spaces"
-        ui.Widget "RowLayout"
-          ui.Attached "Layout"
+        RowLayout
+          @attached Layout
             fillWidth: true
           spacing: 10.0
-          ui.Widget "GCheck"
-            ui.id "initCheck"
+          GCheck
+            @id initCheck
             text: "Initialize restic repository if new"
             tip: "Run `restic init` automatically when saving"
-          ui.Widget "Item"
-            ui.Attached "Layout"
+          Item
+            @attached Layout
               fillWidth: true
-          ui.Widget "PushButton"
+          PushButton
             text:
-              if dataValue.truthy (dataValue.get (ui.lookup s "sh") "testing")
-                (dataValue.str "Testing…")
+              if truthy (get (ui.lookup s "sh") "testing")
+                (str "Testing…")
               else
-                (dataValue.str "Test Connection")
-            enabled: dataValue.lnot (dataValue.get (ui.lookup s "sh") "testing")
+                (str "Test Connection")
+            enabled: lnot (get (ui.lookup s "sh") "testing")
             tip: "Verify reachability and check whether a restic repo already exists here"
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "sh") "runTest" []))
-        ui.Widget "Rectangle"
-          visible: dataValue.sne (dataValue.get (ui.lookup s "sh") "testResult") dataValue.nullValue
-          ui.Attached "Layout"
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "sh") "runTest" []))
+        Rectangle
+          visible: sne (get (ui.lookup s "sh") "testResult") nullValue
+          @attached Layout
             fillWidth: true
-          implicitHeight: dataValue.add (dataValue.get (ui.lookup s "trLbl") "implicitHeight") (dataValue.num 16.0)
-          radius: dataValue.get (ui.lookup s "Theme") "radius"
+          implicitHeight: add (get (ui.lookup s "trLbl") "implicitHeight") (num 16.0)
+          radius: get (ui.lookup s "Theme") "radius"
           color:
-            mut _q_t192 = (dataValue.get (ui.lookup s "sh") "testResult")
-            if dataValue.truthy _q_t192
-              _q_t192 = (dataValue.get (dataValue.get (ui.lookup s "sh") "testResult") "ok")
-            if dataValue.truthy _q_t192
-              (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.get (dataValue.get (ui.lookup s "Theme") "good") "r"), (dataValue.get (dataValue.get (ui.lookup s "Theme") "good") "g"), (dataValue.get (dataValue.get (ui.lookup s "Theme") "good") "b"), (dataValue.num 0.14)])
+            mut value192 = (get (ui.lookup s "sh") "testResult")
+            if truthy value192
+              value192 = (get (get (ui.lookup s "sh") "testResult") "ok")
+            if truthy value192
+              (call_method (ui.lookup s "Qt") "rgba" [(get (get (ui.lookup s "Theme") "good") "r"), (get (get (ui.lookup s "Theme") "good") "g"), (get (get (ui.lookup s "Theme") "good") "b"), (num 0.14)])
             else
-              (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.get (dataValue.get (ui.lookup s "Theme") "danger") "r"), (dataValue.get (dataValue.get (ui.lookup s "Theme") "danger") "g"), (dataValue.get (dataValue.get (ui.lookup s "Theme") "danger") "b"), (dataValue.num 0.14)])
-          ui.Widget "GLabel"
-            ui.id "trLbl"
+              (call_method (ui.lookup s "Qt") "rgba" [(get (get (ui.lookup s "Theme") "danger") "r"), (get (get (ui.lookup s "Theme") "danger") "g"), (get (get (ui.lookup s "Theme") "danger") "b"), (num 0.14)])
+          GLabel
+            @id trLbl
             anchors.fill: ui.lookup s "parent"
-            ui.value "margins" (dataValue.num 8.0) "anchors"
-            wrapMode: dataValue.get (ui.lookup s "Text") "WordWrap"
-            elide: dataValue.get (ui.lookup s "Text") "ElideNone"
-            font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+            ui.value "margins" (num 8.0) "anchors"
+            wrapMode: get (ui.lookup s "Text") "WordWrap"
+            elide: get (ui.lookup s "Text") "ElideNone"
+            font.pixelSize: get (ui.lookup s "Theme") "small"
             color:
-              mut _q_t194 = (dataValue.get (ui.lookup s "sh") "testResult")
-              if dataValue.truthy _q_t194
-                _q_t194 = (dataValue.get (dataValue.get (ui.lookup s "sh") "testResult") "ok")
-              if dataValue.truthy _q_t194
-                (dataValue.get (ui.lookup s "Theme") "good")
+              mut value194 = (get (ui.lookup s "sh") "testResult")
+              if truthy value194
+                value194 = (get (get (ui.lookup s "sh") "testResult") "ok")
+              if truthy value194
+                (get (ui.lookup s "Theme") "good")
               else
-                (dataValue.get (ui.lookup s "Theme") "danger")
+                (get (ui.lookup s "Theme") "danger")
             text:
-              mut _q_t196 = dataValue.undefined
-              if dataValue.truthy (dataValue.get (ui.lookup s "sh") "testResult")
-                mut _q_t197 = dataValue.undefined
-                if dataValue.truthy (dataValue.get (dataValue.get (ui.lookup s "sh") "testResult") "remote_info")
-                  _q_t197 = (dataValue.add (dataValue.get (dataValue.get (ui.lookup s "sh") "testResult") "remote_info") (dataValue.str " — "))
-                else
-                  _q_t197 = (dataValue.str "")
-                _q_t196 = (dataValue.add _q_t197 (dataValue.get (dataValue.get (ui.lookup s "sh") "testResult") "message"))
+              mut value196 = undefined
+              if truthy (get (ui.lookup s "sh") "testResult")
+                value197 = if truthy (get (get (ui.lookup s "sh") "testResult") "remote_info") then (add (get (get (ui.lookup s "sh") "testResult") "remote_info") (str " — ")) else (str "")
+                value196 = (add value197 (get (get (ui.lookup s "sh") "testResult") "message"))
               else
-                _q_t196 = (dataValue.str "")
-              _q_t196
-    ui.Widget "GLabel"
-      visible: dataValue.sne (dataValue.get (ui.lookup s "sh") "errorText") (dataValue.str "")
-      ui.explicit "width"
-      width: dataValue.get (ui.lookup s "parent") "width"
-      wrapMode: dataValue.get (ui.lookup s "Text") "WordWrap"
-      elide: dataValue.get (ui.lookup s "Text") "ElideNone"
-      color: dataValue.get (ui.lookup s "Theme") "danger"
-      text: dataValue.get (ui.lookup s "sh") "errorText"
-    ui.Widget "Rectangle"
-      ui.explicit "width"
-      width: dataValue.get (ui.lookup s "parent") "width"
-      ui.explicit "height"
+                value196 = (str "")
+              value196
+    GLabel
+      visible: sne (get (ui.lookup s "sh") "errorText") (str "")
+      width: get (ui.lookup s "parent") "width"
+      wrapMode: get (ui.lookup s "Text") "WordWrap"
+      elide: get (ui.lookup s "Text") "ElideNone"
+      color: get (ui.lookup s "Theme") "danger"
+      text: get (ui.lookup s "sh") "errorText"
+    Rectangle
+      width: get (ui.lookup s "parent") "width"
       height: 1.0
-      color: dataValue.get (ui.lookup s "Theme") "separator"
-    ui.Widget "RowLayout"
-      ui.explicit "width"
-      width: dataValue.get (ui.lookup s "parent") "width"
+      color: get (ui.lookup s "Theme") "separator"
+    RowLayout
+      width: get (ui.lookup s "parent") "width"
       spacing: 8.0
-      ui.Widget "Item"
-        ui.Attached "Layout"
+      Item
+        @attached Layout
           fillWidth: true
-      ui.Widget "PushButton"
+      PushButton
         text: "Cancel"
-        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "sh") "close" []))
-      ui.Widget "PushButton"
+        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "sh") "close" []))
+      PushButton
         text:
-          mut _q_t199 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "sh") "saving")
-            _q_t199 = (dataValue.str "Saving…")
+          mut value199 = undefined
+          if truthy (get (ui.lookup s "sh") "saving")
+            value199 = (str "Saving…")
           else
-            mut _q_t200 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "sh") "editing")
-              _q_t200 = (dataValue.str "Save Changes")
+            mut value200 = undefined
+            if truthy (get (ui.lookup s "sh") "editing")
+              value200 = (str "Save Changes")
             else
-              mut _q_t201 = dataValue.undefined
-              if dataValue.truthy (dataValue.get (ui.lookup s "initCheck") "checked")
-                _q_t201 = (dataValue.str "Save & Initialize")
-              else
-                _q_t201 = (dataValue.str "Save Repository")
-              _q_t200 = _q_t201
-            _q_t199 = _q_t200
-          _q_t199
+              value201 = if truthy (get (ui.lookup s "initCheck") "checked") then (str "Save & Initialize") else (str "Save Repository")
+              value200 = value201
+            value199 = value200
+          value199
         primary: true
-        enabled: dataValue.lnot (dataValue.get (ui.lookup s "sh") "saving")
-        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "sh") "save" []))
+        enabled: lnot (get (ui.lookup s "sh") "saving")
+        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "sh") "save" []))
 
 pub def register -> ()
   ui_items.init

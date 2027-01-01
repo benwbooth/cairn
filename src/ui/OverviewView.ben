@@ -1,662 +1,593 @@
+from ui_values import objectOrEmpty
+from ui_values import orDefault
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, call_method, lookup, get, num, undefined, add
+from ui_values import truthy, str, seq, mul, lnot, bool, childScope, obj_put
+from ui_values import arr, gt, sub, new_obj, invoke, object, lt
 
 
-pub def Rectangle_border_color context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "rgba" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "accent") "r"), (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "accent") "g"), (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "accent") "b"), (dataValue.num 0.45)])
+pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (lookup context scopeObject locals "Theme") "accent") "r"), (get (get (lookup context scopeObject locals "Theme") "accent") "g"), (get (get (lookup context scopeObject locals "Theme") "accent") "b"), (num 0.45)])
 
 pub def buildRectangle_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Rectangle"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.Attached "Layout"
+  Rectangle
+    @required modelData: var = (undefined)
+    @attached Layout
       fillWidth: true
-    implicitHeight: dataValue.add (dataValue.get (ui.lookup s "liveCol") "implicitHeight") (dataValue.num 24.0)
-    radius: dataValue.get (ui.lookup s "Theme") "glassRadius"
-    color: dataValue.get (ui.lookup s "Theme") "field"
+    implicitHeight: add (get (ui.lookup s "liveCol") "implicitHeight") (num 24.0)
+    radius: get (ui.lookup s "Theme") "glassRadius"
+    color: get (ui.lookup s "Theme") "field"
     ui.bind "color" Rectangle_border_color "border"
-    ui.Widget "ColumnLayout"
-      ui.id "liveCol"
-      anchors.left: dataValue.get (ui.lookup s "parent") "left"
-      anchors.right: dataValue.get (ui.lookup s "parent") "right"
-      anchors.top: dataValue.get (ui.lookup s "parent") "top"
-      ui.value "margins" (dataValue.num 12.0) "anchors"
+    ColumnLayout
+      @id liveCol
+      anchors.left: get (ui.lookup s "parent") "left"
+      anchors.right: get (ui.lookup s "parent") "right"
+      anchors.top: get (ui.lookup s "parent") "top"
+      ui.value "margins" (num 12.0) "anchors"
       spacing: 8.0
-      ui.Widget "RowLayout"
-        ui.Attached "Layout"
+      RowLayout
+        @attached Layout
           fillWidth: true
         spacing: 8.0
         BusyDots
           running: true
-        ui.Widget "GLabel"
-          ui.Attached "Layout"
+        GLabel
+          @attached Layout
             fillWidth: true
-          wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
-          elide: dataValue.get (ui.lookup s "Text") "ElideNone"
-          font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
+          wrapMode: get (ui.lookup s "Text") "Wrap"
+          elide: get (ui.lookup s "Text") "ElideNone"
+          font.weight: get (ui.lookup s "Font") "DemiBold"
           text:
-            mut _q_t3 = (dataValue.get (ui.lookup s "modelData") "kind")
-            if not (dataValue.truthy _q_t3)
-              _q_t3 = (dataValue.str "backup")
-            mut _q_t4 = (dataValue.get (ui.lookup s "modelData") "plan_id")
-            if not (dataValue.truthy _q_t4)
-              _q_t4 = (dataValue.get (ui.lookup s "modelData") "repo_id")
-            mut _q_t5 = dataValue.undefined
-            if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "modelData") "trigger") (dataValue.str "scheduled"))
-              _q_t5 = (dataValue.str " (scheduled)")
-            else
-              _q_t5 = (dataValue.str "")
-            (dataValue.add (dataValue.add (dataValue.add (dataValue.call_method _q_t3 "toUpperCase" []) (dataValue.str "  ·  ")) _q_t4) _q_t5)
-        ui.Widget "GLabel"
-          color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-          font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+            value3 = orDefault (get (ui.lookup s "modelData") "kind") (str "backup")
+            mut value4 = (get (ui.lookup s "modelData") "plan_id")
+            if not (truthy value4)
+              value4 = (get (ui.lookup s "modelData") "repo_id")
+            value5 = if truthy (seq (get (ui.lookup s "modelData") "trigger") (str "scheduled")) then (str " (scheduled)") else (str "")
+            (add (add (add (call_method value3 "toUpperCase" []) (str "  ·  ")) value4) value5)
+        GLabel
+          color: get (ui.lookup s "Theme") "fgSecondary"
+          font.pixelSize: get (ui.lookup s "Theme") "small"
           text:
-            mut _q_t6 = (dataValue.get (ui.lookup s "modelData") "percent_done")
-            if not (dataValue.truthy _q_t6)
-              _q_t6 = (dataValue.num 0.0)
-            (dataValue.add (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul _q_t6 (dataValue.num 100.0))]) (dataValue.str "%"))
-        ui.Widget "PushButton"
+            value6 = orDefault (get (ui.lookup s "modelData") "percent_done") (num 0.0)
+            (add (call_method (ui.lookup s "Math") "round" [(mul value6 (num 100.0))]) (str "%"))
+        PushButton
           text: "Cancel"
           destructive: true
           tip: "Stop this running operation"
-          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "ov") "win") "cancelOp" [(dataValue.get (ui.lookup s "modelData") "op_id")]))
-      ui.Widget "Rectangle"
-        ui.Attached "Layout"
+          ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "ov") "win") "cancelOp" [(get (ui.lookup s "modelData") "op_id")]))
+      Rectangle
+        @attached Layout
           fillWidth: true
-        ui.explicit "height"
         height: 6.0
         radius: 3.0
-        color: dataValue.get (ui.lookup s "Theme") "separator"
-        ui.Widget "Rectangle"
-          ui.explicit "height"
-          height: dataValue.get (ui.lookup s "parent") "height"
+        color: get (ui.lookup s "Theme") "separator"
+        Rectangle
+          height: get (ui.lookup s "parent") "height"
           radius: 3.0
-          ui.explicit "width"
           width:
-            mut _q_t8 = (dataValue.get (ui.lookup s "modelData") "percent_done")
-            if not (dataValue.truthy _q_t8)
-              _q_t8 = (dataValue.num 0.0)
-            (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 6.0), (dataValue.mul (dataValue.get (ui.lookup s "parent") "width") (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.num 1.0), (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), _q_t8])]))])
-          color: dataValue.get (ui.lookup s "Theme") "accent"
-          ui.Widget "Behavior"
-            enabled: dataValue.lnot (dataValue.get (ui.lookup s "Theme") "reduceMotion")
+            value8 = orDefault (get (ui.lookup s "modelData") "percent_done") (num 0.0)
+            (call_method (ui.lookup s "Math") "max" [(num 6.0), (mul (get (ui.lookup s "parent") "width") (call_method (ui.lookup s "Math") "min" [(num 1.0), (call_method (ui.lookup s "Math") "max" [(num 0.0), value8])]))])
+          color: get (ui.lookup s "Theme") "accent"
+          Behavior
+            enabled: lnot (get (ui.lookup s "Theme") "reduceMotion")
             ui.reference "animation" 10
-            ui.Widget "NumberAnimation"
+            NumberAnimation
               duration: 180.0
               ui.reference "target" 8
               property: "width"
-      ui.Widget "RowLayout"
-        ui.Attached "Layout"
+      RowLayout
+        @attached Layout
           fillWidth: true
-        ui.Widget "GLabel"
-          ui.Attached "Layout"
+        GLabel
+          @attached Layout
             fillWidth: true
-          wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
-          elide: dataValue.get (ui.lookup s "Text") "ElideNone"
-          font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-          color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
+          wrapMode: get (ui.lookup s "Text") "Wrap"
+          elide: get (ui.lookup s "Text") "ElideNone"
+          font.pixelSize: get (ui.lookup s "Theme") "small"
+          color: get (ui.lookup s "Theme") "fgSecondary"
           text:
-            mut _q_t12 = (dataValue.get (ui.lookup s "modelData") "current_file")
-            if not (dataValue.truthy _q_t12)
-              _q_t12 = (dataValue.get (ui.lookup s "modelData") "phase")
-            value = _q_t12
-            if dataValue.truthy value
+            mut value12 = (get (ui.lookup s "modelData") "current_file")
+            if not (truthy value12)
+              value12 = (get (ui.lookup s "modelData") "phase")
+            value = value12
+            if truthy value
               value
             else
-              (dataValue.str "Working…")
-        ui.Widget "GLabel"
-          font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-          color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
+              (str "Working…")
+        GLabel
+          font.pixelSize: get (ui.lookup s "Theme") "small"
+          color: get (ui.lookup s "Theme") "fgSecondary"
           text:
-            mut _q_t13 = (dataValue.get (ui.lookup s "modelData") "files_done")
-            if not (dataValue.truthy _q_t13)
-              _q_t13 = (dataValue.num 0.0)
-            mut _q_t14 = (dataValue.get (ui.lookup s "modelData") "total_files")
-            if not (dataValue.truthy _q_t14)
-              _q_t14 = (dataValue.num 0.0)
-            mut _q_t15 = (dataValue.get (ui.lookup s "modelData") "bytes_done")
-            if not (dataValue.truthy _q_t15)
-              _q_t15 = (dataValue.num 0.0)
-            (dataValue.add (dataValue.add (dataValue.add (dataValue.add _q_t13 (dataValue.str " / ")) _q_t14) (dataValue.str " files  ·  ")) (dataValue.call_method (ui.lookup s "Theme") "fmtBytes" [_q_t15]))
+            value13 = orDefault (get (ui.lookup s "modelData") "files_done") (num 0.0)
+            value14 = orDefault (get (ui.lookup s "modelData") "total_files") (num 0.0)
+            value15 = orDefault (get (ui.lookup s "modelData") "bytes_done") (num 0.0)
+            (add (add (add (add value13 (str " / ")) value14) (str " files  ·  ")) (call_method (ui.lookup s "Theme") "fmtBytes" [value15]))
 
 pub def buildRectangle_delegate2 buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Rectangle"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.Attached "Layout"
+  Rectangle
+    @required modelData: var = (undefined)
+    @attached Layout
       fillWidth: true
-    ui.Attached "Layout"
+    @attached Layout
       fillHeight: true
-    ui.Attached "Layout"
+    @attached Layout
       preferredWidth: 1.0
-    implicitHeight: dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 74.0), (dataValue.add (dataValue.get (ui.lookup s "metricCol") "implicitHeight") (dataValue.num 24.0))]
-    radius: dataValue.get (ui.lookup s "Theme") "glassRadius"
-    color: dataValue.get (ui.lookup s "Theme") "field"
-    border.color: dataValue.get (ui.lookup s "Theme") "separator"
-    ui.Widget "ColumnLayout"
-      ui.id "metricCol"
-      anchors.left: dataValue.get (ui.lookup s "parent") "left"
-      anchors.right: dataValue.get (ui.lookup s "parent") "right"
-      anchors.top: dataValue.get (ui.lookup s "parent") "top"
-      ui.value "margins" (dataValue.num 12.0) "anchors"
+    implicitHeight: call_method (ui.lookup s "Math") "max" [(num 74.0), (add (get (ui.lookup s "metricCol") "implicitHeight") (num 24.0))]
+    radius: get (ui.lookup s "Theme") "glassRadius"
+    color: get (ui.lookup s "Theme") "field"
+    border.color: get (ui.lookup s "Theme") "separator"
+    ColumnLayout
+      @id metricCol
+      anchors.left: get (ui.lookup s "parent") "left"
+      anchors.right: get (ui.lookup s "parent") "right"
+      anchors.top: get (ui.lookup s "parent") "top"
+      ui.value "margins" (num 12.0) "anchors"
       spacing: 2.0
-      ui.Widget "GLabel"
-        ui.Attached "Layout"
+      GLabel
+        @attached Layout
           fillWidth: true
-        wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
-        elide: dataValue.get (ui.lookup s "Text") "ElideNone"
-        text: dataValue.get (ui.lookup s "modelData") "label"
-        font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-        color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-      ui.Widget "GLabel"
-        ui.Attached "Layout"
+        wrapMode: get (ui.lookup s "Text") "Wrap"
+        elide: get (ui.lookup s "Text") "ElideNone"
+        text: get (ui.lookup s "modelData") "label"
+        font.pixelSize: get (ui.lookup s "Theme") "small"
+        color: get (ui.lookup s "Theme") "fgSecondary"
+      GLabel
+        @attached Layout
           fillWidth: true
-        wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
-        elide: dataValue.get (ui.lookup s "Text") "ElideNone"
-        text: dataValue.get (ui.lookup s "modelData") "value"
-        font.pixelSize: dataValue.add (dataValue.get (ui.lookup s "Theme") "title") (dataValue.num 2.0)
-        font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
+        wrapMode: get (ui.lookup s "Text") "Wrap"
+        elide: get (ui.lookup s "Text") "ElideNone"
+        text: get (ui.lookup s "modelData") "value"
+        font.pixelSize: add (get (ui.lookup s "Theme") "title") (num 2.0)
+        font.weight: get (ui.lookup s "Font") "DemiBold"
         color:
-          mut _q_t21 = dataValue.undefined
-          if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "modelData") "good") (dataValue.bool true))
-            _q_t21 = (dataValue.get (ui.lookup s "Theme") "good")
+          mut value21 = undefined
+          if truthy (seq (get (ui.lookup s "modelData") "good") (bool true))
+            value21 = (get (ui.lookup s "Theme") "good")
           else
-            mut _q_t22 = dataValue.undefined
-            if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "modelData") "good") (dataValue.bool false))
-              _q_t22 = (dataValue.get (ui.lookup s "Theme") "danger")
-            else
-              _q_t22 = (dataValue.get (ui.lookup s "Theme") "fg")
-            _q_t21 = _q_t22
-          _q_t21
-      ui.Widget "GLabel"
-        ui.Attached "Layout"
+            value22 = if truthy (seq (get (ui.lookup s "modelData") "good") (bool false)) then (get (ui.lookup s "Theme") "danger") else (get (ui.lookup s "Theme") "fg")
+            value21 = value22
+          value21
+      GLabel
+        @attached Layout
           fillWidth: true
-        wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
-        elide: dataValue.get (ui.lookup s "Text") "ElideNone"
-        text: dataValue.get (ui.lookup s "modelData") "sub"
-        font.pixelSize: dataValue.get (ui.lookup s "Theme") "caption"
-        color: dataValue.get (ui.lookup s "Theme") "fgTertiary"
+        wrapMode: get (ui.lookup s "Text") "Wrap"
+        elide: get (ui.lookup s "Text") "ElideNone"
+        text: get (ui.lookup s "modelData") "sub"
+        font.pixelSize: get (ui.lookup s "Theme") "caption"
+        color: get (ui.lookup s "Theme") "fgTertiary"
 
 pub def buildRectangle_delegate3 buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view3
 
 def view3 -> ui.Entry
-  ui.Widget "Rectangle"
-    ui.id "card"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.readonly "p" "var" (dataValue.undefined)
-    ui.readonly "last" "var" (dataValue.undefined)
-    ui.readonly "tmr" "var" (dataValue.undefined)
-    ui.readonly "liveOp" "var" (dataValue.undefined)
-    p: dataValue.get (ui.lookup s "modelData") "plan"
-    last: dataValue.get (ui.lookup s "modelData") "last_backup"
-    tmr: dataValue.get (ui.lookup s "modelData") "timer"
-    liveOp: dataValue.call_method (dataValue.get (ui.lookup s "ov") "win") "liveForPlan" [(dataValue.get (ui.lookup s "p") "id")]
-    ui.Attached "Layout"
+  Rectangle
+    @id card
+    @required modelData: var = (undefined)
+    @readonly p: var = (undefined)
+    @readonly last: var = (undefined)
+    @readonly tmr: var = (undefined)
+    @readonly liveOp: var = (undefined)
+    p: get (ui.lookup s "modelData") "plan"
+    last: get (ui.lookup s "modelData") "last_backup"
+    tmr: get (ui.lookup s "modelData") "timer"
+    liveOp: call_method (get (ui.lookup s "ov") "win") "liveForPlan" [(get (ui.lookup s "p") "id")]
+    @attached Layout
       fillWidth: true
-    implicitHeight: dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 68.0), (dataValue.add (dataValue.get (ui.lookup s "planCardRow") "implicitHeight") (dataValue.num 24.0))]
-    radius: dataValue.get (ui.lookup s "Theme") "glassRadius"
+    implicitHeight: call_method (ui.lookup s "Math") "max" [(num 68.0), (add (get (ui.lookup s "planCardRow") "implicitHeight") (num 24.0))]
+    radius: get (ui.lookup s "Theme") "glassRadius"
     color:
-      if dataValue.truthy (dataValue.get (ui.lookup s "maCard") "containsMouse")
-        (dataValue.get (ui.lookup s "Theme") "hover")
+      if truthy (get (ui.lookup s "maCard") "containsMouse")
+        (get (ui.lookup s "Theme") "hover")
       else
-        (dataValue.get (ui.lookup s "Theme") "field")
-    border.color: dataValue.get (ui.lookup s "Theme") "separator"
-    ui.Widget "MouseArea"
-      ui.id "maCard"
+        (get (ui.lookup s "Theme") "field")
+    border.color: get (ui.lookup s "Theme") "separator"
+    MouseArea
+      @id maCard
       anchors.fill: ui.lookup s "parent"
       hoverEnabled: true
-      cursorShape: dataValue.get (ui.lookup s "Qt") "PointingHandCursor"
-      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "ov") "win") "go" [(dataValue.str "plan"), (dataValue.get (ui.lookup s "p") "id")]))
-    ui.Widget "RowLayout"
-      ui.id "planCardRow"
-      anchors.left: dataValue.get (ui.lookup s "parent") "left"
-      anchors.right: dataValue.get (ui.lookup s "parent") "right"
-      anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
-      ui.value "leftMargin" (dataValue.num 14.0) "anchors"
-      ui.value "rightMargin" (dataValue.num 14.0) "anchors"
+      cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
+      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "ov") "win") "go" [(str "plan"), (get (ui.lookup s "p") "id")]))
+    RowLayout
+      @id planCardRow
+      anchors.left: get (ui.lookup s "parent") "left"
+      anchors.right: get (ui.lookup s "parent") "right"
+      anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+      ui.value "leftMargin" (num 14.0) "anchors"
+      ui.value "rightMargin" (num 14.0) "anchors"
       spacing: 12.0
-      ui.Widget "Rectangle"
-        ui.explicit "width"
+      Rectangle
         width: 10.0
-        ui.explicit "height"
         height: 10.0
         radius: 5.0
         color:
-          mut _q_t26 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "card") "liveOp")
-            _q_t26 = (dataValue.get (ui.lookup s "Theme") "accent")
+          mut value26 = undefined
+          if truthy (get (ui.lookup s "card") "liveOp")
+            value26 = (get (ui.lookup s "Theme") "accent")
           else
-            mut _q_t27 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "card") "last")
-              _q_t27 = (dataValue.call_method (ui.lookup s "Theme") "statusColor" [(dataValue.get (dataValue.get (ui.lookup s "card") "last") "status")])
-            else
-              _q_t27 = (dataValue.get (ui.lookup s "Theme") "fgTertiary")
-            _q_t26 = _q_t27
-          _q_t26
-      ui.Widget "ColumnLayout"
-        ui.Attached "Layout"
+            value27 = if truthy (get (ui.lookup s "card") "last") then (call_method (ui.lookup s "Theme") "statusColor" [(get (get (ui.lookup s "card") "last") "status")]) else (get (ui.lookup s "Theme") "fgTertiary")
+            value26 = value27
+          value26
+      ColumnLayout
+        @attached Layout
           fillWidth: true
         spacing: 2.0
-        ui.Widget "RowLayout"
-          ui.Attached "Layout"
+        RowLayout
+          @attached Layout
             fillWidth: true
           spacing: 8.0
-          ui.Widget "GLabel"
-            text: dataValue.get (ui.lookup s "p") "name"
-            font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
-          ui.Widget "GLabel"
-            ui.Attached "Layout"
+          GLabel
+            text: get (ui.lookup s "p") "name"
+            font.weight: get (ui.lookup s "Font") "DemiBold"
+          GLabel
+            @attached Layout
               fillWidth: true
-            wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
-            elide: dataValue.get (ui.lookup s "Text") "ElideNone"
-            text: dataValue.add (dataValue.str "→ ") (dataValue.call_method (dataValue.get (ui.lookup s "ov") "win") "repoName" [(dataValue.get (ui.lookup s "p") "repo_id")])
-            font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-            color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-        ui.Widget "GLabel"
-          ui.Attached "Layout"
+            wrapMode: get (ui.lookup s "Text") "Wrap"
+            elide: get (ui.lookup s "Text") "ElideNone"
+            text: add (str "→ ") (call_method (get (ui.lookup s "ov") "win") "repoName" [(get (ui.lookup s "p") "repo_id")])
+            font.pixelSize: get (ui.lookup s "Theme") "small"
+            color: get (ui.lookup s "Theme") "fgSecondary"
+        GLabel
+          @attached Layout
             fillWidth: true
-          wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
-          elide: dataValue.get (ui.lookup s "Text") "ElideNone"
-          font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-          color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
+          wrapMode: get (ui.lookup s "Text") "Wrap"
+          elide: get (ui.lookup s "Text") "ElideNone"
+          font.pixelSize: get (ui.lookup s "Theme") "small"
+          color: get (ui.lookup s "Theme") "fgSecondary"
           text:
             context = s.ctx
             scopeObject = s.item
-            locals = dataValue.childScope dataValue.rootScope
-            mut _q_t32 = (dataValue.get (dataValue.lookup s.ctx s.item locals "modelData") "schedule_summary")
-            if not (dataValue.truthy _q_t32)
-              _q_t32 = (dataValue.str "Manual")
-            dataValue.obj_put locals "parts" (dataValue.arr [_q_t32])
-            if dataValue.truthy (dataValue.get (dataValue.lookup s.ctx s.item locals "card") "last")
-              _ = (dataValue.call_method (dataValue.lookup s.ctx s.item locals "parts") "push" [(dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.str "Last: ") (dataValue.call_method (dataValue.lookup s.ctx s.item locals "Theme") "fmtRelTime" [(dataValue.get (dataValue.get (dataValue.lookup s.ctx s.item locals "card") "last") "started_at")])) (dataValue.str " (")) (dataValue.get (dataValue.get (dataValue.lookup s.ctx s.item locals "card") "last") "status")) (dataValue.str ")"))])
+            locals = childScope rootScope
+            value32 = orDefault (get (lookup s.ctx s.item locals "modelData") "schedule_summary") (str "Manual")
+            obj_put locals "parts" (arr [value32])
+            if truthy (get (lookup s.ctx s.item locals "card") "last")
+              call_method (lookup s.ctx s.item locals "parts") "push" [(add (add (add (add (str "Last: ") (call_method (lookup s.ctx s.item locals "Theme") "fmtRelTime" [(get (get (lookup s.ctx s.item locals "card") "last") "started_at")])) (str " (")) (get (get (lookup s.ctx s.item locals "card") "last") "status")) (str ")"))]
             else
-              _ = (dataValue.call_method (dataValue.lookup s.ctx s.item locals "parts") "push" [(dataValue.str "Never backed up")])
-            mut _q_t33 = (dataValue.get (dataValue.lookup s.ctx s.item locals "card") "tmr")
-            if dataValue.truthy _q_t33
-              _q_t33 = (dataValue.get (dataValue.get (dataValue.lookup s.ctx s.item locals "card") "tmr") "next_run")
-            if dataValue.truthy _q_t33
-              _ = (dataValue.call_method (dataValue.lookup s.ctx s.item locals "parts") "push" [(dataValue.add (dataValue.str "Next: ") (dataValue.get (dataValue.get (dataValue.lookup s.ctx s.item locals "card") "tmr") "next_run"))])
-            return (dataValue.call_method (dataValue.lookup s.ctx s.item locals "parts") "join" [(dataValue.str "  ·  ")])
-            dataValue.undefined
-      ui.Widget "PushButton"
-        visible: dataValue.lnot (dataValue.get (ui.lookup s "card") "liveOp")
+              call_method (lookup s.ctx s.item locals "parts") "push" [(str "Never backed up")]
+            mut value33 = (get (lookup s.ctx s.item locals "card") "tmr")
+            if truthy value33
+              value33 = (get (get (lookup s.ctx s.item locals "card") "tmr") "next_run")
+            if truthy value33
+              call_method (lookup s.ctx s.item locals "parts") "push" [(add (str "Next: ") (get (get (lookup s.ctx s.item locals "card") "tmr") "next_run"))]
+            return (call_method (lookup s.ctx s.item locals "parts") "join" [(str "  ·  ")])
+            undefined
+      PushButton
+        visible: lnot (get (ui.lookup s "card") "liveOp")
         text: "Back Up Now"
         tip: "Run this backup plan immediately"
-        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "ov") "win") "runPlanNow" [(dataValue.get (ui.lookup s "p") "id"), (dataValue.bool false)]))
-      ui.Widget "PushButton"
-        visible: dataValue.lnot (dataValue.lnot (dataValue.get (ui.lookup s "card") "liveOp"))
+        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "ov") "win") "runPlanNow" [(get (ui.lookup s "p") "id"), (bool false)]))
+      PushButton
+        visible: lnot (lnot (get (ui.lookup s "card") "liveOp"))
         text: "Cancel"
         destructive: true
         ui.action "clicked" fn (s:ui.Scope) -> ui.Value
-          _ = (dataValue.call_method (dataValue.get (ui.lookup s "ov") "win") "cancelOp" [(dataValue.get (dataValue.get (ui.lookup s "card") "liveOp") "op_id")])
-          dataValue.undefined
+          call_method (get (ui.lookup s "ov") "win") "cancelOp" [(get (get (ui.lookup s "card") "liveOp") "op_id")]
+          undefined
 
 pub def buildItem_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view4
 
 def view4 -> ui.Entry
-  ui.Widget "Item"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.required "index" "int" (dataValue.num 0.0)
-    ui.explicit "width"
-    width: dataValue.get (ui.lookup s "parent") "width"
-    ui.explicit "height"
-    height: dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 42.0), (dataValue.add (dataValue.get (ui.lookup s "recRow") "implicitHeight") (dataValue.num 14.0))]
-    ui.Widget "Rectangle"
-      visible: dataValue.gt (ui.lookup s "index") (dataValue.num 0.0)
+  Item
+    @required modelData: var = (undefined)
+    @required index: int = (num 0.0)
+    width: get (ui.lookup s "parent") "width"
+    height: call_method (ui.lookup s "Math") "max" [(num 42.0), (add (get (ui.lookup s "recRow") "implicitHeight") (num 14.0))]
+    Rectangle
+      visible: gt (ui.lookup s "index") (num 0.0)
       x: 12.0
-      ui.explicit "width"
-      width: dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 24.0)
-      ui.explicit "height"
+      width: sub (get (ui.lookup s "parent") "width") (num 24.0)
       height: 1.0
-      color: dataValue.get (ui.lookup s "Theme") "separator"
-    ui.Widget "Rectangle"
+      color: get (ui.lookup s "Theme") "separator"
+    Rectangle
       anchors.fill: ui.lookup s "parent"
-      ui.value "margins" (dataValue.num 3.0) "anchors"
-      radius: dataValue.get (ui.lookup s "Theme") "radius"
+      ui.value "margins" (num 3.0) "anchors"
+      radius: get (ui.lookup s "Theme") "radius"
       color:
-        if dataValue.truthy (dataValue.get (ui.lookup s "rma") "containsMouse")
-          (dataValue.get (ui.lookup s "Theme") "hover")
+        if truthy (get (ui.lookup s "rma") "containsMouse")
+          (get (ui.lookup s "Theme") "hover")
         else
-          (dataValue.str "transparent")
-    ui.Widget "MouseArea"
-      ui.id "rma"
+          (str "transparent")
+    MouseArea
+      @id rma
       anchors.fill: ui.lookup s "parent"
       hoverEnabled: true
-      cursorShape: dataValue.get (ui.lookup s "Qt") "PointingHandCursor"
-      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "ov") "win") "openOpLog" [(ui.lookup s "modelData")]))
-    ui.Widget "RowLayout"
-      ui.id "recRow"
-      anchors.left: dataValue.get (ui.lookup s "parent") "left"
-      anchors.right: dataValue.get (ui.lookup s "parent") "right"
-      anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
-      ui.value "leftMargin" (dataValue.num 14.0) "anchors"
-      ui.value "rightMargin" (dataValue.num 14.0) "anchors"
+      cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
+      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "ov") "win") "openOpLog" [(ui.lookup s "modelData")]))
+    RowLayout
+      @id recRow
+      anchors.left: get (ui.lookup s "parent") "left"
+      anchors.right: get (ui.lookup s "parent") "right"
+      anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+      ui.value "leftMargin" (num 14.0) "anchors"
+      ui.value "rightMargin" (num 14.0) "anchors"
       spacing: 10.0
-      ui.Widget "Rectangle"
-        ui.explicit "width"
+      Rectangle
         width: 8.0
-        ui.explicit "height"
         height: 8.0
         radius: 4.0
-        color: dataValue.call_method (ui.lookup s "Theme") "statusColor" [(dataValue.get (ui.lookup s "modelData") "status")]
-      ui.Widget "GLabel"
-        ui.Attached "Layout"
+        color: call_method (ui.lookup s "Theme") "statusColor" [(get (ui.lookup s "modelData") "status")]
+      GLabel
+        @attached Layout
           preferredWidth: 72.0
-        font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
-        font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-        text: (dataValue.add (dataValue.call_method (dataValue.call_method (dataValue.get (ui.lookup s "modelData") "kind") "charAt" [(dataValue.num 0.0)]) "toUpperCase" []) (dataValue.call_method (dataValue.get (ui.lookup s "modelData") "kind") "slice" [(dataValue.num 1.0)]))
-      ui.Widget "GLabel"
-        ui.Attached "Layout"
+        font.weight: get (ui.lookup s "Font") "DemiBold"
+        font.pixelSize: get (ui.lookup s "Theme") "small"
+        text: (add (call_method (call_method (get (ui.lookup s "modelData") "kind") "charAt" [(num 0.0)]) "toUpperCase" []) (call_method (get (ui.lookup s "modelData") "kind") "slice" [(num 1.0)]))
+      GLabel
+        @attached Layout
           fillWidth: true
-        wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
-        elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+        wrapMode: get (ui.lookup s "Text") "Wrap"
+        elide: get (ui.lookup s "Text") "ElideNone"
         text:
-          mut _q_t37 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "modelData") "plan_id")
-            _q_t37 = (dataValue.call_method (dataValue.get (ui.lookup s "ov") "win") "planName" [(dataValue.get (ui.lookup s "modelData") "plan_id")])
+          value37 = if truthy (get (ui.lookup s "modelData") "plan_id") then (call_method (get (ui.lookup s "ov") "win") "planName" [(get (ui.lookup s "modelData") "plan_id")]) else (call_method (get (ui.lookup s "ov") "win") "repoName" [(get (ui.lookup s "modelData") "repo_id")])
+          mut value38 = undefined
+          if truthy (get (ui.lookup s "modelData") "error_message")
+            value38 = (add (str "  —  ") (get (ui.lookup s "modelData") "error_message"))
           else
-            _q_t37 = (dataValue.call_method (dataValue.get (ui.lookup s "ov") "win") "repoName" [(dataValue.get (ui.lookup s "modelData") "repo_id")])
-          mut _q_t38 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "modelData") "error_message")
-            _q_t38 = (dataValue.add (dataValue.str "  —  ") (dataValue.get (ui.lookup s "modelData") "error_message"))
-          else
-            mut _q_t39 = dataValue.undefined
-            if dataValue.truthy (dataValue.gt (dataValue.get (ui.lookup s "modelData") "bytes_added") (dataValue.num 0.0))
-              _q_t39 = (dataValue.add (dataValue.str "  ·  +") (dataValue.call_method (ui.lookup s "Theme") "fmtBytes" [(dataValue.get (ui.lookup s "modelData") "bytes_added")]))
-            else
-              _q_t39 = (dataValue.str "")
-            _q_t38 = _q_t39
-          (dataValue.add _q_t37 _q_t38)
+            value39 = if truthy (gt (get (ui.lookup s "modelData") "bytes_added") (num 0.0)) then (add (str "  ·  +") (call_method (ui.lookup s "Theme") "fmtBytes" [(get (ui.lookup s "modelData") "bytes_added")])) else (str "")
+            value38 = value39
+          (add value37 value38)
         color:
-          if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "modelData") "status") (dataValue.str "error"))
-            (dataValue.get (ui.lookup s "Theme") "danger")
+          if truthy (seq (get (ui.lookup s "modelData") "status") (str "error"))
+            (get (ui.lookup s "Theme") "danger")
           else
-            (dataValue.get (ui.lookup s "Theme") "fg")
-      ui.Widget "GLabel"
-        font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-        color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-        text: dataValue.call_method (ui.lookup s "Theme") "fmtRelTime" [(dataValue.get (ui.lookup s "modelData") "started_at")]
+            (get (ui.lookup s "Theme") "fg")
+      GLabel
+        font.pixelSize: get (ui.lookup s "Theme") "small"
+        color: get (ui.lookup s "Theme") "fgSecondary"
+        text: call_method (ui.lookup s "Theme") "fmtRelTime" [(get (ui.lookup s "modelData") "started_at")]
 
-pub def Rectangle_border_color2 context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "rgba" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "danger") "r"), (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "danger") "g"), (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "danger") "b"), (dataValue.num 0.45)])
+pub def Rectangle_border_color2 context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (call_method (lookup context scopeObject locals "Qt") "rgba" [(get (get (lookup context scopeObject locals "Theme") "danger") "r"), (get (get (lookup context scopeObject locals "Theme") "danger") "g"), (get (get (lookup context scopeObject locals "Theme") "danger") "b"), (num 0.45)])
 
-pub def Repeater_value_model context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  _q_t52 = dataValue.new_obj
-  dataValue.obj_put _q_t52 "label" (dataValue.str "Total Stored")
-  dataValue.obj_put _q_t52 "value" (dataValue.call_method (dataValue.lookup context scopeObject locals "Theme") "fmtBytes" [(dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "ov") "win") "totalStoredBytes")])
-  dataValue.obj_put _q_t52 "sub" (dataValue.add (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "ov") "win") "totalSnapshots") (dataValue.str " snapshots"))
-  _q_t53 = dataValue.new_obj
-  dataValue.obj_put _q_t53 "label" (dataValue.str "Backup Plans")
-  dataValue.obj_put _q_t53 "value" (dataValue.invoke context scopeObject locals "String" [(dataValue.get (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "ov") "win") "plans") "length")])
-  dataValue.obj_put _q_t53 "sub" (dataValue.add (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "ov") "win") "activeTimerCount") (dataValue.str " scheduled"))
-  _q_t54 = dataValue.new_obj
-  dataValue.obj_put _q_t54 "label" (dataValue.str "Repositories")
-  dataValue.obj_put _q_t54 "value" (dataValue.invoke context scopeObject locals "String" [(dataValue.get (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "ov") "win") "repos") "length")])
-  mut _q_t56 = (dataValue.get (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "ov") "win") "status") "hearth_accounts")
-  if not (dataValue.truthy _q_t56)
-    _q_t57 = dataValue.new_obj
-    _q_t56 = (dataValue.object _q_t57)
-  mut _q_t55 = (dataValue.get _q_t56 "google_accounts")
-  if not (dataValue.truthy _q_t55)
-    _q_t55 = (dataValue.arr [])
-  mut _q_t59 = (dataValue.get (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "ov") "win") "status") "rclone")
-  if not (dataValue.truthy _q_t59)
-    _q_t60 = dataValue.new_obj
-    _q_t59 = (dataValue.object _q_t60)
-  mut _q_t58 = (dataValue.get _q_t59 "remotes")
-  if not (dataValue.truthy _q_t58)
-    _q_t58 = (dataValue.arr [])
-  dataValue.obj_put _q_t54 "sub" (dataValue.add (dataValue.add (dataValue.get _q_t55 "length") (dataValue.get _q_t58 "length")) (dataValue.str " cloud drives"))
-  _q_t61 = dataValue.new_obj
-  dataValue.obj_put _q_t61 "label" (dataValue.str "Status")
-  mut _q_t62 = dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "ov") "win") "recentErrorCount") (dataValue.num 0.0))
-    _q_t62 = (dataValue.str "Healthy")
+pub def Repeater_value_model context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value52 = new_obj
+  obj_put value52 "label" (str "Total Stored")
+  obj_put value52 "value" (call_method (lookup context scopeObject locals "Theme") "fmtBytes" [(get (get (lookup context scopeObject locals "ov") "win") "totalStoredBytes")])
+  obj_put value52 "sub" (add (get (get (lookup context scopeObject locals "ov") "win") "totalSnapshots") (str " snapshots"))
+  value53 = new_obj
+  obj_put value53 "label" (str "Backup Plans")
+  obj_put value53 "value" (invoke context scopeObject locals "String" [(get (get (get (lookup context scopeObject locals "ov") "win") "plans") "length")])
+  obj_put value53 "sub" (add (get (get (lookup context scopeObject locals "ov") "win") "activeTimerCount") (str " scheduled"))
+  value54 = new_obj
+  obj_put value54 "label" (str "Repositories")
+  obj_put value54 "value" (invoke context scopeObject locals "String" [(get (get (get (lookup context scopeObject locals "ov") "win") "repos") "length")])
+  value56 = objectOrEmpty (get (get (get (lookup context scopeObject locals "ov") "win") "status") "hearth_accounts")
+  mut value55 = (get value56 "google_accounts")
+  if not (truthy value55)
+    value55 = (arr [])
+  value59 = objectOrEmpty (get (get (get (lookup context scopeObject locals "ov") "win") "status") "rclone")
+  mut value58 = (get value59 "remotes")
+  if not (truthy value58)
+    value58 = (arr [])
+  obj_put value54 "sub" (add (add (get value55 "length") (get value58 "length")) (str " cloud drives"))
+  value61 = new_obj
+  obj_put value61 "label" (str "Status")
+  mut value62 = undefined
+  if truthy (seq (get (get (lookup context scopeObject locals "ov") "win") "recentErrorCount") (num 0.0))
+    value62 = (str "Healthy")
   else
-    mut _q_t63 = dataValue.undefined
-    if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "ov") "win") "recentErrorCount") (dataValue.num 1.0))
-      _q_t63 = (dataValue.str "")
-    else
-      _q_t63 = (dataValue.str "s")
-    _q_t62 = (dataValue.add (dataValue.add (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "ov") "win") "recentErrorCount") (dataValue.str " Issue")) _q_t63)
-  dataValue.obj_put _q_t61 "value" _q_t62
-  mut _q_t64 = dataValue.undefined
-  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "ov") "win") "recentErrorCount") (dataValue.num 0.0))
-    _q_t64 = (dataValue.str "All recent backups OK")
-  else
-    _q_t64 = (dataValue.str "Check Activity log")
-  dataValue.obj_put _q_t61 "sub" _q_t64
-  dataValue.obj_put _q_t61 "good" (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "ov") "win") "recentErrorCount") (dataValue.num 0.0))
-  (dataValue.arr [(dataValue.object _q_t52), (dataValue.object _q_t53), (dataValue.object _q_t54), (dataValue.object _q_t61)])
+    value63 = if truthy (seq (get (get (lookup context scopeObject locals "ov") "win") "recentErrorCount") (num 1.0)) then (str "") else (str "s")
+    value62 = (add (add (get (get (lookup context scopeObject locals "ov") "win") "recentErrorCount") (str " Issue")) value63)
+  obj_put value61 "value" value62
+  value64 = if truthy (seq (get (get (lookup context scopeObject locals "ov") "win") "recentErrorCount") (num 0.0)) then (str "All recent backups OK") else (str "Check Activity log")
+  obj_put value61 "sub" value64
+  obj_put value61 "good" (seq (get (get (lookup context scopeObject locals "ov") "win") "recentErrorCount") (num 0.0))
+  (arr [(object value52), (object value53), (object value54), (object value61)])
 
 pub def build_OverviewView buildRequest:ui_core.BuildReq -> i64
   ui.mount "OverviewView" buildRequest view5
 
 def view5 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "ov"
-    ui.property "win" "var" (dataValue.undefined)
+  Item
+    @id ov
+    @property win: var = (undefined)
     ui.factoryId "card" "Rectangle" buildRectangle_delegate3
-    ui.Widget "EmptyState"
+    EmptyState
       anchors.fill: ui.lookup s "parent"
-      visible: dataValue.seq (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "ov") "win") "repos") "length") (dataValue.num 0.0)
-      win: dataValue.get (ui.lookup s "ov") "win"
-    ui.Widget "Flickable"
-      ui.id "flick"
+      visible: seq (get (get (get (ui.lookup s "ov") "win") "repos") "length") (num 0.0)
+      win: get (ui.lookup s "ov") "win"
+    Flickable
+      @id flick
       anchors.fill: ui.lookup s "parent"
-      visible: dataValue.gt (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "ov") "win") "repos") "length") (dataValue.num 0.0)
+      visible: gt (get (get (get (ui.lookup s "ov") "win") "repos") "length") (num 0.0)
       contentWidth: ui.lookup s "width"
-      contentHeight: dataValue.add (dataValue.get (ui.lookup s "body") "implicitHeight") (dataValue.num 36.0)
+      contentHeight: add (get (ui.lookup s "body") "implicitHeight") (num 36.0)
       clip: true
-      ui.Attached "ScrollBar"
+      @attached ScrollBar
         ui.reference "vertical" 3
       ui.leaf "GScrollBar"
-      ui.Widget "KineticWheel"
+      KineticWheel
         flickable: ui.lookup s "flick"
-      ui.Widget "ColumnLayout"
-        ui.id "body"
+      ColumnLayout
+        @id body
         x: 24.0
         y: 18.0
-        ui.explicit "width"
-        width: dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 320.0), (dataValue.sub (dataValue.get (ui.lookup s "flick") "width") (dataValue.num 48.0))]
+        width: call_method (ui.lookup s "Math") "max" [(num 320.0), (sub (get (ui.lookup s "flick") "width") (num 48.0))]
         spacing: 18.0
-        ui.Widget "RowLayout"
-          ui.Attached "Layout"
+        RowLayout
+          @attached Layout
             fillWidth: true
           spacing: 10.0
-          ui.Widget "ColumnLayout"
-            ui.Attached "Layout"
+          ColumnLayout
+            @attached Layout
               fillWidth: true
             spacing: 2.0
-            ui.Widget "GLabel"
+            GLabel
               text: "Overview"
-              font.pixelSize: dataValue.get (ui.lookup s "Theme") "large"
-              font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
-            ui.Widget "GLabel"
-              ui.Attached "Layout"
+              font.pixelSize: get (ui.lookup s "Theme") "large"
+              font.weight: get (ui.lookup s "Font") "DemiBold"
+            GLabel
+              @attached Layout
                 fillWidth: true
-              wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
-              elide: dataValue.get (ui.lookup s "Text") "ElideNone"
-              color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-              font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+              wrapMode: get (ui.lookup s "Text") "Wrap"
+              elide: get (ui.lookup s "Text") "ElideNone"
+              color: get (ui.lookup s "Theme") "fgSecondary"
+              font.pixelSize: get (ui.lookup s "Theme") "small"
               text:
                 context = s.ctx
                 scopeObject = s.item
-                locals = dataValue.childScope dataValue.rootScope
-                dataValue.obj_put locals "r" (dataValue.get (dataValue.get (dataValue.get (dataValue.lookup s.ctx s.item locals "ov") "win") "repos") "length")
-                dataValue.obj_put locals "p" (dataValue.get (dataValue.get (dataValue.get (dataValue.lookup s.ctx s.item locals "ov") "win") "plans") "length")
-                dataValue.obj_put locals "t" (dataValue.get (dataValue.get (dataValue.lookup s.ctx s.item locals "ov") "win") "activeTimerCount")
-                mut _q_t45 = dataValue.undefined
-                if dataValue.truthy (dataValue.seq (dataValue.lookup s.ctx s.item locals "r") (dataValue.num 1.0))
-                  _q_t45 = (dataValue.str "y")
-                else
-                  _q_t45 = (dataValue.str "ies")
-                mut _q_t46 = dataValue.undefined
-                if dataValue.truthy (dataValue.seq (dataValue.lookup s.ctx s.item locals "p") (dataValue.num 1.0))
-                  _q_t46 = (dataValue.str "")
-                else
-                  _q_t46 = (dataValue.str "s")
-                mut _q_t47 = dataValue.undefined
-                if dataValue.truthy (dataValue.seq (dataValue.lookup s.ctx s.item locals "t") (dataValue.num 1.0))
-                  _q_t47 = (dataValue.str "")
-                else
-                  _q_t47 = (dataValue.str "s")
-                return (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.lookup s.ctx s.item locals "r") (dataValue.str " repositor")) _q_t45) (dataValue.str "  ·  ")) (dataValue.lookup s.ctx s.item locals "p")) (dataValue.str " plan")) _q_t46) (dataValue.str "  ·  ")) (dataValue.lookup s.ctx s.item locals "t")) (dataValue.str " scheduled timer")) _q_t47)
-                dataValue.undefined
-          ui.Widget "PushButton"
+                locals = childScope rootScope
+                obj_put locals "r" (get (get (get (lookup s.ctx s.item locals "ov") "win") "repos") "length")
+                obj_put locals "p" (get (get (get (lookup s.ctx s.item locals "ov") "win") "plans") "length")
+                obj_put locals "t" (get (get (lookup s.ctx s.item locals "ov") "win") "activeTimerCount")
+                value45 = if truthy (seq (lookup s.ctx s.item locals "r") (num 1.0)) then (str "y") else (str "ies")
+                value46 = if truthy (seq (lookup s.ctx s.item locals "p") (num 1.0)) then (str "") else (str "s")
+                value47 = if truthy (seq (lookup s.ctx s.item locals "t") (num 1.0)) then (str "") else (str "s")
+                return (add (add (add (add (add (add (add (add (add (add (lookup s.ctx s.item locals "r") (str " repositor")) value45) (str "  ·  ")) (lookup s.ctx s.item locals "p")) (str " plan")) value46) (str "  ·  ")) (lookup s.ctx s.item locals "t")) (str " scheduled timer")) value47)
+                undefined
+          PushButton
             text: "Add Repository…"
-            tip: dataValue.call_method (ui.lookup s "Help") "tip" [(dataValue.str "Connect a Hearth Cloud Drive (rclone), local disk, or remote server"), (dataValue.str "newrepo")]
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "ov") "win") "openNewRepo" []))
-          ui.Widget "PushButton"
+            tip: call_method (ui.lookup s "Help") "tip" [(str "Connect a Hearth Cloud Drive (rclone), local disk, or remote server"), (str "newrepo")]
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "ov") "win") "openNewRepo" []))
+          PushButton
             text: "New Plan…"
             primary: true
-            tip: dataValue.call_method (ui.lookup s "Help") "tip" [(dataValue.str "Create a scheduled backup plan"), (dataValue.str "newplan")]
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "ov") "win") "openNewPlan" []))
-        ui.Widget "Rectangle"
-          visible: dataValue.seq (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "ov") "win") "status") "restic_available") (dataValue.bool false)
-          ui.Attached "Layout"
+            tip: call_method (ui.lookup s "Help") "tip" [(str "Create a scheduled backup plan"), (str "newplan")]
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "ov") "win") "openNewPlan" []))
+        Rectangle
+          visible: seq (get (get (get (ui.lookup s "ov") "win") "status") "restic_available") (bool false)
+          @attached Layout
             fillWidth: true
-          implicitHeight: dataValue.add (dataValue.get (ui.lookup s "warnLbl") "implicitHeight") (dataValue.num 20.0)
-          radius: dataValue.get (ui.lookup s "Theme") "radius"
-          color: (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.get (dataValue.get (ui.lookup s "Theme") "danger") "r"), (dataValue.get (dataValue.get (ui.lookup s "Theme") "danger") "g"), (dataValue.get (dataValue.get (ui.lookup s "Theme") "danger") "b"), (dataValue.num 0.14)])
+          implicitHeight: add (get (ui.lookup s "warnLbl") "implicitHeight") (num 20.0)
+          radius: get (ui.lookup s "Theme") "radius"
+          color: (call_method (ui.lookup s "Qt") "rgba" [(get (get (ui.lookup s "Theme") "danger") "r"), (get (get (ui.lookup s "Theme") "danger") "g"), (get (get (ui.lookup s "Theme") "danger") "b"), (num 0.14)])
           ui.bind "color" Rectangle_border_color2 "border"
-          ui.Widget "GLabel"
-            ui.id "warnLbl"
+          GLabel
+            @id warnLbl
             anchors.fill: ui.lookup s "parent"
-            ui.value "margins" (dataValue.num 10.0) "anchors"
-            wrapMode: dataValue.get (ui.lookup s "Text") "WordWrap"
-            elide: dataValue.get (ui.lookup s "Text") "ElideNone"
-            color: dataValue.get (ui.lookup s "Theme") "danger"
+            ui.value "margins" (num 10.0) "anchors"
+            wrapMode: get (ui.lookup s "Text") "WordWrap"
+            elide: get (ui.lookup s "Text") "ElideNone"
+            color: get (ui.lookup s "Theme") "danger"
             text: "restic was not found on PATH. Install restic or configure its path in Settings."
-        ui.Widget "ColumnLayout"
-          visible: dataValue.gt (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "ov") "win") "liveOps") "length") (dataValue.num 0.0)
-          ui.Attached "Layout"
+        ColumnLayout
+          visible: gt (get (get (get (ui.lookup s "ov") "win") "liveOps") "length") (num 0.0)
+          @attached Layout
             fillWidth: true
           spacing: 8.0
-          ui.Widget "GLabel"
+          GLabel
             text: "Running Now"
-            font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-            font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
-            color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-          ui.Widget "Repeater"
-            model: dataValue.get (dataValue.get (ui.lookup s "ov") "win") "liveOps"
+            font.pixelSize: get (ui.lookup s "Theme") "small"
+            font.weight: get (ui.lookup s "Font") "DemiBold"
+            color: get (ui.lookup s "Theme") "fgSecondary"
+          Repeater
+            model: get (get (ui.lookup s "ov") "win") "liveOps"
             ui.delegate "delegate" "Rectangle" buildRectangle_delegate
-        ui.Widget "GridLayout"
-          ui.Attached "Layout"
+        GridLayout
+          @attached Layout
             fillWidth: true
           columns:
-            if dataValue.truthy (dataValue.lt (dataValue.get (ui.lookup s "body") "width") (dataValue.num 620.0))
-              (dataValue.num 2.0)
+            if truthy (lt (get (ui.lookup s "body") "width") (num 620.0))
+              (num 2.0)
             else
-              (dataValue.num 4.0)
+              (num 4.0)
           columnSpacing: 12.0
           rowSpacing: 12.0
-          ui.Widget "Repeater"
+          Repeater
             ui.bind "model" Repeater_value_model
             ui.delegate "delegate" "Rectangle" buildRectangle_delegate2
-        ui.Widget "ColumnLayout"
-          ui.Attached "Layout"
+        ColumnLayout
+          @attached Layout
             fillWidth: true
           spacing: 8.0
-          ui.Widget "RowLayout"
-            ui.Attached "Layout"
+          RowLayout
+            @attached Layout
               fillWidth: true
-            ui.Widget "GLabel"
-              ui.Attached "Layout"
+            GLabel
+              @attached Layout
                 fillWidth: true
               text: "Backup Plans"
-              font.pixelSize: dataValue.get (ui.lookup s "Theme") "title"
-              font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
-            ui.Widget "GButton"
+              font.pixelSize: get (ui.lookup s "Theme") "title"
+              font.weight: get (ui.lookup s "Font") "DemiBold"
+            GButton
               text: "Sync Timers"
               iconName: "view-refresh"
-              tip: dataValue.call_method (ui.lookup s "Help") "tip" [(dataValue.str "Regenerate and enable systemd --user timers"), (dataValue.str "synctimers")]
-              ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "ov") "win") "syncTimers" []))
-          ui.Widget "Rectangle"
-            visible: dataValue.seq (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "ov") "win") "plans") "length") (dataValue.num 0.0)
-            ui.Attached "Layout"
+              tip: call_method (ui.lookup s "Help") "tip" [(str "Regenerate and enable systemd --user timers"), (str "synctimers")]
+              ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "ov") "win") "syncTimers" []))
+          Rectangle
+            visible: seq (get (get (get (ui.lookup s "ov") "win") "plans") "length") (num 0.0)
+            @attached Layout
               fillWidth: true
-            implicitHeight: dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 72.0), (dataValue.add (dataValue.get (ui.lookup s "emptyPlansRow") "implicitHeight") (dataValue.num 28.0))]
-            radius: dataValue.get (ui.lookup s "Theme") "glassRadius"
-            color: dataValue.get (ui.lookup s "Theme") "field"
-            border.color: dataValue.get (ui.lookup s "Theme") "separator"
-            ui.Widget "RowLayout"
-              ui.id "emptyPlansRow"
-              anchors.left: dataValue.get (ui.lookup s "parent") "left"
-              anchors.right: dataValue.get (ui.lookup s "parent") "right"
-              anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
-              ui.value "margins" (dataValue.num 14.0) "anchors"
+            implicitHeight: call_method (ui.lookup s "Math") "max" [(num 72.0), (add (get (ui.lookup s "emptyPlansRow") "implicitHeight") (num 28.0))]
+            radius: get (ui.lookup s "Theme") "glassRadius"
+            color: get (ui.lookup s "Theme") "field"
+            border.color: get (ui.lookup s "Theme") "separator"
+            RowLayout
+              @id emptyPlansRow
+              anchors.left: get (ui.lookup s "parent") "left"
+              anchors.right: get (ui.lookup s "parent") "right"
+              anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+              ui.value "margins" (num 14.0) "anchors"
               spacing: 12.0
-              ui.Widget "GLabel"
-                ui.Attached "Layout"
+              GLabel
+                @attached Layout
                   fillWidth: true
-                wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
-                elide: dataValue.get (ui.lookup s "Text") "ElideNone"
-                color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
+                wrapMode: get (ui.lookup s "Text") "Wrap"
+                elide: get (ui.lookup s "Text") "ElideNone"
+                color: get (ui.lookup s "Theme") "fgSecondary"
                 text: "No backup plans yet. Create a plan to choose folders, exclusions, schedule, and retention."
-              ui.Widget "PushButton"
+              PushButton
                 text: "Create Plan…"
                 primary: true
-                ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "ov") "win") "openNewPlan" []))
-          ui.Widget "Repeater"
-            model: dataValue.get (dataValue.get (ui.lookup s "ov") "win") "plans"
+                ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "ov") "win") "openNewPlan" []))
+          Repeater
+            model: get (get (ui.lookup s "ov") "win") "plans"
             ui.delegate "delegate" "Rectangle" buildRectangle_delegate3
-        ui.Widget "ColumnLayout"
-          ui.Attached "Layout"
+        ColumnLayout
+          @attached Layout
             fillWidth: true
           spacing: 8.0
-          ui.Widget "RowLayout"
-            ui.Attached "Layout"
+          RowLayout
+            @attached Layout
               fillWidth: true
-            ui.Widget "GLabel"
-              ui.Attached "Layout"
+            GLabel
+              @attached Layout
                 fillWidth: true
               text: "Recent Activity"
-              font.pixelSize: dataValue.get (ui.lookup s "Theme") "title"
-              font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
-            ui.Widget "GButton"
+              font.pixelSize: get (ui.lookup s "Theme") "title"
+              font.weight: get (ui.lookup s "Font") "DemiBold"
+            GButton
               text: "View All"
               tip: "Open full operation history"
-              ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "ov") "win") "go" [(dataValue.str "activity")]))
-          ui.Widget "Rectangle"
-            ui.Attached "Layout"
+              ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "ov") "win") "go" [(str "activity")]))
+          Rectangle
+            @attached Layout
               fillWidth: true
-            implicitHeight: dataValue.add (dataValue.get (ui.lookup s "recentCol") "implicitHeight") (dataValue.num 8.0)
-            radius: dataValue.get (ui.lookup s "Theme") "glassRadius"
-            color: dataValue.get (ui.lookup s "Theme") "field"
-            border.color: dataValue.get (ui.lookup s "Theme") "separator"
-            ui.Widget "Column"
-              ui.id "recentCol"
-              anchors.left: dataValue.get (ui.lookup s "parent") "left"
-              anchors.right: dataValue.get (ui.lookup s "parent") "right"
+            implicitHeight: add (get (ui.lookup s "recentCol") "implicitHeight") (num 8.0)
+            radius: get (ui.lookup s "Theme") "glassRadius"
+            color: get (ui.lookup s "Theme") "field"
+            border.color: get (ui.lookup s "Theme") "separator"
+            Column
+              @id recentCol
+              anchors.left: get (ui.lookup s "parent") "left"
+              anchors.right: get (ui.lookup s "parent") "right"
               y: 4.0
-              ui.Widget "GLabel"
-                visible: dataValue.seq (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "ov") "win") "operations") "length") (dataValue.num 0.0)
-                ui.explicit "width"
-                width: dataValue.get (ui.lookup s "parent") "width"
+              GLabel
+                visible: seq (get (get (get (ui.lookup s "ov") "win") "operations") "length") (num 0.0)
+                width: get (ui.lookup s "parent") "width"
                 leftPadding: 14.0
                 rightPadding: 14.0
                 topPadding: 14.0
                 bottomPadding: 14.0
-                wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
-                elide: dataValue.get (ui.lookup s "Text") "ElideNone"
-                horizontalAlignment: dataValue.get (ui.lookup s "Text") "AlignHCenter"
-                verticalAlignment: dataValue.get (ui.lookup s "Text") "AlignVCenter"
-                color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
+                wrapMode: get (ui.lookup s "Text") "Wrap"
+                elide: get (ui.lookup s "Text") "ElideNone"
+                horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
+                verticalAlignment: get (ui.lookup s "Text") "AlignVCenter"
+                color: get (ui.lookup s "Theme") "fgSecondary"
                 text: "No operations recorded yet."
-              ui.Widget "Repeater"
-                model: dataValue.call_method (dataValue.get (dataValue.get (ui.lookup s "ov") "win") "operations") "slice" [(dataValue.num 0.0), (dataValue.num 6.0)]
+              Repeater
+                model: call_method (get (get (ui.lookup s "ov") "win") "operations") "slice" [(num 0.0), (num 6.0)]
                 ui.delegate "delegate" "Item" buildItem_delegate
 
 pub def register -> ()

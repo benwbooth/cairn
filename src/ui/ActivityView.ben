@@ -1,341 +1,326 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import undefined, num, get, call_method, add, gt, sub, truthy
+from ui_values import str, seq, sne, arr, bool, Call, arg, fun
+from ui_values import lt, ge, Value, bor, new_obj, obj_put, object, rootScope
+from ui_values import set, lookup, lnot
 
 
 pub def buildItem_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Item"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.required "index" "int" (dataValue.num 0.0)
-    ui.explicit "width"
-    width: dataValue.get (ui.lookup s "lv") "width"
-    ui.explicit "height"
-    height: dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 50.0), (dataValue.add (dataValue.get (ui.lookup s "actRow") "implicitHeight") (dataValue.num 14.0))]
-    ui.Widget "Rectangle"
-      visible: dataValue.gt (ui.lookup s "index") (dataValue.num 0.0)
+  Item
+    @required modelData: var = (undefined)
+    @required index: int = (num 0.0)
+    width: get (ui.lookup s "lv") "width"
+    height: call_method (ui.lookup s "Math") "max" [(num 50.0), (add (get (ui.lookup s "actRow") "implicitHeight") (num 14.0))]
+    Rectangle
+      visible: gt (ui.lookup s "index") (num 0.0)
       x: 10.0
-      ui.explicit "width"
-      width: dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 20.0)
-      ui.explicit "height"
+      width: sub (get (ui.lookup s "parent") "width") (num 20.0)
       height: 1.0
-      color: dataValue.get (ui.lookup s "Theme") "separator"
-    ui.Widget "Rectangle"
+      color: get (ui.lookup s "Theme") "separator"
+    Rectangle
       anchors.fill: ui.lookup s "parent"
-      ui.value "margins" (dataValue.num 2.0) "anchors"
-      radius: dataValue.get (ui.lookup s "Theme") "radius"
+      ui.value "margins" (num 2.0) "anchors"
+      radius: get (ui.lookup s "Theme") "radius"
       color:
-        if dataValue.truthy (dataValue.get (ui.lookup s "oma") "containsMouse")
-          (dataValue.get (ui.lookup s "Theme") "hover")
+        if truthy (get (ui.lookup s "oma") "containsMouse")
+          (get (ui.lookup s "Theme") "hover")
         else
-          (dataValue.str "transparent")
-    ui.Widget "MouseArea"
-      ui.id "oma"
+          (str "transparent")
+    MouseArea
+      @id oma
       anchors.fill: ui.lookup s "parent"
       hoverEnabled: true
-      cursorShape: dataValue.get (ui.lookup s "Qt") "PointingHandCursor"
-      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "av") "win") "openOpLog" [(ui.lookup s "modelData")]))
-    ui.Widget "RowLayout"
-      ui.id "actRow"
-      anchors.left: dataValue.get (ui.lookup s "parent") "left"
-      anchors.right: dataValue.get (ui.lookup s "parent") "right"
-      anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
-      ui.value "leftMargin" (dataValue.num 12.0) "anchors"
-      ui.value "rightMargin" (dataValue.num 12.0) "anchors"
+      cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
+      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "av") "win") "openOpLog" [(ui.lookup s "modelData")]))
+    RowLayout
+      @id actRow
+      anchors.left: get (ui.lookup s "parent") "left"
+      anchors.right: get (ui.lookup s "parent") "right"
+      anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+      ui.value "leftMargin" (num 12.0) "anchors"
+      ui.value "rightMargin" (num 12.0) "anchors"
       spacing: 10.0
-      ui.Widget "Rectangle"
-        ui.explicit "width"
+      Rectangle
         width: 9.0
-        ui.explicit "height"
         height: 9.0
         radius: 4.5
-        color: dataValue.call_method (ui.lookup s "Theme") "statusColor" [(dataValue.get (ui.lookup s "modelData") "status")]
-      ui.Widget "ColumnLayout"
-        ui.Attached "Layout"
+        color: call_method (ui.lookup s "Theme") "statusColor" [(get (ui.lookup s "modelData") "status")]
+      ColumnLayout
+        @attached Layout
           fillWidth: true
         spacing: 1.0
-        ui.Widget "RowLayout"
-          ui.Attached "Layout"
+        RowLayout
+          @attached Layout
             fillWidth: true
           spacing: 8.0
-          ui.Widget "GLabel"
-            ui.Attached "Layout"
+          GLabel
+            @attached Layout
               fillWidth: true
-            wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
-            elide: dataValue.get (ui.lookup s "Text") "ElideNone"
-            font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
+            wrapMode: get (ui.lookup s "Text") "Wrap"
+            elide: get (ui.lookup s "Text") "ElideNone"
+            font.weight: get (ui.lookup s "Font") "DemiBold"
             text:
-              mut _q_t4 = dataValue.undefined
-              if dataValue.truthy (dataValue.get (ui.lookup s "modelData") "plan_id")
-                _q_t4 = (dataValue.call_method (dataValue.get (ui.lookup s "av") "win") "planName" [(dataValue.get (ui.lookup s "modelData") "plan_id")])
-              else
-                _q_t4 = (dataValue.call_method (dataValue.get (ui.lookup s "av") "win") "repoName" [(dataValue.get (ui.lookup s "modelData") "repo_id")])
-              (dataValue.add (dataValue.add (dataValue.add (dataValue.call_method (dataValue.call_method (dataValue.get (ui.lookup s "modelData") "kind") "charAt" [(dataValue.num 0.0)]) "toUpperCase" []) (dataValue.call_method (dataValue.get (ui.lookup s "modelData") "kind") "slice" [(dataValue.num 1.0)])) (dataValue.str "  ·  ")) _q_t4)
-          ui.Widget "Rectangle"
+              value4 = if truthy (get (ui.lookup s "modelData") "plan_id") then (call_method (get (ui.lookup s "av") "win") "planName" [(get (ui.lookup s "modelData") "plan_id")]) else (call_method (get (ui.lookup s "av") "win") "repoName" [(get (ui.lookup s "modelData") "repo_id")])
+              (add (add (add (call_method (call_method (get (ui.lookup s "modelData") "kind") "charAt" [(num 0.0)]) "toUpperCase" []) (call_method (get (ui.lookup s "modelData") "kind") "slice" [(num 1.0)])) (str "  ·  ")) value4)
+          Rectangle
             implicitHeight: 18.0
-            implicitWidth: dataValue.add (dataValue.get (ui.lookup s "trigLbl") "implicitWidth") (dataValue.num 12.0)
+            implicitWidth: add (get (ui.lookup s "trigLbl") "implicitWidth") (num 12.0)
             radius: 9.0
-            color: dataValue.get (ui.lookup s "Theme") "window"
-            border.color: dataValue.get (ui.lookup s "Theme") "separator"
-            ui.Widget "GLabel"
-              ui.id "trigLbl"
+            color: get (ui.lookup s "Theme") "window"
+            border.color: get (ui.lookup s "Theme") "separator"
+            GLabel
+              @id trigLbl
               anchors.centerIn: ui.lookup s "parent"
-              font.pixelSize: dataValue.get (ui.lookup s "Theme") "caption"
-              color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-              text: dataValue.get (ui.lookup s "modelData") "trigger"
-        ui.Widget "GLabel"
-          ui.Attached "Layout"
+              font.pixelSize: get (ui.lookup s "Theme") "caption"
+              color: get (ui.lookup s "Theme") "fgSecondary"
+              text: get (ui.lookup s "modelData") "trigger"
+        GLabel
+          @attached Layout
             fillWidth: true
-          wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
-          elide: dataValue.get (ui.lookup s "Text") "ElideNone"
-          font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+          wrapMode: get (ui.lookup s "Text") "Wrap"
+          elide: get (ui.lookup s "Text") "ElideNone"
+          font.pixelSize: get (ui.lookup s "Theme") "small"
           color:
-            if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "modelData") "status") (dataValue.str "error"))
-              (dataValue.get (ui.lookup s "Theme") "danger")
+            if truthy (seq (get (ui.lookup s "modelData") "status") (str "error"))
+              (get (ui.lookup s "Theme") "danger")
             else
-              (dataValue.get (ui.lookup s "Theme") "fgSecondary")
+              (get (ui.lookup s "Theme") "fgSecondary")
           text:
-            mut _q_t7 = dataValue.undefined
-            if dataValue.truthy (dataValue.get (ui.lookup s "modelData") "error_message")
-              _q_t7 = (dataValue.get (ui.lookup s "modelData") "error_message")
+            mut value7 = undefined
+            if truthy (get (ui.lookup s "modelData") "error_message")
+              value7 = (get (ui.lookup s "modelData") "error_message")
             else
-              mut _q_t8 = dataValue.undefined
-              if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "modelData") "kind") (dataValue.str "backup"))
-                mut _q_t9 = dataValue.undefined
-                if dataValue.truthy (dataValue.get (ui.lookup s "modelData") "snapshot_id")
-                  _q_t9 = (dataValue.add (dataValue.str "  ·  ") (dataValue.call_method (dataValue.get (ui.lookup s "modelData") "snapshot_id") "slice" [(dataValue.num 0.0), (dataValue.num 8.0)]))
-                else
-                  _q_t9 = (dataValue.str "")
-                _q_t8 = (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.get (ui.lookup s "modelData") "files_new") (dataValue.str " new, ")) (dataValue.get (ui.lookup s "modelData") "files_changed")) (dataValue.str " changed  ·  +")) (dataValue.call_method (ui.lookup s "Theme") "fmtBytes" [(dataValue.get (ui.lookup s "modelData") "bytes_added")])) _q_t9)
+              mut value8 = undefined
+              if truthy (seq (get (ui.lookup s "modelData") "kind") (str "backup"))
+                value9 = if truthy (get (ui.lookup s "modelData") "snapshot_id") then (add (str "  ·  ") (call_method (get (ui.lookup s "modelData") "snapshot_id") "slice" [(num 0.0), (num 8.0)])) else (str "")
+                value8 = (add (add (add (add (add (get (ui.lookup s "modelData") "files_new") (str " new, ")) (get (ui.lookup s "modelData") "files_changed")) (str " changed  ·  +")) (call_method (ui.lookup s "Theme") "fmtBytes" [(get (ui.lookup s "modelData") "bytes_added")])) value9)
               else
-                mut _q_t10 = dataValue.undefined
-                if dataValue.truthy (dataValue.get (ui.lookup s "modelData") "snapshot_id")
-                  _q_t10 = (dataValue.add (dataValue.str "Snapshot ") (dataValue.call_method (dataValue.get (ui.lookup s "modelData") "snapshot_id") "slice" [(dataValue.num 0.0), (dataValue.num 8.0)]))
-                else
-                  _q_t10 = (dataValue.add (dataValue.add (dataValue.str "Completed (") (dataValue.get (ui.lookup s "modelData") "status")) (dataValue.str ")"))
-                _q_t8 = _q_t10
-              _q_t7 = _q_t8
-            _q_t7
-      ui.Widget "GLabel"
-        font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-        color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-        text: dataValue.call_method (ui.lookup s "Theme") "fmtDuration" [(dataValue.get (ui.lookup s "modelData") "started_at"), (dataValue.get (ui.lookup s "modelData") "finished_at")]
-      ui.Widget "GLabel"
-        font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-        color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-        text: dataValue.call_method (ui.lookup s "Theme") "fmtDateTime" [(dataValue.get (ui.lookup s "modelData") "started_at")]
-      ui.Widget "GButton"
-        visible: dataValue.sne (dataValue.get (ui.lookup s "modelData") "status") (dataValue.str "running")
+                value10 = if truthy (get (ui.lookup s "modelData") "snapshot_id") then (add (str "Snapshot ") (call_method (get (ui.lookup s "modelData") "snapshot_id") "slice" [(num 0.0), (num 8.0)])) else (add (add (str "Completed (") (get (ui.lookup s "modelData") "status")) (str ")"))
+                value8 = value10
+              value7 = value8
+            value7
+      GLabel
+        font.pixelSize: get (ui.lookup s "Theme") "small"
+        color: get (ui.lookup s "Theme") "fgSecondary"
+        text: call_method (ui.lookup s "Theme") "fmtDuration" [(get (ui.lookup s "modelData") "started_at"), (get (ui.lookup s "modelData") "finished_at")]
+      GLabel
+        font.pixelSize: get (ui.lookup s "Theme") "small"
+        color: get (ui.lookup s "Theme") "fgSecondary"
+        text: call_method (ui.lookup s "Theme") "fmtDateTime" [(get (ui.lookup s "modelData") "started_at")]
+      GButton
+        visible: sne (get (ui.lookup s "modelData") "status") (str "running")
         iconName: "window-close|edit-delete"
         iconSize: 13.0
         tip: "Dismiss this entry from history"
-        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "av") "win") "deleteOperation" [(dataValue.get (ui.lookup s "modelData") "id")]))
+        ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "av") "win") "deleteOperation" [(get (ui.lookup s "modelData") "id")]))
 
-def matches field:ui.Value expected:String -> bool = dataValue.truthy (dataValue.seq field (dataValue.str expected))
-def selected index:ui.Value expected:f64 -> bool = dataValue.truthy (dataValue.seq index (dataValue.num expected))
+def matches field:ui.Value expected:String -> bool = truthy (seq field (str expected))
+def selected index:ui.Value expected:f64 -> bool = truthy (seq index (num expected))
 
 def operationList window:ui.Value -> ui.Value
-  operations = dataValue.get window "operations"
-  if dataValue.truthy operations then operations else dataValue.arr []
+  operations = get window "operations"
+  if truthy operations then operations else arr []
 
 pub def build_ActivityView buildRequest:ui_core.BuildReq -> i64
   ui.mount "ActivityView" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "av"
-    ui.property "win" "var" (dataValue.undefined)
-    ui.property "filterIdx" "int" (dataValue.num 0.0)
-    ui.readonly "hasErrors" "bool" (dataValue.bool false)
-    ui.readonly "compactHeader" "bool" (dataValue.bool false)
-    ui.readonly "filtered" "var" (dataValue.undefined)
+  Item
+    @id av
+    @property win: var = (undefined)
+    @property filterIdx: int = (num 0.0)
+    @readonly hasErrors: bool = (bool false)
+    @readonly compactHeader: bool = (bool false)
+    @readonly filtered: var = (undefined)
     filterIdx: 0.0
     hasErrors:
-      window = dataValue.get (ui.lookup s "av") "win"
-      hasIssue = fn (call:dataValue.Call) -> ui.Value
-        status = dataValue.get (dataValue.arg call.args 0) "status"
-        dataValue.bool (matches status "error" or matches status "warning" or matches status "cancelled")
-      dataValue.call_method (operationList window) "some" [dataValue.fun "" hasIssue]
+      window = get (ui.lookup s "av") "win"
+      hasIssue = fn (call:Call) -> ui.Value
+        status = get (arg call.args 0) "status"
+        bool (matches status "error" or matches status "warning" or matches status "cancelled")
+      call_method (operationList window) "some" [fun "" hasIssue]
     compactHeader:
-      minimum = if dataValue.truthy (ui.lookup s "hasErrors") then 960.0 else 820.0
-      dataValue.lt (dataValue.get (ui.lookup s "av") "width") (dataValue.num minimum)
+      minimum = if truthy (ui.lookup s "hasErrors") then 960.0 else 820.0
+      lt (get (ui.lookup s "av") "width") (num minimum)
     filtered:
-      query = dataValue.call_method (dataValue.call_method (dataValue.get (ui.lookup s "searchBox") "text") "trim" []) "toLowerCase" []
+      query = call_method (call_method (get (ui.lookup s "searchBox") "text") "trim" []) "toLowerCase" []
       filterIndex = ui.lookup s "filterIdx"
-      accepts = fn (call:dataValue.Call) -> ui.Value
-        op = dataValue.arg call.args 0
-        kind = dataValue.get op "kind"
-        status = dataValue.get op "status"
+      accepts = fn (call:Call) -> ui.Value
+        op = arg call.args 0
+        kind = get op "kind"
+        status = get op "status"
         if selected filterIndex 1.0 and not (matches kind "backup")
-          return dataValue.bool false
+          return bool false
         if selected filterIndex 2.0 and not (matches kind "restore")
-          return dataValue.bool false
+          return bool false
         if selected filterIndex 3.0
-          maintenance = dataValue.arr [dataValue.str "forget", dataValue.str "prune", dataValue.str "check", dataValue.str "unlock", dataValue.str "init", dataValue.str "custom"]
-          if dataValue.truthy (dataValue.lt (dataValue.call_method maintenance "indexOf" [kind]) (dataValue.num 0.0))
-            return dataValue.bool false
+          maintenance = arr [str "forget", str "prune", str "check", str "unlock", str "init", str "custom"]
+          if truthy (lt (call_method maintenance "indexOf" [kind]) (num 0.0))
+            return bool false
         if selected filterIndex 4.0 and not (matches status "error" or matches status "warning")
-          return dataValue.bool false
-        if not (dataValue.truthy query)
-          return dataValue.bool true
-        mut text = dataValue.add kind (dataValue.str " ")
-        text = dataValue.add text status
+          return bool false
+        if not (truthy query)
+          return bool true
+        mut text = add kind (str " ")
+        text = add text status
         for key in ["repo_id", "plan_id", "error_message", "snapshot_id"]
-          field = dataValue.get op key
-          text = dataValue.add text (dataValue.str " ")
-          if key == "repo_id" or dataValue.truthy field
-            text = dataValue.add text field
-        lower = dataValue.call_method text "toLowerCase" []
-        dataValue.ge (dataValue.call_method lower "indexOf" [query]) (dataValue.num 0.0)
-      dataValue.call_method (operationList (ui.lookup s "win")) "filter" [dataValue.fun "" accepts]
-    ui.Widget "ColumnLayout"
+          field = get op key
+          text = add text (str " ")
+          if key == "repo_id" or truthy field
+            text = add text field
+        lower = call_method text "toLowerCase" []
+        ge (call_method lower "indexOf" [query]) (num 0.0)
+      call_method (operationList (ui.lookup s "win")) "filter" [fun "" accepts]
+    ColumnLayout
       anchors.fill: ui.lookup s "parent"
-      ui.value "margins" (dataValue.num 24.0) "anchors"
-      ui.value "topMargin" (dataValue.num 18.0) "anchors"
+      ui.value "margins" (num 24.0) "anchors"
+      ui.value "topMargin" (num 18.0) "anchors"
       spacing: 14.0
-      ui.Widget "GridLayout"
-        ui.Attached "Layout"
+      GridLayout
+        @attached Layout
           fillWidth: true
         columns:
-          if dataValue.truthy (dataValue.get (ui.lookup s "av") "compactHeader")
-            (dataValue.num 1.0)
+          if truthy (get (ui.lookup s "av") "compactHeader")
+            (num 1.0)
           else
-            (dataValue.num 2.0)
+            (num 2.0)
         columnSpacing: 10.0
         rowSpacing: 8.0
-        ui.Widget "RowLayout"
-          ui.Attached "Layout"
+        RowLayout
+          @attached Layout
             fillWidth: true
           spacing: 10.0
-          ui.Widget "GLabel"
-            ui.Attached "Layout"
+          GLabel
+            @attached Layout
               fillWidth: true
-            ui.Attached "Layout"
+            @attached Layout
               minimumWidth: ui.lookup s "implicitWidth"
-            elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+            elide: get (ui.lookup s "Text") "ElideNone"
             text: "Activity"
-            font.pixelSize: dataValue.get (ui.lookup s "Theme") "large"
-            font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
-          ui.Widget "GField"
-            ui.id "searchBox"
-            ui.Attached "Layout"
-              fillWidth: dataValue.get (ui.lookup s "av") "compactHeader"
-            ui.Attached "Layout"
+            font.pixelSize: get (ui.lookup s "Theme") "large"
+            font.weight: get (ui.lookup s "Font") "DemiBold"
+          GField
+            @id searchBox
+            @attached Layout
+              fillWidth: get (ui.lookup s "av") "compactHeader"
+            @attached Layout
               minimumWidth: 120.0
-            ui.Attached "Layout"
+            @attached Layout
               maximumWidth:
-                if dataValue.truthy (dataValue.get (ui.lookup s "av") "compactHeader")
-                  (dataValue.num 340.0)
+                if truthy (get (ui.lookup s "av") "compactHeader")
+                  (num 340.0)
                 else
-                  (dataValue.num 200.0)
+                  (num 200.0)
             implicitWidth: 200.0
             placeholderText: "Filter history…"
-          ui.Widget "PushButton"
+          PushButton
             visible:
-              value = (dataValue.get (ui.lookup s "av") "compactHeader")
-              if dataValue.truthy value
-                (dataValue.get (ui.lookup s "av") "hasErrors")
+              value = (get (ui.lookup s "av") "compactHeader")
+              if truthy value
+                (get (ui.lookup s "av") "hasErrors")
               else
                 value
             text: "Clear Errors"
             tip: "Remove all failed, warning, and cancelled entries from activity history"
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "av") "win") "clearErrors" []))
-          ui.Widget "GButton"
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "av") "win") "clearErrors" []))
+          GButton
             visible:
-              value = (dataValue.get (ui.lookup s "av") "compactHeader")
-              if dataValue.truthy value
-                (dataValue.gt (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "av") "win") "operations") "length") (dataValue.num 0.0))
+              value = (get (ui.lookup s "av") "compactHeader")
+              if truthy value
+                (gt (get (get (get (ui.lookup s "av") "win") "operations") "length") (num 0.0))
               else
                 value
             iconName: "edit-clear-history|edit-delete|user-trash"
             tip: "Clear all finished activity history"
             ui.action "clicked" fn (s:ui.Scope) -> ui.Value
-              _ = (dataValue.call_method (dataValue.get (ui.lookup s "av") "win") "confirmSheet" [(dataValue.str "Clear activity history?"), (dataValue.str "Removes all completed and failed operation logs from Cairn's history. Your backups and snapshots are untouched."), (dataValue.str "Clear History"), (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.call_method (dataValue.get (ui.lookup s "av") "win") "clearHistory" [])))])
-              dataValue.undefined
-        ui.Widget "RowLayout"
-          ui.Attached "Layout"
+              call_method (get (ui.lookup s "av") "win") "confirmSheet" [(str "Clear activity history?"), (str "Removes all completed and failed operation logs from Cairn's history. Your backups and snapshots are untouched."), (str "Clear History"), (fun "" (fn (invocation:Call) -> Value = (call_method (get (ui.lookup s "av") "win") "clearHistory" [])))]
+              undefined
+        RowLayout
+          @attached Layout
             fillWidth: false
-          ui.Attached "Layout"
+          @attached Layout
             alignment:
-              if dataValue.truthy (dataValue.get (ui.lookup s "av") "compactHeader")
-                (dataValue.get (ui.lookup s "Qt") "AlignLeft")
+              if truthy (get (ui.lookup s "av") "compactHeader")
+                (get (ui.lookup s "Qt") "AlignLeft")
               else
-                (dataValue.bor (dataValue.get (ui.lookup s "Qt") "AlignRight") (dataValue.get (ui.lookup s "Qt") "AlignVCenter"))
+                (bor (get (ui.lookup s "Qt") "AlignRight") (get (ui.lookup s "Qt") "AlignVCenter"))
           spacing: 10.0
-          ui.Widget "Segmented"
-            current: dataValue.get (ui.lookup s "av") "filterIdx"
+          Segmented
+            current: get (ui.lookup s "av") "filterIdx"
             model:
-              _q_t38 = dataValue.new_obj
-              dataValue.obj_put _q_t38 "text" (dataValue.str "All")
-              dataValue.obj_put _q_t38 "tip" (dataValue.str "Every operation")
-              _q_t39 = dataValue.new_obj
-              dataValue.obj_put _q_t39 "text" (dataValue.str "Backups")
-              dataValue.obj_put _q_t39 "tip" (dataValue.str "Backup plan runs")
-              _q_t40 = dataValue.new_obj
-              dataValue.obj_put _q_t40 "text" (dataValue.str "Restores")
-              dataValue.obj_put _q_t40 "tip" (dataValue.str "File restores")
-              _q_t41 = dataValue.new_obj
-              dataValue.obj_put _q_t41 "text" (dataValue.str "Maintenance")
-              dataValue.obj_put _q_t41 "tip" (dataValue.str "Forget, prune, check, unlock, console")
-              _q_t42 = dataValue.new_obj
-              dataValue.obj_put _q_t42 "text" (dataValue.str "Issues")
-              dataValue.obj_put _q_t42 "tip" (dataValue.str "Errors and warnings")
-              (dataValue.arr [(dataValue.object _q_t38), (dataValue.object _q_t39), (dataValue.object _q_t40), (dataValue.object _q_t41), (dataValue.object _q_t42)])
+              value38 = new_obj
+              obj_put value38 "text" (str "All")
+              obj_put value38 "tip" (str "Every operation")
+              value39 = new_obj
+              obj_put value39 "text" (str "Backups")
+              obj_put value39 "tip" (str "Backup plan runs")
+              value40 = new_obj
+              obj_put value40 "text" (str "Restores")
+              obj_put value40 "tip" (str "File restores")
+              value41 = new_obj
+              obj_put value41 "text" (str "Maintenance")
+              obj_put value41 "tip" (str "Forget, prune, check, unlock, console")
+              value42 = new_obj
+              obj_put value42 "text" (str "Issues")
+              obj_put value42 "tip" (str "Errors and warnings")
+              (arr [(object value38), (object value39), (object value40), (object value41), (object value42)])
             ui.on "picked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-              locals = dataValue.rootScope
-              dataValue.obj_put locals "i" (dataValue.arg arguments 0)
-              (dataValue.set (dataValue.lookup context scopeObject locals "av") "filterIdx" (dataValue.lookup context scopeObject locals "i"))
-          ui.Widget "PushButton"
+              locals = rootScope
+              obj_put locals "i" (arg arguments 0)
+              (set (lookup context scopeObject locals "av") "filterIdx" (lookup context scopeObject locals "i"))
+          PushButton
             visible:
-              value = (dataValue.lnot (dataValue.get (ui.lookup s "av") "compactHeader"))
-              if dataValue.truthy value
-                (dataValue.get (ui.lookup s "av") "hasErrors")
+              value = (lnot (get (ui.lookup s "av") "compactHeader"))
+              if truthy value
+                (get (ui.lookup s "av") "hasErrors")
               else
                 value
             text: "Clear Errors"
             tip: "Remove all failed, warning, and cancelled entries from activity history"
-            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (ui.lookup s "av") "win") "clearErrors" []))
-          ui.Widget "GButton"
+            ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (get (ui.lookup s "av") "win") "clearErrors" []))
+          GButton
             visible:
-              value = (dataValue.lnot (dataValue.get (ui.lookup s "av") "compactHeader"))
-              if dataValue.truthy value
-                (dataValue.gt (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "av") "win") "operations") "length") (dataValue.num 0.0))
+              value = (lnot (get (ui.lookup s "av") "compactHeader"))
+              if truthy value
+                (gt (get (get (get (ui.lookup s "av") "win") "operations") "length") (num 0.0))
               else
                 value
             iconName: "edit-clear-history|edit-delete|user-trash"
             tip: "Clear all finished activity history"
             ui.action "clicked" fn (s:ui.Scope) -> ui.Value
-              _ = (dataValue.call_method (dataValue.get (ui.lookup s "av") "win") "confirmSheet" [(dataValue.str "Clear activity history?"), (dataValue.str "Removes all completed and failed operation logs from Cairn's history. Your backups and snapshots are untouched."), (dataValue.str "Clear History"), (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.call_method (dataValue.get (ui.lookup s "av") "win") "clearHistory" [])))])
-              dataValue.undefined
-      ui.Widget "Rectangle"
-        ui.Attached "Layout"
+              call_method (get (ui.lookup s "av") "win") "confirmSheet" [(str "Clear activity history?"), (str "Removes all completed and failed operation logs from Cairn's history. Your backups and snapshots are untouched."), (str "Clear History"), (fun "" (fn (invocation:Call) -> Value = (call_method (get (ui.lookup s "av") "win") "clearHistory" [])))]
+              undefined
+      Rectangle
+        @attached Layout
           fillWidth: true
-        ui.Attached "Layout"
+        @attached Layout
           fillHeight: true
-        radius: dataValue.get (ui.lookup s "Theme") "glassRadius"
-        color: dataValue.get (ui.lookup s "Theme") "field"
-        border.color: dataValue.get (ui.lookup s "Theme") "separator"
+        radius: get (ui.lookup s "Theme") "glassRadius"
+        color: get (ui.lookup s "Theme") "field"
+        border.color: get (ui.lookup s "Theme") "separator"
         clip: true
-        ui.Widget "GLabel"
+        GLabel
           anchors.centerIn: ui.lookup s "parent"
-          visible: dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "av") "filtered") "length") (dataValue.num 0.0)
-          color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
+          visible: seq (get (get (ui.lookup s "av") "filtered") "length") (num 0.0)
+          color: get (ui.lookup s "Theme") "fgSecondary"
           text: "No matching operations."
-        ui.Widget "ListView"
-          ui.id "lv"
+        ListView
+          @id lv
           anchors.fill: ui.lookup s "parent"
-          ui.value "margins" (dataValue.num 4.0) "anchors"
-          model: dataValue.get (ui.lookup s "av") "filtered"
+          ui.value "margins" (num 4.0) "anchors"
+          model: get (ui.lookup s "av") "filtered"
           clip: true
-          boundsBehavior: dataValue.get (ui.lookup s "Flickable") "StopAtBounds"
-          ui.Attached "ScrollBar"
+          boundsBehavior: get (ui.lookup s "Flickable") "StopAtBounds"
+          @attached ScrollBar
             ui.reference "vertical" 15
           ui.delegate "delegate" "Item" buildItem_delegate
           ui.leaf "GScrollBar"
-          ui.Widget "KineticWheel"
+          KineticWheel
             flickable: ui.lookup s "lv"
 
 pub def register -> ()

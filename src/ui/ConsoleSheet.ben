@@ -1,240 +1,233 @@
+from ui_values import orDefault
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, obj_put, arg, assign, lookup, bool, str
+from ui_values import num, set, invoke, call_method, undefined, truthy, sne, get
+from ui_values import lnot, add, new_obj, Call, childScope, object, fun, sub
+from ui_values import mul, arr, seq, nullValue
 
 
-pub def openFor context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "r" (dataValue.arg arguments 0)
-  _ = (dataValue.assign context scopeObject locals "repo" (dataValue.lookup context scopeObject locals "r"))
-  _ = (dataValue.assign context scopeObject locals "running" (dataValue.bool false))
-  _ = (dataValue.assign context scopeObject locals "outputText" (dataValue.str ""))
-  _ = (dataValue.assign context scopeObject locals "exitCode" (dataValue.num 0.0))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "cmdField") "text" (dataValue.str "snapshots"))
-  _ = (dataValue.invoke context scopeObject locals "open" [])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "cmdField") "forceActiveFocus" [])
-  dataValue.undefined
+pub def openFor context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "r" (arg arguments 0)
+  assign context scopeObject locals "repo" (lookup context scopeObject locals "r")
+  assign context scopeObject locals "running" (bool false)
+  assign context scopeObject locals "outputText" (str "")
+  assign context scopeObject locals "exitCode" (num 0.0)
+  set (lookup context scopeObject locals "cmdField") "text" (str "snapshots")
+  invoke context scopeObject locals "open" []
+  call_method (lookup context scopeObject locals "cmdField") "forceActiveFocus" []
+  undefined
 
-pub def runCommand context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "text" (dataValue.arg arguments 0)
-  mut _q_t0 = dataValue.undefined
-  if dataValue.truthy (dataValue.sne (dataValue.lookup context scopeObject locals "text") dataValue.undefined)
-    _q_t0 = (dataValue.lookup context scopeObject locals "text")
-  else
-    _q_t0 = (dataValue.get (dataValue.lookup context scopeObject locals "cmdField") "text")
-  dataValue.obj_put locals "c" (dataValue.call_method _q_t0 "trim" [])
-  mut _q_t1 = (dataValue.lnot (dataValue.lookup context scopeObject locals "c"))
-  if not (dataValue.truthy _q_t1)
-    _q_t1 = (dataValue.lnot (dataValue.lookup context scopeObject locals "repo"))
-  if dataValue.truthy _q_t1
-    return dataValue.undefined
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "cmdField") "text" (dataValue.lookup context scopeObject locals "c"))
-  _ = (dataValue.assign context scopeObject locals "running" (dataValue.bool true))
-  _ = (dataValue.assign context scopeObject locals "outputText" (dataValue.add (dataValue.add (dataValue.str "Running `restic ") (dataValue.lookup context scopeObject locals "c")) (dataValue.str "`…")))
-  _q_t2 = dataValue.new_obj
-  dataValue.obj_put _q_t2 "repo_id" (dataValue.get (dataValue.lookup context scopeObject locals "repo") "id")
-  dataValue.obj_put _q_t2 "command" (dataValue.lookup context scopeObject locals "c")
-  callback1 = fn (inputs1:dataValue.Call) -> dataValue.Value
-    callbackScope1 = dataValue.childScope locals
-    dataValue.obj_put callbackScope1 "r" (dataValue.arg inputs1.args 0)
-    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope1 "sh") "running" (dataValue.bool false))
-    mut _q_t3 = (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "r") "code")
-    if not (dataValue.truthy _q_t3)
-      _q_t3 = (dataValue.num 0.0)
-    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope1 "sh") "exitCode" _q_t3)
-    mut _q_t4 = (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "r") "output")
-    if not (dataValue.truthy _q_t4)
-      _q_t4 = (dataValue.str "(no output)")
-    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope1 "sh") "outputText" _q_t4)
-    dataValue.undefined
-  callback2Part2 = fn (inputs2:dataValue.Call) -> dataValue.Value
-    callbackScope2 = dataValue.childScope locals
-    dataValue.obj_put callbackScope2 "err" (dataValue.arg inputs2.args 0)
-    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope2 "sh") "running" (dataValue.bool false))
-    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope2 "sh") "exitCode" (dataValue.num 1.0))
-    _ = (dataValue.set (dataValue.lookup context scopeObject callbackScope2 "sh") "outputText" (dataValue.add (dataValue.str "Error: ") (dataValue.lookup context scopeObject callbackScope2 "err")))
-    dataValue.undefined
-  _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "sh") "win") "api" [(dataValue.str "raw_command"), (dataValue.object _q_t2), (dataValue.fun "" callback1), (dataValue.fun "" callback2Part2)])
-  dataValue.undefined
+pub def runCommand context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "text" (arg arguments 0)
+  value0 = if truthy (sne (lookup context scopeObject locals "text") undefined) then (lookup context scopeObject locals "text") else (get (lookup context scopeObject locals "cmdField") "text")
+  obj_put locals "c" (call_method value0 "trim" [])
+  mut value1 = (lnot (lookup context scopeObject locals "c"))
+  if not (truthy value1)
+    value1 = (lnot (lookup context scopeObject locals "repo"))
+  if truthy value1
+    return undefined
+  set (lookup context scopeObject locals "cmdField") "text" (lookup context scopeObject locals "c")
+  assign context scopeObject locals "running" (bool true)
+  assign context scopeObject locals "outputText" (add (add (str "Running `restic ") (lookup context scopeObject locals "c")) (str "`…"))
+  value2 = new_obj
+  obj_put value2 "repo_id" (get (lookup context scopeObject locals "repo") "id")
+  obj_put value2 "command" (lookup context scopeObject locals "c")
+  callback1 = fn (inputs1:Call) -> Value
+    callbackScope1 = childScope locals
+    obj_put callbackScope1 "r" (arg inputs1.args 0)
+    set (lookup context scopeObject callbackScope1 "sh") "running" (bool false)
+    value3 = orDefault (get (lookup context scopeObject callbackScope1 "r") "code") (num 0.0)
+    set (lookup context scopeObject callbackScope1 "sh") "exitCode" value3
+    value4 = orDefault (get (lookup context scopeObject callbackScope1 "r") "output") (str "(no output)")
+    set (lookup context scopeObject callbackScope1 "sh") "outputText" value4
+    undefined
+  callback2Part2 = fn (inputs2:Call) -> Value
+    callbackScope2 = childScope locals
+    obj_put callbackScope2 "err" (arg inputs2.args 0)
+    set (lookup context scopeObject callbackScope2 "sh") "running" (bool false)
+    set (lookup context scopeObject callbackScope2 "sh") "exitCode" (num 1.0)
+    set (lookup context scopeObject callbackScope2 "sh") "outputText" (add (str "Error: ") (lookup context scopeObject callbackScope2 "err"))
+    undefined
+  call_method (get (lookup context scopeObject locals "sh") "win") "api" [(str "raw_command"), (object value2), (fun "" callback1), (fun "" callback2Part2)]
+  undefined
 
-pub def runSuggestedCommand context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "sh") "runCmd" [(dataValue.lookup context scopeObject locals "modelData")])
-  dataValue.undefined
+pub def runSuggestedCommand context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  call_method (lookup context scopeObject locals "sh") "runCmd" [(lookup context scopeObject locals "modelData")]
+  undefined
 
 pub def buildPresetButton buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest presetButton
 
 def presetButton -> ui.Entry
-  ui.Widget "PushButton"
-    ui.required "modelData" "string" (dataValue.str "")
-    ui.bind "text" (fn (ctx:i64, item:i64) -> dataValue.Value = dataValue.lookup ctx item dataValue.rootScope "modelData")
-    ui.bind "enabled" (fn (ctx:i64, item:i64) -> dataValue.Value = dataValue.lnot (dataValue.get (dataValue.lookup ctx item dataValue.rootScope "sh") "running"))
+  PushButton
+    @required modelData: string = (str "")
+    ui.bind "text" (fn (ctx:i64, item:i64) -> Value = lookup ctx item rootScope "modelData")
+    ui.bind "enabled" (fn (ctx:i64, item:i64) -> Value = lnot (get (lookup ctx item rootScope "sh") "running"))
     ui.on "clicked" runSuggestedCommand
 
-def consoleTitle context:i64 scopeObject:i64 -> dataValue.Value
+def consoleTitle context:i64 scopeObject:i64 -> Value
   repo = ui_core.lookup context scopeObject "repo"
-  name = if dataValue.truthy repo then dataValue.get repo "name" else dataValue.str ""
-  dataValue.add (dataValue.str "Restic Console — ") name
+  name = if truthy repo then get repo "name" else str ""
+  add (str "Restic Console — ") name
 
-def consoleWidth context:i64 scopeObject:i64 -> dataValue.Value
+def consoleWidth context:i64 scopeObject:i64 -> Value
   parent = ui_core.lookup context scopeObject "parent"
-  available = if dataValue.truthy parent then dataValue.sub (dataValue.get parent "width") (dataValue.num 40.0) else dataValue.num 720.0
-  scale = dataValue.get (ui_core.lookup context scopeObject "Theme") "pt"
+  available = if truthy parent then sub (get parent "width") (num 40.0) else num 720.0
+  scale = get (ui_core.lookup context scopeObject "Theme") "pt"
   math = ui_core.lookup context scopeObject "Math"
-  preferred = dataValue.call_method math "round" [dataValue.mul (dataValue.num 680.0) scale]
-  dataValue.call_method math "min" [available, preferred]
+  preferred = call_method math "round" [mul (num 680.0) scale]
+  call_method math "min" [available, preferred]
 
-def repositoryDescription context:i64 scopeObject:i64 -> dataValue.Value
+def repositoryDescription context:i64 scopeObject:i64 -> Value
   repo = ui_core.lookup context scopeObject "repo"
-  if not (dataValue.truthy repo)
-    return dataValue.str ""
-  prefix = dataValue.add (dataValue.str "Repository: ") (dataValue.get repo "uri")
-  dataValue.add prefix (dataValue.str "  (credentials loaded automatically)")
+  if not (truthy repo)
+    return str ""
+  prefix = add (str "Repository: ") (get repo "uri")
+  add prefix (str "  (credentials loaded automatically)")
 
-pub def presetCommands context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  (dataValue.arr [(dataValue.str "snapshots"), (dataValue.str "stats"), (dataValue.str "check"), (dataValue.str "list locks"), (dataValue.str "key list"), (dataValue.str "cat config")])
+pub def presetCommands context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  (arr [(str "snapshots"), (str "stats"), (str "check"), (str "list locks"), (str "key list"), (str "cat config")])
 
-pub def runInput context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "sh") "runCmd" [])
-  dataValue.undefined
+pub def runInput context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  call_method (lookup context scopeObject locals "sh") "runCmd" []
+  undefined
 
-def runButtonText context:i64 scopeObject:i64 -> dataValue.Value
+def runButtonText context:i64 scopeObject:i64 -> Value
   sheet = ui_core.lookup context scopeObject "sh"
-  if dataValue.truthy (dataValue.get sheet "running") then dataValue.str "Running…" else dataValue.str "Run"
+  if truthy (get sheet "running") then str "Running…" else str "Run"
 
-def outputColor context:i64 scopeObject:i64 -> dataValue.Value
+def outputColor context:i64 scopeObject:i64 -> Value
   sheet = ui_core.lookup context scopeObject "sh"
-  success = dataValue.seq (dataValue.get sheet "exitCode") (dataValue.num 0.0)
-  dataValue.get (ui_core.lookup context scopeObject "Theme") (if dataValue.truthy success then "fg" else "danger")
+  success = seq (get sheet "exitCode") (num 0.0)
+  get (ui_core.lookup context scopeObject "Theme") (if truthy success then "fg" else "danger")
 
-def consoleOutput context:i64 scopeObject:i64 -> dataValue.Value
-  output = dataValue.get (ui_core.lookup context scopeObject "sh") "outputText"
-  if dataValue.truthy output
+def consoleOutput context:i64 scopeObject:i64 -> Value
+  output = get (ui_core.lookup context scopeObject "sh") "outputText"
+  if truthy output
     return output
-  dataValue.str "Pick a preset command above or type any restic arguments and press Run."
+  str "Pick a preset command above or type any restic arguments and press Run."
 
-pub def copyOutput context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  _ = (dataValue.call_method (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "sh") "win") "cn") "copyText" [(dataValue.get (dataValue.lookup context scopeObject locals "sh") "outputText")])
-  _ = (dataValue.call_method (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "sh") "win") "toast") "show" [(dataValue.str "Copied console output")])
-  dataValue.undefined
+pub def copyOutput context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  call_method (get (get (lookup context scopeObject locals "sh") "win") "cn") "copyText" [(get (lookup context scopeObject locals "sh") "outputText")]
+  call_method (get (get (lookup context scopeObject locals "sh") "win") "toast") "show" [(str "Copied console output")]
+  undefined
 
-pub def closeConsole context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "sh") "close" [])
-  dataValue.undefined
+pub def closeConsole context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  call_method (lookup context scopeObject locals "sh") "close" []
+  undefined
 
 pub def build_ConsoleSheet buildRequest:ui_core.BuildReq -> i64
   ui.mount "ConsoleSheet" buildRequest consoleSheet
 
 def consoleSheet -> ui.Entry
-  ui.Widget "Sheet"
-    ui.id "sh"
-    ui.property "win" "var" (dataValue.undefined)
-    ui.property "repo" "var" (dataValue.undefined)
-    ui.property "running" "bool" (dataValue.bool false)
-    ui.property "outputText" "string" (dataValue.str "")
-    ui.property "exitCode" "int" (dataValue.num 0.0)
+  Sheet
+    @id sh
+    @property win: var = (undefined)
+    @property repo: var = (undefined)
+    @property running: bool = (bool false)
+    @property outputText: string = (str "")
+    @property exitCode: int = (num 0.0)
     ui.method "openFor" openFor
     ui.method "runCmd" runCommand
-    ui.value "repo" (dataValue.nullValue)
+    ui.value "repo" (nullValue)
     running: false
     outputText: ""
     exitCode: 0.0
     ui.bind "title" consoleTitle
-    ui.explicit "width"
     ui.bind "width" consoleWidth
-    ui.Widget "ColumnLayout"
-      ui.explicit "width"
-      width: dataValue.get (ui.lookup s "parent") "width"
+    ColumnLayout
+      width: get (ui.lookup s "parent") "width"
       spacing: 10.0
-      ui.Widget "GLabel"
-        ui.Attached "Layout"
+      GLabel
+        @attached Layout
           fillWidth: true
-        wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
-        elide: dataValue.get (ui.lookup s "Text") "ElideNone"
-        font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-        color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
+        wrapMode: get (ui.lookup s "Text") "Wrap"
+        elide: get (ui.lookup s "Text") "ElideNone"
+        font.pixelSize: get (ui.lookup s "Theme") "small"
+        color: get (ui.lookup s "Theme") "fgSecondary"
         ui.bind "text" repositoryDescription
-      ui.Widget "Flow"
-        ui.Attached "Layout"
+      Flow
+        @attached Layout
           fillWidth: true
         spacing: 6.0
-        ui.Widget "Repeater"
+        Repeater
           ui.bind "model" presetCommands
           ui.delegate "delegate" "PushButton" buildPresetButton
-      ui.Widget "RowLayout"
-        ui.Attached "Layout"
+      RowLayout
+        @attached Layout
           fillWidth: true
         spacing: 8.0
-        ui.Widget "GLabel"
+        GLabel
           text: "restic"
-          font.family: dataValue.get (ui.lookup s "Theme") "mono"
-          font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
-          color: dataValue.get (ui.lookup s "Theme") "accent"
-        ui.Widget "GField"
-          ui.id "cmdField"
-          ui.Attached "Layout"
+          font.family: get (ui.lookup s "Theme") "mono"
+          font.weight: get (ui.lookup s "Font") "DemiBold"
+          color: get (ui.lookup s "Theme") "accent"
+        GField
+          @id cmdField
+          @attached Layout
             fillWidth: true
           placeholderText: "e.g. diff <snap1> <snap2>, find *.pdf, snapshots --compact"
           ui.on "accepted" runInput
-        ui.Widget "PushButton"
+        PushButton
           ui.bind "text" runButtonText
           primary: true
-          enabled: dataValue.lnot (dataValue.get (ui.lookup s "sh") "running")
+          enabled: lnot (get (ui.lookup s "sh") "running")
           ui.on "clicked" runInput
-      ui.Widget "Rectangle"
-        ui.Attached "Layout"
+      Rectangle
+        @attached Layout
           fillWidth: true
         implicitHeight: 300.0
-        radius: dataValue.get (ui.lookup s "Theme") "radius"
-        color: dataValue.get (ui.lookup s "Theme") "window"
-        border.color: dataValue.get (ui.lookup s "Theme") "separator"
+        radius: get (ui.lookup s "Theme") "radius"
+        color: get (ui.lookup s "Theme") "window"
+        border.color: get (ui.lookup s "Theme") "separator"
         clip: true
-        ui.Widget "Flickable"
-          ui.id "outFlick"
+        Flickable
+          @id outFlick
           anchors.fill: ui.lookup s "parent"
-          ui.value "margins" (dataValue.num 8.0) "anchors"
+          ui.value "margins" (num 8.0) "anchors"
           contentWidth: ui.lookup s "width"
-          contentHeight: dataValue.get (ui.lookup s "outEdit") "implicitHeight"
+          contentHeight: get (ui.lookup s "outEdit") "implicitHeight"
           clip: true
-          ui.Attached "ScrollBar"
+          @attached ScrollBar
             ui.reference "vertical" 11
           ui.leaf "GScrollBar"
-          ui.Widget "KineticWheel"
+          KineticWheel
             flickable: ui.lookup s "outFlick"
-          ui.Widget "TextEdit"
-            ui.id "outEdit"
-            ui.explicit "width"
-            width: dataValue.get (ui.lookup s "outFlick") "width"
+          TextEdit
+            @id outEdit
+            width: get (ui.lookup s "outFlick") "width"
             readOnly: true
             selectByMouse: true
-            wrapMode: dataValue.get (ui.lookup s "TextEdit") "Wrap"
-            font.family: dataValue.get (ui.lookup s "Theme") "mono"
-            font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+            wrapMode: get (ui.lookup s "TextEdit") "Wrap"
+            font.family: get (ui.lookup s "Theme") "mono"
+            font.pixelSize: get (ui.lookup s "Theme") "small"
             ui.bind "color" outputColor
-            renderType: dataValue.get (ui.lookup s "Text") "NativeRendering"
+            renderType: get (ui.lookup s "Text") "NativeRendering"
             ui.bind "text" consoleOutput
-      ui.Widget "RowLayout"
-        ui.Attached "Layout"
+      RowLayout
+        @attached Layout
           fillWidth: true
         spacing: 8.0
         BusyDots
-          visible: dataValue.get (ui.lookup s "sh") "running"
-          running: dataValue.get (ui.lookup s "sh") "running"
-        ui.Widget "Item"
-          ui.Attached "Layout"
+          visible: get (ui.lookup s "sh") "running"
+          running: get (ui.lookup s "sh") "running"
+        Item
+          @attached Layout
             fillWidth: true
-        ui.Widget "PushButton"
+        PushButton
           text: "Copy Output"
-          enabled: dataValue.sne (dataValue.get (ui.lookup s "sh") "outputText") (dataValue.str "")
+          enabled: sne (get (ui.lookup s "sh") "outputText") (str "")
           ui.on "clicked" copyOutput
-        ui.Widget "PushButton"
+        PushButton
           text: "Close"
           ui.on "clicked" closeConsole
 

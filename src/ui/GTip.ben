@@ -1,22 +1,22 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import get, truthy, add, num, call_method
 
 
 pub def build_GTip buildRequest:ui_core.BuildReq -> i64
   ui.mount "GTip" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "ToolTip"
-    ui.id "tip"
-    delay: dataValue.get (ui.lookup s "Theme") "tooltipDelay"
-    popupType: dataValue.get (ui.lookup s "Popup") "Item"
+  ToolTip
+    @id tip
+    delay: get (ui.lookup s "Theme") "tooltipDelay"
+    popupType: get (ui.lookup s "Popup") "Item"
     y:
-      if dataValue.truthy (ui.lookup s "parent")
-        (dataValue.add (dataValue.get (ui.lookup s "parent") "height") (dataValue.num 6.0))
+      if truthy (ui.lookup s "parent")
+        (add (get (ui.lookup s "parent") "height") (num 6.0))
       else
-        (dataValue.num 0.0)
+        (num 0.0)
     timeout: 12000.0
     padding: 0.0
     topPadding: 0.001
@@ -25,30 +25,29 @@ def view1 -> ui.Entry
     ui.reference "background" 2
     ui.reference "enter" 3
     ui.reference "exit" 5
-    ui.Widget "GLabel"
-      text: dataValue.get (ui.lookup s "tip") "text"
-      font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-      wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
-      elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+    GLabel
+      text: get (ui.lookup s "tip") "text"
+      font.pixelSize: get (ui.lookup s "Theme") "small"
+      wrapMode: get (ui.lookup s "Text") "Wrap"
+      elide: get (ui.lookup s "Text") "ElideNone"
       leftPadding: 8.0
       rightPadding: 8.0
       topPadding: 4.0
       bottomPadding: 4.0
-      ui.explicit "width"
-      width: dataValue.call_method (ui.lookup s "Math") "min" [(ui.lookup s "implicitWidth"), (dataValue.num 360.0)]
-    ui.Widget "Rectangle"
+      width: call_method (ui.lookup s "Math") "min" [(ui.lookup s "implicitWidth"), (num 360.0)]
+    Rectangle
       radius: 7.0
-      color: dataValue.get (ui.lookup s "Theme") "glassMenu"
-      border.color: dataValue.get (ui.lookup s "Theme") "glassEdge"
-      ui.value "width" (dataValue.num 1.0) "border"
-    ui.Widget "Transition"
-      ui.Widget "NumberAnimation"
+      color: get (ui.lookup s "Theme") "glassMenu"
+      border.color: get (ui.lookup s "Theme") "glassEdge"
+      ui.value "width" (num 1.0) "border"
+    Transition
+      NumberAnimation
         property: "opacity"
         from: 0.0
         to: 1.0
         duration: 110.0
-    ui.Widget "Transition"
-      ui.Widget "NumberAnimation"
+    Transition
+      NumberAnimation
         property: "opacity"
         from: 1.0
         to: 0.0

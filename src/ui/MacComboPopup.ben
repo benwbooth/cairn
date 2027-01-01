@@ -1,149 +1,141 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import undefined, num, bool, nullValue, truthy, get, add, call_method
+from ui_values import mul, sub, lnot, div, str, childScope, rootScope, lookup
+from ui_values import obj_put, to_num, assign, lt, invoke, neg
 
 
 pub def build_MacComboPopup buildRequest:ui_core.BuildReq -> i64
   ui.mount "MacComboPopup" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Popup"
-    ui.id "pop"
-    ui.property "combo" "var" (dataValue.undefined)
-    ui.readonly "macStyle" "var" (dataValue.undefined)
-    ui.property "textX" "real" (dataValue.num 0.0)
-    ui.property "below" "bool" (dataValue.bool false)
-    ui.property "maxRows" "int" (dataValue.num 0.0)
+  Popup
+    @id pop
+    @property combo: var = (undefined)
+    @readonly macStyle: var = (undefined)
+    @property textX: real = (num 0.0)
+    @property below: bool = (bool false)
+    @property maxRows: int = (num 0.0)
     ui.alias "dark" "style" "dark"
     ui.alias "accent" "style" "appAccent"
-    ui.value "combo" (dataValue.nullValue)
+    ui.value "combo" (nullValue)
     ui.reference "macStyle" 1
     textX:
-      if dataValue.truthy (ui.lookup s "combo")
-        (dataValue.get (ui.lookup s "combo") "leftPadding")
+      if truthy (ui.lookup s "combo")
+        (get (ui.lookup s "combo") "leftPadding")
       else
-        (dataValue.num 0.0)
+        (num 0.0)
     below:
-      if dataValue.truthy (ui.lookup s "combo")
-        (dataValue.get (ui.lookup s "combo") "editable")
+      if truthy (ui.lookup s "combo")
+        (get (ui.lookup s "combo") "editable")
       else
-        (dataValue.bool false)
+        (bool false)
     maxRows: 16.0
-    popupType: dataValue.get (ui.lookup s "Popup") "Item"
-    padding: dataValue.get (ui.lookup s "style") "padding"
-    topPadding: dataValue.add (dataValue.get (ui.lookup s "style") "padding") (dataValue.num 0.001)
-    leftPadding: dataValue.add (dataValue.get (ui.lookup s "style") "padding") (dataValue.num 0.001)
-    margins: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 4.0) (dataValue.get (ui.lookup s "style") "pt"))]
+    popupType: get (ui.lookup s "Popup") "Item"
+    padding: get (ui.lookup s "style") "padding"
+    topPadding: add (get (ui.lookup s "style") "padding") (num 0.001)
+    leftPadding: add (get (ui.lookup s "style") "padding") (num 0.001)
+    margins: call_method (ui.lookup s "Math") "round" [(mul (num 4.0) (get (ui.lookup s "style") "pt"))]
     x:
-      if dataValue.truthy (ui.lookup s "below")
-        (dataValue.num 0.0)
+      if truthy (ui.lookup s "below")
+        (num 0.0)
       else
-        (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.sub (dataValue.sub (ui.lookup s "textX") (dataValue.get (ui.lookup s "style") "gutter")) (dataValue.get (ui.lookup s "style") "padding"))])
+        (call_method (ui.lookup s "Math") "round" [(sub (sub (ui.lookup s "textX") (get (ui.lookup s "style") "gutter")) (get (ui.lookup s "style") "padding"))])
     y:
-      mut _q_t7 = dataValue.undefined
-      if dataValue.truthy (dataValue.lnot (ui.lookup s "combo"))
-        _q_t7 = (dataValue.num 0.0)
+      mut value7 = undefined
+      if truthy (lnot (ui.lookup s "combo"))
+        value7 = (num 0.0)
       else
-        mut _q_t8 = dataValue.undefined
-        if dataValue.truthy (ui.lookup s "below")
-          _q_t8 = (dataValue.add (dataValue.get (ui.lookup s "combo") "height") (dataValue.num 2.0))
-        else
-          _q_t8 = (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.sub (dataValue.sub (dataValue.div (dataValue.sub (dataValue.get (ui.lookup s "combo") "height") (dataValue.get (ui.lookup s "style") "rowHeight")) (dataValue.num 2.0)) (dataValue.get (ui.lookup s "style") "padding")) (dataValue.mul (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), (dataValue.get (ui.lookup s "combo") "currentIndex")]) (dataValue.get (ui.lookup s "style") "rowHeight")))])
-        _q_t7 = _q_t8
-      _q_t7
-    ui.explicit "width"
+        value8 = if truthy (ui.lookup s "below") then (add (get (ui.lookup s "combo") "height") (num 2.0)) else (call_method (ui.lookup s "Math") "round" [(sub (sub (div (sub (get (ui.lookup s "combo") "height") (get (ui.lookup s "style") "rowHeight")) (num 2.0)) (get (ui.lookup s "style") "padding")) (mul (call_method (ui.lookup s "Math") "max" [(num 0.0), (get (ui.lookup s "combo") "currentIndex")]) (get (ui.lookup s "style") "rowHeight")))])
+        value7 = value8
+      value7
     width:
-      mut _q_t9 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "combo")
-        _q_t9 = (dataValue.sub (dataValue.get (ui.lookup s "combo") "width") (ui.lookup s "x"))
-      else
-        _q_t9 = (dataValue.num 0.0)
-      (dataValue.call_method (ui.lookup s "Math") "max" [_q_t9, (dataValue.add (dataValue.add (dataValue.get (ui.lookup s "list") "implicitWidth") (ui.lookup s "leftPadding")) (ui.lookup s "rightPadding"))])
-    implicitHeight: (dataValue.add (dataValue.add (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.get (ui.lookup s "list") "contentHeight"), (dataValue.mul (ui.lookup s "maxRows") (dataValue.get (ui.lookup s "style") "rowHeight"))]) (ui.lookup s "topPadding")) (ui.lookup s "bottomPadding"))
-    font.family: dataValue.get (ui.lookup s "style") "family"
-    font.pixelSize: dataValue.get (ui.lookup s "style") "fontSize"
+      value9 = if truthy (ui.lookup s "combo") then (sub (get (ui.lookup s "combo") "width") (ui.lookup s "x")) else (num 0.0)
+      (call_method (ui.lookup s "Math") "max" [value9, (add (add (get (ui.lookup s "list") "implicitWidth") (ui.lookup s "leftPadding")) (ui.lookup s "rightPadding"))])
+    implicitHeight: (add (add (call_method (ui.lookup s "Math") "min" [(get (ui.lookup s "list") "contentHeight"), (mul (ui.lookup s "maxRows") (get (ui.lookup s "style") "rowHeight"))]) (ui.lookup s "topPadding")) (ui.lookup s "bottomPadding"))
+    font.family: get (ui.lookup s "style") "family"
+    font.pixelSize: get (ui.lookup s "style") "fontSize"
     ui.reference "background" 2
     ui.reference "contentItem" 3
     ui.reference "enter" 5
     ui.reference "exit" 7
-    ui.Widget "MacMenuStyle"
-      ui.id "style"
+    MacMenuStyle
+      @id style
       window:
-        if dataValue.truthy (dataValue.get (ui.lookup s "pop") "combo")
-          (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "pop") "combo") "palette") "window")
+        if truthy (get (ui.lookup s "pop") "combo")
+          (get (get (get (ui.lookup s "pop") "combo") "palette") "window")
         else
-          (dataValue.str "#2a2a2e")
+          (str "#2a2a2e")
       highlight:
-        if dataValue.truthy (dataValue.get (ui.lookup s "pop") "combo")
-          (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "pop") "combo") "palette") "highlight")
+        if truthy (get (ui.lookup s "pop") "combo")
+          (get (get (get (ui.lookup s "pop") "combo") "palette") "highlight")
         else
-          (dataValue.str "#0a84ff")
-    ui.Widget "MacMenuBackground"
-      style: dataValue.get (ui.lookup s "pop") "macStyle"
+          (str "#0a84ff")
+    MacMenuBackground
+      style: get (ui.lookup s "pop") "macStyle"
       popup: ui.lookup s "pop"
-    ui.Widget "ListView"
-      ui.id "list"
+    ListView
+      @id list
       clip: true
       implicitHeight: ui.lookup s "contentHeight"
       implicitWidth:
         context = s.ctx
         scopeObject = s.item
-        locals = dataValue.childScope dataValue.rootScope
-        _ = (dataValue.lookup s.ctx s.item locals "count")
-        _ = dataValue.undefined
-        dataValue.obj_put locals "w" (dataValue.num 0.0)
-        dataValue.obj_put locals "i" (dataValue.num 0.0)
-        mut _q_t10 = true
+        locals = childScope rootScope
+        lookup s.ctx s.item locals "count"
+        obj_put locals "w" (num 0.0)
+        obj_put locals "i" (num 0.0)
+        mut value10 = true
         while true
-          if not _q_t10
-            _q_t11 = dataValue.num (dataValue.to_num (dataValue.lookup s.ctx s.item locals "i"))
-            _q_t12 = dataValue.add _q_t11 (dataValue.num 1.0)
-            _ = dataValue.assign s.ctx s.item locals "i" _q_t12
-            _ = _q_t11
-          _q_t10 = false
-          if not (dataValue.truthy (dataValue.lt (dataValue.lookup s.ctx s.item locals "i") (dataValue.lookup s.ctx s.item locals "count")))
+          if not value10
+            value11 = num (to_num (lookup s.ctx s.item locals "i"))
+            value12 = add value11 (num 1.0)
+            assign s.ctx s.item locals "i" value12
+            value11
+          value10 = false
+          if not (truthy (lt (lookup s.ctx s.item locals "i") (lookup s.ctx s.item locals "count")))
             break
-          dataValue.obj_put locals "it" (dataValue.invoke s.ctx s.item locals "itemAtIndex" [(dataValue.lookup s.ctx s.item locals "i")])
-          if dataValue.truthy (dataValue.lookup s.ctx s.item locals "it")
-            _ = (dataValue.assign s.ctx s.item locals "w" (dataValue.call_method (dataValue.lookup s.ctx s.item locals "Math") "max" [(dataValue.lookup s.ctx s.item locals "w"), (dataValue.get (dataValue.lookup s.ctx s.item locals "it") "implicitWidth")]))
-        return (dataValue.lookup s.ctx s.item locals "w")
-        dataValue.undefined
+          obj_put locals "it" (invoke s.ctx s.item locals "itemAtIndex" [(lookup s.ctx s.item locals "i")])
+          if truthy (lookup s.ctx s.item locals "it")
+            assign s.ctx s.item locals "w" (call_method (lookup s.ctx s.item locals "Math") "max" [(lookup s.ctx s.item locals "w"), (get (lookup s.ctx s.item locals "it") "implicitWidth")])
+        return (lookup s.ctx s.item locals "w")
+        undefined
       model:
-        mut _q_t13 = (dataValue.get (ui.lookup s "pop") "combo")
-        if dataValue.truthy _q_t13
-          _q_t13 = (dataValue.get (ui.lookup s "pop") "visible")
-        if dataValue.truthy _q_t13
-          (dataValue.get (dataValue.get (ui.lookup s "pop") "combo") "delegateModel")
+        mut value13 = (get (ui.lookup s "pop") "combo")
+        if truthy value13
+          value13 = (get (ui.lookup s "pop") "visible")
+        if truthy value13
+          (get (get (ui.lookup s "pop") "combo") "delegateModel")
         else
-          dataValue.nullValue
+          nullValue
       currentIndex:
-        if dataValue.truthy (dataValue.get (ui.lookup s "pop") "combo")
-          (dataValue.get (dataValue.get (ui.lookup s "pop") "combo") "highlightedIndex")
+        if truthy (get (ui.lookup s "pop") "combo")
+          (get (get (ui.lookup s "pop") "combo") "highlightedIndex")
         else
-          (dataValue.neg (dataValue.num 1.0))
+          (neg (num 1.0))
       highlightMoveDuration: 0.0
-      boundsBehavior: dataValue.get (ui.lookup s "Flickable") "StopAtBounds"
-      ui.Attached "ScrollIndicator"
+      boundsBehavior: get (ui.lookup s "Flickable") "StopAtBounds"
+      @attached ScrollIndicator
         ui.reference "vertical" 4
       ui.leaf "ScrollIndicator"
-    ui.Widget "Transition"
-      ui.Widget "NumberAnimation"
+    Transition
+      NumberAnimation
         property: "opacity"
         from: 0.0
         to: 1.0
-        duration: dataValue.get (ui.lookup s "style") "inMs"
-        easing.type: dataValue.get (ui.lookup s "Easing") "OutCubic"
-    ui.Widget "Transition"
-      ui.Widget "SequentialAnimation"
-        ui.Widget "PauseAnimation"
-          duration: dataValue.mul (dataValue.get (ui.lookup s "style") "blinkMs") (dataValue.num 2.0)
-        ui.Widget "NumberAnimation"
+        duration: get (ui.lookup s "style") "inMs"
+        easing.type: get (ui.lookup s "Easing") "OutCubic"
+    Transition
+      SequentialAnimation
+        PauseAnimation
+          duration: mul (get (ui.lookup s "style") "blinkMs") (num 2.0)
+        NumberAnimation
           property: "opacity"
           from: 1.0
           to: 0.0
-          duration: dataValue.get (ui.lookup s "style") "outMs"
-          easing.type: dataValue.get (ui.lookup s "Easing") "InCubic"
+          duration: get (ui.lookup s "style") "outMs"
+          easing.type: get (ui.lookup s "Easing") "InCubic"
 
 pub def register -> ()
   ui_items.init

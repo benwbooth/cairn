@@ -1,148 +1,150 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, obj_put, arg, for_of_values, lookup, truthy, seq
+from ui_values import get, nullValue, undefined, invoke, get_idx, num, str, add
+from ui_values import new_obj, arr, object
 
 
-pub def entry context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-  for _q_t0 in dataValue.for_of_values (dataValue.lookup context scopeObject locals "shortcuts")
-    dataValue.obj_put locals "s" _q_t0
-    if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "s") "id") (dataValue.lookup context scopeObject locals "id"))
-      return (dataValue.lookup context scopeObject locals "s")
-  return dataValue.nullValue
-  dataValue.undefined
+pub def entry context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "id" (arg arguments 0)
+  for value0 in for_of_values (lookup context scopeObject locals "shortcuts")
+    obj_put locals "s" value0
+    if truthy (seq (get (lookup context scopeObject locals "s") "id") (lookup context scopeObject locals "id"))
+      return (lookup context scopeObject locals "s")
+  return nullValue
+  undefined
 
-pub def key context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "e" (dataValue.invoke context scopeObject locals "entry" [(dataValue.lookup context scopeObject locals "id")])
-  mut _q_t1 = (dataValue.lookup context scopeObject locals "e")
-  if dataValue.truthy _q_t1
-    _q_t1 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "e") "keys") "length")
-  mut _q_t2 = dataValue.undefined
-  if dataValue.truthy _q_t1
-    _q_t2 = (dataValue.get_idx (dataValue.get (dataValue.lookup context scopeObject locals "e") "keys") (dataValue.num 0.0))
+pub def key context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "id" (arg arguments 0)
+  obj_put locals "e" (invoke context scopeObject locals "entry" [(lookup context scopeObject locals "id")])
+  mut value1 = (lookup context scopeObject locals "e")
+  if truthy value1
+    value1 = (get (get (lookup context scopeObject locals "e") "keys") "length")
+  mut value2 = undefined
+  if truthy value1
+    value2 = (get_idx (get (lookup context scopeObject locals "e") "keys") (num 0.0))
   else
-    _q_t2 = (dataValue.str "")
-  return _q_t2
-  dataValue.undefined
+    value2 = (str "")
+  return value2
+  undefined
 
-pub def tip context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "text" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "id" (dataValue.arg arguments 1)
-  dataValue.obj_put locals "k" (dataValue.invoke context scopeObject locals "key" [(dataValue.lookup context scopeObject locals "id")])
-  mut _q_t3 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "k")
-    _q_t3 = (dataValue.add (dataValue.add (dataValue.add (dataValue.lookup context scopeObject locals "text") (dataValue.str "  (")) (dataValue.lookup context scopeObject locals "k")) (dataValue.str ")"))
+pub def tip context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "text" (arg arguments 0)
+  obj_put locals "id" (arg arguments 1)
+  obj_put locals "k" (invoke context scopeObject locals "key" [(lookup context scopeObject locals "id")])
+  mut value3 = undefined
+  if truthy (lookup context scopeObject locals "k")
+    value3 = (add (add (add (lookup context scopeObject locals "text") (str "  (")) (lookup context scopeObject locals "k")) (str ")"))
   else
-    _q_t3 = (dataValue.lookup context scopeObject locals "text")
-  return _q_t3
-  dataValue.undefined
+    value3 = (lookup context scopeObject locals "text")
+  return value3
+  undefined
 
-pub def QtObject_value_shortcuts context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  _q_t4 = dataValue.new_obj
-  dataValue.obj_put _q_t4 "id" (dataValue.str "overview")
-  dataValue.obj_put _q_t4 "group" (dataValue.str "Go")
-  dataValue.obj_put _q_t4 "action" (dataValue.str "Overview dashboard")
-  dataValue.obj_put _q_t4 "keys" (dataValue.arr [(dataValue.str "Ctrl+1")])
-  _q_t5 = dataValue.new_obj
-  dataValue.obj_put _q_t5 "id" (dataValue.str "activity")
-  dataValue.obj_put _q_t5 "group" (dataValue.str "Go")
-  dataValue.obj_put _q_t5 "action" (dataValue.str "Activity & operation history")
-  dataValue.obj_put _q_t5 "keys" (dataValue.arr [(dataValue.str "Ctrl+2")])
-  _q_t6 = dataValue.new_obj
-  dataValue.obj_put _q_t6 "id" (dataValue.str "schedules")
-  dataValue.obj_put _q_t6 "group" (dataValue.str "Go")
-  dataValue.obj_put _q_t6 "action" (dataValue.str "Scheduled systemd timers")
-  dataValue.obj_put _q_t6 "keys" (dataValue.arr [(dataValue.str "Ctrl+3")])
-  _q_t7 = dataValue.new_obj
-  dataValue.obj_put _q_t7 "id" (dataValue.str "newrepo")
-  dataValue.obj_put _q_t7 "group" (dataValue.str "Backups")
-  dataValue.obj_put _q_t7 "action" (dataValue.str "Add a repository…")
-  dataValue.obj_put _q_t7 "keys" (dataValue.arr [(dataValue.str "Ctrl+Shift+R")])
-  _q_t8 = dataValue.new_obj
-  dataValue.obj_put _q_t8 "id" (dataValue.str "newplan")
-  dataValue.obj_put _q_t8 "group" (dataValue.str "Backups")
-  dataValue.obj_put _q_t8 "action" (dataValue.str "Add a backup plan…")
-  dataValue.obj_put _q_t8 "keys" (dataValue.arr [(dataValue.str "Ctrl+N")])
-  _q_t9 = dataValue.new_obj
-  dataValue.obj_put _q_t9 "id" (dataValue.str "backupnow")
-  dataValue.obj_put _q_t9 "group" (dataValue.str "Backups")
-  dataValue.obj_put _q_t9 "action" (dataValue.str "Run selected plan now")
-  dataValue.obj_put _q_t9 "keys" (dataValue.arr [(dataValue.str "Ctrl+B")])
-  _q_t10 = dataValue.new_obj
-  dataValue.obj_put _q_t10 "id" (dataValue.str "refresh")
-  dataValue.obj_put _q_t10 "group" (dataValue.str "Backups")
-  dataValue.obj_put _q_t10 "action" (dataValue.str "Refresh status & snapshots")
-  dataValue.obj_put _q_t10 "keys" (dataValue.arr [(dataValue.str "F5"), (dataValue.str "Ctrl+R")])
-  _q_t11 = dataValue.new_obj
-  dataValue.obj_put _q_t11 "id" (dataValue.str "synctimers")
-  dataValue.obj_put _q_t11 "group" (dataValue.str "Backups")
-  dataValue.obj_put _q_t11 "action" (dataValue.str "Sync systemd --user timers")
-  dataValue.obj_put _q_t11 "keys" (dataValue.arr [(dataValue.str "Ctrl+Shift+T")])
-  _q_t12 = dataValue.new_obj
-  dataValue.obj_put _q_t12 "id" (dataValue.str "settings")
-  dataValue.obj_put _q_t12 "group" (dataValue.str "Cairn")
-  dataValue.obj_put _q_t12 "action" (dataValue.str "Settings")
-  dataValue.obj_put _q_t12 "keys" (dataValue.arr [(dataValue.str "Ctrl+,")])
-  _q_t13 = dataValue.new_obj
-  dataValue.obj_put _q_t13 "id" (dataValue.str "sidebar")
-  dataValue.obj_put _q_t13 "group" (dataValue.str "Cairn")
-  dataValue.obj_put _q_t13 "action" (dataValue.str "Show or hide sidebar")
-  dataValue.obj_put _q_t13 "keys" (dataValue.arr [(dataValue.str "Ctrl+Alt+S")])
-  _q_t14 = dataValue.new_obj
-  dataValue.obj_put _q_t14 "id" (dataValue.str "quit")
-  dataValue.obj_put _q_t14 "group" (dataValue.str "Cairn")
-  dataValue.obj_put _q_t14 "action" (dataValue.str "Quit Cairn")
-  dataValue.obj_put _q_t14 "keys" (dataValue.arr [(dataValue.str "Ctrl+Q")])
-  _q_t15 = dataValue.new_obj
-  dataValue.obj_put _q_t15 "id" (dataValue.str "help")
-  dataValue.obj_put _q_t15 "group" (dataValue.str "Help")
-  dataValue.obj_put _q_t15 "action" (dataValue.str "Cairn Help")
-  dataValue.obj_put _q_t15 "keys" (dataValue.arr [(dataValue.str "F1")])
-  _q_t16 = dataValue.new_obj
-  dataValue.obj_put _q_t16 "id" (dataValue.str "shortcutlist")
-  dataValue.obj_put _q_t16 "group" (dataValue.str "Help")
-  dataValue.obj_put _q_t16 "action" (dataValue.str "Keyboard shortcuts")
-  dataValue.obj_put _q_t16 "keys" (dataValue.arr [(dataValue.str "Ctrl+/")])
-  (dataValue.arr [(dataValue.object _q_t4), (dataValue.object _q_t5), (dataValue.object _q_t6), (dataValue.object _q_t7), (dataValue.object _q_t8), (dataValue.object _q_t9), (dataValue.object _q_t10), (dataValue.object _q_t11), (dataValue.object _q_t12), (dataValue.object _q_t13), (dataValue.object _q_t14), (dataValue.object _q_t15), (dataValue.object _q_t16)])
+pub def QtObject_value_shortcuts context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value4 = new_obj
+  obj_put value4 "id" (str "overview")
+  obj_put value4 "group" (str "Go")
+  obj_put value4 "action" (str "Overview dashboard")
+  obj_put value4 "keys" (arr [(str "Ctrl+1")])
+  value5 = new_obj
+  obj_put value5 "id" (str "activity")
+  obj_put value5 "group" (str "Go")
+  obj_put value5 "action" (str "Activity & operation history")
+  obj_put value5 "keys" (arr [(str "Ctrl+2")])
+  value6 = new_obj
+  obj_put value6 "id" (str "schedules")
+  obj_put value6 "group" (str "Go")
+  obj_put value6 "action" (str "Scheduled systemd timers")
+  obj_put value6 "keys" (arr [(str "Ctrl+3")])
+  value7 = new_obj
+  obj_put value7 "id" (str "newrepo")
+  obj_put value7 "group" (str "Backups")
+  obj_put value7 "action" (str "Add a repository…")
+  obj_put value7 "keys" (arr [(str "Ctrl+Shift+R")])
+  value8 = new_obj
+  obj_put value8 "id" (str "newplan")
+  obj_put value8 "group" (str "Backups")
+  obj_put value8 "action" (str "Add a backup plan…")
+  obj_put value8 "keys" (arr [(str "Ctrl+N")])
+  value9 = new_obj
+  obj_put value9 "id" (str "backupnow")
+  obj_put value9 "group" (str "Backups")
+  obj_put value9 "action" (str "Run selected plan now")
+  obj_put value9 "keys" (arr [(str "Ctrl+B")])
+  value10 = new_obj
+  obj_put value10 "id" (str "refresh")
+  obj_put value10 "group" (str "Backups")
+  obj_put value10 "action" (str "Refresh status & snapshots")
+  obj_put value10 "keys" (arr [(str "F5"), (str "Ctrl+R")])
+  value11 = new_obj
+  obj_put value11 "id" (str "synctimers")
+  obj_put value11 "group" (str "Backups")
+  obj_put value11 "action" (str "Sync systemd --user timers")
+  obj_put value11 "keys" (arr [(str "Ctrl+Shift+T")])
+  value12 = new_obj
+  obj_put value12 "id" (str "settings")
+  obj_put value12 "group" (str "Cairn")
+  obj_put value12 "action" (str "Settings")
+  obj_put value12 "keys" (arr [(str "Ctrl+,")])
+  value13 = new_obj
+  obj_put value13 "id" (str "sidebar")
+  obj_put value13 "group" (str "Cairn")
+  obj_put value13 "action" (str "Show or hide sidebar")
+  obj_put value13 "keys" (arr [(str "Ctrl+Alt+S")])
+  value14 = new_obj
+  obj_put value14 "id" (str "quit")
+  obj_put value14 "group" (str "Cairn")
+  obj_put value14 "action" (str "Quit Cairn")
+  obj_put value14 "keys" (arr [(str "Ctrl+Q")])
+  value15 = new_obj
+  obj_put value15 "id" (str "help")
+  obj_put value15 "group" (str "Help")
+  obj_put value15 "action" (str "Cairn Help")
+  obj_put value15 "keys" (arr [(str "F1")])
+  value16 = new_obj
+  obj_put value16 "id" (str "shortcutlist")
+  obj_put value16 "group" (str "Help")
+  obj_put value16 "action" (str "Keyboard shortcuts")
+  obj_put value16 "keys" (arr [(str "Ctrl+/")])
+  (arr [(object value4), (object value5), (object value6), (object value7), (object value8), (object value9), (object value10), (object value11), (object value12), (object value13), (object value14), (object value15), (object value16)])
 
-pub def QtObject_value_topics context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  _q_t17 = dataValue.new_obj
-  dataValue.obj_put _q_t17 "title" (dataValue.str "What Cairn does")
-  dataValue.obj_put _q_t17 "body" (dataValue.str "Cairn is a native backup manager built on restic, Hearth's rclone Cloud Drives, and systemd user timers.\n• Repositories store encrypted, deduplicated snapshots locally, on SFTP/S3/B2/REST servers, or on any cloud drive configured in Hearth.\n• Backup Plans define which folders to back up, what to exclude, how often systemd should run them, and how many snapshots to retain.\n• Scheduled backups run directly through systemd --user timers — zero idle memory when the window is closed, and live progress appears automatically if you open Cairn while a backup is running.")
-  _q_t18 = dataValue.new_obj
-  dataValue.obj_put _q_t18 "title" (dataValue.str "Using Hearth Cloud Drives (rclone)")
-  dataValue.obj_put _q_t18 "body" (dataValue.str "Every cloud drive you set up in Hearth (Settings › Internet Accounts › Cloud Drives) is stored in rclone's shared config and shows up automatically when you add a Repository in Cairn.\n1. Click Add Repository and keep Hearth Cloud Drive selected.\n2. Pick a configured cloud drive (Google Drive, Backblaze B2, Cloudflare R2, S3, SFTP, OneDrive, Dropbox, WebDAV, and ~70 more) or click Add Cloud Drive in Hearth Settings… to walk through Hearth's guided wizard.\n3. Pick or type a destination folder (for example Backups/cairn) and set a strong repository password.\n4. Click Test Connection and Save & Initialize.")
-  _q_t19 = dataValue.new_obj
-  dataValue.obj_put _q_t19 "title" (dataValue.str "Repository passwords & recovery")
-  dataValue.obj_put _q_t19 "body" (dataValue.str "Restic encrypts every chunk of your backups before leaving this computer. By default Cairn stores your repository password in Hearth's Secret Service keyring (oo7) so scheduled systemd backups can unlock it automatically while logged in.\nIMPORTANT: Always keep a copy of each repository password in your password manager (such as Latch) or printed safely offline. Without the password, encrypted backups cannot be restored.")
-  _q_t20 = dataValue.new_obj
-  dataValue.obj_put _q_t20 "title" (dataValue.str "Scheduled backups with systemd timers")
-  dataValue.obj_put _q_t20 "body" (dataValue.str "Whenever you save a backup plan or repository maintenance schedule, Cairn writes standard unit files into ~/.config/systemd/user/ and enables them with systemctl --user:\n• cairn-plan-<id>.timer & .service — runs `cairn run --scheduled <id>` at idle I/O and low CPU priority.\n• cairn-prune-<repo>.timer & .service — reclaims unused space on your schedule.\n• cairn-check-<repo>.timer & .service — verifies repository integrity.\nWith Persistent catch-up enabled, if your computer was asleep or powered off during a scheduled window, systemd runs the missed backup shortly after you wake or log in.")
-  _q_t21 = dataValue.new_obj
-  dataValue.obj_put _q_t21 "title" (dataValue.str "Repository maintenance: prune, check and locks")
-  dataValue.obj_put _q_t21 "body" (dataValue.str "Edit a repository to schedule its maintenance:\n• Scheduled Prune removes data no snapshot needs any more (after a plan's retention has forgotten old snapshots). The percentage is how much unused space to allow before repacking: higher saves cloud traffic, lower saves space.\n• Scheduled Check verifies the repository; the percentage is how much of the backed-up data each check downloads and reads (a different part each time).\n• Remove stale locks clears locks left by a crashed run before each operation. Turn it off if another computer backs up to the same repository at the same time.\n• Extra restic flags apply to every command for that repository.\nA repository's password can come from the keyring or from a file (Password: File), for example one shared with another tool.")
-  _q_t22 = dataValue.new_obj
-  dataValue.obj_put _q_t22 "title" (dataValue.str "Browsing snapshots & restoring files")
-  dataValue.obj_put _q_t22 "body" (dataValue.str "Open any Repository or Plan and click Browse & Restore on any snapshot. You can navigate folders inside the snapshot, tick specific files or folders (or leave everything unticked to restore the whole snapshot), choose a destination folder, and restore without touching your current files.")
-  _q_t23 = dataValue.new_obj
-  dataValue.obj_put _q_t23 "title" (dataValue.str "Command line usage")
-  dataValue.obj_put _q_t23 "body" (dataValue.str "Cairn is a full CLI as well as a Qt app:\n  cairn status                  Overview of repos, plans, and timers\n  cairn run <plan-id>           Run a backup plan now\n  cairn snapshots <repo-id>     List snapshots\n  cairn ls <repo> <snap> [dir]  List files inside a snapshot\n  cairn restore <r> <s> --target DIR   Restore files\n  cairn timers sync             Regenerate and enable systemd --user timers\n  cairn restic <repo> -- <args> Run any raw restic command with credentials\n  cairn --help                  Full command reference")
-  (dataValue.arr [(dataValue.object _q_t17), (dataValue.object _q_t18), (dataValue.object _q_t19), (dataValue.object _q_t20), (dataValue.object _q_t21), (dataValue.object _q_t22), (dataValue.object _q_t23)])
+pub def QtObject_value_topics context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value17 = new_obj
+  obj_put value17 "title" (str "What Cairn does")
+  obj_put value17 "body" (str "Cairn is a native backup manager built on restic, Hearth's rclone Cloud Drives, and systemd user timers.\n• Repositories store encrypted, deduplicated snapshots locally, on SFTP/S3/B2/REST servers, or on any cloud drive configured in Hearth.\n• Backup Plans define which folders to back up, what to exclude, how often systemd should run them, and how many snapshots to retain.\n• Scheduled backups run directly through systemd --user timers — zero idle memory when the window is closed, and live progress appears automatically if you open Cairn while a backup is running.")
+  value18 = new_obj
+  obj_put value18 "title" (str "Using Hearth Cloud Drives (rclone)")
+  obj_put value18 "body" (str "Every cloud drive you set up in Hearth (Settings › Internet Accounts › Cloud Drives) is stored in rclone's shared config and shows up automatically when you add a Repository in Cairn.\n1. Click Add Repository and keep Hearth Cloud Drive selected.\n2. Pick a configured cloud drive (Google Drive, Backblaze B2, Cloudflare R2, S3, SFTP, OneDrive, Dropbox, WebDAV, and ~70 more) or click Add Cloud Drive in Hearth Settings… to walk through Hearth's guided wizard.\n3. Pick or type a destination folder (for example Backups/cairn) and set a strong repository password.\n4. Click Test Connection and Save & Initialize.")
+  value19 = new_obj
+  obj_put value19 "title" (str "Repository passwords & recovery")
+  obj_put value19 "body" (str "Restic encrypts every chunk of your backups before leaving this computer. By default Cairn stores your repository password in Hearth's Secret Service keyring (oo7) so scheduled systemd backups can unlock it automatically while logged in.\nIMPORTANT: Always keep a copy of each repository password in your password manager (such as Latch) or printed safely offline. Without the password, encrypted backups cannot be restored.")
+  value20 = new_obj
+  obj_put value20 "title" (str "Scheduled backups with systemd timers")
+  obj_put value20 "body" (str "Whenever you save a backup plan or repository maintenance schedule, Cairn writes standard unit files into ~/.config/systemd/user/ and enables them with systemctl --user:\n• cairn-plan-<id>.timer & .service — runs `cairn run --scheduled <id>` at idle I/O and low CPU priority.\n• cairn-prune-<repo>.timer & .service — reclaims unused space on your schedule.\n• cairn-check-<repo>.timer & .service — verifies repository integrity.\nWith Persistent catch-up enabled, if your computer was asleep or powered off during a scheduled window, systemd runs the missed backup shortly after you wake or log in.")
+  value21 = new_obj
+  obj_put value21 "title" (str "Repository maintenance: prune, check and locks")
+  obj_put value21 "body" (str "Edit a repository to schedule its maintenance:\n• Scheduled Prune removes data no snapshot needs any more (after a plan's retention has forgotten old snapshots). The percentage is how much unused space to allow before repacking: higher saves cloud traffic, lower saves space.\n• Scheduled Check verifies the repository; the percentage is how much of the backed-up data each check downloads and reads (a different part each time).\n• Remove stale locks clears locks left by a crashed run before each operation. Turn it off if another computer backs up to the same repository at the same time.\n• Extra restic flags apply to every command for that repository.\nA repository's password can come from the keyring or from a file (Password: File), for example one shared with another tool.")
+  value22 = new_obj
+  obj_put value22 "title" (str "Browsing snapshots & restoring files")
+  obj_put value22 "body" (str "Open any Repository or Plan and click Browse & Restore on any snapshot. You can navigate folders inside the snapshot, tick specific files or folders (or leave everything unticked to restore the whole snapshot), choose a destination folder, and restore without touching your current files.")
+  value23 = new_obj
+  obj_put value23 "title" (str "Command line usage")
+  obj_put value23 "body" (str "Cairn is a full CLI as well as a Qt app:\n  cairn status                  Overview of repos, plans, and timers\n  cairn run <plan-id>           Run a backup plan now\n  cairn snapshots <repo-id>     List snapshots\n  cairn ls <repo> <snap> [dir]  List files inside a snapshot\n  cairn restore <r> <s> --target DIR   Restore files\n  cairn timers sync             Regenerate and enable systemd --user timers\n  cairn restic <repo> -- <args> Run any raw restic command with credentials\n  cairn --help                  Full command reference")
+  (arr [(object value17), (object value18), (object value19), (object value20), (object value21), (object value22), (object value23)])
 
 pub def build_Help buildRequest:ui_core.BuildReq -> i64
   ui.mount "Help" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "QtObject"
-    ui.readonly "shortcuts" "var" (dataValue.undefined)
-    ui.readonly "topics" "var" (dataValue.undefined)
+  QtObject
+    @readonly shortcuts: var = (undefined)
+    @readonly topics: var = (undefined)
     ui.method "entry" entry
     ui.method "key" key
     ui.method "tip" tip
@@ -152,6 +154,6 @@ def view1 -> ui.Entry
 pub def register -> ()
   ui_items.init
   ui_core.begin_create
-  _q_s = build_Help (ui_core.BuildReq { ctx: ui_core.root_ctx, parent: -1, into: -1 })
-  ui_core.register_singleton "Help" _q_s
+  local_s = build_Help (ui_core.BuildReq { ctx: ui_core.root_ctx, parent: -1, into: -1 })
+  ui_core.register_singleton "Help" local_s
   ui_core.end_create

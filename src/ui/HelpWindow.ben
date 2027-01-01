@@ -1,402 +1,377 @@
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, obj_clear, obj_put, arg, arr, Call, childScope
+from ui_values import truthy, get, lookup, get_idx, sub, num, nullValue, fun
+from ui_values import for_of_values, call_method, str, undefined, new_regexp, lnot, invoke, sne
+from ui_values import new_obj, object, assign, gt, add, set, seq, mul
+from ui_values import mod, div, ge
 
 
-pub def blocks context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
+pub def blocks context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
   defer
-    dataValue.obj_clear locals
-  dataValue.obj_put locals "body" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "out" (dataValue.arr [])
-  buildBlock = fn (inputs1:dataValue.Call) -> dataValue.Value
-    callbackScope1 = dataValue.childScope locals
-    if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "out") "length")
-      (dataValue.get_idx (dataValue.lookup context scopeObject callbackScope1 "out") (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject callbackScope1 "out") "length") (dataValue.num 1.0)))
+    obj_clear locals
+  obj_put locals "body" (arg arguments 0)
+  obj_put locals "out" (arr [])
+  buildBlock = fn (inputs1:Call) -> Value
+    callbackScope1 = childScope locals
+    if truthy (get (lookup context scopeObject callbackScope1 "out") "length")
+      (get_idx (lookup context scopeObject callbackScope1 "out") (sub (get (lookup context scopeObject callbackScope1 "out") "length") (num 1.0)))
     else
-      dataValue.nullValue
-  dataValue.obj_put locals "last" (dataValue.fun "" buildBlock)
-  for _q_t1 in dataValue.for_of_values (dataValue.call_method (dataValue.lookup context scopeObject locals "body") "split" [(dataValue.str "\n")])
-    dataValue.obj_put locals "line" _q_t1
-    dataValue.obj_put locals "m" dataValue.undefined
-    if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "line") "startsWith" [(dataValue.str "  ")])
-      dataValue.obj_put locals "p" (dataValue.call_method (dataValue.call_method (dataValue.lookup context scopeObject locals "line") "trim" []) "split" [(dataValue.new_regexp "\\s{2,}" "")])
-      mut _q_t2 = (dataValue.lnot (dataValue.invoke context scopeObject locals "last" []))
-      if not (dataValue.truthy _q_t2)
-        _q_t2 = (dataValue.sne (dataValue.get (dataValue.invoke context scopeObject locals "last" []) "kind") (dataValue.str "code"))
-      if dataValue.truthy _q_t2
-        _q_t3 = dataValue.new_obj
-        dataValue.obj_put _q_t3 "kind" (dataValue.str "code")
-        dataValue.obj_put _q_t3 "rows" (dataValue.arr [])
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "out") "push" [(dataValue.object _q_t3)])
-      _q_t4 = dataValue.new_obj
-      dataValue.obj_put _q_t4 "cmd" (dataValue.get_idx (dataValue.lookup context scopeObject locals "p") (dataValue.num 0.0))
-      dataValue.obj_put _q_t4 "desc" (dataValue.call_method (dataValue.call_method (dataValue.lookup context scopeObject locals "p") "slice" [(dataValue.num 1.0)]) "join" [(dataValue.str " ")])
-      _ = (dataValue.call_method (dataValue.get (dataValue.invoke context scopeObject locals "last" []) "rows") "push" [(dataValue.object _q_t4)])
+      nullValue
+  obj_put locals "last" (fun "" buildBlock)
+  for value1 in for_of_values (call_method (lookup context scopeObject locals "body") "split" [(str "\n")])
+    obj_put locals "line" value1
+    obj_put locals "m" undefined
+    if truthy (call_method (lookup context scopeObject locals "line") "startsWith" [(str "  ")])
+      obj_put locals "p" (call_method (call_method (lookup context scopeObject locals "line") "trim" []) "split" [(new_regexp "\\s{2,}" "")])
+      mut value2 = (lnot (invoke context scopeObject locals "last" []))
+      if not (truthy value2)
+        value2 = (sne (get (invoke context scopeObject locals "last" []) "kind") (str "code"))
+      if truthy value2
+        value3 = new_obj
+        obj_put value3 "kind" (str "code")
+        obj_put value3 "rows" (arr [])
+        call_method (lookup context scopeObject locals "out") "push" [(object value3)]
+      value4 = new_obj
+      obj_put value4 "cmd" (get_idx (lookup context scopeObject locals "p") (num 0.0))
+      obj_put value4 "desc" (call_method (call_method (lookup context scopeObject locals "p") "slice" [(num 1.0)]) "join" [(str " ")])
+      call_method (get (invoke context scopeObject locals "last" []) "rows") "push" [(object value4)]
     else
-      mut _q_t5 = (dataValue.assign context scopeObject locals "m" (dataValue.call_method (dataValue.lookup context scopeObject locals "line") "match" [(dataValue.new_regexp "^•\\s*(.*)\$" "")]))
-      if not (dataValue.truthy _q_t5)
-        _q_t5 = (dataValue.assign context scopeObject locals "m" (dataValue.call_method (dataValue.lookup context scopeObject locals "line") "match" [(dataValue.new_regexp "^(\\d+\\.)\\s+(.*)\$" "")]))
-      if dataValue.truthy _q_t5
-        mut _q_t6 = dataValue.undefined
-        if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "m") "length") (dataValue.num 2.0))
-          _q_t7 = dataValue.new_obj
-          dataValue.obj_put _q_t7 "mark" (dataValue.get_idx (dataValue.lookup context scopeObject locals "m") (dataValue.num 1.0))
-          dataValue.obj_put _q_t7 "text" (dataValue.get_idx (dataValue.lookup context scopeObject locals "m") (dataValue.num 2.0))
-          _q_t6 = (dataValue.object _q_t7)
+      mut value5 = (assign context scopeObject locals "m" (call_method (lookup context scopeObject locals "line") "match" [(new_regexp "^•\\s*(.*)\$" "")]))
+      if not (truthy value5)
+        value5 = (assign context scopeObject locals "m" (call_method (lookup context scopeObject locals "line") "match" [(new_regexp "^(\\d+\\.)\\s+(.*)\$" "")]))
+      if truthy value5
+        mut value6 = undefined
+        if truthy (gt (get (lookup context scopeObject locals "m") "length") (num 2.0))
+          value7 = new_obj
+          obj_put value7 "mark" (get_idx (lookup context scopeObject locals "m") (num 1.0))
+          obj_put value7 "text" (get_idx (lookup context scopeObject locals "m") (num 2.0))
+          value6 = (object value7)
         else
-          _q_t8 = dataValue.new_obj
-          dataValue.obj_put _q_t8 "mark" (dataValue.str "•")
-          dataValue.obj_put _q_t8 "text" (dataValue.get_idx (dataValue.lookup context scopeObject locals "m") (dataValue.num 1.0))
-          _q_t6 = (dataValue.object _q_t8)
-        dataValue.obj_put locals "item" _q_t6
-        mut _q_t9 = (dataValue.lnot (dataValue.invoke context scopeObject locals "last" []))
-        if not (dataValue.truthy _q_t9)
-          _q_t9 = (dataValue.sne (dataValue.get (dataValue.invoke context scopeObject locals "last" []) "kind") (dataValue.str "list"))
-        if dataValue.truthy _q_t9
-          _q_t10 = dataValue.new_obj
-          dataValue.obj_put _q_t10 "kind" (dataValue.str "list")
-          dataValue.obj_put _q_t10 "items" (dataValue.arr [])
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "out") "push" [(dataValue.object _q_t10)])
-        _ = (dataValue.call_method (dataValue.get (dataValue.invoke context scopeObject locals "last" []) "items") "push" [(dataValue.lookup context scopeObject locals "item")])
+          value8 = new_obj
+          obj_put value8 "mark" (str "•")
+          obj_put value8 "text" (get_idx (lookup context scopeObject locals "m") (num 1.0))
+          value6 = (object value8)
+        obj_put locals "item" value6
+        mut value9 = (lnot (invoke context scopeObject locals "last" []))
+        if not (truthy value9)
+          value9 = (sne (get (invoke context scopeObject locals "last" []) "kind") (str "list"))
+        if truthy value9
+          value10 = new_obj
+          obj_put value10 "kind" (str "list")
+          obj_put value10 "items" (arr [])
+          call_method (lookup context scopeObject locals "out") "push" [(object value10)]
+        call_method (get (invoke context scopeObject locals "last" []) "items") "push" [(lookup context scopeObject locals "item")]
       else
-        if dataValue.truthy (dataValue.sne (dataValue.call_method (dataValue.lookup context scopeObject locals "line") "trim" []) (dataValue.str ""))
-          _q_t11 = dataValue.new_obj
-          dataValue.obj_put _q_t11 "kind" (dataValue.str "para")
-          dataValue.obj_put _q_t11 "text" (dataValue.call_method (dataValue.lookup context scopeObject locals "line") "trim" [])
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "out") "push" [(dataValue.object _q_t11)])
-  return (dataValue.lookup context scopeObject locals "out")
-  dataValue.undefined
+        if truthy (sne (call_method (lookup context scopeObject locals "line") "trim" []) (str ""))
+          value11 = new_obj
+          obj_put value11 "kind" (str "para")
+          obj_put value11 "text" (call_method (lookup context scopeObject locals "line") "trim" [])
+          call_method (lookup context scopeObject locals "out") "push" [(object value11)]
+  return (lookup context scopeObject locals "out")
+  undefined
 
 pub def buildAbstractButton_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "AbstractButton"
-    ui.id "tb"
-    ui.required "index" "int" (dataValue.num 0.0)
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.explicit "width"
-    width: dataValue.get (dataValue.get (ui.lookup s "ListView") "view") "width"
-    ui.explicit "height"
-    height: (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.get (ui.lookup s "Theme") "sidebarRow"), (dataValue.add (dataValue.get (ui.lookup s "tl") "implicitHeight") (dataValue.num 10.0))])
+  AbstractButton
+    @id tb
+    @required index: int = (num 0.0)
+    @required modelData: var = (undefined)
+    width: get (get (ui.lookup s "ListView") "view") "width"
+    height: (call_method (ui.lookup s "Math") "max" [(get (ui.lookup s "Theme") "sidebarRow"), (add (get (ui.lookup s "tl") "implicitHeight") (num 10.0))])
     hoverEnabled: true
     ui.reference "background" 1
     ui.reference "contentItem" 2
-    ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "hw") "current" (ui.lookup s "index")))
-    ui.Widget "Rectangle"
-      radius: dataValue.get (ui.lookup s "Theme") "radius"
+    ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (set (ui.lookup s "hw") "current" (ui.lookup s "index")))
+    Rectangle
+      radius: get (ui.lookup s "Theme") "radius"
       color:
-        mut _q_t12 = dataValue.undefined
-        if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "tb") "index") (dataValue.get (ui.lookup s "hw") "current"))
-          _q_t12 = (dataValue.get (ui.lookup s "Theme") "accent")
+        mut value12 = undefined
+        if truthy (seq (get (ui.lookup s "tb") "index") (get (ui.lookup s "hw") "current"))
+          value12 = (get (ui.lookup s "Theme") "accent")
         else
-          mut _q_t13 = dataValue.undefined
-          if dataValue.truthy (dataValue.get (ui.lookup s "tb") "hovered")
-            _q_t13 = (dataValue.get (ui.lookup s "Theme") "hover")
-          else
-            _q_t13 = (dataValue.str "transparent")
-          _q_t12 = _q_t13
-        _q_t12
-    ui.Widget "GLabel"
-      ui.id "tl"
+          value13 = if truthy (get (ui.lookup s "tb") "hovered") then (get (ui.lookup s "Theme") "hover") else (str "transparent")
+          value12 = value13
+        value12
+    GLabel
+      @id tl
       leftPadding: 8.0
       rightPadding: 8.0
-      text: dataValue.get (dataValue.get (ui.lookup s "tb") "modelData") "title"
-      wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
-      elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+      text: get (get (ui.lookup s "tb") "modelData") "title"
+      wrapMode: get (ui.lookup s "Text") "Wrap"
+      elide: get (ui.lookup s "Text") "ElideNone"
       color:
-        if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "tb") "index") (dataValue.get (ui.lookup s "hw") "current"))
-          (dataValue.get (ui.lookup s "Theme") "accentText")
+        if truthy (seq (get (ui.lookup s "tb") "index") (get (ui.lookup s "hw") "current"))
+          (get (ui.lookup s "Theme") "accentText")
         else
-          (dataValue.get (ui.lookup s "Theme") "fg")
+          (get (ui.lookup s "Theme") "fg")
 
 pub def buildLoader_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Loader"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.property "b" "var" (dataValue.undefined)
+  Loader
+    @required modelData: var = (undefined)
+    @property b: var = (undefined)
     b: ui.lookup s "modelData"
-    ui.explicit "width"
-    width: dataValue.get (ui.lookup s "topicCol") "width"
+    width: get (ui.lookup s "topicCol") "width"
     sourceComponent:
-      mut _q_t15 = dataValue.undefined
-      if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "modelData") "kind") (dataValue.str "list"))
-        _q_t15 = (ui.lookup s "listC")
+      mut value15 = undefined
+      if truthy (seq (get (ui.lookup s "modelData") "kind") (str "list"))
+        value15 = (ui.lookup s "listC")
       else
-        mut _q_t16 = dataValue.undefined
-        if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "modelData") "kind") (dataValue.str "code"))
-          _q_t16 = (ui.lookup s "codeC")
-        else
-          _q_t16 = (ui.lookup s "paraC")
-        _q_t15 = _q_t16
-      _q_t15
+        value16 = if truthy (seq (get (ui.lookup s "modelData") "kind") (str "code")) then (ui.lookup s "codeC") else (ui.lookup s "paraC")
+        value15 = value16
+      value15
 
 pub def buildRectangle_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view3
 
 def view3 -> ui.Entry
-  ui.Widget "Rectangle"
-    ui.required "modelData" "string" (dataValue.str "")
-    ui.explicit "width"
-    width: dataValue.call_method (ui.lookup s "Math") "max" [(ui.lookup s "height"), (dataValue.add (dataValue.get (ui.lookup s "kl") "implicitWidth") (dataValue.num 12.0))]
-    ui.explicit "height"
-    height: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 20.0) (dataValue.get (ui.lookup s "Theme") "pt"))]
-    radius: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 5.0) (dataValue.get (ui.lookup s "Theme") "pt"))]
-    color: dataValue.get (ui.lookup s "Theme") "field"
-    ui.value "width" (dataValue.num 1.0) "border"
-    border.color: dataValue.get (ui.lookup s "Theme") "separator"
-    anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
-    ui.Widget "GLabel"
-      ui.id "kl"
+  Rectangle
+    @required modelData: string = (str "")
+    width: call_method (ui.lookup s "Math") "max" [(ui.lookup s "height"), (add (get (ui.lookup s "kl") "implicitWidth") (num 12.0))]
+    height: call_method (ui.lookup s "Math") "round" [(mul (num 20.0) (get (ui.lookup s "Theme") "pt"))]
+    radius: call_method (ui.lookup s "Math") "round" [(mul (num 5.0) (get (ui.lookup s "Theme") "pt"))]
+    color: get (ui.lookup s "Theme") "field"
+    ui.value "width" (num 1.0) "border"
+    border.color: get (ui.lookup s "Theme") "separator"
+    anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+    GLabel
+      @id kl
       anchors.centerIn: ui.lookup s "parent"
-      text: dataValue.get (ui.lookup s "parent") "modelData"
-      font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-      font.weight: dataValue.get (ui.lookup s "Font") "Medium"
+      text: get (ui.lookup s "parent") "modelData"
+      font.pixelSize: get (ui.lookup s "Theme") "small"
+      font.weight: get (ui.lookup s "Font") "Medium"
 
 pub def buildRow_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view4
 
 def view4 -> ui.Entry
-  ui.Widget "Row"
-    ui.required "index" "int" (dataValue.num 0.0)
-    ui.required "modelData" "string" (dataValue.str "")
+  Row
+    @required index: int = (num 0.0)
+    @required modelData: string = (str "")
     spacing: 6.0
-    ui.Widget "GLabel"
-      visible: dataValue.gt (ui.lookup s "index") (dataValue.num 0.0)
+    GLabel
+      visible: gt (ui.lookup s "index") (num 0.0)
       text: "or"
-      color: dataValue.get (ui.lookup s "Theme") "fgTertiary"
-      font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-      anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
-    ui.Widget "Repeater"
+      color: get (ui.lookup s "Theme") "fgTertiary"
+      font.pixelSize: get (ui.lookup s "Theme") "small"
+      anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+    Repeater
       model:
-        if dataValue.truthy (dataValue.seq (ui.lookup s "modelData") (dataValue.str "+"))
-          (dataValue.arr [(dataValue.str "+")])
+        if truthy (seq (ui.lookup s "modelData") (str "+"))
+          (arr [(str "+")])
         else
-          (dataValue.call_method (ui.lookup s "modelData") "split" [(dataValue.new_regexp "\\+(?!\$)" "")])
+          (call_method (ui.lookup s "modelData") "split" [(new_regexp "\\+(?!\$)" "")])
       ui.delegate "delegate" "Rectangle" buildRectangle_delegate
 
 pub def buildItem_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view5
 
 def view5 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "kr"
-    ui.required "index" "int" (dataValue.num 0.0)
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.explicit "width"
-    width: dataValue.get (ui.lookup s "rows") "width"
-    ui.explicit "height"
-    height: (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 34.0) (dataValue.get (ui.lookup s "Theme") "pt"))]), (dataValue.add (dataValue.get (ui.lookup s "act") "implicitHeight") (dataValue.num 12.0))])
-    ui.Widget "Rectangle"
-      visible: dataValue.gt (dataValue.get (ui.lookup s "kr") "index") (dataValue.num 0.0)
+  Item
+    @id kr
+    @required index: int = (num 0.0)
+    @required modelData: var = (undefined)
+    width: get (ui.lookup s "rows") "width"
+    height: (call_method (ui.lookup s "Math") "max" [(call_method (ui.lookup s "Math") "round" [(mul (num 34.0) (get (ui.lookup s "Theme") "pt"))]), (add (get (ui.lookup s "act") "implicitHeight") (num 12.0))])
+    Rectangle
+      visible: gt (get (ui.lookup s "kr") "index") (num 0.0)
       x: 12.0
-      ui.explicit "width"
-      width: dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 24.0)
-      ui.explicit "height"
+      width: sub (get (ui.lookup s "parent") "width") (num 24.0)
       height: 1.0
-      color: dataValue.get (ui.lookup s "Theme") "separator"
-    ui.Widget "GLabel"
-      ui.id "act"
+      color: get (ui.lookup s "Theme") "separator"
+    GLabel
+      @id act
       x: 14.0
-      ui.explicit "width"
-      width: dataValue.sub (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.get (ui.lookup s "caps") "width")) (dataValue.num 40.0)
-      anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
-      text: dataValue.get (dataValue.get (ui.lookup s "kr") "modelData") "action"
-      wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
-      elide: dataValue.get (ui.lookup s "Text") "ElideNone"
-    ui.Widget "Row"
-      ui.id "caps"
-      anchors.right: dataValue.get (ui.lookup s "parent") "right"
-      ui.value "rightMargin" (dataValue.num 14.0) "anchors"
-      anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
+      width: sub (sub (get (ui.lookup s "parent") "width") (get (ui.lookup s "caps") "width")) (num 40.0)
+      anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+      text: get (get (ui.lookup s "kr") "modelData") "action"
+      wrapMode: get (ui.lookup s "Text") "Wrap"
+      elide: get (ui.lookup s "Text") "ElideNone"
+    Row
+      @id caps
+      anchors.right: get (ui.lookup s "parent") "right"
+      ui.value "rightMargin" (num 14.0) "anchors"
+      anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
       spacing: 6.0
-      ui.Widget "GLabel"
-        visible: dataValue.seq (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "kr") "modelData") "keys") "length") (dataValue.num 0.0)
+      GLabel
+        visible: seq (get (get (get (ui.lookup s "kr") "modelData") "keys") "length") (num 0.0)
         text: "No shortcut"
-        color: dataValue.get (ui.lookup s "Theme") "fgTertiary"
-        font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-      ui.Widget "Repeater"
-        model: dataValue.get (dataValue.get (ui.lookup s "kr") "modelData") "keys"
+        color: get (ui.lookup s "Theme") "fgTertiary"
+        font.pixelSize: get (ui.lookup s "Theme") "small"
+      Repeater
+        model: get (get (ui.lookup s "kr") "modelData") "keys"
         ui.delegate "delegate" "Row" buildRow_delegate
 
 pub def buildColumn_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view6
 
 def view6 -> ui.Entry
-  ui.Widget "Column"
-    ui.id "grp"
-    ui.required "modelData" "var" (dataValue.undefined)
+  Column
+    @id grp
+    @required modelData: var = (undefined)
     ui.factoryId "kr" "Item" buildItem_delegate
-    ui.explicit "width"
-    width: dataValue.get (ui.lookup s "keyCol") "width"
+    width: get (ui.lookup s "keyCol") "width"
     spacing: 4.0
-    ui.Widget "GLabel"
-      text: (dataValue.add (dataValue.call_method (dataValue.call_method (dataValue.get (dataValue.get (ui.lookup s "grp") "modelData") "group") "charAt" [(dataValue.num 0.0)]) "toUpperCase" []) (dataValue.call_method (dataValue.get (dataValue.get (ui.lookup s "grp") "modelData") "group") "slice" [(dataValue.num 1.0)]))
-      font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
-      color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
+    GLabel
+      text: (add (call_method (call_method (get (get (ui.lookup s "grp") "modelData") "group") "charAt" [(num 0.0)]) "toUpperCase" []) (call_method (get (get (ui.lookup s "grp") "modelData") "group") "slice" [(num 1.0)]))
+      font.weight: get (ui.lookup s "Font") "DemiBold"
+      color: get (ui.lookup s "Theme") "fgSecondary"
       leftPadding: 10.0
       bottomPadding: 2.0
-    ui.Widget "Rectangle"
-      ui.explicit "width"
-      width: dataValue.get (ui.lookup s "parent") "width"
-      ui.explicit "height"
-      height: dataValue.get (ui.lookup s "rows") "implicitHeight"
-      radius: dataValue.get (ui.lookup s "Theme") "glassRadius"
-      color: dataValue.get (ui.lookup s "Theme") "rowAlt"
-      ui.Widget "Column"
-        ui.id "rows"
-        ui.explicit "width"
-        width: dataValue.get (ui.lookup s "parent") "width"
-        ui.Widget "Repeater"
-          model: dataValue.get (dataValue.get (ui.lookup s "grp") "modelData") "rows"
+    Rectangle
+      width: get (ui.lookup s "parent") "width"
+      height: get (ui.lookup s "rows") "implicitHeight"
+      radius: get (ui.lookup s "Theme") "glassRadius"
+      color: get (ui.lookup s "Theme") "rowAlt"
+      Column
+        @id rows
+        width: get (ui.lookup s "parent") "width"
+        Repeater
+          model: get (get (ui.lookup s "grp") "modelData") "rows"
           ui.delegate "delegate" "Item" buildItem_delegate
 
 pub def buildparaC_paraC buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view7
 
 def view7 -> ui.Entry
-  ui.Widget "GLabel"
-    text: dataValue.get (dataValue.get (ui.lookup s "parent") "b") "text"
-    wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
-    elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+  GLabel
+    text: get (get (ui.lookup s "parent") "b") "text"
+    wrapMode: get (ui.lookup s "Text") "Wrap"
+    elide: get (ui.lookup s "Text") "ElideNone"
     lineHeight: 1.12
 
-pub def GLabel_font_features context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  _q_t18 = dataValue.new_obj
-  dataValue.obj_put _q_t18 "tnum" (dataValue.num 1.0)
-  (dataValue.object _q_t18)
+pub def GLabel_font_features context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value18 = new_obj
+  obj_put value18 "tnum" (num 1.0)
+  (object value18)
 
 pub def buildItem_delegate2 buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view8
 
 def view8 -> ui.Entry
-  ui.Widget "Item"
-    ui.id "li"
-    ui.required "modelData" "var" (dataValue.undefined)
-    ui.explicit "width"
-    width: dataValue.get (ui.lookup s "parent") "width"
-    ui.explicit "height"
-    height: dataValue.get (ui.lookup s "lt") "implicitHeight"
-    ui.Widget "GLabel"
-      ui.explicit "width"
-      width: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 22.0) (dataValue.get (ui.lookup s "Theme") "pt"))]
-      horizontalAlignment: dataValue.get (ui.lookup s "Text") "AlignRight"
-      verticalAlignment: dataValue.get (ui.lookup s "Text") "AlignTop"
-      text: dataValue.get (dataValue.get (ui.lookup s "li") "modelData") "mark"
-      color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
+  Item
+    @id li
+    @required modelData: var = (undefined)
+    width: get (ui.lookup s "parent") "width"
+    height: get (ui.lookup s "lt") "implicitHeight"
+    GLabel
+      width: call_method (ui.lookup s "Math") "round" [(mul (num 22.0) (get (ui.lookup s "Theme") "pt"))]
+      horizontalAlignment: get (ui.lookup s "Text") "AlignRight"
+      verticalAlignment: get (ui.lookup s "Text") "AlignTop"
+      text: get (get (ui.lookup s "li") "modelData") "mark"
+      color: get (ui.lookup s "Theme") "fgSecondary"
       ui.bind "features" GLabel_font_features "font"
-    ui.Widget "GLabel"
-      ui.id "lt"
-      x: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 30.0) (dataValue.get (ui.lookup s "Theme") "pt"))]
-      ui.explicit "width"
-      width: dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (ui.lookup s "x")
-      verticalAlignment: dataValue.get (ui.lookup s "Text") "AlignTop"
-      text: dataValue.get (dataValue.get (ui.lookup s "li") "modelData") "text"
-      wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
-      elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+    GLabel
+      @id lt
+      x: call_method (ui.lookup s "Math") "round" [(mul (num 30.0) (get (ui.lookup s "Theme") "pt"))]
+      width: sub (get (ui.lookup s "parent") "width") (ui.lookup s "x")
+      verticalAlignment: get (ui.lookup s "Text") "AlignTop"
+      text: get (get (ui.lookup s "li") "modelData") "text"
+      wrapMode: get (ui.lookup s "Text") "Wrap"
+      elide: get (ui.lookup s "Text") "ElideNone"
       lineHeight: 1.12
 
 pub def buildlistC_listC buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view9
 
 def view9 -> ui.Entry
-  ui.Widget "Column"
-    ui.readonly "b" "var" (dataValue.undefined)
+  Column
+    @readonly b: var = (undefined)
     ui.factoryId "li" "Item" buildItem_delegate2
-    b: dataValue.get (ui.lookup s "parent") "b"
+    b: get (ui.lookup s "parent") "b"
     spacing: 7.0
-    ui.Widget "Repeater"
-      model: dataValue.get (dataValue.get (ui.lookup s "parent") "b") "items"
+    Repeater
+      model: get (get (ui.lookup s "parent") "b") "items"
       ui.delegate "delegate" "Item" buildItem_delegate2
 
-pub def GLabel_font_family context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  if dataValue.truthy (dataValue.seq (dataValue.mod (dataValue.lookup context scopeObject locals "index") (dataValue.num 2.0)) (dataValue.num 0.0))
-    (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "mono")
+pub def GLabel_font_family context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  if truthy (seq (mod (lookup context scopeObject locals "index") (num 2.0)) (num 0.0))
+    (get (lookup context scopeObject locals "Theme") "mono")
   else
-    (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "family")
+    (get (lookup context scopeObject locals "Theme") "family")
 
-pub def GLabel_font_pixelSize context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  if dataValue.truthy (dataValue.seq (dataValue.mod (dataValue.lookup context scopeObject locals "index") (dataValue.num 2.0)) (dataValue.num 0.0))
-    (dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "small") (dataValue.num 0.5))
+pub def GLabel_font_pixelSize context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  if truthy (seq (mod (lookup context scopeObject locals "index") (num 2.0)) (num 0.0))
+    (add (get (lookup context scopeObject locals "Theme") "small") (num 0.5))
   else
-    (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "body")
+    (get (lookup context scopeObject locals "Theme") "body")
 
 pub def buildGLabel_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view10
 
 def view10 -> ui.Entry
-  ui.Widget "GLabel"
-    ui.required "index" "int" (dataValue.num 0.0)
-    ui.readonly "r" "var" (dataValue.undefined)
-    r: (dataValue.get_idx (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "grid") "parent") "b") "rows") (dataValue.call_method (ui.lookup s "Math") "floor" [(dataValue.div (ui.lookup s "index") (dataValue.num 2.0))]))
+  GLabel
+    @required index: int = (num 0.0)
+    @readonly r: var = (undefined)
+    r: (get_idx (get (get (get (ui.lookup s "grid") "parent") "b") "rows") (call_method (ui.lookup s "Math") "floor" [(div (ui.lookup s "index") (num 2.0))]))
     text:
-      if dataValue.truthy (dataValue.seq (dataValue.mod (ui.lookup s "index") (dataValue.num 2.0)) (dataValue.num 0.0))
-        (dataValue.get (ui.lookup s "r") "cmd")
+      if truthy (seq (mod (ui.lookup s "index") (num 2.0)) (num 0.0))
+        (get (ui.lookup s "r") "cmd")
       else
-        (dataValue.get (ui.lookup s "r") "desc")
+        (get (ui.lookup s "r") "desc")
     ui.bind "family" GLabel_font_family "font"
     ui.bind "pixelSize" GLabel_font_pixelSize "font"
     color:
-      if dataValue.truthy (dataValue.seq (dataValue.mod (ui.lookup s "index") (dataValue.num 2.0)) (dataValue.num 0.0))
-        (dataValue.get (ui.lookup s "Theme") "fg")
+      if truthy (seq (mod (ui.lookup s "index") (num 2.0)) (num 0.0))
+        (get (ui.lookup s "Theme") "fg")
       else
-        (dataValue.get (ui.lookup s "Theme") "fgSecondary")
-    ui.explicit "width"
-    width: dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 1.0), (ui.lookup s "implicitWidth")]
-    ui.explicit "height"
-    height: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 18.0) (dataValue.get (ui.lookup s "Theme") "pt"))]
+        (get (ui.lookup s "Theme") "fgSecondary")
+    width: call_method (ui.lookup s "Math") "max" [(num 1.0), (ui.lookup s "implicitWidth")]
+    height: call_method (ui.lookup s "Math") "round" [(mul (num 18.0) (get (ui.lookup s "Theme") "pt"))]
 
 pub def buildcodeC_codeC buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view11
 
 def view11 -> ui.Entry
-  ui.Widget "Rectangle"
-    ui.readonly "b" "var" (dataValue.undefined)
-    b: dataValue.get (ui.lookup s "parent") "b"
-    ui.explicit "height"
-    height: dataValue.add (dataValue.get (ui.lookup s "grid") "implicitHeight") (dataValue.num 20.0)
-    radius: dataValue.add (dataValue.get (ui.lookup s "Theme") "radius") (dataValue.num 2.0)
-    color: dataValue.get (ui.lookup s "Theme") "field"
-    ui.Widget "Grid"
-      ui.id "grid"
+  Rectangle
+    @readonly b: var = (undefined)
+    b: get (ui.lookup s "parent") "b"
+    height: add (get (ui.lookup s "grid") "implicitHeight") (num 20.0)
+    radius: add (get (ui.lookup s "Theme") "radius") (num 2.0)
+    color: get (ui.lookup s "Theme") "field"
+    Grid
+      @id grid
       x: 14.0
       y: 10.0
       columns: 2.0
       columnSpacing: 22.0
       rowSpacing: 5.0
-      ui.Widget "Repeater"
-        model: dataValue.mul (dataValue.get (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "grid") "parent") "b") "rows") "length") (dataValue.num 2.0)
+      Repeater
+        model: mul (get (get (get (get (ui.lookup s "grid") "parent") "b") "rows") "length") (num 2.0)
         ui.delegate "delegate" "GLabel" buildGLabel_delegate
 
 pub def build_HelpWindow buildRequest:ui_core.BuildReq -> i64
   ui.mount "HelpWindow" buildRequest view12
 
 def view12 -> ui.Entry
-  ui.Widget "Sheet"
-    ui.id "hw"
-    ui.property "page" "int" (dataValue.num 0.0)
-    ui.property "current" "int" (dataValue.num 0.0)
-    ui.readonly "q" "string" (dataValue.str "")
-    ui.readonly "topics" "var" (dataValue.undefined)
-    ui.readonly "keys" "var" (dataValue.undefined)
-    ui.readonly "keyGroups" "var" (dataValue.undefined)
-    ui.readonly "topic" "var" (dataValue.undefined)
+  Sheet
+    @id hw
+    @property page: int = (num 0.0)
+    @property current: int = (num 0.0)
+    @readonly q: string = (str "")
+    @readonly topics: var = (undefined)
+    @readonly keys: var = (undefined)
+    @readonly keyGroups: var = (undefined)
+    @readonly topic: var = (undefined)
     ui.method "openAt" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "p" (dataValue.arg arguments 0)
-      _ = (dataValue.assign context scopeObject locals "page" (dataValue.lookup context scopeObject locals "p"))
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "search") "text" (dataValue.str ""))
-      _ = (dataValue.assign context scopeObject locals "current" (dataValue.num 0.0))
-      _ = (dataValue.invoke context scopeObject locals "open" [])
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "search") "forceActiveFocus" [])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "p" (arg arguments 0)
+      assign context scopeObject locals "page" (lookup context scopeObject locals "p")
+      set (lookup context scopeObject locals "search") "text" (str "")
+      assign context scopeObject locals "current" (num 0.0)
+      invoke context scopeObject locals "open" []
+      call_method (lookup context scopeObject locals "search") "forceActiveFocus" []
+      undefined
     ui.method "blocks" blocks
     ui.factoryId "tb" "AbstractButton" buildAbstractButton_delegate
     ui.factoryId "grp" "Column" buildColumn_delegate
@@ -405,238 +380,218 @@ def view12 -> ui.Entry
     ui.factoryId "codeC" "codeC" buildcodeC_codeC
     page: 0.0
     current: 0.0
-    q: dataValue.call_method (dataValue.call_method (dataValue.get (ui.lookup s "search") "text") "trim" []) "toLowerCase" []
+    q: call_method (call_method (get (ui.lookup s "search") "text") "trim" []) "toLowerCase" []
     ui.bind "topics" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      buildTopic = fn (inputs2:dataValue.Call) -> dataValue.Value
-        callbackScope2 = dataValue.childScope locals
-        dataValue.obj_put callbackScope2 "t" (dataValue.arg inputs2.args 0)
-        value = (dataValue.seq (dataValue.lookup context scopeObject callbackScope2 "q") (dataValue.str ""))
-        if dataValue.truthy value
+      locals = rootScope
+      buildTopic = fn (inputs2:Call) -> Value
+        callbackScope2 = childScope locals
+        obj_put callbackScope2 "t" (arg inputs2.args 0)
+        value = (seq (lookup context scopeObject callbackScope2 "q") (str ""))
+        if truthy value
           value
         else
-          (dataValue.ge (dataValue.call_method (dataValue.call_method (dataValue.add (dataValue.add (dataValue.get (dataValue.lookup context scopeObject callbackScope2 "t") "title") (dataValue.str " ")) (dataValue.get (dataValue.lookup context scopeObject callbackScope2 "t") "body")) "toLowerCase" []) "indexOf" [(dataValue.lookup context scopeObject callbackScope2 "q")]) (dataValue.num 0.0))
-      (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "Help") "topics") "filter" [(dataValue.fun "" buildTopic)])
+          (ge (call_method (call_method (add (add (get (lookup context scopeObject callbackScope2 "t") "title") (str " ")) (get (lookup context scopeObject callbackScope2 "t") "body")) "toLowerCase" []) "indexOf" [(lookup context scopeObject callbackScope2 "q")]) (num 0.0))
+      (call_method (get (lookup context scopeObject locals "Help") "topics") "filter" [(fun "" buildTopic)])
     ui.bind "keys" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      buildKey = fn (inputs3:dataValue.Call) -> dataValue.Value
-        callbackScope3 = dataValue.childScope locals
-        dataValue.obj_put callbackScope3 "s" (dataValue.arg inputs3.args 0)
-        value = (dataValue.seq (dataValue.lookup context scopeObject callbackScope3 "q") (dataValue.str ""))
-        if dataValue.truthy value
+      locals = rootScope
+      buildKey = fn (inputs3:Call) -> Value
+        callbackScope3 = childScope locals
+        obj_put callbackScope3 "s" (arg inputs3.args 0)
+        value = (seq (lookup context scopeObject callbackScope3 "q") (str ""))
+        if truthy value
           value
         else
-          (dataValue.ge (dataValue.call_method (dataValue.call_method (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.get (dataValue.lookup context scopeObject callbackScope3 "s") "action") (dataValue.str " ")) (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject callbackScope3 "s") "keys") "join" [(dataValue.str " ")])) (dataValue.str " ")) (dataValue.get (dataValue.lookup context scopeObject callbackScope3 "s") "group")) "toLowerCase" []) "indexOf" [(dataValue.lookup context scopeObject callbackScope3 "q")]) (dataValue.num 0.0))
-      (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "Help") "shortcuts") "filter" [(dataValue.fun "" buildKey)])
+          (ge (call_method (call_method (add (add (add (add (get (lookup context scopeObject callbackScope3 "s") "action") (str " ")) (call_method (get (lookup context scopeObject callbackScope3 "s") "keys") "join" [(str " ")])) (str " ")) (get (lookup context scopeObject callbackScope3 "s") "group")) "toLowerCase" []) "indexOf" [(lookup context scopeObject callbackScope3 "q")]) (num 0.0))
+      (call_method (get (lookup context scopeObject locals "Help") "shortcuts") "filter" [(fun "" buildKey)])
     keyGroups:
       context = s.ctx
       scopeObject = s.item
-      locals = dataValue.childScope dataValue.rootScope
-      dataValue.obj_put locals "out" (dataValue.arr [])
-      for _q_t25 in dataValue.for_of_values (dataValue.lookup s.ctx s.item locals "keys")
-        dataValue.obj_put locals "s" _q_t25
-        mut _q_t26 = (dataValue.lnot (dataValue.get (dataValue.lookup s.ctx s.item locals "out") "length"))
-        if not (dataValue.truthy _q_t26)
-          _q_t26 = (dataValue.sne (dataValue.get (dataValue.get_idx (dataValue.lookup s.ctx s.item locals "out") (dataValue.sub (dataValue.get (dataValue.lookup s.ctx s.item locals "out") "length") (dataValue.num 1.0))) "group") (dataValue.get (dataValue.lookup s.ctx s.item locals "s") "group"))
-        if dataValue.truthy _q_t26
-          _q_t27 = dataValue.new_obj
-          dataValue.obj_put _q_t27 "group" (dataValue.get (dataValue.lookup s.ctx s.item locals "s") "group")
-          dataValue.obj_put _q_t27 "rows" (dataValue.arr [])
-          _ = (dataValue.call_method (dataValue.lookup s.ctx s.item locals "out") "push" [(dataValue.object _q_t27)])
-        _ = (dataValue.call_method (dataValue.get (dataValue.get_idx (dataValue.lookup s.ctx s.item locals "out") (dataValue.sub (dataValue.get (dataValue.lookup s.ctx s.item locals "out") "length") (dataValue.num 1.0))) "rows") "push" [(dataValue.lookup s.ctx s.item locals "s")])
-      return (dataValue.lookup s.ctx s.item locals "out")
-      dataValue.undefined
+      locals = childScope rootScope
+      obj_put locals "out" (arr [])
+      for value25 in for_of_values (lookup s.ctx s.item locals "keys")
+        obj_put locals "s" value25
+        mut value26 = (lnot (get (lookup s.ctx s.item locals "out") "length"))
+        if not (truthy value26)
+          value26 = (sne (get (get_idx (lookup s.ctx s.item locals "out") (sub (get (lookup s.ctx s.item locals "out") "length") (num 1.0))) "group") (get (lookup s.ctx s.item locals "s") "group"))
+        if truthy value26
+          value27 = new_obj
+          obj_put value27 "group" (get (lookup s.ctx s.item locals "s") "group")
+          obj_put value27 "rows" (arr [])
+          call_method (lookup s.ctx s.item locals "out") "push" [(object value27)]
+        call_method (get (get_idx (lookup s.ctx s.item locals "out") (sub (get (lookup s.ctx s.item locals "out") "length") (num 1.0))) "rows") "push" [(lookup s.ctx s.item locals "s")]
+      return (lookup s.ctx s.item locals "out")
+      undefined
     topic:
-      if dataValue.truthy (dataValue.get (ui.lookup s "topics") "length")
-        (dataValue.get_idx (ui.lookup s "topics") (dataValue.call_method (ui.lookup s "Math") "min" [(ui.lookup s "current"), (dataValue.sub (dataValue.get (ui.lookup s "topics") "length") (dataValue.num 1.0))]))
+      if truthy (get (ui.lookup s "topics") "length")
+        (get_idx (ui.lookup s "topics") (call_method (ui.lookup s "Math") "min" [(ui.lookup s "current"), (sub (get (ui.lookup s "topics") "length") (num 1.0))]))
       else
-        dataValue.nullValue
+        nullValue
     title: "Cairn Help"
-    ui.explicit "width"
     width:
-      mut _q_t29 = dataValue.undefined
-      if dataValue.truthy (ui.lookup s "parent")
-        _q_t29 = (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 40.0))
-      else
-        _q_t29 = (dataValue.num 820.0)
-      (dataValue.call_method (ui.lookup s "Math") "min" [_q_t29, (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 760.0) (dataValue.get (ui.lookup s "Theme") "pt"))])])
+      value29 = if truthy (ui.lookup s "parent") then (sub (get (ui.lookup s "parent") "width") (num 40.0)) else (num 820.0)
+      (call_method (ui.lookup s "Math") "min" [value29, (call_method (ui.lookup s "Math") "round" [(mul (num 760.0) (get (ui.lookup s "Theme") "pt"))])])
     ui.references "buttons" [1]
     ui.on "qChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.assign context scopeObject locals "current" (dataValue.num 0.0))
-      dataValue.undefined
-    ui.Widget "PushButton"
+      locals = rootScope
+      assign context scopeObject locals "current" (num 0.0)
+      undefined
+    PushButton
       primary: true
       text: "Done"
-      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "hw") "close" []))
-    ui.Widget "Item"
-      ui.explicit "width"
-      width: dataValue.get (ui.lookup s "parent") "width"
-      ui.explicit "height"
-      height: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 30.0) (dataValue.get (ui.lookup s "Theme") "pt"))]
-      ui.Widget "Segmented"
-        ui.id "seg"
-        anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
+      ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "hw") "close" []))
+    Item
+      width: get (ui.lookup s "parent") "width"
+      height: call_method (ui.lookup s "Math") "round" [(mul (num 30.0) (get (ui.lookup s "Theme") "pt"))]
+      Segmented
+        @id seg
+        anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
         model:
-          _q_t30 = dataValue.new_obj
-          dataValue.obj_put _q_t30 "text" (dataValue.str "Help")
-          dataValue.obj_put _q_t30 "tip" (dataValue.str "How Cairn backs up with restic, rclone, and systemd timers")
-          _q_t31 = dataValue.new_obj
-          dataValue.obj_put _q_t31 "text" (dataValue.str "Keyboard Shortcuts")
-          dataValue.obj_put _q_t31 "tip" (dataValue.str "Every shortcut")
-          (dataValue.arr [(dataValue.object _q_t30), (dataValue.object _q_t31)])
-        current: dataValue.get (ui.lookup s "hw") "page"
+          value30 = new_obj
+          obj_put value30 "text" (str "Help")
+          obj_put value30 "tip" (str "How Cairn backs up with restic, rclone, and systemd timers")
+          value31 = new_obj
+          obj_put value31 "text" (str "Keyboard Shortcuts")
+          obj_put value31 "tip" (str "Every shortcut")
+          (arr [(object value30), (object value31)])
+        current: get (ui.lookup s "hw") "page"
         ui.on "picked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-          locals = dataValue.rootScope
-          dataValue.obj_put locals "i" (dataValue.arg arguments 0)
-          (dataValue.set (dataValue.lookup context scopeObject locals "hw") "page" (dataValue.lookup context scopeObject locals "i"))
-      ui.Widget "GField"
-        ui.id "search"
-        anchors.left: dataValue.get (ui.lookup s "seg") "right"
-        ui.value "leftMargin" (dataValue.num 10.0) "anchors"
-        anchors.right: dataValue.get (ui.lookup s "parent") "right"
-        anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
+          locals = rootScope
+          obj_put locals "i" (arg arguments 0)
+          (set (lookup context scopeObject locals "hw") "page" (lookup context scopeObject locals "i"))
+      GField
+        @id search
+        anchors.left: get (ui.lookup s "seg") "right"
+        ui.value "leftMargin" (num 10.0) "anchors"
+        anchors.right: get (ui.lookup s "parent") "right"
+        anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
         iconName: "edit-find|system-search"
         placeholderText:
-          if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "hw") "page") (dataValue.num 0.0))
-            (dataValue.str "Search help")
+          if truthy (seq (get (ui.lookup s "hw") "page") (num 0.0))
+            (str "Search help")
           else
-            (dataValue.str "Search shortcuts")
+            (str "Search shortcuts")
         clearable: true
         tip: "Find help topics and shortcuts"
-        ui.Attached "Keys"
+        @attached Keys
           ui.on "downPressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "hw") "page") (dataValue.num 0.0))
-              _ = (dataValue.set (dataValue.lookup context scopeObject locals "hw") "current" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.add (dataValue.get (dataValue.lookup context scopeObject locals "hw") "current") (dataValue.num 1.0)), (dataValue.sub (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "hw") "topics") "length") (dataValue.num 1.0))]))
-            dataValue.undefined
-        ui.Attached "Keys"
+            locals = rootScope
+            if truthy (seq (get (lookup context scopeObject locals "hw") "page") (num 0.0))
+              set (lookup context scopeObject locals "hw") "current" (call_method (lookup context scopeObject locals "Math") "min" [(add (get (lookup context scopeObject locals "hw") "current") (num 1.0)), (sub (get (get (lookup context scopeObject locals "hw") "topics") "length") (num 1.0))])
+            undefined
+        @attached Keys
           ui.on "upPressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-            locals = dataValue.rootScope
-            if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "hw") "page") (dataValue.num 0.0))
-              _ = (dataValue.set (dataValue.lookup context scopeObject locals "hw") "current" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "hw") "current") (dataValue.num 1.0)), (dataValue.num 0.0)]))
-            dataValue.undefined
-    ui.Widget "Item"
-      ui.id "pages"
-      ui.explicit "width"
-      width: dataValue.get (ui.lookup s "parent") "width"
-      ui.explicit "height"
+            locals = rootScope
+            if truthy (seq (get (lookup context scopeObject locals "hw") "page") (num 0.0))
+              set (lookup context scopeObject locals "hw") "current" (call_method (lookup context scopeObject locals "Math") "max" [(sub (get (lookup context scopeObject locals "hw") "current") (num 1.0)), (num 0.0)])
+            undefined
+    Item
+      @id pages
+      width: get (ui.lookup s "parent") "width"
       height:
-        mut _q_t35 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (ui.lookup s "hw") "parent")
-          _q_t35 = (dataValue.get (dataValue.get (ui.lookup s "hw") "parent") "height")
-        else
-          _q_t35 = (dataValue.num 700.0)
-        (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 300.0) (dataValue.get (ui.lookup s "Theme") "pt"))]), (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 520.0) (dataValue.get (ui.lookup s "Theme") "pt"))]), (dataValue.sub _q_t35 (dataValue.num 200.0))])])
-      ui.Widget "Item"
+        value35 = if truthy (get (ui.lookup s "hw") "parent") then (get (get (ui.lookup s "hw") "parent") "height") else (num 700.0)
+        (call_method (ui.lookup s "Math") "max" [(call_method (ui.lookup s "Math") "round" [(mul (num 300.0) (get (ui.lookup s "Theme") "pt"))]), (call_method (ui.lookup s "Math") "min" [(call_method (ui.lookup s "Math") "round" [(mul (num 520.0) (get (ui.lookup s "Theme") "pt"))]), (sub value35 (num 200.0))])])
+      Item
         anchors.fill: ui.lookup s "parent"
-        visible: dataValue.seq (dataValue.get (ui.lookup s "hw") "page") (dataValue.num 0.0)
-        ui.Widget "Rectangle"
-          ui.id "listPane"
-          ui.explicit "width"
-          width: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 210.0) (dataValue.get (ui.lookup s "Theme") "pt"))]
-          ui.explicit "height"
-          height: dataValue.get (ui.lookup s "parent") "height"
-          radius: dataValue.get (ui.lookup s "Theme") "glassRadius"
-          color: dataValue.get (ui.lookup s "Theme") "rowAlt"
-          ui.Widget "ListView"
-            ui.id "topicList"
+        visible: seq (get (ui.lookup s "hw") "page") (num 0.0)
+        Rectangle
+          @id listPane
+          width: call_method (ui.lookup s "Math") "round" [(mul (num 210.0) (get (ui.lookup s "Theme") "pt"))]
+          height: get (ui.lookup s "parent") "height"
+          radius: get (ui.lookup s "Theme") "glassRadius"
+          color: get (ui.lookup s "Theme") "rowAlt"
+          ListView
+            @id topicList
             anchors.fill: ui.lookup s "parent"
-            ui.value "margins" (dataValue.num 6.0) "anchors"
+            ui.value "margins" (num 6.0) "anchors"
             clip: true
             spacing: 1.0
-            model: dataValue.get (ui.lookup s "hw") "topics"
-            currentIndex: dataValue.get (ui.lookup s "hw") "current"
-            ui.Attached "ScrollBar"
+            model: get (ui.lookup s "hw") "topics"
+            currentIndex: get (ui.lookup s "hw") "current"
+            @attached ScrollBar
               ui.reference "vertical" 9
             ui.delegate "delegate" "AbstractButton" buildAbstractButton_delegate
             ui.leaf "GScrollBar"
-            ui.Widget "KineticWheel"
+            KineticWheel
               flickable: ui.lookup s "topicList"
               notch: 120.0
-          ui.Widget "GLabel"
+          GLabel
             anchors.centerIn: ui.lookup s "parent"
-            ui.explicit "width"
-            width: dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 24.0)
-            visible: dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "hw") "topics") "length") (dataValue.num 0.0)
-            horizontalAlignment: dataValue.get (ui.lookup s "Text") "AlignHCenter"
-            wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
-            elide: dataValue.get (ui.lookup s "Text") "ElideNone"
-            text: dataValue.add (dataValue.add (dataValue.str "Nothing matches “") (dataValue.get (ui.lookup s "search") "text")) (dataValue.str "”.")
-            color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
-        ui.Widget "Flickable"
-          ui.id "topicView"
-          anchors.left: dataValue.get (ui.lookup s "listPane") "right"
-          ui.value "leftMargin" (dataValue.num 22.0) "anchors"
-          anchors.right: dataValue.get (ui.lookup s "parent") "right"
-          ui.explicit "height"
-          height: dataValue.get (ui.lookup s "parent") "height"
+            width: sub (get (ui.lookup s "parent") "width") (num 24.0)
+            visible: seq (get (get (ui.lookup s "hw") "topics") "length") (num 0.0)
+            horizontalAlignment: get (ui.lookup s "Text") "AlignHCenter"
+            wrapMode: get (ui.lookup s "Text") "Wrap"
+            elide: get (ui.lookup s "Text") "ElideNone"
+            text: add (add (str "Nothing matches “") (get (ui.lookup s "search") "text")) (str "”.")
+            color: get (ui.lookup s "Theme") "fgSecondary"
+        Flickable
+          @id topicView
+          anchors.left: get (ui.lookup s "listPane") "right"
+          ui.value "leftMargin" (num 22.0) "anchors"
+          anchors.right: get (ui.lookup s "parent") "right"
+          height: get (ui.lookup s "parent") "height"
           clip: true
-          contentHeight: dataValue.add (dataValue.get (ui.lookup s "topicCol") "implicitHeight") (dataValue.num 8.0)
-          boundsBehavior: dataValue.get (ui.lookup s "Flickable") "StopAtBounds"
-          ui.Attached "ScrollBar"
+          contentHeight: add (get (ui.lookup s "topicCol") "implicitHeight") (num 8.0)
+          boundsBehavior: get (ui.lookup s "Flickable") "StopAtBounds"
+          @attached ScrollBar
             ui.reference "vertical" 13
           ui.leaf "GScrollBar"
-          ui.Widget "KineticWheel"
+          KineticWheel
             flickable: ui.lookup s "topicView"
             notch: 120.0
-          ui.Widget "Connections"
+          Connections
             target: ui.lookup s "hw"
             ui.connection "topicChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-              locals = dataValue.rootScope
-              _ = (dataValue.set (dataValue.lookup context scopeObject locals "topicView") "contentY" (dataValue.num 0.0))
-              dataValue.undefined
-          ui.Widget "Column"
-            ui.id "topicCol"
-            ui.explicit "width"
-            width: dataValue.sub (dataValue.get (ui.lookup s "topicView") "width") (dataValue.num 14.0)
+              locals = rootScope
+              set (lookup context scopeObject locals "topicView") "contentY" (num 0.0)
+              undefined
+          Column
+            @id topicCol
+            width: sub (get (ui.lookup s "topicView") "width") (num 14.0)
             spacing: 12.0
-            ui.Widget "GLabel"
-              ui.explicit "width"
-              width: dataValue.get (ui.lookup s "parent") "width"
+            GLabel
+              width: get (ui.lookup s "parent") "width"
               text:
-                if dataValue.truthy (dataValue.get (ui.lookup s "hw") "topic")
-                  (dataValue.get (dataValue.get (ui.lookup s "hw") "topic") "title")
+                if truthy (get (ui.lookup s "hw") "topic")
+                  (get (get (ui.lookup s "hw") "topic") "title")
                 else
-                  (dataValue.str "")
-              font.pixelSize: dataValue.get (ui.lookup s "Theme") "large"
-              font.weight: dataValue.get (ui.lookup s "Font") "Bold"
-              wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
-              elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+                  (str "")
+              font.pixelSize: get (ui.lookup s "Theme") "large"
+              font.weight: get (ui.lookup s "Font") "Bold"
+              wrapMode: get (ui.lookup s "Text") "Wrap"
+              elide: get (ui.lookup s "Text") "ElideNone"
               bottomPadding: 2.0
-            ui.Widget "Repeater"
+            Repeater
               model:
-                if dataValue.truthy (dataValue.get (ui.lookup s "hw") "topic")
-                  (dataValue.call_method (ui.lookup s "hw") "blocks" [(dataValue.get (dataValue.get (ui.lookup s "hw") "topic") "body")])
+                if truthy (get (ui.lookup s "hw") "topic")
+                  (call_method (ui.lookup s "hw") "blocks" [(get (get (ui.lookup s "hw") "topic") "body")])
                 else
-                  (dataValue.arr [])
+                  (arr [])
               ui.delegate "delegate" "Loader" buildLoader_delegate
-      ui.Widget "Flickable"
-        ui.id "keyView"
+      Flickable
+        @id keyView
         anchors.fill: ui.lookup s "parent"
-        visible: dataValue.seq (dataValue.get (ui.lookup s "hw") "page") (dataValue.num 1.0)
+        visible: seq (get (ui.lookup s "hw") "page") (num 1.0)
         clip: true
-        contentHeight: dataValue.add (dataValue.get (ui.lookup s "keyCol") "implicitHeight") (dataValue.num 8.0)
-        boundsBehavior: dataValue.get (ui.lookup s "Flickable") "StopAtBounds"
-        ui.Attached "ScrollBar"
+        contentHeight: add (get (ui.lookup s "keyCol") "implicitHeight") (num 8.0)
+        boundsBehavior: get (ui.lookup s "Flickable") "StopAtBounds"
+        @attached ScrollBar
           ui.reference "vertical" 20
         ui.leaf "GScrollBar"
-        ui.Widget "KineticWheel"
+        KineticWheel
           flickable: ui.lookup s "keyView"
           notch: 120.0
-        ui.Widget "Column"
-          ui.id "keyCol"
-          ui.explicit "width"
-          width: dataValue.sub (dataValue.get (ui.lookup s "keyView") "width") (dataValue.num 14.0)
+        Column
+          @id keyCol
+          width: sub (get (ui.lookup s "keyView") "width") (num 14.0)
           spacing: 18.0
-          ui.Widget "Repeater"
-            model: dataValue.get (ui.lookup s "hw") "keyGroups"
+          Repeater
+            model: get (ui.lookup s "hw") "keyGroups"
             ui.delegate "delegate" "Column" buildColumn_delegate
-        ui.Widget "GLabel"
+        GLabel
           anchors.centerIn: ui.lookup s "parent"
-          visible: dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "hw") "keys") "length") (dataValue.num 0.0)
-          text: dataValue.add (dataValue.add (dataValue.str "Nothing matches “") (dataValue.get (ui.lookup s "search") "text")) (dataValue.str "”.")
-          color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
+          visible: seq (get (get (ui.lookup s "hw") "keys") "length") (num 0.0)
+          text: add (add (str "Nothing matches “") (get (ui.lookup s "search") "text")) (str "”.")
+          color: get (ui.lookup s "Theme") "fgSecondary"
 
 pub def register -> ()
   ui_items.init

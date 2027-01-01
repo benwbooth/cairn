@@ -1,685 +1,636 @@
+from ui_values import objectOrEmpty
+from ui_values import orDefault
 import ui_component as ui
 import ui_core
 import ui_items
-import ui_values as dataValue
+from ui_values import Value, rootScope, obj_put, arg, call_method, lookup, fun, Call
+from ui_values import seq, get, truthy, nullValue, undefined, invoke, strict_eq, str
+from ui_values import new_obj, object, bool, num, Object, arr, gt, sne
+from ui_values import le, mul, set, throwing, catch_value, obj_get, assign, add
+from ui_values import lt, lnot, band, sub, childScope, get_idx, bor
 
 
-pub def repoEntry context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-  mut _q_t2 = (dataValue.call_method (dataValue.lookup context scopeObject locals "repos") "find" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.seq (dataValue.get (dataValue.get (dataValue.arg invocation.args 0) "repo") "id") (dataValue.lookup context scopeObject locals "id"))))])
-  if not (dataValue.truthy _q_t2)
-    _q_t2 = dataValue.nullValue
-  return _q_t2
-  dataValue.undefined
+pub def repoEntry context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "id" (arg arguments 0)
+  value2 = orDefault (call_method (lookup context scopeObject locals "repos") "find" [(fun "" (fn (invocation:Call) -> Value = (seq (get (get (arg invocation.args 0) "repo") "id") (lookup context scopeObject locals "id"))))]) nullValue
+  return value2
+  undefined
 
-pub def planEntry context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-  mut _q_t3 = (dataValue.call_method (dataValue.lookup context scopeObject locals "plans") "find" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.seq (dataValue.get (dataValue.get (dataValue.arg invocation.args 0) "plan") "id") (dataValue.lookup context scopeObject locals "id"))))])
-  if not (dataValue.truthy _q_t3)
-    _q_t3 = dataValue.nullValue
-  return _q_t3
-  dataValue.undefined
+pub def planEntry context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "id" (arg arguments 0)
+  value3 = orDefault (call_method (lookup context scopeObject locals "plans") "find" [(fun "" (fn (invocation:Call) -> Value = (seq (get (get (arg invocation.args 0) "plan") "id") (lookup context scopeObject locals "id"))))]) nullValue
+  return value3
+  undefined
 
-pub def btrfsEntry context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-  mut _q_t4 = (dataValue.call_method (dataValue.lookup context scopeObject locals "btrfsPlans") "find" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.seq (dataValue.get (dataValue.get (dataValue.arg invocation.args 0) "plan") "id") (dataValue.lookup context scopeObject locals "id"))))])
-  if not (dataValue.truthy _q_t4)
-    _q_t4 = dataValue.nullValue
-  return _q_t4
-  dataValue.undefined
+pub def btrfsEntry context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "id" (arg arguments 0)
+  value4 = orDefault (call_method (lookup context scopeObject locals "btrfsPlans") "find" [(fun "" (fn (invocation:Call) -> Value = (seq (get (get (arg invocation.args 0) "plan") "id") (lookup context scopeObject locals "id"))))]) nullValue
+  return value4
+  undefined
 
-pub def repoName context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "r" (dataValue.invoke context scopeObject locals "repoEntry" [(dataValue.lookup context scopeObject locals "id")])
-  mut _q_t5 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "r")
-    _q_t5 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "r") "repo") "name")
-  else
-    _q_t5 = (dataValue.lookup context scopeObject locals "id")
-  return _q_t5
-  dataValue.undefined
+pub def repoName context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "id" (arg arguments 0)
+  obj_put locals "r" (invoke context scopeObject locals "repoEntry" [(lookup context scopeObject locals "id")])
+  value5 = if truthy (lookup context scopeObject locals "r") then (get (get (lookup context scopeObject locals "r") "repo") "name") else (lookup context scopeObject locals "id")
+  return value5
+  undefined
 
-pub def planName context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-  dataValue.obj_put locals "p" (dataValue.invoke context scopeObject locals "planEntry" [(dataValue.lookup context scopeObject locals "id")])
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "p")
-    return (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "p") "plan") "name")
-  dataValue.obj_put locals "b" (dataValue.invoke context scopeObject locals "btrfsEntry" [(dataValue.lookup context scopeObject locals "id")])
-  mut _q_t6 = dataValue.undefined
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "b")
-    _q_t6 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "b") "plan") "name")
-  else
-    _q_t6 = (dataValue.lookup context scopeObject locals "id")
-  return _q_t6
-  dataValue.undefined
+pub def planName context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "id" (arg arguments 0)
+  obj_put locals "p" (invoke context scopeObject locals "planEntry" [(lookup context scopeObject locals "id")])
+  if truthy (lookup context scopeObject locals "p")
+    return (get (get (lookup context scopeObject locals "p") "plan") "name")
+  obj_put locals "b" (invoke context scopeObject locals "btrfsEntry" [(lookup context scopeObject locals "id")])
+  value6 = if truthy (lookup context scopeObject locals "b") then (get (get (lookup context scopeObject locals "b") "plan") "name") else (lookup context scopeObject locals "id")
+  return value6
+  undefined
 
-pub def liveForPlan context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-  mut _q_t7 = (dataValue.call_method (dataValue.lookup context scopeObject locals "liveOps") "find" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.seq (dataValue.get (dataValue.arg invocation.args 0) "plan_id") (dataValue.lookup context scopeObject locals "id"))))])
-  if not (dataValue.truthy _q_t7)
-    _q_t7 = dataValue.nullValue
-  return _q_t7
-  dataValue.undefined
+pub def liveForPlan context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "id" (arg arguments 0)
+  value7 = orDefault (call_method (lookup context scopeObject locals "liveOps") "find" [(fun "" (fn (invocation:Call) -> Value = (seq (get (arg invocation.args 0) "plan_id") (lookup context scopeObject locals "id"))))]) nullValue
+  return value7
+  undefined
 
-pub def menuAction context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-  _q_t48 = (dataValue.lookup context scopeObject locals "id")
-  mut _q_t49: i64 = -1
-  if _q_t49 < 0
-    if dataValue.strict_eq _q_t48 (dataValue.str "about")
-      _q_t49 = 0
-  if _q_t49 < 0
-    if dataValue.strict_eq _q_t48 (dataValue.str "settings")
-      _q_t49 = 1
-  if _q_t49 < 0
-    if dataValue.strict_eq _q_t48 (dataValue.str "quit")
-      _q_t49 = 2
-  if _q_t49 < 0
-    if dataValue.strict_eq _q_t48 (dataValue.str "newrepo")
-      _q_t49 = 3
-  if _q_t49 < 0
-    if dataValue.strict_eq _q_t48 (dataValue.str "newplan")
-      _q_t49 = 4
-  if _q_t49 < 0
-    if dataValue.strict_eq _q_t48 (dataValue.str "newbtrfs")
-      _q_t49 = 5
-  if _q_t49 < 0
-    if dataValue.strict_eq _q_t48 (dataValue.str "hearthdrives")
-      _q_t49 = 6
-  if _q_t49 < 0
-    if dataValue.strict_eq _q_t48 (dataValue.str "backupnow")
-      _q_t49 = 7
-  if _q_t49 < 0
-    if dataValue.strict_eq _q_t48 (dataValue.str "btrfssnap")
-      _q_t49 = 8
-  if _q_t49 < 0
-    if dataValue.strict_eq _q_t48 (dataValue.str "refresh")
-      _q_t49 = 9
-  if _q_t49 < 0
-    if dataValue.strict_eq _q_t48 (dataValue.str "synctimers")
-      _q_t49 = 10
-  if _q_t49 < 0
-    if dataValue.strict_eq _q_t48 (dataValue.str "overview")
-      _q_t49 = 11
-  if _q_t49 < 0
-    if dataValue.strict_eq _q_t48 (dataValue.str "activity")
-      _q_t49 = 12
-  if _q_t49 < 0
-    if dataValue.strict_eq _q_t48 (dataValue.str "schedules")
-      _q_t49 = 13
-  if _q_t49 < 0
-    if dataValue.strict_eq _q_t48 (dataValue.str "sidebar")
-      _q_t49 = 14
-  if _q_t49 < 0
-    if dataValue.strict_eq _q_t48 (dataValue.str "help")
-      _q_t49 = 15
-  if _q_t49 < 0
-    if dataValue.strict_eq _q_t48 (dataValue.str "shortcuts")
-      _q_t49 = 16
-  mut _q_t50 = false
+pub def menuAction context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "id" (arg arguments 0)
+  value48 = (lookup context scopeObject locals "id")
+  mut value49: i64 = -1
+  if value49 < 0
+    if strict_eq value48 (str "about")
+      value49 = 0
+  if value49 < 0
+    if strict_eq value48 (str "settings")
+      value49 = 1
+  if value49 < 0
+    if strict_eq value48 (str "quit")
+      value49 = 2
+  if value49 < 0
+    if strict_eq value48 (str "newrepo")
+      value49 = 3
+  if value49 < 0
+    if strict_eq value48 (str "newplan")
+      value49 = 4
+  if value49 < 0
+    if strict_eq value48 (str "newbtrfs")
+      value49 = 5
+  if value49 < 0
+    if strict_eq value48 (str "hearthdrives")
+      value49 = 6
+  if value49 < 0
+    if strict_eq value48 (str "backupnow")
+      value49 = 7
+  if value49 < 0
+    if strict_eq value48 (str "btrfssnap")
+      value49 = 8
+  if value49 < 0
+    if strict_eq value48 (str "refresh")
+      value49 = 9
+  if value49 < 0
+    if strict_eq value48 (str "synctimers")
+      value49 = 10
+  if value49 < 0
+    if strict_eq value48 (str "overview")
+      value49 = 11
+  if value49 < 0
+    if strict_eq value48 (str "activity")
+      value49 = 12
+  if value49 < 0
+    if strict_eq value48 (str "schedules")
+      value49 = 13
+  if value49 < 0
+    if strict_eq value48 (str "sidebar")
+      value49 = 14
+  if value49 < 0
+    if strict_eq value48 (str "help")
+      value49 = 15
+  if value49 < 0
+    if strict_eq value48 (str "shortcuts")
+      value49 = 16
+  mut value50 = false
   while true
-    if _q_t50 or _q_t49 == 0
-      _q_t50 = true
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "toast") "show" [(dataValue.str "Cairn — Restic, Hearth rclone, and Btrfs backup manager")])
+    if value50 or value49 == 0
+      value50 = true
+      call_method (lookup context scopeObject locals "toast") "show" [(str "Cairn — Restic, Hearth rclone, and Btrfs backup manager")]
       break
-    if _q_t50 or _q_t49 == 1
-      _q_t50 = true
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "settingsSheet") "openSettings" [])
+    if value50 or value49 == 1
+      value50 = true
+      call_method (lookup context scopeObject locals "settingsSheet") "openSettings" []
       break
-    if _q_t50 or _q_t49 == 2
-      _q_t50 = true
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "win") "quitApp" [])
+    if value50 or value49 == 2
+      value50 = true
+      call_method (lookup context scopeObject locals "win") "quitApp" []
       break
-    if _q_t50 or _q_t49 == 3
-      _q_t50 = true
-      _ = (dataValue.invoke context scopeObject locals "openNewRepo" [])
+    if value50 or value49 == 3
+      value50 = true
+      invoke context scopeObject locals "openNewRepo" []
       break
-    if _q_t50 or _q_t49 == 4
-      _q_t50 = true
-      _ = (dataValue.invoke context scopeObject locals "openNewPlan" [])
+    if value50 or value49 == 4
+      value50 = true
+      invoke context scopeObject locals "openNewPlan" []
       break
-    if _q_t50 or _q_t49 == 5
-      _q_t50 = true
-      _ = (dataValue.invoke context scopeObject locals "openNewBtrfs" [])
+    if value50 or value49 == 5
+      value50 = true
+      invoke context scopeObject locals "openNewBtrfs" []
       break
-    if _q_t50 or _q_t49 == 6
-      _q_t50 = true
-      _q_t51 = dataValue.new_obj
-      dataValue.obj_put _q_t51 "arg" (dataValue.str "clouddrives:add")
-      _ = (dataValue.invoke context scopeObject locals "api" [(dataValue.str "open_hearth_cloud_drives"), (dataValue.object _q_t51)])
+    if value50 or value49 == 6
+      value50 = true
+      value51 = new_obj
+      obj_put value51 "arg" (str "clouddrives:add")
+      invoke context scopeObject locals "api" [(str "open_hearth_cloud_drives"), (object value51)]
       break
-    if _q_t50 or _q_t49 == 7
-      _q_t50 = true
-      mut _q_t52 = (dataValue.seq (dataValue.lookup context scopeObject locals "page") (dataValue.str "plan"))
-      if dataValue.truthy _q_t52
-        _q_t52 = (dataValue.lookup context scopeObject locals "selectedId")
-      if dataValue.truthy _q_t52
-        _ = (dataValue.invoke context scopeObject locals "runPlanNow" [(dataValue.lookup context scopeObject locals "selectedId"), (dataValue.bool false)])
+    if value50 or value49 == 7
+      value50 = true
+      mut value52 = (seq (lookup context scopeObject locals "page") (str "plan"))
+      if truthy value52
+        value52 = (lookup context scopeObject locals "selectedId")
+      if truthy value52
+        invoke context scopeObject locals "runPlanNow" [(lookup context scopeObject locals "selectedId"), (bool false)]
       break
-    if _q_t50 or _q_t49 == 8
-      _q_t50 = true
-      mut _q_t53 = (dataValue.seq (dataValue.lookup context scopeObject locals "page") (dataValue.str "btrfs"))
-      if dataValue.truthy _q_t53
-        _q_t53 = (dataValue.lookup context scopeObject locals "selectedId")
-      if dataValue.truthy _q_t53
-        _ = (dataValue.invoke context scopeObject locals "btrfsSnapNow" [(dataValue.lookup context scopeObject locals "selectedId")])
+    if value50 or value49 == 8
+      value50 = true
+      mut value53 = (seq (lookup context scopeObject locals "page") (str "btrfs"))
+      if truthy value53
+        value53 = (lookup context scopeObject locals "selectedId")
+      if truthy value53
+        invoke context scopeObject locals "btrfsSnapNow" [(lookup context scopeObject locals "selectedId")]
       break
-    if _q_t50 or _q_t49 == 9
-      _q_t50 = true
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "cairn") "refresh" [])
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "toast") "show" [(dataValue.str "Status refreshed")])
+    if value50 or value49 == 9
+      value50 = true
+      call_method (lookup context scopeObject locals "cairn") "refresh" []
+      call_method (lookup context scopeObject locals "toast") "show" [(str "Status refreshed")]
       break
-    if _q_t50 or _q_t49 == 10
-      _q_t50 = true
-      _ = (dataValue.invoke context scopeObject locals "syncTimers" [])
+    if value50 or value49 == 10
+      value50 = true
+      invoke context scopeObject locals "syncTimers" []
       break
-    if _q_t50 or _q_t49 == 11
-      _q_t50 = true
-      _ = (dataValue.invoke context scopeObject locals "go" [(dataValue.str "overview")])
+    if value50 or value49 == 11
+      value50 = true
+      invoke context scopeObject locals "go" [(str "overview")]
       break
-    if _q_t50 or _q_t49 == 12
-      _q_t50 = true
-      _ = (dataValue.invoke context scopeObject locals "go" [(dataValue.str "activity")])
+    if value50 or value49 == 12
+      value50 = true
+      invoke context scopeObject locals "go" [(str "activity")]
       break
-    if _q_t50 or _q_t49 == 13
-      _q_t50 = true
-      _ = (dataValue.invoke context scopeObject locals "go" [(dataValue.str "schedules")])
+    if value50 or value49 == 13
+      value50 = true
+      invoke context scopeObject locals "go" [(str "schedules")]
       break
-    if _q_t50 or _q_t49 == 14
-      _q_t50 = true
-      _ = (dataValue.invoke context scopeObject locals "toggleSidebar" [])
+    if value50 or value49 == 14
+      value50 = true
+      invoke context scopeObject locals "toggleSidebar" []
       break
-    if _q_t50 or _q_t49 == 15
-      _q_t50 = true
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "helpWindow") "openAt" [(dataValue.num 0.0)])
+    if value50 or value49 == 15
+      value50 = true
+      call_method (lookup context scopeObject locals "helpWindow") "openAt" [(num 0.0)]
       break
-    if _q_t50 or _q_t49 == 16
-      _q_t50 = true
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "helpWindow") "openAt" [(dataValue.num 1.0)])
+    if value50 or value49 == 16
+      value50 = true
+      call_method (lookup context scopeObject locals "helpWindow") "openAt" [(num 1.0)]
       break
     break
-  dataValue.undefined
+  undefined
 
-pub def win_statusCallbackAttempt context:i64 scopeObject:i64 locals:Arc[dataValue.Object] -> dataValue.Value
-  mut _q_t56 = (dataValue.get (dataValue.lookup context scopeObject locals "cairn") "statusJson")
-  if not (dataValue.truthy _q_t56)
-    _q_t56 = (dataValue.str "{}")
-  return (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [_q_t56])
-  dataValue.obj_put locals "@try_ft" (dataValue.bool true)
-  dataValue.undefined
+pub def win_statusCallbackAttempt context:i64 scopeObject:i64 locals:Arc[Object] -> Value
+  value56 = orDefault (get (lookup context scopeObject locals "cairn") "statusJson") (str "{}")
+  return (call_method (lookup context scopeObject locals "JSON") "parse" [value56])
+  obj_put locals "@try_ft" (bool true)
+  undefined
 
-pub def win_liveOpsCallbackAttempt context:i64 scopeObject:i64 locals:Arc[dataValue.Object] -> dataValue.Value
-  mut _q_t61 = (dataValue.get (dataValue.lookup context scopeObject locals "cairn") "liveJson")
-  if not (dataValue.truthy _q_t61)
-    _q_t61 = (dataValue.str "[]")
-  return (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [_q_t61])
-  dataValue.obj_put locals "@try_ft" (dataValue.bool true)
-  dataValue.undefined
+pub def win_liveOpsCallbackAttempt context:i64 scopeObject:i64 locals:Arc[Object] -> Value
+  value61 = orDefault (get (lookup context scopeObject locals "cairn") "liveJson") (str "[]")
+  return (call_method (lookup context scopeObject locals "JSON") "parse" [value61])
+  obj_put locals "@try_ft" (bool true)
+  undefined
 
-pub def win_value_menuModel context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  _q_t90 = dataValue.new_obj
-  dataValue.obj_put _q_t90 "title" (dataValue.str "Cairn")
-  _q_t91 = dataValue.new_obj
-  dataValue.obj_put _q_t91 "id" (dataValue.str "about")
-  dataValue.obj_put _q_t91 "text" (dataValue.str "About Cairn")
-  dataValue.obj_put _q_t91 "icon" (dataValue.str "help-about")
-  _q_t92 = dataValue.new_obj
-  dataValue.obj_put _q_t92 "separator" (dataValue.bool true)
-  _q_t93 = dataValue.new_obj
-  dataValue.obj_put _q_t93 "id" (dataValue.str "settings")
-  dataValue.obj_put _q_t93 "text" (dataValue.str "Settings…")
-  dataValue.obj_put _q_t93 "shortcut" (dataValue.call_method (dataValue.lookup context scopeObject locals "Help") "key" [(dataValue.str "settings")])
-  dataValue.obj_put _q_t93 "icon" (dataValue.str "configure|preferences-system")
-  _q_t94 = dataValue.new_obj
-  dataValue.obj_put _q_t94 "separator" (dataValue.bool true)
-  _q_t95 = dataValue.new_obj
-  dataValue.obj_put _q_t95 "id" (dataValue.str "quit")
-  dataValue.obj_put _q_t95 "text" (dataValue.str "Quit Cairn")
-  dataValue.obj_put _q_t95 "shortcut" (dataValue.call_method (dataValue.lookup context scopeObject locals "Help") "key" [(dataValue.str "quit")])
-  dataValue.obj_put _q_t95 "icon" (dataValue.str "application-exit")
-  dataValue.obj_put _q_t90 "items" (dataValue.arr [(dataValue.object _q_t91), (dataValue.object _q_t92), (dataValue.object _q_t93), (dataValue.object _q_t94), (dataValue.object _q_t95)])
-  _q_t96 = dataValue.new_obj
-  dataValue.obj_put _q_t96 "title" (dataValue.str "File")
-  _q_t97 = dataValue.new_obj
-  dataValue.obj_put _q_t97 "id" (dataValue.str "newrepo")
-  dataValue.obj_put _q_t97 "text" (dataValue.str "Add Repository…")
-  dataValue.obj_put _q_t97 "shortcut" (dataValue.call_method (dataValue.lookup context scopeObject locals "Help") "key" [(dataValue.str "newrepo")])
-  dataValue.obj_put _q_t97 "icon" (dataValue.str "list-add")
-  _q_t98 = dataValue.new_obj
-  dataValue.obj_put _q_t98 "id" (dataValue.str "newplan")
-  dataValue.obj_put _q_t98 "text" (dataValue.str "New Backup Plan…")
-  dataValue.obj_put _q_t98 "shortcut" (dataValue.call_method (dataValue.lookup context scopeObject locals "Help") "key" [(dataValue.str "newplan")])
-  dataValue.obj_put _q_t98 "enabled" (dataValue.gt (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "win") "repos") "length") (dataValue.num 0.0))
-  dataValue.obj_put _q_t98 "icon" (dataValue.str "document-new")
-  _q_t99 = dataValue.new_obj
-  dataValue.obj_put _q_t99 "id" (dataValue.str "newbtrfs")
-  dataValue.obj_put _q_t99 "text" (dataValue.str "New Btrfs Snapshot Plan…")
-  dataValue.obj_put _q_t99 "enabled" (dataValue.get (dataValue.lookup context scopeObject locals "win") "btrfsVisible")
-  dataValue.obj_put _q_t99 "icon" (dataValue.str "drive-harddisk")
-  _q_t100 = dataValue.new_obj
-  dataValue.obj_put _q_t100 "separator" (dataValue.bool true)
-  _q_t101 = dataValue.new_obj
-  dataValue.obj_put _q_t101 "id" (dataValue.str "hearthdrives")
-  dataValue.obj_put _q_t101 "text" (dataValue.str "Cloud Drives in Hearth Settings…")
-  mut _q_t102 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "win") "status") "rclone")
-  if not (dataValue.truthy _q_t102)
-    _q_t103 = dataValue.new_obj
-    _q_t102 = (dataValue.object _q_t103)
-  dataValue.obj_put _q_t101 "enabled" (dataValue.seq (dataValue.get _q_t102 "hearth_available") (dataValue.bool true))
-  dataValue.obj_put _q_t101 "icon" (dataValue.str "folder-cloud")
-  dataValue.obj_put _q_t96 "items" (dataValue.arr [(dataValue.object _q_t97), (dataValue.object _q_t98), (dataValue.object _q_t99), (dataValue.object _q_t100), (dataValue.object _q_t101)])
-  _q_t104 = dataValue.new_obj
-  dataValue.obj_put _q_t104 "title" (dataValue.str "Backups")
-  _q_t105 = dataValue.new_obj
-  dataValue.obj_put _q_t105 "id" (dataValue.str "backupnow")
-  dataValue.obj_put _q_t105 "text" (dataValue.str "Back Up Selected Plan Now")
-  dataValue.obj_put _q_t105 "shortcut" (dataValue.call_method (dataValue.lookup context scopeObject locals "Help") "key" [(dataValue.str "backupnow")])
-  mut _q_t106 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "win") "page") (dataValue.str "plan"))
-  if dataValue.truthy _q_t106
-    _q_t106 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "win") "selectedId") (dataValue.str ""))
-  dataValue.obj_put _q_t105 "enabled" _q_t106
-  dataValue.obj_put _q_t105 "icon" (dataValue.str "media-playback-start")
-  _q_t107 = dataValue.new_obj
-  dataValue.obj_put _q_t107 "id" (dataValue.str "btrfssnap")
-  dataValue.obj_put _q_t107 "text" (dataValue.str "Take Btrfs Snapshot Now")
-  mut _q_t108 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "win") "page") (dataValue.str "btrfs"))
-  if dataValue.truthy _q_t108
-    _q_t108 = (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "win") "selectedId") (dataValue.str ""))
-  dataValue.obj_put _q_t107 "enabled" _q_t108
-  dataValue.obj_put _q_t107 "icon" (dataValue.str "camera-photo")
-  _q_t109 = dataValue.new_obj
-  dataValue.obj_put _q_t109 "separator" (dataValue.bool true)
-  _q_t110 = dataValue.new_obj
-  dataValue.obj_put _q_t110 "id" (dataValue.str "refresh")
-  dataValue.obj_put _q_t110 "text" (dataValue.str "Refresh Status")
-  dataValue.obj_put _q_t110 "shortcut" (dataValue.call_method (dataValue.lookup context scopeObject locals "Help") "key" [(dataValue.str "refresh")])
-  dataValue.obj_put _q_t110 "icon" (dataValue.str "view-refresh")
-  _q_t111 = dataValue.new_obj
-  dataValue.obj_put _q_t111 "id" (dataValue.str "synctimers")
-  dataValue.obj_put _q_t111 "text" (dataValue.str "Sync Scheduled Timers")
-  dataValue.obj_put _q_t111 "shortcut" (dataValue.call_method (dataValue.lookup context scopeObject locals "Help") "key" [(dataValue.str "synctimers")])
-  dataValue.obj_put _q_t111 "icon" (dataValue.str "clock|appointment-soon")
-  dataValue.obj_put _q_t104 "items" (dataValue.arr [(dataValue.object _q_t105), (dataValue.object _q_t107), (dataValue.object _q_t109), (dataValue.object _q_t110), (dataValue.object _q_t111)])
-  _q_t112 = dataValue.new_obj
-  dataValue.obj_put _q_t112 "title" (dataValue.str "View")
-  _q_t113 = dataValue.new_obj
-  dataValue.obj_put _q_t113 "id" (dataValue.str "overview")
-  dataValue.obj_put _q_t113 "text" (dataValue.str "Overview")
-  dataValue.obj_put _q_t113 "shortcut" (dataValue.call_method (dataValue.lookup context scopeObject locals "Help") "key" [(dataValue.str "overview")])
-  dataValue.obj_put _q_t113 "checkable" (dataValue.bool true)
-  dataValue.obj_put _q_t113 "checked" (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "win") "page") (dataValue.str "overview"))
-  dataValue.obj_put _q_t113 "icon" (dataValue.str "go-home")
-  _q_t114 = dataValue.new_obj
-  dataValue.obj_put _q_t114 "id" (dataValue.str "activity")
-  dataValue.obj_put _q_t114 "text" (dataValue.str "Activity")
-  dataValue.obj_put _q_t114 "shortcut" (dataValue.call_method (dataValue.lookup context scopeObject locals "Help") "key" [(dataValue.str "activity")])
-  dataValue.obj_put _q_t114 "checkable" (dataValue.bool true)
-  dataValue.obj_put _q_t114 "checked" (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "win") "page") (dataValue.str "activity"))
-  dataValue.obj_put _q_t114 "icon" (dataValue.str "view-history")
-  _q_t115 = dataValue.new_obj
-  dataValue.obj_put _q_t115 "id" (dataValue.str "schedules")
-  dataValue.obj_put _q_t115 "text" (dataValue.str "Schedules")
-  dataValue.obj_put _q_t115 "shortcut" (dataValue.call_method (dataValue.lookup context scopeObject locals "Help") "key" [(dataValue.str "schedules")])
-  dataValue.obj_put _q_t115 "checkable" (dataValue.bool true)
-  dataValue.obj_put _q_t115 "checked" (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "win") "page") (dataValue.str "schedules"))
-  dataValue.obj_put _q_t115 "icon" (dataValue.str "clock")
-  _q_t116 = dataValue.new_obj
-  dataValue.obj_put _q_t116 "separator" (dataValue.bool true)
-  _q_t117 = dataValue.new_obj
-  dataValue.obj_put _q_t117 "id" (dataValue.str "sidebar")
-  dataValue.obj_put _q_t117 "text" (dataValue.str "Show Sidebar")
-  dataValue.obj_put _q_t117 "shortcut" (dataValue.call_method (dataValue.lookup context scopeObject locals "Help") "key" [(dataValue.str "sidebar")])
-  dataValue.obj_put _q_t117 "checkable" (dataValue.bool true)
-  dataValue.obj_put _q_t117 "checked" (dataValue.get (dataValue.lookup context scopeObject locals "win") "sidebarShown")
-  dataValue.obj_put _q_t117 "icon" (dataValue.str "sidebar-show-symbolic")
-  dataValue.obj_put _q_t112 "items" (dataValue.arr [(dataValue.object _q_t113), (dataValue.object _q_t114), (dataValue.object _q_t115), (dataValue.object _q_t116), (dataValue.object _q_t117)])
-  _q_t118 = dataValue.new_obj
-  dataValue.obj_put _q_t118 "title" (dataValue.str "Help")
-  _q_t119 = dataValue.new_obj
-  dataValue.obj_put _q_t119 "id" (dataValue.str "help")
-  dataValue.obj_put _q_t119 "text" (dataValue.str "Cairn Help")
-  dataValue.obj_put _q_t119 "shortcut" (dataValue.call_method (dataValue.lookup context scopeObject locals "Help") "key" [(dataValue.str "help")])
-  dataValue.obj_put _q_t119 "icon" (dataValue.str "help-about")
-  _q_t120 = dataValue.new_obj
-  dataValue.obj_put _q_t120 "id" (dataValue.str "shortcuts")
-  dataValue.obj_put _q_t120 "text" (dataValue.str "Keyboard Shortcuts")
-  dataValue.obj_put _q_t120 "shortcut" (dataValue.call_method (dataValue.lookup context scopeObject locals "Help") "key" [(dataValue.str "shortcutlist")])
-  dataValue.obj_put _q_t120 "icon" (dataValue.str "preferences-desktop-keyboard")
-  dataValue.obj_put _q_t118 "items" (dataValue.arr [(dataValue.object _q_t119), (dataValue.object _q_t120)])
-  (dataValue.arr [(dataValue.object _q_t90), (dataValue.object _q_t96), (dataValue.object _q_t104), (dataValue.object _q_t112), (dataValue.object _q_t118)])
+pub def win_value_menuModel context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  value90 = new_obj
+  obj_put value90 "title" (str "Cairn")
+  value91 = new_obj
+  obj_put value91 "id" (str "about")
+  obj_put value91 "text" (str "About Cairn")
+  obj_put value91 "icon" (str "help-about")
+  value92 = new_obj
+  obj_put value92 "separator" (bool true)
+  value93 = new_obj
+  obj_put value93 "id" (str "settings")
+  obj_put value93 "text" (str "Settings…")
+  obj_put value93 "shortcut" (call_method (lookup context scopeObject locals "Help") "key" [(str "settings")])
+  obj_put value93 "icon" (str "configure|preferences-system")
+  value94 = new_obj
+  obj_put value94 "separator" (bool true)
+  value95 = new_obj
+  obj_put value95 "id" (str "quit")
+  obj_put value95 "text" (str "Quit Cairn")
+  obj_put value95 "shortcut" (call_method (lookup context scopeObject locals "Help") "key" [(str "quit")])
+  obj_put value95 "icon" (str "application-exit")
+  obj_put value90 "items" (arr [(object value91), (object value92), (object value93), (object value94), (object value95)])
+  value96 = new_obj
+  obj_put value96 "title" (str "File")
+  value97 = new_obj
+  obj_put value97 "id" (str "newrepo")
+  obj_put value97 "text" (str "Add Repository…")
+  obj_put value97 "shortcut" (call_method (lookup context scopeObject locals "Help") "key" [(str "newrepo")])
+  obj_put value97 "icon" (str "list-add")
+  value98 = new_obj
+  obj_put value98 "id" (str "newplan")
+  obj_put value98 "text" (str "New Backup Plan…")
+  obj_put value98 "shortcut" (call_method (lookup context scopeObject locals "Help") "key" [(str "newplan")])
+  obj_put value98 "enabled" (gt (get (get (lookup context scopeObject locals "win") "repos") "length") (num 0.0))
+  obj_put value98 "icon" (str "document-new")
+  value99 = new_obj
+  obj_put value99 "id" (str "newbtrfs")
+  obj_put value99 "text" (str "New Btrfs Snapshot Plan…")
+  obj_put value99 "enabled" (get (lookup context scopeObject locals "win") "btrfsVisible")
+  obj_put value99 "icon" (str "drive-harddisk")
+  value100 = new_obj
+  obj_put value100 "separator" (bool true)
+  value101 = new_obj
+  obj_put value101 "id" (str "hearthdrives")
+  obj_put value101 "text" (str "Cloud Drives in Hearth Settings…")
+  value102 = objectOrEmpty (get (get (lookup context scopeObject locals "win") "status") "rclone")
+  obj_put value101 "enabled" (seq (get value102 "hearth_available") (bool true))
+  obj_put value101 "icon" (str "folder-cloud")
+  obj_put value96 "items" (arr [(object value97), (object value98), (object value99), (object value100), (object value101)])
+  value104 = new_obj
+  obj_put value104 "title" (str "Backups")
+  value105 = new_obj
+  obj_put value105 "id" (str "backupnow")
+  obj_put value105 "text" (str "Back Up Selected Plan Now")
+  obj_put value105 "shortcut" (call_method (lookup context scopeObject locals "Help") "key" [(str "backupnow")])
+  mut value106 = (seq (get (lookup context scopeObject locals "win") "page") (str "plan"))
+  if truthy value106
+    value106 = (sne (get (lookup context scopeObject locals "win") "selectedId") (str ""))
+  obj_put value105 "enabled" value106
+  obj_put value105 "icon" (str "media-playback-start")
+  value107 = new_obj
+  obj_put value107 "id" (str "btrfssnap")
+  obj_put value107 "text" (str "Take Btrfs Snapshot Now")
+  mut value108 = (seq (get (lookup context scopeObject locals "win") "page") (str "btrfs"))
+  if truthy value108
+    value108 = (sne (get (lookup context scopeObject locals "win") "selectedId") (str ""))
+  obj_put value107 "enabled" value108
+  obj_put value107 "icon" (str "camera-photo")
+  value109 = new_obj
+  obj_put value109 "separator" (bool true)
+  value110 = new_obj
+  obj_put value110 "id" (str "refresh")
+  obj_put value110 "text" (str "Refresh Status")
+  obj_put value110 "shortcut" (call_method (lookup context scopeObject locals "Help") "key" [(str "refresh")])
+  obj_put value110 "icon" (str "view-refresh")
+  value111 = new_obj
+  obj_put value111 "id" (str "synctimers")
+  obj_put value111 "text" (str "Sync Scheduled Timers")
+  obj_put value111 "shortcut" (call_method (lookup context scopeObject locals "Help") "key" [(str "synctimers")])
+  obj_put value111 "icon" (str "clock|appointment-soon")
+  obj_put value104 "items" (arr [(object value105), (object value107), (object value109), (object value110), (object value111)])
+  value112 = new_obj
+  obj_put value112 "title" (str "View")
+  value113 = new_obj
+  obj_put value113 "id" (str "overview")
+  obj_put value113 "text" (str "Overview")
+  obj_put value113 "shortcut" (call_method (lookup context scopeObject locals "Help") "key" [(str "overview")])
+  obj_put value113 "checkable" (bool true)
+  obj_put value113 "checked" (seq (get (lookup context scopeObject locals "win") "page") (str "overview"))
+  obj_put value113 "icon" (str "go-home")
+  value114 = new_obj
+  obj_put value114 "id" (str "activity")
+  obj_put value114 "text" (str "Activity")
+  obj_put value114 "shortcut" (call_method (lookup context scopeObject locals "Help") "key" [(str "activity")])
+  obj_put value114 "checkable" (bool true)
+  obj_put value114 "checked" (seq (get (lookup context scopeObject locals "win") "page") (str "activity"))
+  obj_put value114 "icon" (str "view-history")
+  value115 = new_obj
+  obj_put value115 "id" (str "schedules")
+  obj_put value115 "text" (str "Schedules")
+  obj_put value115 "shortcut" (call_method (lookup context scopeObject locals "Help") "key" [(str "schedules")])
+  obj_put value115 "checkable" (bool true)
+  obj_put value115 "checked" (seq (get (lookup context scopeObject locals "win") "page") (str "schedules"))
+  obj_put value115 "icon" (str "clock")
+  value116 = new_obj
+  obj_put value116 "separator" (bool true)
+  value117 = new_obj
+  obj_put value117 "id" (str "sidebar")
+  obj_put value117 "text" (str "Show Sidebar")
+  obj_put value117 "shortcut" (call_method (lookup context scopeObject locals "Help") "key" [(str "sidebar")])
+  obj_put value117 "checkable" (bool true)
+  obj_put value117 "checked" (get (lookup context scopeObject locals "win") "sidebarShown")
+  obj_put value117 "icon" (str "sidebar-show-symbolic")
+  obj_put value112 "items" (arr [(object value113), (object value114), (object value115), (object value116), (object value117)])
+  value118 = new_obj
+  obj_put value118 "title" (str "Help")
+  value119 = new_obj
+  obj_put value119 "id" (str "help")
+  obj_put value119 "text" (str "Cairn Help")
+  obj_put value119 "shortcut" (call_method (lookup context scopeObject locals "Help") "key" [(str "help")])
+  obj_put value119 "icon" (str "help-about")
+  value120 = new_obj
+  obj_put value120 "id" (str "shortcuts")
+  obj_put value120 "text" (str "Keyboard Shortcuts")
+  obj_put value120 "shortcut" (call_method (lookup context scopeObject locals "Help") "key" [(str "shortcutlist")])
+  obj_put value120 "icon" (str "preferences-desktop-keyboard")
+  obj_put value118 "items" (arr [(object value119), (object value120)])
+  (arr [(object value90), (object value96), (object value104), (object value112), (object value118)])
 
-pub def win_widthChanged context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  if dataValue.truthy (dataValue.le (dataValue.get (dataValue.lookup context scopeObject locals "win") "width") (dataValue.num 0.0))
-    return dataValue.undefined
-  dataValue.obj_put locals "minW" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.mul (dataValue.num 170.0) (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "pt"))])
-  dataValue.obj_put locals "maxW" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.lookup context scopeObject locals "minW"), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.mul (dataValue.num 420.0) (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "pt"))]), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.mul (dataValue.get (dataValue.lookup context scopeObject locals "win") "width") (dataValue.num 0.45))])])])
-  if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "win") "sidebarWidth") (dataValue.lookup context scopeObject locals "maxW"))
-    _ = (dataValue.set (dataValue.lookup context scopeObject locals "win") "sidebarWidth" (dataValue.lookup context scopeObject locals "maxW"))
-  dataValue.undefined
+pub def win_widthChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  if truthy (le (get (lookup context scopeObject locals "win") "width") (num 0.0))
+    return undefined
+  obj_put locals "minW" (call_method (lookup context scopeObject locals "Math") "round" [(mul (num 170.0) (get (lookup context scopeObject locals "Theme") "pt"))])
+  obj_put locals "maxW" (call_method (lookup context scopeObject locals "Math") "max" [(lookup context scopeObject locals "minW"), (call_method (lookup context scopeObject locals "Math") "min" [(call_method (lookup context scopeObject locals "Math") "round" [(mul (num 420.0) (get (lookup context scopeObject locals "Theme") "pt"))]), (call_method (lookup context scopeObject locals "Math") "round" [(mul (get (lookup context scopeObject locals "win") "width") (num 0.45))])])])
+  if truthy (gt (get (lookup context scopeObject locals "win") "sidebarWidth") (lookup context scopeObject locals "maxW"))
+    set (lookup context scopeObject locals "win") "sidebarWidth" (lookup context scopeObject locals "maxW")
+  undefined
 
-pub def win_completedAttempt context:i64 scopeObject:i64 locals:Arc[dataValue.Object] -> dataValue.Value
-  mut _q_t123 = (dataValue.call_method (dataValue.lookup context scopeObject locals "cairn") "env" [(dataValue.str "CAIRN_HEARTH")])
-  if not (dataValue.truthy _q_t123)
-    _q_t123 = (dataValue.str "{}")
-  mut _q_t122 = (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [_q_t123])
-  if not (dataValue.truthy _q_t122)
-    _q_t124 = dataValue.new_obj
-    _q_t122 = (dataValue.object _q_t124)
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "Theme") "hearth" _q_t122)
-  dataValue.obj_put locals "@try_ft" (dataValue.bool true)
-  dataValue.undefined
+pub def win_completedAttempt context:i64 scopeObject:i64 locals:Arc[Object] -> Value
+  value123 = orDefault (call_method (lookup context scopeObject locals "cairn") "env" [(str "CAIRN_HEARTH")]) (str "{}")
+  value122 = objectOrEmpty (call_method (lookup context scopeObject locals "JSON") "parse" [value123])
+  set (lookup context scopeObject locals "Theme") "hearth" value122
+  obj_put locals "@try_ft" (bool true)
+  undefined
 
-pub def win_completed context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "@try_ft" (dataValue.bool false)
-  _q_t125 = win_completedAttempt context scopeObject locals
-  mut _q_t126 = false
-  if dataValue.throwing
-    _q_t127 = dataValue.catch_value
-    dataValue.obj_put locals "e" _q_t127
-  elif not (dataValue.truthy (dataValue.obj_get locals "@try_ft"))
-    _q_t126 = true
-  if _q_t126
-    return _q_t125
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "Theme") "wheelDebug" (dataValue.sne (dataValue.call_method (dataValue.lookup context scopeObject locals "cairn") "env" [(dataValue.str "CAIRN_WHEEL_DEBUG")]) (dataValue.str "")))
-  dataValue.obj_put locals "initPage" (dataValue.call_method (dataValue.lookup context scopeObject locals "cairn") "env" [(dataValue.str "CAIRN_OPEN_PAGE")])
-  if dataValue.truthy (dataValue.sne (dataValue.lookup context scopeObject locals "initPage") (dataValue.str ""))
-    mut _q_t128 = (dataValue.call_method (dataValue.lookup context scopeObject locals "cairn") "env" [(dataValue.str "CAIRN_OPEN_ID")])
-    if not (dataValue.truthy _q_t128)
-      _q_t128 = (dataValue.str "")
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "win") "go" [(dataValue.lookup context scopeObject locals "initPage"), _q_t128])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "cairn") "setIconTheme" [(dataValue.get (dataValue.lookup context scopeObject locals "Theme") "dark")])
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "cairn") "start" [])
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "win") "_sidebarReady" (dataValue.bool true))
-  if dataValue.truthy (dataValue.lookup context scopeObject locals "testing")
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "testTimer") "start" [])
-  dataValue.undefined
+pub def win_completed context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "@try_ft" (bool false)
+  value125 = win_completedAttempt context scopeObject locals
+  mut value126 = false
+  if throwing
+    value127 = catch_value
+    obj_put locals "e" value127
+  elif not (truthy (obj_get locals "@try_ft"))
+    value126 = true
+  if value126
+    return value125
+  set (lookup context scopeObject locals "Theme") "wheelDebug" (sne (call_method (lookup context scopeObject locals "cairn") "env" [(str "CAIRN_WHEEL_DEBUG")]) (str ""))
+  obj_put locals "initPage" (call_method (lookup context scopeObject locals "cairn") "env" [(str "CAIRN_OPEN_PAGE")])
+  if truthy (sne (lookup context scopeObject locals "initPage") (str ""))
+    value128 = orDefault (call_method (lookup context scopeObject locals "cairn") "env" [(str "CAIRN_OPEN_ID")]) (str "")
+    call_method (lookup context scopeObject locals "win") "go" [(lookup context scopeObject locals "initPage"), value128]
+  call_method (lookup context scopeObject locals "cairn") "setIconTheme" [(get (lookup context scopeObject locals "Theme") "dark")]
+  call_method (lookup context scopeObject locals "cairn") "start" []
+  set (lookup context scopeObject locals "win") "_sidebarReady" (bool true)
+  if truthy (lookup context scopeObject locals "testing")
+    call_method (lookup context scopeObject locals "testTimer") "start" []
+  undefined
 
-pub def cairn_activateRequestedAttempt context:i64 scopeObject:i64 locals:Arc[dataValue.Object] -> dataValue.Value
-  mut _q_t133 = (dataValue.call_method (dataValue.lookup context scopeObject locals "JSON") "parse" [(dataValue.lookup context scopeObject locals "json")])
-  if not (dataValue.truthy _q_t133)
-    _q_t134 = dataValue.new_obj
-    _q_t133 = (dataValue.object _q_t134)
-  _ = (dataValue.assign context scopeObject locals "r" _q_t133)
-  dataValue.obj_put locals "@try_ft" (dataValue.bool true)
-  dataValue.undefined
+pub def cairn_activateRequestedAttempt context:i64 scopeObject:i64 locals:Arc[Object] -> Value
+  value133 = objectOrEmpty (call_method (lookup context scopeObject locals "JSON") "parse" [(lookup context scopeObject locals "json")])
+  assign context scopeObject locals "r" value133
+  obj_put locals "@try_ft" (bool true)
+  undefined
 
-pub def cairn_activateRequested context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "json" (dataValue.arg arguments 0)
-  _q_t132 = dataValue.new_obj
-  dataValue.obj_put locals "r" (dataValue.object _q_t132)
-  dataValue.obj_put locals "@try_ft" (dataValue.bool false)
-  _q_t135 = cairn_activateRequestedAttempt context scopeObject locals
-  mut _q_t136 = false
-  if dataValue.throwing
-    _q_t137 = dataValue.catch_value
-    dataValue.obj_put locals "e" _q_t137
-  elif not (dataValue.truthy (dataValue.obj_get locals "@try_ft"))
-    _q_t136 = true
-  if _q_t136
-    return _q_t135
-  mut _q_t138 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "r") "background") (dataValue.str "1"))
-  if not (dataValue.truthy _q_t138)
-    _q_t138 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "r") "background") (dataValue.bool true))
-  if dataValue.truthy _q_t138
-    return dataValue.undefined
-  mut _q_t139 = (dataValue.get (dataValue.lookup context scopeObject locals "r") "page")
-  if not (dataValue.truthy _q_t139)
-    _q_t139 = (dataValue.str "")
-  mut _q_t140 = (dataValue.get (dataValue.lookup context scopeObject locals "r") "id")
-  if not (dataValue.truthy _q_t140)
-    _q_t140 = (dataValue.str "")
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "win") "showWindow" [_q_t139, _q_t140])
-  dataValue.undefined
+pub def cairn_activateRequested context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "json" (arg arguments 0)
+  value132 = new_obj
+  obj_put locals "r" (object value132)
+  obj_put locals "@try_ft" (bool false)
+  value135 = cairn_activateRequestedAttempt context scopeObject locals
+  mut value136 = false
+  if throwing
+    value137 = catch_value
+    obj_put locals "e" value137
+  elif not (truthy (obj_get locals "@try_ft"))
+    value136 = true
+  if value136
+    return value135
+  mut value138 = (seq (get (lookup context scopeObject locals "r") "background") (str "1"))
+  if not (truthy value138)
+    value138 = (seq (get (lookup context scopeObject locals "r") "background") (bool true))
+  if truthy value138
+    return undefined
+  value139 = orDefault (get (lookup context scopeObject locals "r") "page") (str "")
+  value140 = orDefault (get (lookup context scopeObject locals "r") "id") (str "")
+  call_method (lookup context scopeObject locals "win") "showWindow" [value139, value140]
+  undefined
 
-pub def tray_icon_source context:i64 scopeObject:i64 -> dataValue.Value
-  locals = dataValue.rootScope
-  mut _q_t142 = dataValue.undefined
-  if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "cairn") "env" [(dataValue.str "CAIRN_ICONS")])
-    mut _q_t143 = (dataValue.gt (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "win") "liveOps") "length") (dataValue.num 0.0))
-    if not (dataValue.truthy _q_t143)
-      _q_t143 = (dataValue.gt (dataValue.get (dataValue.lookup context scopeObject locals "win") "recentErrorCount") (dataValue.num 0.0))
-    mut _q_t144 = dataValue.undefined
-    if dataValue.truthy _q_t143
-      _q_t144 = (dataValue.str "/cairn-tray-active-symbolic.svg")
+pub def tray_icon_source context:i64 scopeObject:i64 -> Value
+  locals = rootScope
+  mut value142 = undefined
+  if truthy (call_method (lookup context scopeObject locals "cairn") "env" [(str "CAIRN_ICONS")])
+    mut value143 = (gt (get (get (lookup context scopeObject locals "win") "liveOps") "length") (num 0.0))
+    if not (truthy value143)
+      value143 = (gt (get (lookup context scopeObject locals "win") "recentErrorCount") (num 0.0))
+    value144 = if truthy value143 then (str "/cairn-tray-active-symbolic.svg") else (str "/cairn-tray-symbolic.svg")
+    value142 = (add (add (str "file://") (call_method (lookup context scopeObject locals "cairn") "env" [(str "CAIRN_ICONS")])) value144)
+  else
+    value142 = (str "")
+  value142
+
+pub def sidebarResizeHandle_pressed context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "mouse" (arg arguments 0)
+  if truthy (sne (get (lookup context scopeObject locals "mouse") "button") (get (lookup context scopeObject locals "Qt") "LeftButton"))
+    return undefined
+  obj_put locals "p" (invoke context scopeObject locals "mapToItem" [nullValue, (get (lookup context scopeObject locals "mouse") "x"), (get (lookup context scopeObject locals "mouse") "y")])
+  mut value158 = (lt (get (lookup context scopeObject locals "p") "x") (num 0.0))
+  if not (truthy value158)
+    value158 = (lt (get (lookup context scopeObject locals "p") "y") (num 0.0))
+  if truthy value158
+    return undefined
+  assign context scopeObject locals "dragging" (bool true)
+  assign context scopeObject locals "startX" (get (lookup context scopeObject locals "p") "x")
+  assign context scopeObject locals "startWidth" (get (lookup context scopeObject locals "win") "sidebarWidth")
+  undefined
+
+pub def sidebarResizeHandle_positionChanged context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "mouse" (arg arguments 0)
+  if truthy (lnot (lookup context scopeObject locals "dragging"))
+    return undefined
+  if truthy (lnot (band (get (lookup context scopeObject locals "mouse") "buttons") (get (lookup context scopeObject locals "Qt") "LeftButton")))
+    assign context scopeObject locals "dragging" (bool false)
+    return undefined
+  obj_put locals "p" (invoke context scopeObject locals "mapToItem" [nullValue, (get (lookup context scopeObject locals "mouse") "x"), (get (lookup context scopeObject locals "mouse") "y")])
+  mut value159 = (lt (get (lookup context scopeObject locals "p") "x") (num 0.0))
+  if not (truthy value159)
+    value159 = (lt (get (lookup context scopeObject locals "p") "y") (num 0.0))
+  if truthy value159
+    return undefined
+  obj_put locals "minW" (call_method (lookup context scopeObject locals "Math") "round" [(mul (num 170.0) (get (lookup context scopeObject locals "Theme") "pt"))])
+  obj_put locals "maxW" (call_method (lookup context scopeObject locals "Math") "max" [(lookup context scopeObject locals "minW"), (call_method (lookup context scopeObject locals "Math") "min" [(call_method (lookup context scopeObject locals "Math") "round" [(mul (num 420.0) (get (lookup context scopeObject locals "Theme") "pt"))]), (call_method (lookup context scopeObject locals "Math") "round" [(mul (get (lookup context scopeObject locals "win") "width") (num 0.45))])])])
+  set (lookup context scopeObject locals "win") "sidebarWidth" (call_method (lookup context scopeObject locals "Math") "max" [(lookup context scopeObject locals "minW"), (call_method (lookup context scopeObject locals "Math") "min" [(lookup context scopeObject locals "maxW"), (call_method (lookup context scopeObject locals "Math") "round" [(add (lookup context scopeObject locals "startWidth") (sub (get (lookup context scopeObject locals "p") "x") (lookup context scopeObject locals "startX")))])])])
+  undefined
+
+pub def sidebarResizeHandle_released context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "mouse" (arg arguments 0)
+  if truthy (lnot (lookup context scopeObject locals "dragging"))
+    return undefined
+  assign context scopeObject locals "dragging" (bool false)
+  call_method (lookup context scopeObject locals "win") "persistSidebarState" []
+  undefined
+
+pub def sidebarResizeHandle_doubleClicked context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  obj_put locals "mouse" (arg arguments 0)
+  if truthy (sne (get (lookup context scopeObject locals "mouse") "button") (get (lookup context scopeObject locals "Qt") "LeftButton"))
+    return undefined
+  assign context scopeObject locals "dragging" (bool false)
+  set (lookup context scopeObject locals "win") "sidebarWidth" (call_method (lookup context scopeObject locals "Math") "round" [(mul (num 230.0) (get (lookup context scopeObject locals "Theme") "pt"))])
+  call_method (lookup context scopeObject locals "win") "persistSidebarState" []
+  undefined
+
+pub def testTimer_triggered context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  if truthy (lnot (get (get (lookup context scopeObject locals "win") "status") "repos"))
+    call_method (lookup context scopeObject locals "testTimer") "restart" []
+    return undefined
+  mut value162 = undefined
+  if truthy (get (lookup context scopeObject locals "win") "testSteps")
+    trimStep = fn (inputs1:Call) -> Value
+      callbackScope1 = childScope locals
+      obj_put callbackScope1 "s" (arg inputs1.args 0)
+      (call_method (lookup context scopeObject callbackScope1 "s") "trim" [])
+    value162 = (call_method (call_method (call_method (get (lookup context scopeObject locals "win") "testSteps") "split" [(str ";")]) "map" [(fun "" trimStep)]) "filter" [(fun "" (fn (invocation:Call) -> Value = (gt (get (arg invocation.args 0) "length") (num 0.0))))])
+  else
+    value162 = (arr [])
+  assign context scopeObject locals "pendingSteps" value162
+  call_method (lookup context scopeObject locals "stepRunner") "start" []
+  undefined
+
+pub def stepRunner_triggered context:i64 scopeObject:i64 arguments:Array[Value] -> Value
+  locals = rootScope
+  if truthy (seq (get (lookup context scopeObject locals "pendingSteps") "length") (num 0.0))
+    call_method (lookup context scopeObject locals "stepRunner") "stop" []
+    if truthy (sne (get (lookup context scopeObject locals "win") "shotPath") (str ""))
+      call_method (lookup context scopeObject locals "cairn") "grabWindows" [(get (lookup context scopeObject locals "win") "shotPath")]
+      call_method (lookup context scopeObject locals "Qt") "quit" []
+    return undefined
+  obj_put locals "step" (call_method (lookup context scopeObject locals "pendingSteps") "shift" [])
+  if truthy (call_method (lookup context scopeObject locals "step") "startsWith" [(str "page=")])
+    obj_put locals "rest" (call_method (lookup context scopeObject locals "step") "slice" [(num 5.0)])
+    obj_put locals "parts" (call_method (lookup context scopeObject locals "rest") "split" [(str ":")])
+    value163 = orDefault (get_idx (lookup context scopeObject locals "parts") (num 1.0)) (str "")
+    call_method (lookup context scopeObject locals "win") "go" [(get_idx (lookup context scopeObject locals "parts") (num 0.0)), value163]
+  else
+    if truthy (seq (lookup context scopeObject locals "step") (str "light"))
+      set (lookup context scopeObject locals "Theme") "mode" (str "light")
     else
-      _q_t144 = (dataValue.str "/cairn-tray-symbolic.svg")
-    _q_t142 = (dataValue.add (dataValue.add (dataValue.str "file://") (dataValue.call_method (dataValue.lookup context scopeObject locals "cairn") "env" [(dataValue.str "CAIRN_ICONS")])) _q_t144)
-  else
-    _q_t142 = (dataValue.str "")
-  _q_t142
-
-pub def sidebarResizeHandle_pressed context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
-  if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "button") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "LeftButton"))
-    return dataValue.undefined
-  dataValue.obj_put locals "p" (dataValue.invoke context scopeObject locals "mapToItem" [dataValue.nullValue, (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y")])
-  mut _q_t158 = (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "p") "x") (dataValue.num 0.0))
-  if not (dataValue.truthy _q_t158)
-    _q_t158 = (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "p") "y") (dataValue.num 0.0))
-  if dataValue.truthy _q_t158
-    return dataValue.undefined
-  _ = (dataValue.assign context scopeObject locals "dragging" (dataValue.bool true))
-  _ = (dataValue.assign context scopeObject locals "startX" (dataValue.get (dataValue.lookup context scopeObject locals "p") "x"))
-  _ = (dataValue.assign context scopeObject locals "startWidth" (dataValue.get (dataValue.lookup context scopeObject locals "win") "sidebarWidth"))
-  dataValue.undefined
-
-pub def sidebarResizeHandle_positionChanged context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "dragging"))
-    return dataValue.undefined
-  if dataValue.truthy (dataValue.lnot (dataValue.band (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "buttons") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "LeftButton")))
-    _ = (dataValue.assign context scopeObject locals "dragging" (dataValue.bool false))
-    return dataValue.undefined
-  dataValue.obj_put locals "p" (dataValue.invoke context scopeObject locals "mapToItem" [dataValue.nullValue, (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "x"), (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "y")])
-  mut _q_t159 = (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "p") "x") (dataValue.num 0.0))
-  if not (dataValue.truthy _q_t159)
-    _q_t159 = (dataValue.lt (dataValue.get (dataValue.lookup context scopeObject locals "p") "y") (dataValue.num 0.0))
-  if dataValue.truthy _q_t159
-    return dataValue.undefined
-  dataValue.obj_put locals "minW" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.mul (dataValue.num 170.0) (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "pt"))])
-  dataValue.obj_put locals "maxW" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.lookup context scopeObject locals "minW"), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.mul (dataValue.num 420.0) (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "pt"))]), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.mul (dataValue.get (dataValue.lookup context scopeObject locals "win") "width") (dataValue.num 0.45))])])])
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "win") "sidebarWidth" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "max" [(dataValue.lookup context scopeObject locals "minW"), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "min" [(dataValue.lookup context scopeObject locals "maxW"), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.add (dataValue.lookup context scopeObject locals "startWidth") (dataValue.sub (dataValue.get (dataValue.lookup context scopeObject locals "p") "x") (dataValue.lookup context scopeObject locals "startX")))])])]))
-  dataValue.undefined
-
-pub def sidebarResizeHandle_released context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
-  if dataValue.truthy (dataValue.lnot (dataValue.lookup context scopeObject locals "dragging"))
-    return dataValue.undefined
-  _ = (dataValue.assign context scopeObject locals "dragging" (dataValue.bool false))
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "win") "persistSidebarState" [])
-  dataValue.undefined
-
-pub def sidebarResizeHandle_doubleClicked context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  dataValue.obj_put locals "mouse" (dataValue.arg arguments 0)
-  if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "mouse") "button") (dataValue.get (dataValue.lookup context scopeObject locals "Qt") "LeftButton"))
-    return dataValue.undefined
-  _ = (dataValue.assign context scopeObject locals "dragging" (dataValue.bool false))
-  _ = (dataValue.set (dataValue.lookup context scopeObject locals "win") "sidebarWidth" (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.mul (dataValue.num 230.0) (dataValue.get (dataValue.lookup context scopeObject locals "Theme") "pt"))]))
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "win") "persistSidebarState" [])
-  dataValue.undefined
-
-pub def testTimer_triggered context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  if dataValue.truthy (dataValue.lnot (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "win") "status") "repos"))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "testTimer") "restart" [])
-    return dataValue.undefined
-  mut _q_t162 = dataValue.undefined
-  if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "win") "testSteps")
-    trimStep = fn (inputs1:dataValue.Call) -> dataValue.Value
-      callbackScope1 = dataValue.childScope locals
-      dataValue.obj_put callbackScope1 "s" (dataValue.arg inputs1.args 0)
-      (dataValue.call_method (dataValue.lookup context scopeObject callbackScope1 "s") "trim" [])
-    _q_t162 = (dataValue.call_method (dataValue.call_method (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "win") "testSteps") "split" [(dataValue.str ";")]) "map" [(dataValue.fun "" trimStep)]) "filter" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.gt (dataValue.get (dataValue.arg invocation.args 0) "length") (dataValue.num 0.0))))])
-  else
-    _q_t162 = (dataValue.arr [])
-  _ = (dataValue.assign context scopeObject locals "pendingSteps" _q_t162)
-  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "stepRunner") "start" [])
-  dataValue.undefined
-
-pub def stepRunner_triggered context:i64 scopeObject:i64 arguments:Array[dataValue.Value] -> dataValue.Value
-  locals = dataValue.rootScope
-  if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "pendingSteps") "length") (dataValue.num 0.0))
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "stepRunner") "stop" [])
-    if dataValue.truthy (dataValue.sne (dataValue.get (dataValue.lookup context scopeObject locals "win") "shotPath") (dataValue.str ""))
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "cairn") "grabWindows" [(dataValue.get (dataValue.lookup context scopeObject locals "win") "shotPath")])
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "quit" [])
-    return dataValue.undefined
-  dataValue.obj_put locals "step" (dataValue.call_method (dataValue.lookup context scopeObject locals "pendingSteps") "shift" [])
-  if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "step") "startsWith" [(dataValue.str "page=")])
-    dataValue.obj_put locals "rest" (dataValue.call_method (dataValue.lookup context scopeObject locals "step") "slice" [(dataValue.num 5.0)])
-    dataValue.obj_put locals "parts" (dataValue.call_method (dataValue.lookup context scopeObject locals "rest") "split" [(dataValue.str ":")])
-    mut _q_t163 = (dataValue.get_idx (dataValue.lookup context scopeObject locals "parts") (dataValue.num 1.0))
-    if not (dataValue.truthy _q_t163)
-      _q_t163 = (dataValue.str "")
-    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "win") "go" [(dataValue.get_idx (dataValue.lookup context scopeObject locals "parts") (dataValue.num 0.0)), _q_t163])
-  else
-    if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "step") (dataValue.str "light"))
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "Theme") "mode" (dataValue.str "light"))
-    else
-      if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "step") (dataValue.str "dark"))
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "Theme") "mode" (dataValue.str "dark"))
+      if truthy (seq (lookup context scopeObject locals "step") (str "dark"))
+        set (lookup context scopeObject locals "Theme") "mode" (str "dark")
       else
-        if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "step") (dataValue.str "sheet=repo"))
-          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "win") "openNewRepo" [])
+        if truthy (seq (lookup context scopeObject locals "step") (str "sheet=repo"))
+          call_method (lookup context scopeObject locals "win") "openNewRepo" []
         else
-          if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "step") (dataValue.str "sheet=plan"))
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "win") "openNewPlan" [])
+          if truthy (seq (lookup context scopeObject locals "step") (str "sheet=plan"))
+            call_method (lookup context scopeObject locals "win") "openNewPlan" []
           else
-            if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "step") "startsWith" [(dataValue.str "size=")])
-              dataValue.obj_put locals "wh" (dataValue.call_method (dataValue.call_method (dataValue.call_method (dataValue.lookup context scopeObject locals "step") "slice" [(dataValue.num 5.0)]) "split" [(dataValue.str "x")]) "map" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.invoke context scopeObject locals "parseInt" [(dataValue.arg invocation.args 0)])))])
-              mut _q_t165 = (dataValue.seq (dataValue.get (dataValue.lookup context scopeObject locals "wh") "length") (dataValue.num 2.0))
-              if dataValue.truthy _q_t165
-                _q_t165 = (dataValue.gt (dataValue.get_idx (dataValue.lookup context scopeObject locals "wh") (dataValue.num 0.0)) (dataValue.num 0.0))
-              mut _q_t164 = _q_t165
-              if dataValue.truthy _q_t164
-                _q_t164 = (dataValue.gt (dataValue.get_idx (dataValue.lookup context scopeObject locals "wh") (dataValue.num 1.0)) (dataValue.num 0.0))
-              if dataValue.truthy _q_t164
-                _ = (dataValue.set (dataValue.lookup context scopeObject locals "win") "width" (dataValue.get_idx (dataValue.lookup context scopeObject locals "wh") (dataValue.num 0.0)))
-                _ = (dataValue.set (dataValue.lookup context scopeObject locals "win") "height" (dataValue.get_idx (dataValue.lookup context scopeObject locals "wh") (dataValue.num 1.0)))
+            if truthy (call_method (lookup context scopeObject locals "step") "startsWith" [(str "size=")])
+              obj_put locals "wh" (call_method (call_method (call_method (lookup context scopeObject locals "step") "slice" [(num 5.0)]) "split" [(str "x")]) "map" [(fun "" (fn (invocation:Call) -> Value = (invoke context scopeObject locals "parseInt" [(arg invocation.args 0)])))])
+              mut value165 = (seq (get (lookup context scopeObject locals "wh") "length") (num 2.0))
+              if truthy value165
+                value165 = (gt (get_idx (lookup context scopeObject locals "wh") (num 0.0)) (num 0.0))
+              mut value164 = value165
+              if truthy value164
+                value164 = (gt (get_idx (lookup context scopeObject locals "wh") (num 1.0)) (num 0.0))
+              if truthy value164
+                set (lookup context scopeObject locals "win") "width" (get_idx (lookup context scopeObject locals "wh") (num 0.0))
+                set (lookup context scopeObject locals "win") "height" (get_idx (lookup context scopeObject locals "wh") (num 1.0))
             else
-              if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "step") "startsWith" [(dataValue.str "edit=repo:")])
-                matchesRepository = fn (inputs2:dataValue.Call) -> dataValue.Value
-                  callbackScope2 = dataValue.childScope locals
-                  dataValue.obj_put callbackScope2 "x" (dataValue.arg inputs2.args 0)
-                  (dataValue.seq (dataValue.get (dataValue.get (dataValue.lookup context scopeObject callbackScope2 "x") "repo") "id") (dataValue.call_method (dataValue.lookup context scopeObject callbackScope2 "step") "slice" [(dataValue.num 10.0)]))
-                dataValue.obj_put locals "r" (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "win") "repos") "find" [(dataValue.fun "" matchesRepository)])
-                if dataValue.truthy (dataValue.lookup context scopeObject locals "r")
-                  _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "repoSheet") "openEdit" [(dataValue.get (dataValue.lookup context scopeObject locals "r") "repo")])
+              if truthy (call_method (lookup context scopeObject locals "step") "startsWith" [(str "edit=repo:")])
+                matchesRepository = fn (inputs2:Call) -> Value
+                  callbackScope2 = childScope locals
+                  obj_put callbackScope2 "x" (arg inputs2.args 0)
+                  (seq (get (get (lookup context scopeObject callbackScope2 "x") "repo") "id") (call_method (lookup context scopeObject callbackScope2 "step") "slice" [(num 10.0)]))
+                obj_put locals "r" (call_method (get (lookup context scopeObject locals "win") "repos") "find" [(fun "" matchesRepository)])
+                if truthy (lookup context scopeObject locals "r")
+                  call_method (lookup context scopeObject locals "repoSheet") "openEdit" [(get (lookup context scopeObject locals "r") "repo")]
               else
-                if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "step") "startsWith" [(dataValue.str "edit=plan:")])
-                  matchesPlan = fn (inputs3:dataValue.Call) -> dataValue.Value
-                    callbackScope3 = dataValue.childScope locals
-                    dataValue.obj_put callbackScope3 "x" (dataValue.arg inputs3.args 0)
-                    mut _q_t166 = dataValue.undefined
-                    if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject callbackScope3 "x") "plan")
-                      _q_t166 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject callbackScope3 "x") "plan") "id")
-                    else
-                      _q_t166 = (dataValue.get (dataValue.lookup context scopeObject callbackScope3 "x") "id")
-                    (dataValue.seq _q_t166 (dataValue.call_method (dataValue.lookup context scopeObject callbackScope3 "step") "slice" [(dataValue.num 10.0)]))
-                  dataValue.obj_put locals "pl" (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "win") "plans") "find" [(dataValue.fun "" matchesPlan)])
-                  if dataValue.truthy (dataValue.lookup context scopeObject locals "pl")
-                    mut _q_t167 = dataValue.undefined
-                    if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "pl") "plan")
-                      _q_t167 = (dataValue.get (dataValue.lookup context scopeObject locals "pl") "plan")
-                    else
-                      _q_t167 = (dataValue.lookup context scopeObject locals "pl")
-                    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "planSheet") "openEdit" [_q_t167])
+                if truthy (call_method (lookup context scopeObject locals "step") "startsWith" [(str "edit=plan:")])
+                  matchesPlan = fn (inputs3:Call) -> Value
+                    callbackScope3 = childScope locals
+                    obj_put callbackScope3 "x" (arg inputs3.args 0)
+                    value166 = if truthy (get (lookup context scopeObject callbackScope3 "x") "plan") then (get (get (lookup context scopeObject callbackScope3 "x") "plan") "id") else (get (lookup context scopeObject callbackScope3 "x") "id")
+                    (seq value166 (call_method (lookup context scopeObject callbackScope3 "step") "slice" [(num 10.0)]))
+                  obj_put locals "pl" (call_method (get (lookup context scopeObject locals "win") "plans") "find" [(fun "" matchesPlan)])
+                  if truthy (lookup context scopeObject locals "pl")
+                    value167 = if truthy (get (lookup context scopeObject locals "pl") "plan") then (get (lookup context scopeObject locals "pl") "plan") else (lookup context scopeObject locals "pl")
+                    call_method (lookup context scopeObject locals "planSheet") "openEdit" [value167]
                 else
-                  if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "step") (dataValue.str "sheet=btrfs"))
-                    _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "win") "openNewBtrfs" [])
+                  if truthy (seq (lookup context scopeObject locals "step") (str "sheet=btrfs"))
+                    call_method (lookup context scopeObject locals "win") "openNewBtrfs" []
                   else
-                    if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "step") (dataValue.str "sheet=settings"))
-                      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "settingsSheet") "openSettings" [])
+                    if truthy (seq (lookup context scopeObject locals "step") (str "sheet=settings"))
+                      call_method (lookup context scopeObject locals "settingsSheet") "openSettings" []
                     else
-                      if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "step") (dataValue.str "sheet=help"))
-                        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "helpWindow") "openAt" [(dataValue.num 0.0)])
+                      if truthy (seq (lookup context scopeObject locals "step") (str "sheet=help"))
+                        call_method (lookup context scopeObject locals "helpWindow") "openAt" [(num 0.0)]
                       else
-                        if dataValue.truthy (dataValue.call_method (dataValue.lookup context scopeObject locals "step") "startsWith" [(dataValue.str "shot=")])
-                          _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "cairn") "grabWindows" [(dataValue.call_method (dataValue.lookup context scopeObject locals "step") "slice" [(dataValue.num 5.0)])])
-  dataValue.undefined
+                        if truthy (call_method (lookup context scopeObject locals "step") "startsWith" [(str "shot=")])
+                          call_method (lookup context scopeObject locals "cairn") "grabWindows" [(call_method (lookup context scopeObject locals "step") "slice" [(num 5.0)])]
+  undefined
 
 pub def build_Main buildRequest:ui_core.BuildReq -> i64
   ui.mount "Main" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "ApplicationWindow"
-    ui.id "win"
-    ui.readonly "cn" "var" (dataValue.undefined)
-    ui.readonly "status" "var" (dataValue.undefined)
-    ui.readonly "liveOps" "var" (dataValue.undefined)
-    ui.readonly "repos" "var" (dataValue.undefined)
-    ui.readonly "plans" "var" (dataValue.undefined)
-    ui.readonly "btrfsPlans" "var" (dataValue.undefined)
-    ui.readonly "operations" "var" (dataValue.undefined)
-    ui.readonly "timers" "var" (dataValue.undefined)
-    ui.readonly "appSettings" "var" (dataValue.undefined)
-    ui.readonly "btrfsVisible" "bool" (dataValue.bool false)
-    ui.readonly "activeTimerCount" "int" (dataValue.num 0.0)
-    ui.readonly "recentErrorCount" "int" (dataValue.num 0.0)
-    ui.readonly "totalStoredBytes" "real" (dataValue.num 0.0)
-    ui.readonly "totalSnapshots" "int" (dataValue.num 0.0)
-    ui.property "page" "string" (dataValue.str "")
-    ui.property "selectedId" "string" (dataValue.str "")
-    ui.property "_sidebarReady" "bool" (dataValue.bool false)
-    ui.property "sidebarShown" "bool" (dataValue.bool false)
-    ui.property "sidebarWidth" "int" (dataValue.num 0.0)
-    ui.property "sidebarReveal" "real" (dataValue.num 0.0)
-    ui.readonly "anySheet" "bool" (dataValue.bool false)
-    ui.property "quitting" "bool" (dataValue.bool false)
-    ui.readonly "menuModel" "var" (dataValue.undefined)
-    ui.readonly "shotPath" "string" (dataValue.str "")
-    ui.readonly "testSteps" "string" (dataValue.str "")
-    ui.readonly "testing" "bool" (dataValue.bool false)
-    ui.property "pendingSteps" "var" (dataValue.undefined)
+  ApplicationWindow
+    @id win
+    @readonly cn: var = (undefined)
+    @readonly status: var = (undefined)
+    @readonly liveOps: var = (undefined)
+    @readonly repos: var = (undefined)
+    @readonly plans: var = (undefined)
+    @readonly btrfsPlans: var = (undefined)
+    @readonly operations: var = (undefined)
+    @readonly timers: var = (undefined)
+    @readonly appSettings: var = (undefined)
+    @readonly btrfsVisible: bool = (bool false)
+    @readonly activeTimerCount: int = (num 0.0)
+    @readonly recentErrorCount: int = (num 0.0)
+    @readonly totalStoredBytes: real = (num 0.0)
+    @readonly totalSnapshots: int = (num 0.0)
+    @property page: string = (str "")
+    @property selectedId: string = (str "")
+    @property _sidebarReady: bool = (bool false)
+    @property sidebarShown: bool = (bool false)
+    @property sidebarWidth: int = (num 0.0)
+    @property sidebarReveal: real = (num 0.0)
+    @readonly anySheet: bool = (bool false)
+    @property quitting: bool = (bool false)
+    @readonly menuModel: var = (undefined)
+    @readonly shotPath: string = (str "")
+    @readonly testSteps: string = (str "")
+    @readonly testing: bool = (bool false)
+    @property pendingSteps: var = (undefined)
     ui.method "persistSidebarState" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject locals "cairn") "saveSidebarState")
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "cairn") "saveSidebarState" [(dataValue.get (dataValue.lookup context scopeObject locals "win") "sidebarShown"), (dataValue.call_method (dataValue.lookup context scopeObject locals "Math") "round" [(dataValue.get (dataValue.lookup context scopeObject locals "win") "sidebarWidth")])])
-      dataValue.undefined
+      locals = rootScope
+      if truthy (get (lookup context scopeObject locals "cairn") "saveSidebarState")
+        call_method (lookup context scopeObject locals "cairn") "saveSidebarState" [(get (lookup context scopeObject locals "win") "sidebarShown"), (call_method (lookup context scopeObject locals "Math") "round" [(get (lookup context scopeObject locals "win") "sidebarWidth")])]
+      undefined
     ui.method "toggleSidebar" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "win") "sidebarShown" (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "win") "sidebarShown")))
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "win") "persistSidebarState" [])
-      dataValue.undefined
+      locals = rootScope
+      set (lookup context scopeObject locals "win") "sidebarShown" (lnot (get (lookup context scopeObject locals "win") "sidebarShown"))
+      call_method (lookup context scopeObject locals "win") "persistSidebarState" []
+      undefined
     ui.method "quitApp" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.assign context scopeObject locals "quitting" (dataValue.bool true))
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "quit" [])
-      dataValue.undefined
+      locals = rootScope
+      assign context scopeObject locals "quitting" (bool true)
+      call_method (lookup context scopeObject locals "Qt") "quit" []
+      undefined
     ui.method "showWindow" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "p" (dataValue.arg arguments 0)
-      dataValue.obj_put locals "id" (dataValue.arg arguments 1)
-      mut _q_t0 = (dataValue.lookup context scopeObject locals "p")
-      if dataValue.truthy _q_t0
-        _q_t0 = (dataValue.sne (dataValue.lookup context scopeObject locals "p") (dataValue.str ""))
-      if dataValue.truthy _q_t0
-        mut _q_t1 = dataValue.undefined
-        if dataValue.truthy (dataValue.sne (dataValue.lookup context scopeObject locals "id") dataValue.undefined)
-          _q_t1 = (dataValue.lookup context scopeObject locals "id")
-        else
-          _q_t1 = (dataValue.str "")
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "win") "go" [(dataValue.lookup context scopeObject locals "p"), _q_t1])
-      _ = (dataValue.set (dataValue.lookup context scopeObject locals "win") "visible" (dataValue.bool true))
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "win") "showNormal" [])
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "win") "raise" [])
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "win") "requestActivate" [])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "p" (arg arguments 0)
+      obj_put locals "id" (arg arguments 1)
+      mut value0 = (lookup context scopeObject locals "p")
+      if truthy value0
+        value0 = (sne (lookup context scopeObject locals "p") (str ""))
+      if truthy value0
+        value1 = if truthy (sne (lookup context scopeObject locals "id") undefined) then (lookup context scopeObject locals "id") else (str "")
+        call_method (lookup context scopeObject locals "win") "go" [(lookup context scopeObject locals "p"), value1]
+      set (lookup context scopeObject locals "win") "visible" (bool true)
+      call_method (lookup context scopeObject locals "win") "showNormal" []
+      call_method (lookup context scopeObject locals "win") "raise" []
+      call_method (lookup context scopeObject locals "win") "requestActivate" []
+      undefined
     ui.method "repoEntry" repoEntry
     ui.method "planEntry" planEntry
     ui.method "btrfsEntry" btrfsEntry
@@ -687,1076 +638,983 @@ def view1 -> ui.Entry
     ui.method "planName" planName
     ui.method "liveForPlan" liveForPlan
     ui.method "go" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "p" (dataValue.arg arguments 0)
-      dataValue.obj_put locals "id" (dataValue.arg arguments 1)
-      _ = (dataValue.assign context scopeObject locals "page" (dataValue.lookup context scopeObject locals "p"))
-      if dataValue.truthy (dataValue.sne (dataValue.lookup context scopeObject locals "id") dataValue.undefined)
-        _ = (dataValue.assign context scopeObject locals "selectedId" (dataValue.lookup context scopeObject locals "id"))
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "p" (arg arguments 0)
+      obj_put locals "id" (arg arguments 1)
+      assign context scopeObject locals "page" (lookup context scopeObject locals "p")
+      if truthy (sne (lookup context scopeObject locals "id") undefined)
+        assign context scopeObject locals "selectedId" (lookup context scopeObject locals "id")
+      undefined
     ui.method "api" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "cmd" (dataValue.arg arguments 0)
-      dataValue.obj_put locals "args" (dataValue.arg arguments 1)
-      dataValue.obj_put locals "done" (dataValue.arg arguments 2)
-      dataValue.obj_put locals "failed" (dataValue.arg arguments 3)
-      invokeBackend = fn (inputs4:dataValue.Call) -> dataValue.Value
-        callbackScope4 = dataValue.childScope locals
-        dataValue.obj_put callbackScope4 "k" (dataValue.arg inputs4.args 0)
-        mut _q_t8 = (dataValue.lookup context scopeObject callbackScope4 "args")
-        if not (dataValue.truthy _q_t8)
-          _q_t9 = dataValue.new_obj
-          _q_t8 = (dataValue.object _q_t9)
-        (dataValue.call_method (dataValue.lookup context scopeObject callbackScope4 "cairn") "call" [(dataValue.lookup context scopeObject callbackScope4 "k"), (dataValue.lookup context scopeObject callbackScope4 "cmd"), (dataValue.call_method (dataValue.lookup context scopeObject callbackScope4 "JSON") "stringify" [_q_t8])])
-      deliverApiReply = fn (inputs5:dataValue.Call) -> dataValue.Value
-        callbackScope5 = dataValue.childScope locals
-        dataValue.obj_put callbackScope5 "r" (dataValue.arg inputs5.args 0)
-        mut _q_t10 = (dataValue.lookup context scopeObject callbackScope5 "r")
-        if dataValue.truthy _q_t10
-          _q_t10 = (dataValue.get (dataValue.lookup context scopeObject callbackScope5 "r") "ok")
-        if dataValue.truthy _q_t10
-          if dataValue.truthy (dataValue.lookup context scopeObject callbackScope5 "done")
-            _ = (dataValue.invoke context scopeObject callbackScope5 "done" [(dataValue.get (dataValue.lookup context scopeObject callbackScope5 "r") "result")])
+      locals = rootScope
+      obj_put locals "cmd" (arg arguments 0)
+      obj_put locals "args" (arg arguments 1)
+      obj_put locals "done" (arg arguments 2)
+      obj_put locals "failed" (arg arguments 3)
+      invokeBackend = fn (inputs4:Call) -> Value
+        callbackScope4 = childScope locals
+        obj_put callbackScope4 "k" (arg inputs4.args 0)
+        value8 = objectOrEmpty (lookup context scopeObject callbackScope4 "args")
+        (call_method (lookup context scopeObject callbackScope4 "cairn") "call" [(lookup context scopeObject callbackScope4 "k"), (lookup context scopeObject callbackScope4 "cmd"), (call_method (lookup context scopeObject callbackScope4 "JSON") "stringify" [value8])])
+      deliverApiReply = fn (inputs5:Call) -> Value
+        callbackScope5 = childScope locals
+        obj_put callbackScope5 "r" (arg inputs5.args 0)
+        mut value10 = (lookup context scopeObject callbackScope5 "r")
+        if truthy value10
+          value10 = (get (lookup context scopeObject callbackScope5 "r") "ok")
+        if truthy value10
+          if truthy (lookup context scopeObject callbackScope5 "done")
+            invoke context scopeObject callbackScope5 "done" [(get (lookup context scopeObject callbackScope5 "r") "result")]
         else
-          if dataValue.truthy (dataValue.lookup context scopeObject callbackScope5 "failed")
-            mut _q_t11 = dataValue.undefined
-            if dataValue.truthy (dataValue.lookup context scopeObject callbackScope5 "r")
-              _q_t11 = (dataValue.get (dataValue.lookup context scopeObject callbackScope5 "r") "error")
-            else
-              _q_t11 = (dataValue.str "Cairn error")
-            _ = (dataValue.invoke context scopeObject callbackScope5 "failed" [_q_t11])
+          if truthy (lookup context scopeObject callbackScope5 "failed")
+            value11 = if truthy (lookup context scopeObject callbackScope5 "r") then (get (lookup context scopeObject callbackScope5 "r") "error") else (str "Cairn error")
+            invoke context scopeObject callbackScope5 "failed" [value11]
           else
-            mut _q_t12 = dataValue.undefined
-            if dataValue.truthy (dataValue.lookup context scopeObject callbackScope5 "r")
-              _q_t12 = (dataValue.get (dataValue.lookup context scopeObject callbackScope5 "r") "error")
-            else
-              _q_t12 = (dataValue.str "Cairn error")
-            _ = (dataValue.call_method (dataValue.lookup context scopeObject callbackScope5 "toast") "show" [_q_t12, (dataValue.arr []), (dataValue.bool true)])
-        dataValue.undefined
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Async") "call" [(dataValue.lookup context scopeObject locals "cairn"), (dataValue.fun "" invokeBackend), (dataValue.fun "" deliverApiReply)])
-      dataValue.undefined
+            value12 = if truthy (lookup context scopeObject callbackScope5 "r") then (get (lookup context scopeObject callbackScope5 "r") "error") else (str "Cairn error")
+            call_method (lookup context scopeObject callbackScope5 "toast") "show" [value12, (arr []), (bool true)]
+        undefined
+      call_method (lookup context scopeObject locals "Async") "call" [(lookup context scopeObject locals "cairn"), (fun "" invokeBackend), (fun "" deliverApiReply)]
+      undefined
     ui.method "openNewRepo" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "repoSheet") "openNew" [])
-      dataValue.undefined
+      locals = rootScope
+      call_method (lookup context scopeObject locals "repoSheet") "openNew" []
+      undefined
     ui.method "openEditRepo" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "r" (dataValue.arg arguments 0)
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "repoSheet") "openEdit" [(dataValue.lookup context scopeObject locals "r")])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "r" (arg arguments 0)
+      call_method (lookup context scopeObject locals "repoSheet") "openEdit" [(lookup context scopeObject locals "r")]
+      undefined
     ui.method "openNewPlan" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "repoId" (dataValue.arg arguments 0)
-      mut _q_t13 = (dataValue.lookup context scopeObject locals "repoId")
-      if not (dataValue.truthy _q_t13)
-        _q_t13 = (dataValue.str "")
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "planSheet") "openNew" [_q_t13])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "repoId" (arg arguments 0)
+      value13 = orDefault (lookup context scopeObject locals "repoId") (str "")
+      call_method (lookup context scopeObject locals "planSheet") "openNew" [value13]
+      undefined
     ui.method "openEditPlan" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "p" (dataValue.arg arguments 0)
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "planSheet") "openEdit" [(dataValue.lookup context scopeObject locals "p")])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "p" (arg arguments 0)
+      call_method (lookup context scopeObject locals "planSheet") "openEdit" [(lookup context scopeObject locals "p")]
+      undefined
     ui.method "openNewBtrfs" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "btrfsSheet") "openNew" [])
-      dataValue.undefined
+      locals = rootScope
+      call_method (lookup context scopeObject locals "btrfsSheet") "openNew" []
+      undefined
     ui.method "openEditBtrfs" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "bp" (dataValue.arg arguments 0)
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "btrfsSheet") "openEdit" [(dataValue.lookup context scopeObject locals "bp")])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "bp" (arg arguments 0)
+      call_method (lookup context scopeObject locals "btrfsSheet") "openEdit" [(lookup context scopeObject locals "bp")]
+      undefined
     ui.method "openSnapshotBrowser" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "repoId" (dataValue.arg arguments 0)
-      dataValue.obj_put locals "snap" (dataValue.arg arguments 1)
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "browserSheet") "openRestic" [(dataValue.lookup context scopeObject locals "repoId"), (dataValue.lookup context scopeObject locals "snap")])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "repoId" (arg arguments 0)
+      obj_put locals "snap" (arg arguments 1)
+      call_method (lookup context scopeObject locals "browserSheet") "openRestic" [(lookup context scopeObject locals "repoId"), (lookup context scopeObject locals "snap")]
+      undefined
     ui.method "openBtrfsBrowser" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "bp" (dataValue.arg arguments 0)
-      dataValue.obj_put locals "snap" (dataValue.arg arguments 1)
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "browserSheet") "openBtrfs" [(dataValue.lookup context scopeObject locals "bp"), (dataValue.lookup context scopeObject locals "snap")])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "bp" (arg arguments 0)
+      obj_put locals "snap" (arg arguments 1)
+      call_method (lookup context scopeObject locals "browserSheet") "openBtrfs" [(lookup context scopeObject locals "bp"), (lookup context scopeObject locals "snap")]
+      undefined
     ui.method "openConsole" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "repo" (dataValue.arg arguments 0)
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "consoleSheet") "openFor" [(dataValue.lookup context scopeObject locals "repo")])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "repo" (arg arguments 0)
+      call_method (lookup context scopeObject locals "consoleSheet") "openFor" [(lookup context scopeObject locals "repo")]
+      undefined
     ui.method "openOpLog" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "op" (dataValue.arg arguments 0)
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "opLogSheet") "openFor" [(dataValue.lookup context scopeObject locals "op")])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "op" (arg arguments 0)
+      call_method (lookup context scopeObject locals "opLogSheet") "openFor" [(lookup context scopeObject locals "op")]
+      undefined
     ui.method "confirmSheet" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "title" (dataValue.arg arguments 0)
-      dataValue.obj_put locals "message" (dataValue.arg arguments 1)
-      dataValue.obj_put locals "okText" (dataValue.arg arguments 2)
-      dataValue.obj_put locals "run" (dataValue.arg arguments 3)
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "confirm") "ask" [(dataValue.lookup context scopeObject locals "title"), (dataValue.lookup context scopeObject locals "message"), (dataValue.lookup context scopeObject locals "okText"), (dataValue.lookup context scopeObject locals "run")])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "title" (arg arguments 0)
+      obj_put locals "message" (arg arguments 1)
+      obj_put locals "okText" (arg arguments 2)
+      obj_put locals "run" (arg arguments 3)
+      call_method (lookup context scopeObject locals "confirm") "ask" [(lookup context scopeObject locals "title"), (lookup context scopeObject locals "message"), (lookup context scopeObject locals "okText"), (lookup context scopeObject locals "run")]
+      undefined
     ui.method "runPlanNow" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-      dataValue.obj_put locals "dryRun" (dataValue.arg arguments 1)
-      mut _q_t14 = dataValue.undefined
-      if dataValue.truthy (dataValue.lookup context scopeObject locals "dryRun")
-        _q_t14 = (dataValue.str "Dry-running ")
-      else
-        _q_t14 = (dataValue.str "Starting backup: ")
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "toast") "show" [(dataValue.add (dataValue.add _q_t14 (dataValue.invoke context scopeObject locals "planName" [(dataValue.lookup context scopeObject locals "id")])) (dataValue.str "…"))])
-      _q_t15 = dataValue.new_obj
-      dataValue.obj_put _q_t15 "id" (dataValue.lookup context scopeObject locals "id")
-      dataValue.obj_put _q_t15 "dry_run" (dataValue.lnot (dataValue.lnot (dataValue.lookup context scopeObject locals "dryRun")))
-      runPlanNowReply = fn (inputs6:dataValue.Call) -> dataValue.Value
-        callbackScope6 = dataValue.childScope locals
-        dataValue.obj_put callbackScope6 "r" (dataValue.arg inputs6.args 0)
-        mut _q_t16 = dataValue.undefined
-        if dataValue.truthy (dataValue.get (dataValue.lookup context scopeObject callbackScope6 "r") "bytes_added")
-          _q_t16 = (dataValue.add (dataValue.add (dataValue.str " (+") (dataValue.call_method (dataValue.lookup context scopeObject callbackScope6 "Theme") "fmtBytes" [(dataValue.get (dataValue.lookup context scopeObject callbackScope6 "r") "bytes_added")])) (dataValue.str ")"))
-        else
-          _q_t16 = (dataValue.str "")
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject callbackScope6 "toast") "show" [(dataValue.add (dataValue.add (dataValue.str "Backup complete: ") (dataValue.invoke context scopeObject callbackScope6 "planName" [(dataValue.lookup context scopeObject callbackScope6 "id")])) _q_t16)])
-        dataValue.undefined
-      _ = (dataValue.invoke context scopeObject locals "api" [(dataValue.str "run_plan"), (dataValue.object _q_t15), (dataValue.fun "" runPlanNowReply)])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "id" (arg arguments 0)
+      obj_put locals "dryRun" (arg arguments 1)
+      value14 = if truthy (lookup context scopeObject locals "dryRun") then (str "Dry-running ") else (str "Starting backup: ")
+      call_method (lookup context scopeObject locals "toast") "show" [(add (add value14 (invoke context scopeObject locals "planName" [(lookup context scopeObject locals "id")])) (str "…"))]
+      value15 = new_obj
+      obj_put value15 "id" (lookup context scopeObject locals "id")
+      obj_put value15 "dry_run" (lnot (lnot (lookup context scopeObject locals "dryRun")))
+      runPlanNowReply = fn (inputs6:Call) -> Value
+        callbackScope6 = childScope locals
+        obj_put callbackScope6 "r" (arg inputs6.args 0)
+        value16 = if truthy (get (lookup context scopeObject callbackScope6 "r") "bytes_added") then (add (add (str " (+") (call_method (lookup context scopeObject callbackScope6 "Theme") "fmtBytes" [(get (lookup context scopeObject callbackScope6 "r") "bytes_added")])) (str ")")) else (str "")
+        call_method (lookup context scopeObject callbackScope6 "toast") "show" [(add (add (str "Backup complete: ") (invoke context scopeObject callbackScope6 "planName" [(lookup context scopeObject callbackScope6 "id")])) value16)]
+        undefined
+      invoke context scopeObject locals "api" [(str "run_plan"), (object value15), (fun "" runPlanNowReply)]
+      undefined
     ui.method "cancelOp" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "opId" (dataValue.arg arguments 0)
-      _q_t17 = dataValue.new_obj
-      dataValue.obj_put _q_t17 "op_id" (dataValue.lookup context scopeObject locals "opId")
-      cancelOpReply = fn (inputs7:dataValue.Call) -> dataValue.Value
-        callbackScope7 = dataValue.childScope locals
-        (dataValue.call_method (dataValue.lookup context scopeObject callbackScope7 "toast") "show" [(dataValue.add (dataValue.add (dataValue.str "Stopping operation #") (dataValue.lookup context scopeObject callbackScope7 "opId")) (dataValue.str "…"))])
-      _ = (dataValue.invoke context scopeObject locals "api" [(dataValue.str "cancel_op"), (dataValue.object _q_t17), (dataValue.fun "" cancelOpReply)])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "opId" (arg arguments 0)
+      value17 = new_obj
+      obj_put value17 "op_id" (lookup context scopeObject locals "opId")
+      cancelOpReply = fn (inputs7:Call) -> Value
+        callbackScope7 = childScope locals
+        (call_method (lookup context scopeObject callbackScope7 "toast") "show" [(add (add (str "Stopping operation #") (lookup context scopeObject callbackScope7 "opId")) (str "…"))])
+      invoke context scopeObject locals "api" [(str "cancel_op"), (object value17), (fun "" cancelOpReply)]
+      undefined
     ui.method "deleteOperation" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "opId" (dataValue.arg arguments 0)
-      _q_t18 = dataValue.new_obj
-      dataValue.obj_put _q_t18 "op_id" (dataValue.lookup context scopeObject locals "opId")
-      _ = (dataValue.invoke context scopeObject locals "api" [(dataValue.str "delete_operation"), (dataValue.object _q_t18), (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.call_method (dataValue.lookup context scopeObject locals "toast") "show" [(dataValue.str "Removed activity entry")])))])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "opId" (arg arguments 0)
+      value18 = new_obj
+      obj_put value18 "op_id" (lookup context scopeObject locals "opId")
+      invoke context scopeObject locals "api" [(str "delete_operation"), (object value18), (fun "" (fn (invocation:Call) -> Value = (call_method (lookup context scopeObject locals "toast") "show" [(str "Removed activity entry")])))]
+      undefined
     ui.method "clearErrors" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _q_t19 = dataValue.new_obj
-      clearErrorsReply = fn (inputs8:dataValue.Call) -> dataValue.Value
-        callbackScope8 = dataValue.childScope locals
-        dataValue.obj_put callbackScope8 "r" (dataValue.arg inputs8.args 0)
-        mut _q_t20 = (dataValue.get (dataValue.lookup context scopeObject callbackScope8 "r") "removed")
-        if not (dataValue.truthy _q_t20)
-          _q_t20 = (dataValue.num 0.0)
-        mut _q_t21 = (dataValue.get (dataValue.lookup context scopeObject callbackScope8 "r") "removed")
-        if not (dataValue.truthy _q_t21)
-          _q_t21 = (dataValue.num 0.0)
-        mut _q_t22 = dataValue.undefined
-        if dataValue.truthy (dataValue.seq _q_t21 (dataValue.num 1.0))
-          _q_t22 = (dataValue.str "")
-        else
-          _q_t22 = (dataValue.str "s")
-        (dataValue.call_method (dataValue.lookup context scopeObject callbackScope8 "toast") "show" [(dataValue.add (dataValue.add (dataValue.add (dataValue.str "Cleared ") _q_t20) (dataValue.str " error")) _q_t22)])
-      _ = (dataValue.invoke context scopeObject locals "api" [(dataValue.str "clear_errors"), (dataValue.object _q_t19), (dataValue.fun "" clearErrorsReply)])
-      dataValue.undefined
+      locals = rootScope
+      value19 = new_obj
+      clearErrorsReply = fn (inputs8:Call) -> Value
+        callbackScope8 = childScope locals
+        obj_put callbackScope8 "r" (arg inputs8.args 0)
+        value20 = orDefault (get (lookup context scopeObject callbackScope8 "r") "removed") (num 0.0)
+        value21 = orDefault (get (lookup context scopeObject callbackScope8 "r") "removed") (num 0.0)
+        value22 = if truthy (seq value21 (num 1.0)) then (str "") else (str "s")
+        (call_method (lookup context scopeObject callbackScope8 "toast") "show" [(add (add (add (str "Cleared ") value20) (str " error")) value22)])
+      invoke context scopeObject locals "api" [(str "clear_errors"), (object value19), (fun "" clearErrorsReply)]
+      undefined
     ui.method "clearHistory" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _q_t23 = dataValue.new_obj
-      clearHistoryReply = fn (inputs9:dataValue.Call) -> dataValue.Value
-        callbackScope9 = dataValue.childScope locals
-        dataValue.obj_put callbackScope9 "r" (dataValue.arg inputs9.args 0)
-        mut _q_t24 = (dataValue.get (dataValue.lookup context scopeObject callbackScope9 "r") "removed")
-        if not (dataValue.truthy _q_t24)
-          _q_t24 = (dataValue.num 0.0)
-        mut _q_t25 = (dataValue.get (dataValue.lookup context scopeObject callbackScope9 "r") "removed")
-        if not (dataValue.truthy _q_t25)
-          _q_t25 = (dataValue.num 0.0)
-        mut _q_t26 = dataValue.undefined
-        if dataValue.truthy (dataValue.seq _q_t25 (dataValue.num 1.0))
-          _q_t26 = (dataValue.str "y")
-        else
-          _q_t26 = (dataValue.str "ies")
-        (dataValue.call_method (dataValue.lookup context scopeObject callbackScope9 "toast") "show" [(dataValue.add (dataValue.add (dataValue.add (dataValue.str "Cleared ") _q_t24) (dataValue.str " history entr")) _q_t26)])
-      _ = (dataValue.invoke context scopeObject locals "api" [(dataValue.str "clear_operations"), (dataValue.object _q_t23), (dataValue.fun "" clearHistoryReply)])
-      dataValue.undefined
+      locals = rootScope
+      value23 = new_obj
+      clearHistoryReply = fn (inputs9:Call) -> Value
+        callbackScope9 = childScope locals
+        obj_put callbackScope9 "r" (arg inputs9.args 0)
+        value24 = orDefault (get (lookup context scopeObject callbackScope9 "r") "removed") (num 0.0)
+        value25 = orDefault (get (lookup context scopeObject callbackScope9 "r") "removed") (num 0.0)
+        value26 = if truthy (seq value25 (num 1.0)) then (str "y") else (str "ies")
+        (call_method (lookup context scopeObject callbackScope9 "toast") "show" [(add (add (add (str "Cleared ") value24) (str " history entr")) value26)])
+      invoke context scopeObject locals "api" [(str "clear_operations"), (object value23), (fun "" clearHistoryReply)]
+      undefined
     ui.method "deleteRepo" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-      _q_t27 = dataValue.new_obj
-      dataValue.obj_put _q_t27 "id" (dataValue.lookup context scopeObject locals "id")
-      deleteRepoReply = fn (inputs10:dataValue.Call) -> dataValue.Value
-        callbackScope10 = dataValue.childScope locals
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject callbackScope10 "toast") "show" [(dataValue.str "Repository removed")])
-        mut _q_t28 = (dataValue.seq (dataValue.lookup context scopeObject callbackScope10 "page") (dataValue.str "repo"))
-        if dataValue.truthy _q_t28
-          _q_t28 = (dataValue.seq (dataValue.lookup context scopeObject callbackScope10 "selectedId") (dataValue.lookup context scopeObject callbackScope10 "id"))
-        if dataValue.truthy _q_t28
-          _ = (dataValue.invoke context scopeObject callbackScope10 "go" [(dataValue.str "overview")])
-        dataValue.undefined
-      _ = (dataValue.invoke context scopeObject locals "api" [(dataValue.str "delete_repo"), (dataValue.object _q_t27), (dataValue.fun "" deleteRepoReply)])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "id" (arg arguments 0)
+      value27 = new_obj
+      obj_put value27 "id" (lookup context scopeObject locals "id")
+      deleteRepoReply = fn (inputs10:Call) -> Value
+        callbackScope10 = childScope locals
+        call_method (lookup context scopeObject callbackScope10 "toast") "show" [(str "Repository removed")]
+        mut value28 = (seq (lookup context scopeObject callbackScope10 "page") (str "repo"))
+        if truthy value28
+          value28 = (seq (lookup context scopeObject callbackScope10 "selectedId") (lookup context scopeObject callbackScope10 "id"))
+        if truthy value28
+          invoke context scopeObject callbackScope10 "go" [(str "overview")]
+        undefined
+      invoke context scopeObject locals "api" [(str "delete_repo"), (object value27), (fun "" deleteRepoReply)]
+      undefined
     ui.method "deletePlan" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-      _q_t29 = dataValue.new_obj
-      dataValue.obj_put _q_t29 "id" (dataValue.lookup context scopeObject locals "id")
-      deletePlanReply = fn (inputs11:dataValue.Call) -> dataValue.Value
-        callbackScope11 = dataValue.childScope locals
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject callbackScope11 "toast") "show" [(dataValue.str "Backup plan deleted")])
-        mut _q_t30 = (dataValue.seq (dataValue.lookup context scopeObject callbackScope11 "page") (dataValue.str "plan"))
-        if dataValue.truthy _q_t30
-          _q_t30 = (dataValue.seq (dataValue.lookup context scopeObject callbackScope11 "selectedId") (dataValue.lookup context scopeObject callbackScope11 "id"))
-        if dataValue.truthy _q_t30
-          _ = (dataValue.invoke context scopeObject callbackScope11 "go" [(dataValue.str "overview")])
-        dataValue.undefined
-      _ = (dataValue.invoke context scopeObject locals "api" [(dataValue.str "delete_plan"), (dataValue.object _q_t29), (dataValue.fun "" deletePlanReply)])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "id" (arg arguments 0)
+      value29 = new_obj
+      obj_put value29 "id" (lookup context scopeObject locals "id")
+      deletePlanReply = fn (inputs11:Call) -> Value
+        callbackScope11 = childScope locals
+        call_method (lookup context scopeObject callbackScope11 "toast") "show" [(str "Backup plan deleted")]
+        mut value30 = (seq (lookup context scopeObject callbackScope11 "page") (str "plan"))
+        if truthy value30
+          value30 = (seq (lookup context scopeObject callbackScope11 "selectedId") (lookup context scopeObject callbackScope11 "id"))
+        if truthy value30
+          invoke context scopeObject callbackScope11 "go" [(str "overview")]
+        undefined
+      invoke context scopeObject locals "api" [(str "delete_plan"), (object value29), (fun "" deletePlanReply)]
+      undefined
     ui.method "forgetPlanNow" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "toast") "show" [(dataValue.str "Applying retention policy…")])
-      _q_t31 = dataValue.new_obj
-      dataValue.obj_put _q_t31 "plan_id" (dataValue.lookup context scopeObject locals "id")
-      _ = (dataValue.invoke context scopeObject locals "api" [(dataValue.str "forget_plan"), (dataValue.object _q_t31), (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.call_method (dataValue.lookup context scopeObject locals "toast") "show" [(dataValue.str "Retention applied")])))])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "id" (arg arguments 0)
+      call_method (lookup context scopeObject locals "toast") "show" [(str "Applying retention policy…")]
+      value31 = new_obj
+      obj_put value31 "plan_id" (lookup context scopeObject locals "id")
+      invoke context scopeObject locals "api" [(str "forget_plan"), (object value31), (fun "" (fn (invocation:Call) -> Value = (call_method (lookup context scopeObject locals "toast") "show" [(str "Retention applied")])))]
+      undefined
     ui.method "forgetSnapshot" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "repoId" (dataValue.arg arguments 0)
-      dataValue.obj_put locals "snapId" (dataValue.arg arguments 1)
-      dataValue.obj_put locals "prune" (dataValue.arg arguments 2)
-      _q_t32 = dataValue.new_obj
-      dataValue.obj_put _q_t32 "repo_id" (dataValue.lookup context scopeObject locals "repoId")
-      dataValue.obj_put _q_t32 "snapshot_id" (dataValue.lookup context scopeObject locals "snapId")
-      dataValue.obj_put _q_t32 "prune" (dataValue.lnot (dataValue.lnot (dataValue.lookup context scopeObject locals "prune")))
-      _ = (dataValue.invoke context scopeObject locals "api" [(dataValue.str "forget_snapshot"), (dataValue.object _q_t32), (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.call_method (dataValue.lookup context scopeObject locals "toast") "show" [(dataValue.str "Snapshot forgotten")])))])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "repoId" (arg arguments 0)
+      obj_put locals "snapId" (arg arguments 1)
+      obj_put locals "prune" (arg arguments 2)
+      value32 = new_obj
+      obj_put value32 "repo_id" (lookup context scopeObject locals "repoId")
+      obj_put value32 "snapshot_id" (lookup context scopeObject locals "snapId")
+      obj_put value32 "prune" (lnot (lnot (lookup context scopeObject locals "prune")))
+      invoke context scopeObject locals "api" [(str "forget_snapshot"), (object value32), (fun "" (fn (invocation:Call) -> Value = (call_method (lookup context scopeObject locals "toast") "show" [(str "Snapshot forgotten")])))]
+      undefined
     ui.method "refreshRepoSnapshots" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "repoId" (dataValue.arg arguments 0)
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "toast") "show" [(dataValue.str "Refreshing snapshots…")])
-      _q_t33 = dataValue.new_obj
-      dataValue.obj_put _q_t33 "repo_id" (dataValue.lookup context scopeObject locals "repoId")
-      refreshRepoSnapshotsReply = fn (inputs12:dataValue.Call) -> dataValue.Value
-        callbackScope12 = dataValue.childScope locals
-        dataValue.obj_put callbackScope12 "s" (dataValue.arg inputs12.args 0)
-        mut _q_t34 = dataValue.undefined
-        if dataValue.truthy (dataValue.lookup context scopeObject callbackScope12 "s")
-          _q_t34 = (dataValue.get (dataValue.lookup context scopeObject callbackScope12 "s") "length")
-        else
-          _q_t34 = (dataValue.num 0.0)
-        (dataValue.call_method (dataValue.lookup context scopeObject callbackScope12 "toast") "show" [(dataValue.add (dataValue.add (dataValue.str "Loaded ") _q_t34) (dataValue.str " snapshots"))])
-      _ = (dataValue.invoke context scopeObject locals "api" [(dataValue.str "refresh_snapshots"), (dataValue.object _q_t33), (dataValue.fun "" refreshRepoSnapshotsReply)])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "repoId" (arg arguments 0)
+      call_method (lookup context scopeObject locals "toast") "show" [(str "Refreshing snapshots…")]
+      value33 = new_obj
+      obj_put value33 "repo_id" (lookup context scopeObject locals "repoId")
+      refreshRepoSnapshotsReply = fn (inputs12:Call) -> Value
+        callbackScope12 = childScope locals
+        obj_put callbackScope12 "s" (arg inputs12.args 0)
+        value34 = if truthy (lookup context scopeObject callbackScope12 "s") then (get (lookup context scopeObject callbackScope12 "s") "length") else (num 0.0)
+        (call_method (lookup context scopeObject callbackScope12 "toast") "show" [(add (add (str "Loaded ") value34) (str " snapshots"))])
+      invoke context scopeObject locals "api" [(str "refresh_snapshots"), (object value33), (fun "" refreshRepoSnapshotsReply)]
+      undefined
     ui.method "refreshRepoAll" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "repoId" (dataValue.arg arguments 0)
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "toast") "show" [(dataValue.str "Refreshing repository…")])
-      _q_t35 = dataValue.new_obj
-      dataValue.obj_put _q_t35 "repo_id" (dataValue.lookup context scopeObject locals "repoId")
-      refreshRepoAllReply = fn (inputs13:dataValue.Call) -> dataValue.Value
-        callbackScope13 = dataValue.childScope locals
-        _q_t36 = dataValue.new_obj
-        dataValue.obj_put _q_t36 "repo_id" (dataValue.lookup context scopeObject callbackScope13 "repoId")
-        _ = (dataValue.invoke context scopeObject callbackScope13 "api" [(dataValue.str "stats_repo"), (dataValue.object _q_t36), (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.call_method (dataValue.lookup context scopeObject callbackScope13 "toast") "show" [(dataValue.str "Repository refreshed")])))])
-        dataValue.undefined
-      _ = (dataValue.invoke context scopeObject locals "api" [(dataValue.str "refresh_snapshots"), (dataValue.object _q_t35), (dataValue.fun "" refreshRepoAllReply)])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "repoId" (arg arguments 0)
+      call_method (lookup context scopeObject locals "toast") "show" [(str "Refreshing repository…")]
+      value35 = new_obj
+      obj_put value35 "repo_id" (lookup context scopeObject locals "repoId")
+      refreshRepoAllReply = fn (inputs13:Call) -> Value
+        callbackScope13 = childScope locals
+        value36 = new_obj
+        obj_put value36 "repo_id" (lookup context scopeObject callbackScope13 "repoId")
+        invoke context scopeObject callbackScope13 "api" [(str "stats_repo"), (object value36), (fun "" (fn (invocation:Call) -> Value = (call_method (lookup context scopeObject callbackScope13 "toast") "show" [(str "Repository refreshed")])))]
+        undefined
+      invoke context scopeObject locals "api" [(str "refresh_snapshots"), (object value35), (fun "" refreshRepoAllReply)]
+      undefined
     ui.method "repoOp" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "cmd" (dataValue.arg arguments 0)
-      dataValue.obj_put locals "args" (dataValue.arg arguments 1)
-      dataValue.obj_put locals "okMsg" (dataValue.arg arguments 2)
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "toast") "show" [(dataValue.str "Working…")])
-      _ = (dataValue.invoke context scopeObject locals "api" [(dataValue.lookup context scopeObject locals "cmd"), (dataValue.lookup context scopeObject locals "args"), (dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.call_method (dataValue.lookup context scopeObject locals "toast") "show" [(dataValue.lookup context scopeObject locals "okMsg")])))])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "cmd" (arg arguments 0)
+      obj_put locals "args" (arg arguments 1)
+      obj_put locals "okMsg" (arg arguments 2)
+      call_method (lookup context scopeObject locals "toast") "show" [(str "Working…")]
+      invoke context scopeObject locals "api" [(lookup context scopeObject locals "cmd"), (lookup context scopeObject locals "args"), (fun "" (fn (invocation:Call) -> Value = (call_method (lookup context scopeObject locals "toast") "show" [(lookup context scopeObject locals "okMsg")])))]
+      undefined
     ui.method "syncTimers" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      _q_t37 = dataValue.new_obj
-      syncTimersReply = fn (inputs14:dataValue.Call) -> dataValue.Value
-        callbackScope14 = dataValue.childScope locals
-        dataValue.obj_put callbackScope14 "r" (dataValue.arg inputs14.args 0)
-        mut _q_t38 = (dataValue.get (dataValue.lookup context scopeObject callbackScope14 "r") "enabled")
-        if not (dataValue.truthy _q_t38)
-          _q_t38 = (dataValue.arr [])
-        dataValue.obj_put callbackScope14 "n" (dataValue.get _q_t38 "length")
-        mut _q_t39 = (dataValue.get (dataValue.lookup context scopeObject callbackScope14 "r") "warnings")
-        if not (dataValue.truthy _q_t39)
-          _q_t39 = (dataValue.arr [])
-        dataValue.obj_put callbackScope14 "w" (dataValue.get _q_t39 "length")
-        mut _q_t40 = dataValue.undefined
-        if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject callbackScope14 "n") (dataValue.num 1.0))
-          _q_t40 = (dataValue.str "")
-        else
-          _q_t40 = (dataValue.str "s")
-        mut _q_t41 = dataValue.undefined
-        if dataValue.truthy (dataValue.lookup context scopeObject callbackScope14 "w")
-          _q_t41 = (dataValue.add (dataValue.add (dataValue.str " (") (dataValue.lookup context scopeObject callbackScope14 "w")) (dataValue.str " warning)"))
-        else
-          _q_t41 = (dataValue.str "")
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject callbackScope14 "toast") "show" [(dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.str "Synced ") (dataValue.lookup context scopeObject callbackScope14 "n")) (dataValue.str " scheduled timer")) _q_t40) _q_t41)])
-        dataValue.undefined
-      _ = (dataValue.invoke context scopeObject locals "api" [(dataValue.str "sync_timers"), (dataValue.object _q_t37), (dataValue.fun "" syncTimersReply)])
-      dataValue.undefined
+      locals = rootScope
+      value37 = new_obj
+      syncTimersReply = fn (inputs14:Call) -> Value
+        callbackScope14 = childScope locals
+        obj_put callbackScope14 "r" (arg inputs14.args 0)
+        mut value38 = (get (lookup context scopeObject callbackScope14 "r") "enabled")
+        if not (truthy value38)
+          value38 = (arr [])
+        obj_put callbackScope14 "n" (get value38 "length")
+        mut value39 = (get (lookup context scopeObject callbackScope14 "r") "warnings")
+        if not (truthy value39)
+          value39 = (arr [])
+        obj_put callbackScope14 "w" (get value39 "length")
+        value40 = if truthy (seq (lookup context scopeObject callbackScope14 "n") (num 1.0)) then (str "") else (str "s")
+        value41 = if truthy (lookup context scopeObject callbackScope14 "w") then (add (add (str " (") (lookup context scopeObject callbackScope14 "w")) (str " warning)")) else (str "")
+        call_method (lookup context scopeObject callbackScope14 "toast") "show" [(add (add (add (add (str "Synced ") (lookup context scopeObject callbackScope14 "n")) (str " scheduled timer")) value40) value41)]
+        undefined
+      invoke context scopeObject locals "api" [(str "sync_timers"), (object value37), (fun "" syncTimersReply)]
+      undefined
     ui.method "btrfsSnapNow" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-      _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "toast") "show" [(dataValue.str "Taking Btrfs snapshot…")])
-      _q_t42 = dataValue.new_obj
-      dataValue.obj_put _q_t42 "id" (dataValue.lookup context scopeObject locals "id")
-      btrfsSnapNowReply = fn (inputs15:dataValue.Call) -> dataValue.Value
-        callbackScope15 = dataValue.childScope locals
-        dataValue.obj_put callbackScope15 "s" (dataValue.arg inputs15.args 0)
-        (dataValue.call_method (dataValue.lookup context scopeObject callbackScope15 "toast") "show" [(dataValue.add (dataValue.str "Snapshot created: ") (dataValue.get (dataValue.lookup context scopeObject callbackScope15 "s") "name"))])
-      _ = (dataValue.invoke context scopeObject locals "api" [(dataValue.str "btrfs_snap"), (dataValue.object _q_t42), (dataValue.fun "" btrfsSnapNowReply)])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "id" (arg arguments 0)
+      call_method (lookup context scopeObject locals "toast") "show" [(str "Taking Btrfs snapshot…")]
+      value42 = new_obj
+      obj_put value42 "id" (lookup context scopeObject locals "id")
+      btrfsSnapNowReply = fn (inputs15:Call) -> Value
+        callbackScope15 = childScope locals
+        obj_put callbackScope15 "s" (arg inputs15.args 0)
+        (call_method (lookup context scopeObject callbackScope15 "toast") "show" [(add (str "Snapshot created: ") (get (lookup context scopeObject callbackScope15 "s") "name"))])
+      invoke context scopeObject locals "api" [(str "btrfs_snap"), (object value42), (fun "" btrfsSnapNowReply)]
+      undefined
     ui.method "btrfsRetentionNow" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-      _q_t43 = dataValue.new_obj
-      dataValue.obj_put _q_t43 "id" (dataValue.lookup context scopeObject locals "id")
-      btrfsRetentionNowReply = fn (inputs16:dataValue.Call) -> dataValue.Value
-        callbackScope16 = dataValue.childScope locals
-        dataValue.obj_put callbackScope16 "r" (dataValue.arg inputs16.args 0)
-        mut _q_t44 = (dataValue.get (dataValue.lookup context scopeObject callbackScope16 "r") "removed")
-        if not (dataValue.truthy _q_t44)
-          _q_t44 = (dataValue.num 0.0)
-        (dataValue.call_method (dataValue.lookup context scopeObject callbackScope16 "toast") "show" [(dataValue.add (dataValue.add (dataValue.str "Retention removed ") _q_t44) (dataValue.str " older snapshot(s)"))])
-      _ = (dataValue.invoke context scopeObject locals "api" [(dataValue.str "btrfs_retention"), (dataValue.object _q_t43), (dataValue.fun "" btrfsRetentionNowReply)])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "id" (arg arguments 0)
+      value43 = new_obj
+      obj_put value43 "id" (lookup context scopeObject locals "id")
+      btrfsRetentionNowReply = fn (inputs16:Call) -> Value
+        callbackScope16 = childScope locals
+        obj_put callbackScope16 "r" (arg inputs16.args 0)
+        value44 = orDefault (get (lookup context scopeObject callbackScope16 "r") "removed") (num 0.0)
+        (call_method (lookup context scopeObject callbackScope16 "toast") "show" [(add (add (str "Retention removed ") value44) (str " older snapshot(s)"))])
+      invoke context scopeObject locals "api" [(str "btrfs_retention"), (object value43), (fun "" btrfsRetentionNowReply)]
+      undefined
     ui.method "btrfsDeleteSnapshot" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "planId" (dataValue.arg arguments 0)
-      dataValue.obj_put locals "snapName" (dataValue.arg arguments 1)
-      _q_t45 = dataValue.new_obj
-      dataValue.obj_put _q_t45 "plan_id" (dataValue.lookup context scopeObject locals "planId")
-      dataValue.obj_put _q_t45 "snapshot" (dataValue.lookup context scopeObject locals "snapName")
-      btrfsDeleteSnapshotReply = fn (inputs17:dataValue.Call) -> dataValue.Value
-        callbackScope17 = dataValue.childScope locals
-        (dataValue.call_method (dataValue.lookup context scopeObject callbackScope17 "toast") "show" [(dataValue.add (dataValue.str "Deleted snapshot ") (dataValue.lookup context scopeObject callbackScope17 "snapName"))])
-      _ = (dataValue.invoke context scopeObject locals "api" [(dataValue.str "btrfs_delete_snapshot"), (dataValue.object _q_t45), (dataValue.fun "" btrfsDeleteSnapshotReply)])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "planId" (arg arguments 0)
+      obj_put locals "snapName" (arg arguments 1)
+      value45 = new_obj
+      obj_put value45 "plan_id" (lookup context scopeObject locals "planId")
+      obj_put value45 "snapshot" (lookup context scopeObject locals "snapName")
+      btrfsDeleteSnapshotReply = fn (inputs17:Call) -> Value
+        callbackScope17 = childScope locals
+        (call_method (lookup context scopeObject callbackScope17 "toast") "show" [(add (str "Deleted snapshot ") (lookup context scopeObject callbackScope17 "snapName"))])
+      invoke context scopeObject locals "api" [(str "btrfs_delete_snapshot"), (object value45), (fun "" btrfsDeleteSnapshotReply)]
+      undefined
     ui.method "deleteBtrfsPlan" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-      _q_t46 = dataValue.new_obj
-      dataValue.obj_put _q_t46 "id" (dataValue.lookup context scopeObject locals "id")
-      deleteBtrfsPlanReply = fn (inputs18:dataValue.Call) -> dataValue.Value
-        callbackScope18 = dataValue.childScope locals
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject callbackScope18 "toast") "show" [(dataValue.str "Btrfs plan deleted")])
-        mut _q_t47 = (dataValue.seq (dataValue.lookup context scopeObject callbackScope18 "page") (dataValue.str "btrfs"))
-        if dataValue.truthy _q_t47
-          _q_t47 = (dataValue.seq (dataValue.lookup context scopeObject callbackScope18 "selectedId") (dataValue.lookup context scopeObject callbackScope18 "id"))
-        if dataValue.truthy _q_t47
-          _ = (dataValue.invoke context scopeObject callbackScope18 "go" [(dataValue.str "overview")])
-        dataValue.undefined
-      _ = (dataValue.invoke context scopeObject locals "api" [(dataValue.str "delete_btrfs_plan"), (dataValue.object _q_t46), (dataValue.fun "" deleteBtrfsPlanReply)])
-      dataValue.undefined
+      locals = rootScope
+      obj_put locals "id" (arg arguments 0)
+      value46 = new_obj
+      obj_put value46 "id" (lookup context scopeObject locals "id")
+      deleteBtrfsPlanReply = fn (inputs18:Call) -> Value
+        callbackScope18 = childScope locals
+        call_method (lookup context scopeObject callbackScope18 "toast") "show" [(str "Btrfs plan deleted")]
+        mut value47 = (seq (lookup context scopeObject callbackScope18 "page") (str "btrfs"))
+        if truthy value47
+          value47 = (seq (lookup context scopeObject callbackScope18 "selectedId") (lookup context scopeObject callbackScope18 "id"))
+        if truthy value47
+          invoke context scopeObject callbackScope18 "go" [(str "overview")]
+        undefined
+      invoke context scopeObject locals "api" [(str "delete_btrfs_plan"), (object value46), (fun "" deleteBtrfsPlanReply)]
+      undefined
     ui.method "menuAction" menuAction
     ui.alias "toast" "toast" ""
     cn: ui.lookup s "cairn"
     status:
       context = s.ctx
       scopeObject = s.item
-      locals = dataValue.childScope dataValue.rootScope
-      dataValue.obj_put locals "@try_ft" (dataValue.bool false)
-      _q_t57 = win_statusCallbackAttempt s.ctx s.item locals
-      mut _q_t58 = false
-      if dataValue.throwing
-        _q_t59 = dataValue.catch_value
-        dataValue.obj_put locals "e" _q_t59
-        _q_t60 = dataValue.new_obj
-        return (dataValue.object _q_t60)
-      elif not (dataValue.truthy (dataValue.obj_get locals "@try_ft"))
-        _q_t58 = true
-      if _q_t58
-        return _q_t57
-      dataValue.undefined
+      locals = childScope rootScope
+      obj_put locals "@try_ft" (bool false)
+      value57 = win_statusCallbackAttempt s.ctx s.item locals
+      mut value58 = false
+      if throwing
+        value59 = catch_value
+        obj_put locals "e" value59
+        value60 = new_obj
+        return (object value60)
+      elif not (truthy (obj_get locals "@try_ft"))
+        value58 = true
+      if value58
+        return value57
+      undefined
     liveOps:
       context = s.ctx
       scopeObject = s.item
-      locals = dataValue.childScope dataValue.rootScope
-      dataValue.obj_put locals "@try_ft" (dataValue.bool false)
-      _q_t62 = win_liveOpsCallbackAttempt s.ctx s.item locals
-      mut _q_t63 = false
-      if dataValue.throwing
-        _q_t64 = dataValue.catch_value
-        dataValue.obj_put locals "e" _q_t64
-        return (dataValue.arr [])
-      elif not (dataValue.truthy (dataValue.obj_get locals "@try_ft"))
-        _q_t63 = true
-      if _q_t63
-        return _q_t62
-      dataValue.undefined
+      locals = childScope rootScope
+      obj_put locals "@try_ft" (bool false)
+      value62 = win_liveOpsCallbackAttempt s.ctx s.item locals
+      mut value63 = false
+      if throwing
+        value64 = catch_value
+        obj_put locals "e" value64
+        return (arr [])
+      elif not (truthy (obj_get locals "@try_ft"))
+        value63 = true
+      if value63
+        return value62
+      undefined
     repos:
-      value = (dataValue.get (ui.lookup s "status") "repos")
-      if dataValue.truthy value
+      value = (get (ui.lookup s "status") "repos")
+      if truthy value
         value
       else
-        (dataValue.arr [])
+        (arr [])
     plans:
-      value = (dataValue.get (ui.lookup s "status") "plans")
-      if dataValue.truthy value
+      value = (get (ui.lookup s "status") "plans")
+      if truthy value
         value
       else
-        (dataValue.arr [])
+        (arr [])
     btrfsPlans:
-      value = (dataValue.get (ui.lookup s "status") "btrfs_plans")
-      if dataValue.truthy value
+      value = (get (ui.lookup s "status") "btrfs_plans")
+      if truthy value
         value
       else
-        (dataValue.arr [])
+        (arr [])
     operations:
-      value = (dataValue.get (ui.lookup s "status") "operations")
-      if dataValue.truthy value
+      value = (get (ui.lookup s "status") "operations")
+      if truthy value
         value
       else
-        (dataValue.arr [])
+        (arr [])
     timers:
-      value = (dataValue.get (ui.lookup s "status") "timers")
-      if dataValue.truthy value
+      value = (get (ui.lookup s "status") "timers")
+      if truthy value
         value
       else
-        (dataValue.arr [])
+        (arr [])
     appSettings:
-      mut _q_t70 = (dataValue.get (ui.lookup s "status") "config")
-      if dataValue.truthy _q_t70
-        _q_t70 = (dataValue.get (dataValue.get (ui.lookup s "status") "config") "settings")
-      mut _q_t71 = dataValue.undefined
-      if dataValue.truthy _q_t70
-        _q_t71 = (dataValue.get (dataValue.get (ui.lookup s "status") "config") "settings")
+      mut value70 = (get (ui.lookup s "status") "config")
+      if truthy value70
+        value70 = (get (get (ui.lookup s "status") "config") "settings")
+      mut value71 = undefined
+      if truthy value70
+        value71 = (get (get (ui.lookup s "status") "config") "settings")
       else
-        _q_t72 = dataValue.new_obj
-        _q_t71 = (dataValue.object _q_t72)
-      _q_t71
+        value72 = new_obj
+        value71 = (object value72)
+      value71
     btrfsVisible:
-      mut _q_t74 = (dataValue.get (ui.lookup s "status") "btrfs")
-      if not (dataValue.truthy _q_t74)
-        _q_t75 = dataValue.new_obj
-        _q_t74 = (dataValue.object _q_t75)
-      value = (dataValue.seq (dataValue.get _q_t74 "available") (dataValue.bool true))
-      if dataValue.truthy value
+      value74 = objectOrEmpty (get (ui.lookup s "status") "btrfs")
+      value = (seq (get value74 "available") (bool true))
+      if truthy value
         value
       else
-        (dataValue.gt (dataValue.get (ui.lookup s "btrfsPlans") "length") (dataValue.num 0.0))
+        (gt (get (ui.lookup s "btrfsPlans") "length") (num 0.0))
     ui.bind "activeTimerCount" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      (dataValue.get (dataValue.call_method (dataValue.lookup context scopeObject locals "timers") "filter" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.get (dataValue.arg invocation.args 0) "enabled")))]) "length")
+      locals = rootScope
+      (get (call_method (lookup context scopeObject locals "timers") "filter" [(fun "" (fn (invocation:Call) -> Value = (get (arg invocation.args 0) "enabled")))]) "length")
     ui.bind "recentErrorCount" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      (dataValue.get (dataValue.call_method (dataValue.call_method (dataValue.lookup context scopeObject locals "operations") "slice" [(dataValue.num 0.0), (dataValue.num 20.0)]) "filter" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.seq (dataValue.get (dataValue.arg invocation.args 0) "status") (dataValue.str "error"))))]) "length")
+      locals = rootScope
+      (get (call_method (call_method (lookup context scopeObject locals "operations") "slice" [(num 0.0), (num 20.0)]) "filter" [(fun "" (fn (invocation:Call) -> Value = (seq (get (arg invocation.args 0) "status") (str "error"))))]) "length")
     ui.bind "totalStoredBytes" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      totalStoredBytesReply = fn (inputs19:dataValue.Call) -> dataValue.Value
-        callbackScope19 = dataValue.childScope locals
-        dataValue.obj_put callbackScope19 "acc" (dataValue.arg inputs19.args 0)
-        dataValue.obj_put callbackScope19 "r" (dataValue.arg inputs19.args 1)
-        mut _q_t76 = (dataValue.get (dataValue.lookup context scopeObject callbackScope19 "r") "stats")
-        if dataValue.truthy _q_t76
-          _q_t76 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject callbackScope19 "r") "stats") "total_size")
-        mut _q_t77 = dataValue.undefined
-        if dataValue.truthy _q_t76
-          _q_t77 = (dataValue.get (dataValue.get (dataValue.lookup context scopeObject callbackScope19 "r") "stats") "total_size")
-        else
-          _q_t77 = (dataValue.num 0.0)
-        (dataValue.add (dataValue.lookup context scopeObject callbackScope19 "acc") _q_t77)
-      (dataValue.call_method (dataValue.lookup context scopeObject locals "repos") "reduce" [(dataValue.fun "" totalStoredBytesReply), (dataValue.num 0.0)])
+      locals = rootScope
+      totalStoredBytesReply = fn (inputs19:Call) -> Value
+        callbackScope19 = childScope locals
+        obj_put callbackScope19 "acc" (arg inputs19.args 0)
+        obj_put callbackScope19 "r" (arg inputs19.args 1)
+        mut value76 = (get (lookup context scopeObject callbackScope19 "r") "stats")
+        if truthy value76
+          value76 = (get (get (lookup context scopeObject callbackScope19 "r") "stats") "total_size")
+        value77 = if truthy value76 then (get (get (lookup context scopeObject callbackScope19 "r") "stats") "total_size") else (num 0.0)
+        (add (lookup context scopeObject callbackScope19 "acc") value77)
+      (call_method (lookup context scopeObject locals "repos") "reduce" [(fun "" totalStoredBytesReply), (num 0.0)])
     ui.bind "totalSnapshots" fn (context:i64, scopeObject:i64) -> ui.Value
-      locals = dataValue.rootScope
-      totalSnapshotsReply = fn (inputs20:dataValue.Call) -> dataValue.Value
-        callbackScope20 = dataValue.childScope locals
-        dataValue.obj_put callbackScope20 "acc" (dataValue.arg inputs20.args 0)
-        dataValue.obj_put callbackScope20 "r" (dataValue.arg inputs20.args 1)
-        mut _q_t78 = (dataValue.get (dataValue.lookup context scopeObject callbackScope20 "r") "snapshots_count")
-        if not (dataValue.truthy _q_t78)
-          _q_t78 = (dataValue.num 0.0)
-        (dataValue.add (dataValue.lookup context scopeObject callbackScope20 "acc") _q_t78)
-      (dataValue.call_method (dataValue.lookup context scopeObject locals "repos") "reduce" [(dataValue.fun "" totalSnapshotsReply), (dataValue.num 0.0)])
+      locals = rootScope
+      totalSnapshotsReply = fn (inputs20:Call) -> Value
+        callbackScope20 = childScope locals
+        obj_put callbackScope20 "acc" (arg inputs20.args 0)
+        obj_put callbackScope20 "r" (arg inputs20.args 1)
+        value78 = orDefault (get (lookup context scopeObject callbackScope20 "r") "snapshots_count") (num 0.0)
+        (add (lookup context scopeObject callbackScope20 "acc") value78)
+      (call_method (lookup context scopeObject locals "repos") "reduce" [(fun "" totalSnapshotsReply), (num 0.0)])
     page: "overview"
     selectedId: ""
     _sidebarReady: false
-    sidebarShown: dataValue.sne (dataValue.get (ui.lookup s "cairn") "initialSidebarShown") (dataValue.bool false)
+    sidebarShown: sne (get (ui.lookup s "cairn") "initialSidebarShown") (bool false)
     sidebarWidth:
       context = s.ctx
       scopeObject = s.item
-      locals = dataValue.childScope dataValue.rootScope
-      dataValue.obj_put locals "defW" (dataValue.call_method (dataValue.lookup s.ctx s.item locals "Math") "round" [(dataValue.mul (dataValue.num 230.0) (dataValue.get (dataValue.lookup s.ctx s.item locals "Theme") "pt"))])
-      dataValue.obj_put locals "minW" (dataValue.call_method (dataValue.lookup s.ctx s.item locals "Math") "round" [(dataValue.mul (dataValue.num 170.0) (dataValue.get (dataValue.lookup s.ctx s.item locals "Theme") "pt"))])
-      dataValue.obj_put locals "maxW" (dataValue.call_method (dataValue.lookup s.ctx s.item locals "Math") "round" [(dataValue.mul (dataValue.num 420.0) (dataValue.get (dataValue.lookup s.ctx s.item locals "Theme") "pt"))])
-      mut _q_t79 = (dataValue.get (dataValue.lookup s.ctx s.item locals "cairn") "initialSidebarWidth")
-      if not (dataValue.truthy _q_t79)
-        _q_t79 = (dataValue.num 0.0)
-      dataValue.obj_put locals "saved" _q_t79
-      mut _q_t80 = dataValue.undefined
-      if dataValue.truthy (dataValue.gt (dataValue.lookup s.ctx s.item locals "saved") (dataValue.num 0.0))
-        _q_t80 = (dataValue.call_method (dataValue.lookup s.ctx s.item locals "Math") "max" [(dataValue.lookup s.ctx s.item locals "minW"), (dataValue.call_method (dataValue.lookup s.ctx s.item locals "Math") "min" [(dataValue.lookup s.ctx s.item locals "maxW"), (dataValue.lookup s.ctx s.item locals "saved")])])
-      else
-        _q_t80 = (dataValue.lookup s.ctx s.item locals "defW")
-      return _q_t80
-      dataValue.undefined
+      locals = childScope rootScope
+      obj_put locals "defW" (call_method (lookup s.ctx s.item locals "Math") "round" [(mul (num 230.0) (get (lookup s.ctx s.item locals "Theme") "pt"))])
+      obj_put locals "minW" (call_method (lookup s.ctx s.item locals "Math") "round" [(mul (num 170.0) (get (lookup s.ctx s.item locals "Theme") "pt"))])
+      obj_put locals "maxW" (call_method (lookup s.ctx s.item locals "Math") "round" [(mul (num 420.0) (get (lookup s.ctx s.item locals "Theme") "pt"))])
+      value79 = orDefault (get (lookup s.ctx s.item locals "cairn") "initialSidebarWidth") (num 0.0)
+      obj_put locals "saved" value79
+      value80 = if truthy (gt (lookup s.ctx s.item locals "saved") (num 0.0)) then (call_method (lookup s.ctx s.item locals "Math") "max" [(lookup s.ctx s.item locals "minW"), (call_method (lookup s.ctx s.item locals "Math") "min" [(lookup s.ctx s.item locals "maxW"), (lookup s.ctx s.item locals "saved")])]) else (lookup s.ctx s.item locals "defW")
+      return value80
+      undefined
     sidebarReveal:
-      if dataValue.truthy (dataValue.get (ui.lookup s "win") "sidebarShown")
-        (dataValue.num 1.0)
+      if truthy (get (ui.lookup s "win") "sidebarShown")
+        (num 1.0)
       else
-        (dataValue.num 0.0)
+        (num 0.0)
     anySheet:
-      mut _q_t89 = (dataValue.get (ui.lookup s "repoSheet") "visible")
-      if not (dataValue.truthy _q_t89)
-        _q_t89 = (dataValue.get (ui.lookup s "planSheet") "visible")
-      mut _q_t88 = _q_t89
-      if not (dataValue.truthy _q_t88)
-        _q_t88 = (dataValue.get (ui.lookup s "btrfsSheet") "visible")
-      mut _q_t87 = _q_t88
-      if not (dataValue.truthy _q_t87)
-        _q_t87 = (dataValue.get (ui.lookup s "browserSheet") "visible")
-      mut _q_t86 = _q_t87
-      if not (dataValue.truthy _q_t86)
-        _q_t86 = (dataValue.get (ui.lookup s "consoleSheet") "visible")
-      mut _q_t85 = _q_t86
-      if not (dataValue.truthy _q_t85)
-        _q_t85 = (dataValue.get (ui.lookup s "opLogSheet") "visible")
-      mut _q_t84 = _q_t85
-      if not (dataValue.truthy _q_t84)
-        _q_t84 = (dataValue.get (ui.lookup s "settingsSheet") "visible")
-      mut _q_t83 = _q_t84
-      if not (dataValue.truthy _q_t83)
-        _q_t83 = (dataValue.get (ui.lookup s "helpWindow") "visible")
-      value = _q_t83
-      if dataValue.truthy value
+      mut value89 = (get (ui.lookup s "repoSheet") "visible")
+      if not (truthy value89)
+        value89 = (get (ui.lookup s "planSheet") "visible")
+      mut value88 = value89
+      if not (truthy value88)
+        value88 = (get (ui.lookup s "btrfsSheet") "visible")
+      mut value87 = value88
+      if not (truthy value87)
+        value87 = (get (ui.lookup s "browserSheet") "visible")
+      mut value86 = value87
+      if not (truthy value86)
+        value86 = (get (ui.lookup s "consoleSheet") "visible")
+      mut value85 = value86
+      if not (truthy value85)
+        value85 = (get (ui.lookup s "opLogSheet") "visible")
+      mut value84 = value85
+      if not (truthy value84)
+        value84 = (get (ui.lookup s "settingsSheet") "visible")
+      mut value83 = value84
+      if not (truthy value83)
+        value83 = (get (ui.lookup s "helpWindow") "visible")
+      value = value83
+      if truthy value
         value
       else
-        (dataValue.get (ui.lookup s "confirm") "visible")
+        (get (ui.lookup s "confirm") "visible")
     quitting: false
     ui.bind "menuModel" win_value_menuModel
-    shotPath: dataValue.call_method (ui.lookup s "cairn") "env" [(dataValue.str "CAIRN_SCREENSHOT")]
-    testSteps: dataValue.call_method (ui.lookup s "cairn") "env" [(dataValue.str "CAIRN_TEST")]
+    shotPath: call_method (ui.lookup s "cairn") "env" [(str "CAIRN_SCREENSHOT")]
+    testSteps: call_method (ui.lookup s "cairn") "env" [(str "CAIRN_TEST")]
     testing:
-      value = (dataValue.sne (ui.lookup s "shotPath") (dataValue.str ""))
-      if dataValue.truthy value
+      value = (sne (ui.lookup s "shotPath") (str ""))
+      if truthy value
         value
       else
-        (dataValue.sne (ui.lookup s "testSteps") (dataValue.str ""))
-    pendingSteps: dataValue.arr []
-    flags: dataValue.bor (dataValue.get (ui.lookup s "Qt") "Window") (dataValue.get (ui.lookup s "Qt") "FramelessWindowHint")
-    visible: dataValue.seq (dataValue.call_method (ui.lookup s "cairn") "env" [(dataValue.str "CAIRN_START_HIDDEN")]) (dataValue.str "")
-    ui.explicit "width"
+        (sne (ui.lookup s "testSteps") (str ""))
+    pendingSteps: arr []
+    flags: bor (get (ui.lookup s "Qt") "Window") (get (ui.lookup s "Qt") "FramelessWindowHint")
+    visible: seq (call_method (ui.lookup s "cairn") "env" [(str "CAIRN_START_HIDDEN")]) (str "")
     width: 1120.0
-    ui.explicit "height"
     height: 740.0
     minimumWidth: 780.0
     minimumHeight: 520.0
     title: "Cairn"
-    color: dataValue.get (ui.lookup s "Theme") "window"
+    color: get (ui.lookup s "Theme") "window"
     ui.on "widthChanged" win_widthChanged
     ui.on "completed" win_completed
     ui.on "closing" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-      locals = dataValue.rootScope
-      dataValue.obj_put locals "close" (dataValue.arg arguments 0)
-      mut _q_t130 = (dataValue.get (dataValue.lookup context scopeObject locals "tray") "available")
-      if dataValue.truthy _q_t130
-        _q_t130 = (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "win") "testing"))
-      mut _q_t129 = _q_t130
-      if dataValue.truthy _q_t129
-        _q_t129 = (dataValue.lnot (dataValue.get (dataValue.lookup context scopeObject locals "win") "quitting"))
-      if dataValue.truthy _q_t129
-        _ = (dataValue.set (dataValue.lookup context scopeObject locals "close") "accepted" (dataValue.bool false))
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "win") "hide" [])
-      dataValue.undefined
-    ui.Widget "Behavior"
+      locals = rootScope
+      obj_put locals "close" (arg arguments 0)
+      mut value130 = (get (lookup context scopeObject locals "tray") "available")
+      if truthy value130
+        value130 = (lnot (get (lookup context scopeObject locals "win") "testing"))
+      mut value129 = value130
+      if truthy value129
+        value129 = (lnot (get (lookup context scopeObject locals "win") "quitting"))
+      if truthy value129
+        set (lookup context scopeObject locals "close") "accepted" (bool false)
+        call_method (lookup context scopeObject locals "win") "hide" []
+      undefined
+    Behavior
       enabled:
-        value = (dataValue.get (ui.lookup s "win") "_sidebarReady")
-        if dataValue.truthy value
-          (dataValue.lnot (dataValue.get (ui.lookup s "Theme") "reduceMotion"))
+        value = (get (ui.lookup s "win") "_sidebarReady")
+        if truthy value
+          (lnot (get (ui.lookup s "Theme") "reduceMotion"))
         else
           value
       ui.reference "animation" 2
-      ui.Widget "NumberAnimation"
+      NumberAnimation
         duration: 200.0
-        easing.type: dataValue.get (ui.lookup s "Easing") "OutCubic"
+        easing.type: get (ui.lookup s "Easing") "OutCubic"
         ui.reference "target" 0
         property: "sidebarReveal"
     ui.Content "contentItem"
-      ui.Widget "Cairn"
-        ui.id "cairn"
+      Cairn
+        @id cairn
         ui.on "activateRequested" cairn_activateRequested
-    ui.Widget "Binding"
+    Binding
       target: ui.lookup s "Theme"
       property: "mode"
       value:
-        value = (dataValue.get (dataValue.get (ui.lookup s "win") "appSettings") "appearance")
-        if dataValue.truthy value
+        value = (get (get (ui.lookup s "win") "appSettings") "appearance")
+        if truthy value
           value
         else
-          (dataValue.str "auto")
-    ui.Widget "Connections"
+          (str "auto")
+    Connections
       target: ui.lookup s "Theme"
       ui.connection "darkChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "cairn") "setIconTheme" [(dataValue.get (dataValue.lookup context scopeObject locals "Theme") "dark")])
-        dataValue.undefined
+        locals = rootScope
+        call_method (lookup context scopeObject locals "cairn") "setIconTheme" [(get (lookup context scopeObject locals "Theme") "dark")]
+        undefined
     ui.Content "contentItem"
-      ui.Widget "Platform.SystemTrayIcon"
-        ui.id "tray"
-        visible: dataValue.lnot (dataValue.get (ui.lookup s "win") "testing")
+      Platform.SystemTrayIcon
+        @id tray
+        visible: lnot (get (ui.lookup s "win") "testing")
         ui.bind "source" tray_icon_source "icon"
         tooltip:
-          mut _q_t145 = dataValue.undefined
-          if dataValue.truthy (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "win") "liveOps") "length") (dataValue.num 0.0))
-            _q_t145 = (dataValue.str "Cairn: backup running…")
+          mut value145 = undefined
+          if truthy (gt (get (get (ui.lookup s "win") "liveOps") "length") (num 0.0))
+            value145 = (str "Cairn: backup running…")
           else
-            mut _q_t146 = dataValue.undefined
-            if dataValue.truthy (dataValue.gt (dataValue.get (ui.lookup s "win") "recentErrorCount") (dataValue.num 0.0))
-              _q_t146 = (dataValue.add (dataValue.add (dataValue.str "Cairn: ") (dataValue.get (ui.lookup s "win") "recentErrorCount")) (dataValue.str " recent error(s)"))
-            else
-              _q_t146 = (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.str "Cairn: ") (dataValue.get (ui.lookup s "win") "totalSnapshots")) (dataValue.str " snapshots · ")) (dataValue.get (ui.lookup s "win") "activeTimerCount")) (dataValue.str " active schedules"))
-            _q_t145 = _q_t146
-          _q_t145
+            value146 = if truthy (gt (get (ui.lookup s "win") "recentErrorCount") (num 0.0)) then (add (add (str "Cairn: ") (get (ui.lookup s "win") "recentErrorCount")) (str " recent error(s)")) else (add (add (add (add (str "Cairn: ") (get (ui.lookup s "win") "totalSnapshots")) (str " snapshots · ")) (get (ui.lookup s "win") "activeTimerCount")) (str " active schedules"))
+            value145 = value146
+          value145
         ui.reference "menu" 7
         ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-          locals = dataValue.rootScope
-          dataValue.obj_put locals "reason" (dataValue.arg arguments 0)
-          if dataValue.truthy (dataValue.seq (dataValue.lookup context scopeObject locals "reason") (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "Platform") "SystemTrayIcon") "Trigger"))
-            mut _q_t147 = (dataValue.get (dataValue.lookup context scopeObject locals "win") "visible")
-            if dataValue.truthy _q_t147
-              _q_t147 = (dataValue.get (dataValue.lookup context scopeObject locals "win") "active")
-            if dataValue.truthy _q_t147
-              _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "win") "hide" [])
+          locals = rootScope
+          obj_put locals "reason" (arg arguments 0)
+          if truthy (seq (lookup context scopeObject locals "reason") (get (get (lookup context scopeObject locals "Platform") "SystemTrayIcon") "Trigger"))
+            mut value147 = (get (lookup context scopeObject locals "win") "visible")
+            if truthy value147
+              value147 = (get (lookup context scopeObject locals "win") "active")
+            if truthy value147
+              call_method (lookup context scopeObject locals "win") "hide" []
             else
-              _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "win") "showWindow" [(dataValue.str "")])
-          dataValue.undefined
-        ui.Widget "Platform.Menu"
-          ui.Widget "Platform.MenuItem"
+              call_method (lookup context scopeObject locals "win") "showWindow" [(str "")]
+          undefined
+        Platform.Menu
+          Platform.MenuItem
             text: "Open Cairn"
-            ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "win") "showWindow" [(dataValue.str "")]))
-          ui.Widget "Platform.MenuItem"
+            ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "win") "showWindow" [(str "")]))
+          Platform.MenuItem
             text: "Overview"
-            ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "win") "showWindow" [(dataValue.str "overview")]))
-          ui.Widget "Platform.MenuItem"
+            ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "win") "showWindow" [(str "overview")]))
+          Platform.MenuItem
             text: "Activity"
-            ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "win") "showWindow" [(dataValue.str "activity")]))
-          ui.Widget "Platform.MenuItem"
+            ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "win") "showWindow" [(str "activity")]))
+          Platform.MenuItem
             text: "Schedules"
-            ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "win") "showWindow" [(dataValue.str "schedules")]))
+            ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "win") "showWindow" [(str "schedules")]))
           ui.leaf "Platform.MenuSeparator"
-          ui.Widget "Platform.MenuItem"
+          Platform.MenuItem
             text: "Quit Cairn"
-            ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "win") "quitApp" []))
-    ui.Widget "GlobalMenuBar"
-      ui.id "globalMenu"
+            ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "win") "quitApp" []))
+    GlobalMenuBar
+      @id globalMenu
       window: ui.lookup s "win"
-      model: dataValue.get (ui.lookup s "win") "menuModel"
+      model: get (ui.lookup s "win") "menuModel"
       ui.on "triggered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-        locals = dataValue.rootScope
-        dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-        (dataValue.call_method (dataValue.lookup context scopeObject locals "win") "menuAction" [(dataValue.lookup context scopeObject locals "id")])
+        locals = rootScope
+        obj_put locals "id" (arg arguments 0)
+        (call_method (lookup context scopeObject locals "win") "menuAction" [(lookup context scopeObject locals "id")])
     ui.Content "contentItem"
-      ui.Widget "AppMenu"
-        ui.id "appMenu"
-        model: dataValue.get (ui.lookup s "win") "menuModel"
+      AppMenu
+        @id appMenu
+        model: get (ui.lookup s "win") "menuModel"
         appMenuAtEnd: true
-        dark: dataValue.get (ui.lookup s "Theme") "dark"
-        accent: dataValue.get (ui.lookup s "Theme") "accent"
+        dark: get (ui.lookup s "Theme") "dark"
+        accent: get (ui.lookup s "Theme") "accent"
         ui.bind "iconUrl" fn (context:i64, scopeObject:i64) -> ui.Value
-          locals = dataValue.rootScope
-          resolveIcon = fn (inputs21:dataValue.Call) -> dataValue.Value
-            callbackScope21 = dataValue.childScope locals
-            dataValue.obj_put callbackScope21 "name" (dataValue.arg inputs21.args 0)
-            (dataValue.call_method (dataValue.lookup context scopeObject callbackScope21 "Theme") "iconUrl" [(dataValue.lookup context scopeObject callbackScope21 "name"), (dataValue.get (dataValue.lookup context scopeObject callbackScope21 "Theme") "fg")])
-          (dataValue.fun "" resolveIcon)
+          locals = rootScope
+          resolveIcon = fn (inputs21:Call) -> Value
+            callbackScope21 = childScope locals
+            obj_put callbackScope21 "name" (arg inputs21.args 0)
+            (call_method (lookup context scopeObject callbackScope21 "Theme") "iconUrl" [(lookup context scopeObject callbackScope21 "name"), (get (lookup context scopeObject callbackScope21 "Theme") "fg")])
+          (fun "" resolveIcon)
         ui.on "triggered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-          locals = dataValue.rootScope
-          dataValue.obj_put locals "id" (dataValue.arg arguments 0)
-          (dataValue.call_method (dataValue.lookup context scopeObject locals "win") "menuAction" [(dataValue.lookup context scopeObject locals "id")])
-    ui.Widget "Shortcut"
+          locals = rootScope
+          obj_put locals "id" (arg arguments 0)
+          (call_method (lookup context scopeObject locals "win") "menuAction" [(lookup context scopeObject locals "id")])
+    Shortcut
       sequence: "Ctrl+1"
-      enabled: dataValue.lnot (dataValue.get (ui.lookup s "win") "anySheet")
-      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "win") "go" [(dataValue.str "overview")]))
-    ui.Widget "Shortcut"
+      enabled: lnot (get (ui.lookup s "win") "anySheet")
+      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "win") "go" [(str "overview")]))
+    Shortcut
       sequence: "Ctrl+2"
-      enabled: dataValue.lnot (dataValue.get (ui.lookup s "win") "anySheet")
-      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "win") "go" [(dataValue.str "activity")]))
-    ui.Widget "Shortcut"
+      enabled: lnot (get (ui.lookup s "win") "anySheet")
+      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "win") "go" [(str "activity")]))
+    Shortcut
       sequence: "Ctrl+3"
-      enabled: dataValue.lnot (dataValue.get (ui.lookup s "win") "anySheet")
-      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "win") "go" [(dataValue.str "schedules")]))
-    ui.Widget "Shortcut"
+      enabled: lnot (get (ui.lookup s "win") "anySheet")
+      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "win") "go" [(str "schedules")]))
+    Shortcut
       sequence: "Ctrl+Shift+R"
-      enabled: dataValue.lnot (dataValue.get (ui.lookup s "win") "anySheet")
-      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "win") "openNewRepo" []))
-    ui.Widget "Shortcut"
+      enabled: lnot (get (ui.lookup s "win") "anySheet")
+      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "win") "openNewRepo" []))
+    Shortcut
       sequence: "Ctrl+N"
       enabled:
-        value = (dataValue.lnot (dataValue.get (ui.lookup s "win") "anySheet"))
-        if dataValue.truthy value
-          (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "win") "repos") "length") (dataValue.num 0.0))
+        value = (lnot (get (ui.lookup s "win") "anySheet"))
+        if truthy value
+          (gt (get (get (ui.lookup s "win") "repos") "length") (num 0.0))
         else
           value
-      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "win") "openNewPlan" []))
-    ui.Widget "Shortcut"
+      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "win") "openNewPlan" []))
+    Shortcut
       sequence: "Ctrl+B"
       enabled:
-        mut _q_t150 = (dataValue.lnot (dataValue.get (ui.lookup s "win") "anySheet"))
-        if dataValue.truthy _q_t150
-          _q_t150 = (dataValue.seq (dataValue.get (ui.lookup s "win") "page") (dataValue.str "plan"))
-        value = _q_t150
-        if dataValue.truthy value
-          (dataValue.sne (dataValue.get (ui.lookup s "win") "selectedId") (dataValue.str ""))
+        mut value150 = (lnot (get (ui.lookup s "win") "anySheet"))
+        if truthy value150
+          value150 = (seq (get (ui.lookup s "win") "page") (str "plan"))
+        value = value150
+        if truthy value
+          (sne (get (ui.lookup s "win") "selectedId") (str ""))
         else
           value
-      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "win") "runPlanNow" [(dataValue.get (ui.lookup s "win") "selectedId"), (dataValue.bool false)]))
-    ui.Widget "Shortcut"
+      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "win") "runPlanNow" [(get (ui.lookup s "win") "selectedId"), (bool false)]))
+    Shortcut
       sequence: "F5"
-      enabled: dataValue.lnot (dataValue.get (ui.lookup s "win") "anySheet")
-      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "win") "menuAction" [(dataValue.str "refresh")]))
-    ui.Widget "Shortcut"
+      enabled: lnot (get (ui.lookup s "win") "anySheet")
+      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "win") "menuAction" [(str "refresh")]))
+    Shortcut
       sequence: "Ctrl+R"
-      enabled: dataValue.lnot (dataValue.get (ui.lookup s "win") "anySheet")
-      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "win") "menuAction" [(dataValue.str "refresh")]))
-    ui.Widget "Shortcut"
+      enabled: lnot (get (ui.lookup s "win") "anySheet")
+      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "win") "menuAction" [(str "refresh")]))
+    Shortcut
       sequence: "Ctrl+Shift+T"
-      enabled: dataValue.lnot (dataValue.get (ui.lookup s "win") "anySheet")
-      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "win") "syncTimers" []))
-    ui.Widget "Shortcut"
+      enabled: lnot (get (ui.lookup s "win") "anySheet")
+      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "win") "syncTimers" []))
+    Shortcut
       sequence: "Ctrl+,"
-      enabled: dataValue.lnot (dataValue.get (ui.lookup s "win") "anySheet")
-      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "settingsSheet") "openSettings" []))
-    ui.Widget "Shortcut"
+      enabled: lnot (get (ui.lookup s "win") "anySheet")
+      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "settingsSheet") "openSettings" []))
+    Shortcut
       sequence: "Ctrl+Alt+S"
-      enabled: dataValue.lnot (dataValue.get (ui.lookup s "win") "anySheet")
-      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "win") "toggleSidebar" []))
-    ui.Widget "Shortcut"
+      enabled: lnot (get (ui.lookup s "win") "anySheet")
+      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "win") "toggleSidebar" []))
+    Shortcut
       sequence: "Ctrl+Q"
-      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "win") "quitApp" []))
-    ui.Widget "Shortcut"
+      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "win") "quitApp" []))
+    Shortcut
       sequence: "F1"
-      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "helpWindow") "openAt" [(dataValue.num 0.0)]))
-    ui.Widget "Shortcut"
+      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "helpWindow") "openAt" [(num 0.0)]))
+    Shortcut
       sequence: "Ctrl+/"
-      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "helpWindow") "openAt" [(dataValue.num 1.0)]))
+      ui.action "activated" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "helpWindow") "openAt" [(num 1.0)]))
     ui.Content "contentItem"
-      ui.Widget "Item"
-        ui.id "root"
+      Item
+        @id root
         anchors.fill: ui.lookup s "parent"
         ui.reference "transform" 31
-        ui.Widget "Translate"
+        Translate
           x: 0.001
           y: 0.001
-        ui.Widget "Item"
-          ui.id "splitArea"
+        Item
+          @id splitArea
           anchors.fill: ui.lookup s "parent"
-          ui.Widget "Item"
-            ui.id "sidebarClip"
-            anchors.left: dataValue.get (ui.lookup s "parent") "left"
-            anchors.top: dataValue.get (ui.lookup s "parent") "top"
-            anchors.bottom: dataValue.get (ui.lookup s "parent") "bottom"
-            ui.explicit "width"
-            width: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.get (ui.lookup s "win") "sidebarWidth") (dataValue.get (ui.lookup s "win") "sidebarReveal"))]
-            visible: dataValue.gt (dataValue.get (ui.lookup s "win") "sidebarReveal") (dataValue.num 0.005)
+          Item
+            @id sidebarClip
+            anchors.left: get (ui.lookup s "parent") "left"
+            anchors.top: get (ui.lookup s "parent") "top"
+            anchors.bottom: get (ui.lookup s "parent") "bottom"
+            width: call_method (ui.lookup s "Math") "round" [(mul (get (ui.lookup s "win") "sidebarWidth") (get (ui.lookup s "win") "sidebarReveal"))]
+            visible: gt (get (ui.lookup s "win") "sidebarReveal") (num 0.005)
             clip: true
-            ui.Widget "Rectangle"
-              ui.id "sidebarPanel"
-              ui.explicit "width"
-              width: dataValue.get (ui.lookup s "win") "sidebarWidth"
-              ui.explicit "height"
-              height: dataValue.get (ui.lookup s "parent") "height"
-              x: dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (ui.lookup s "width")
-              color: dataValue.get (ui.lookup s "Theme") "sidebar"
-              ui.Widget "Item"
-                ui.id "sideTop"
-                ui.explicit "width"
-                width: dataValue.get (ui.lookup s "parent") "width"
-                ui.explicit "height"
-                height: dataValue.get (ui.lookup s "Theme") "toolbarHeight"
-                ui.Widget "ChromeTitleArea"
+            Rectangle
+              @id sidebarPanel
+              width: get (ui.lookup s "win") "sidebarWidth"
+              height: get (ui.lookup s "parent") "height"
+              x: sub (get (ui.lookup s "parent") "width") (ui.lookup s "width")
+              color: get (ui.lookup s "Theme") "sidebar"
+              Item
+                @id sideTop
+                width: get (ui.lookup s "parent") "width"
+                height: get (ui.lookup s "Theme") "toolbarHeight"
+                ChromeTitleArea
                   anchors.fill: ui.lookup s "parent"
                   window: ui.lookup s "win"
-                  menuDark: dataValue.get (ui.lookup s "Theme") "dark"
-                  menuAccent: dataValue.get (ui.lookup s "Theme") "accent"
-                ui.Widget "Row"
-                  anchors.left: dataValue.get (ui.lookup s "parent") "left"
-                  ui.value "leftMargin" (dataValue.num 14.0) "anchors"
-                  anchors.right: dataValue.get (ui.lookup s "parent") "right"
-                  ui.value "rightMargin" (dataValue.num 14.0) "anchors"
-                  anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
+                  menuDark: get (ui.lookup s "Theme") "dark"
+                  menuAccent: get (ui.lookup s "Theme") "accent"
+                Row
+                  anchors.left: get (ui.lookup s "parent") "left"
+                  ui.value "leftMargin" (num 14.0) "anchors"
+                  anchors.right: get (ui.lookup s "parent") "right"
+                  ui.value "rightMargin" (num 14.0) "anchors"
+                  anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
                   spacing: 8.0
-                  ui.Widget "GIcon"
+                  GIcon
                     name: "cairn|drive-harddisk"
                     size: 20.0
-                    anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
-                  ui.Widget "GLabel"
+                    anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+                  GLabel
                     text: "Cairn"
-                    font.pixelSize: dataValue.get (ui.lookup s "Theme") "title"
-                    font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
-                    anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
-              ui.Widget "Sidebar"
-                anchors.top: dataValue.get (ui.lookup s "sideTop") "bottom"
-                anchors.bottom: dataValue.get (ui.lookup s "parent") "bottom"
-                anchors.left: dataValue.get (ui.lookup s "parent") "left"
-                anchors.right: dataValue.get (ui.lookup s "parent") "right"
+                    font.pixelSize: get (ui.lookup s "Theme") "title"
+                    font.weight: get (ui.lookup s "Font") "DemiBold"
+                    anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+              Sidebar
+                anchors.top: get (ui.lookup s "sideTop") "bottom"
+                anchors.bottom: get (ui.lookup s "parent") "bottom"
+                anchors.left: get (ui.lookup s "parent") "left"
+                anchors.right: get (ui.lookup s "parent") "right"
                 win: ui.lookup s "win"
-          ui.Widget "Item"
-            ui.id "mainPane"
-            x: dataValue.get (ui.lookup s "sidebarClip") "width"
-            ui.explicit "width"
-            width: dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (ui.lookup s "x")
-            ui.explicit "height"
-            height: dataValue.get (ui.lookup s "parent") "height"
-            ui.Widget "Rectangle"
-              ui.id "toolbar"
-              anchors.top: dataValue.get (ui.lookup s "parent") "top"
-              anchors.left: dataValue.get (ui.lookup s "parent") "left"
-              anchors.right: dataValue.get (ui.lookup s "parent") "right"
-              ui.explicit "height"
-              height: dataValue.get (ui.lookup s "Theme") "toolbarHeight"
-              color: dataValue.get (ui.lookup s "Theme") "toolbar"
-              ui.Widget "ChromeTitleArea"
+          Item
+            @id mainPane
+            x: get (ui.lookup s "sidebarClip") "width"
+            width: sub (get (ui.lookup s "parent") "width") (ui.lookup s "x")
+            height: get (ui.lookup s "parent") "height"
+            Rectangle
+              @id toolbar
+              anchors.top: get (ui.lookup s "parent") "top"
+              anchors.left: get (ui.lookup s "parent") "left"
+              anchors.right: get (ui.lookup s "parent") "right"
+              height: get (ui.lookup s "Theme") "toolbarHeight"
+              color: get (ui.lookup s "Theme") "toolbar"
+              ChromeTitleArea
                 anchors.fill: ui.lookup s "parent"
                 window: ui.lookup s "win"
-                menuDark: dataValue.get (ui.lookup s "Theme") "dark"
-                menuAccent: dataValue.get (ui.lookup s "Theme") "accent"
-              ui.Widget "RowLayout"
+                menuDark: get (ui.lookup s "Theme") "dark"
+                menuAccent: get (ui.lookup s "Theme") "accent"
+              RowLayout
                 anchors.fill: ui.lookup s "parent"
-                ui.value "leftMargin" (dataValue.num 10.0) "anchors"
-                ui.value "rightMargin" (dataValue.num 6.0) "anchors"
+                ui.value "leftMargin" (num 10.0) "anchors"
+                ui.value "rightMargin" (num 6.0) "anchors"
                 spacing: 8.0
-                ui.Widget "GButton"
-                  ui.id "sidebarToggleBtn"
+                GButton
+                  @id sidebarToggleBtn
                   iconName: "sidebar-show-symbolic"
-                  checked: dataValue.get (ui.lookup s "win") "sidebarShown"
+                  checked: get (ui.lookup s "win") "sidebarShown"
                   tip:
-                    mut _q_t151 = dataValue.undefined
-                    if dataValue.truthy (dataValue.get (ui.lookup s "win") "sidebarShown")
-                      _q_t151 = (dataValue.str "Hide sidebar")
-                    else
-                      _q_t151 = (dataValue.str "Show sidebar")
-                    (dataValue.call_method (ui.lookup s "Help") "tip" [_q_t151, (dataValue.str "sidebar")])
-                  ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "win") "toggleSidebar" []))
-                ui.Widget "GLabel"
-                  font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
-                  font.pixelSize: dataValue.get (ui.lookup s "Theme") "title"
+                    value151 = if truthy (get (ui.lookup s "win") "sidebarShown") then (str "Hide sidebar") else (str "Show sidebar")
+                    (call_method (ui.lookup s "Help") "tip" [value151, (str "sidebar")])
+                  ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "win") "toggleSidebar" []))
+                GLabel
+                  font.weight: get (ui.lookup s "Font") "DemiBold"
+                  font.pixelSize: get (ui.lookup s "Theme") "title"
                   text:
-                    if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "win") "page") (dataValue.str "overview"))
-                      return (dataValue.str "Overview")
-                    if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "win") "page") (dataValue.str "activity"))
-                      return (dataValue.str "Activity")
-                    if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "win") "page") (dataValue.str "schedules"))
-                      return (dataValue.str "Schedules")
-                    if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "win") "page") (dataValue.str "plan"))
-                      return (dataValue.call_method (ui.lookup s "win") "planName" [(dataValue.get (ui.lookup s "win") "selectedId")])
-                    if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "win") "page") (dataValue.str "repo"))
-                      return (dataValue.call_method (ui.lookup s "win") "repoName" [(dataValue.get (ui.lookup s "win") "selectedId")])
-                    if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "win") "page") (dataValue.str "btrfs"))
-                      return (dataValue.call_method (ui.lookup s "win") "planName" [(dataValue.get (ui.lookup s "win") "selectedId")])
-                    return (dataValue.str "Cairn")
-                    dataValue.undefined
-                ui.Widget "Rectangle"
-                  visible: dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "win") "liveOps") "length") (dataValue.num 0.0)
-                  ui.explicit "height"
+                    if truthy (seq (get (ui.lookup s "win") "page") (str "overview"))
+                      return (str "Overview")
+                    if truthy (seq (get (ui.lookup s "win") "page") (str "activity"))
+                      return (str "Activity")
+                    if truthy (seq (get (ui.lookup s "win") "page") (str "schedules"))
+                      return (str "Schedules")
+                    if truthy (seq (get (ui.lookup s "win") "page") (str "plan"))
+                      return (call_method (ui.lookup s "win") "planName" [(get (ui.lookup s "win") "selectedId")])
+                    if truthy (seq (get (ui.lookup s "win") "page") (str "repo"))
+                      return (call_method (ui.lookup s "win") "repoName" [(get (ui.lookup s "win") "selectedId")])
+                    if truthy (seq (get (ui.lookup s "win") "page") (str "btrfs"))
+                      return (call_method (ui.lookup s "win") "planName" [(get (ui.lookup s "win") "selectedId")])
+                    return (str "Cairn")
+                    undefined
+                Rectangle
+                  visible: gt (get (get (ui.lookup s "win") "liveOps") "length") (num 0.0)
                   height: 24.0
-                  ui.explicit "width"
-                  width: dataValue.add (dataValue.get (ui.lookup s "livePillRow") "implicitWidth") (dataValue.num 16.0)
+                  width: add (get (ui.lookup s "livePillRow") "implicitWidth") (num 16.0)
                   radius: 12.0
-                  color: (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.get (dataValue.get (ui.lookup s "Theme") "accent") "r"), (dataValue.get (dataValue.get (ui.lookup s "Theme") "accent") "g"), (dataValue.get (dataValue.get (ui.lookup s "Theme") "accent") "b"), (dataValue.num 0.16)])
-                  ui.Widget "Row"
-                    ui.id "livePillRow"
+                  color: (call_method (ui.lookup s "Qt") "rgba" [(get (get (ui.lookup s "Theme") "accent") "r"), (get (get (ui.lookup s "Theme") "accent") "g"), (get (get (ui.lookup s "Theme") "accent") "b"), (num 0.16)])
+                  Row
+                    @id livePillRow
                     anchors.centerIn: ui.lookup s "parent"
                     spacing: 6.0
                     BusyDots
                       running: true
-                      anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
-                    ui.Widget "GLabel"
-                      font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
-                      font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
-                      color: dataValue.get (ui.lookup s "Theme") "accent"
-                      text: dataValue.add (dataValue.get (dataValue.get (ui.lookup s "win") "liveOps") "length") (dataValue.str " running")
-                  ui.Widget "MouseArea"
+                      anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
+                    GLabel
+                      font.pixelSize: get (ui.lookup s "Theme") "small"
+                      font.weight: get (ui.lookup s "Font") "DemiBold"
+                      color: get (ui.lookup s "Theme") "accent"
+                      text: add (get (get (ui.lookup s "win") "liveOps") "length") (str " running")
+                  MouseArea
                     anchors.fill: ui.lookup s "parent"
-                    cursorShape: dataValue.get (ui.lookup s "Qt") "PointingHandCursor"
-                    ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "win") "go" [(dataValue.str "overview")]))
-                ui.Widget "Item"
-                  ui.Attached "Layout"
+                    cursorShape: get (ui.lookup s "Qt") "PointingHandCursor"
+                    ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "win") "go" [(str "overview")]))
+                Item
+                  @attached Layout
                     fillWidth: true
-                ui.Widget "GButton"
+                GButton
                   iconName: "view-refresh"
-                  tip: dataValue.call_method (ui.lookup s "Help") "tip" [(dataValue.str "Refresh status & timers"), (dataValue.str "refresh")]
-                  ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "win") "menuAction" [(dataValue.str "refresh")]))
-                ui.Widget "GButton"
+                  tip: call_method (ui.lookup s "Help") "tip" [(str "Refresh status & timers"), (str "refresh")]
+                  ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "win") "menuAction" [(str "refresh")]))
+                GButton
                   iconName: "configure|preferences-system"
-                  tip: dataValue.call_method (ui.lookup s "Help") "tip" [(dataValue.str "Settings"), (dataValue.str "settings")]
-                  ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "settingsSheet") "openSettings" []))
-                ui.Widget "MacMenuButton"
-                  ui.id "menuBtn"
+                  tip: call_method (ui.lookup s "Help") "tip" [(str "Settings"), (str "settings")]
+                  ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "settingsSheet") "openSettings" []))
+                MacMenuButton
+                  @id menuBtn
                   menu: ui.lookup s "appMenu"
-                  dark: dataValue.get (ui.lookup s "Theme") "dark"
-                  fg: dataValue.get (ui.lookup s "Theme") "fg"
+                  dark: get (ui.lookup s "Theme") "dark"
+                  fg: get (ui.lookup s "Theme") "fg"
                   tip: "Menu"
-                ui.Widget "ChromeButtons"
+                ChromeButtons
                   window: ui.lookup s "win"
-                  fg: dataValue.get (ui.lookup s "Theme") "fg"
-                  bg: dataValue.get (ui.lookup s "Theme") "toolbar"
-              ui.Widget "Rectangle"
-                anchors.bottom: dataValue.get (ui.lookup s "parent") "bottom"
-                anchors.left: dataValue.get (ui.lookup s "parent") "left"
-                anchors.right: dataValue.get (ui.lookup s "parent") "right"
-                ui.explicit "height"
+                  fg: get (ui.lookup s "Theme") "fg"
+                  bg: get (ui.lookup s "Theme") "toolbar"
+              Rectangle
+                anchors.bottom: get (ui.lookup s "parent") "bottom"
+                anchors.left: get (ui.lookup s "parent") "left"
+                anchors.right: get (ui.lookup s "parent") "right"
                 height: 1.0
-                color: dataValue.get (ui.lookup s "Theme") "separator"
-            ui.Widget "Item"
-              anchors.top: dataValue.get (ui.lookup s "toolbar") "bottom"
-              anchors.bottom: dataValue.get (ui.lookup s "parent") "bottom"
-              anchors.left: dataValue.get (ui.lookup s "parent") "left"
-              anchors.right: dataValue.get (ui.lookup s "parent") "right"
-              ui.Widget "OverviewView"
+                color: get (ui.lookup s "Theme") "separator"
+            Item
+              anchors.top: get (ui.lookup s "toolbar") "bottom"
+              anchors.bottom: get (ui.lookup s "parent") "bottom"
+              anchors.left: get (ui.lookup s "parent") "left"
+              anchors.right: get (ui.lookup s "parent") "right"
+              OverviewView
                 anchors.fill: ui.lookup s "parent"
-                visible: dataValue.seq (dataValue.get (ui.lookup s "win") "page") (dataValue.str "overview")
+                visible: seq (get (ui.lookup s "win") "page") (str "overview")
                 win: ui.lookup s "win"
-              ui.Widget "ActivityView"
+              ActivityView
                 anchors.fill: ui.lookup s "parent"
-                visible: dataValue.seq (dataValue.get (ui.lookup s "win") "page") (dataValue.str "activity")
+                visible: seq (get (ui.lookup s "win") "page") (str "activity")
                 win: ui.lookup s "win"
-              ui.Widget "SchedulesView"
+              SchedulesView
                 anchors.fill: ui.lookup s "parent"
-                visible: dataValue.seq (dataValue.get (ui.lookup s "win") "page") (dataValue.str "schedules")
+                visible: seq (get (ui.lookup s "win") "page") (str "schedules")
                 win: ui.lookup s "win"
-              ui.Widget "PlanView"
+              PlanView
                 anchors.fill: ui.lookup s "parent"
-                visible: dataValue.seq (dataValue.get (ui.lookup s "win") "page") (dataValue.str "plan")
+                visible: seq (get (ui.lookup s "win") "page") (str "plan")
                 win: ui.lookup s "win"
-              ui.Widget "RepoView"
+              RepoView
                 anchors.fill: ui.lookup s "parent"
-                visible: dataValue.seq (dataValue.get (ui.lookup s "win") "page") (dataValue.str "repo")
+                visible: seq (get (ui.lookup s "win") "page") (str "repo")
                 win: ui.lookup s "win"
-              ui.Widget "BtrfsView"
+              BtrfsView
                 anchors.fill: ui.lookup s "parent"
-                visible: dataValue.seq (dataValue.get (ui.lookup s "win") "page") (dataValue.str "btrfs")
+                visible: seq (get (ui.lookup s "win") "page") (str "btrfs")
                 win: ui.lookup s "win"
-          ui.Widget "Rectangle"
-            ui.id "sidebarDivider"
-            visible: dataValue.gt (dataValue.get (ui.lookup s "win") "sidebarReveal") (dataValue.num 0.005)
-            x: dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 0.0), (dataValue.sub (dataValue.get (ui.lookup s "sidebarClip") "width") (dataValue.num 1.0))]
-            anchors.top: dataValue.get (ui.lookup s "parent") "top"
-            anchors.bottom: dataValue.get (ui.lookup s "parent") "bottom"
-            ui.explicit "width"
+          Rectangle
+            @id sidebarDivider
+            visible: gt (get (ui.lookup s "win") "sidebarReveal") (num 0.005)
+            x: call_method (ui.lookup s "Math") "max" [(num 0.0), (sub (get (ui.lookup s "sidebarClip") "width") (num 1.0))]
+            anchors.top: get (ui.lookup s "parent") "top"
+            anchors.bottom: get (ui.lookup s "parent") "bottom"
             width:
-              mut _q_t153 = (dataValue.get (ui.lookup s "sidebarResizeHandle") "dragging")
-              if not (dataValue.truthy _q_t153)
-                _q_t153 = (dataValue.get (ui.lookup s "sidebarResizeHandle") "containsMouse")
-              if dataValue.truthy _q_t153
-                (dataValue.num 2.0)
+              mut value153 = (get (ui.lookup s "sidebarResizeHandle") "dragging")
+              if not (truthy value153)
+                value153 = (get (ui.lookup s "sidebarResizeHandle") "containsMouse")
+              if truthy value153
+                (num 2.0)
               else
-                (dataValue.num 1.0)
+                (num 1.0)
             color:
-              mut _q_t155 = dataValue.undefined
-              if dataValue.truthy (dataValue.get (ui.lookup s "sidebarResizeHandle") "dragging")
-                _q_t155 = (dataValue.get (ui.lookup s "Theme") "accent")
+              mut value155 = undefined
+              if truthy (get (ui.lookup s "sidebarResizeHandle") "dragging")
+                value155 = (get (ui.lookup s "Theme") "accent")
               else
-                mut _q_t156 = dataValue.undefined
-                if dataValue.truthy (dataValue.get (ui.lookup s "sidebarResizeHandle") "containsMouse")
-                  _q_t156 = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.get (dataValue.get (ui.lookup s "Theme") "accent") "r"), (dataValue.get (dataValue.get (ui.lookup s "Theme") "accent") "g"), (dataValue.get (dataValue.get (ui.lookup s "Theme") "accent") "b"), (dataValue.num 0.55)])
-                else
-                  _q_t156 = (dataValue.get (ui.lookup s "Theme") "separator")
-                _q_t155 = _q_t156
-              _q_t155
+                value156 = if truthy (get (ui.lookup s "sidebarResizeHandle") "containsMouse") then (call_method (ui.lookup s "Qt") "rgba" [(get (get (ui.lookup s "Theme") "accent") "r"), (get (get (ui.lookup s "Theme") "accent") "g"), (get (get (ui.lookup s "Theme") "accent") "b"), (num 0.55)]) else (get (ui.lookup s "Theme") "separator")
+                value155 = value156
+              value155
             z: 999.0
-            ui.Widget "Behavior"
-              enabled: dataValue.lnot (dataValue.get (ui.lookup s "Theme") "reduceMotion")
+            Behavior
+              enabled: lnot (get (ui.lookup s "Theme") "reduceMotion")
               ui.reference "animation" 67
-              ui.Widget "ColorAnimation"
+              ColorAnimation
                 duration: 100.0
                 ui.reference "target" 65
                 property: "color"
-          ui.Widget "MouseArea"
-            ui.id "sidebarResizeHandle"
-            ui.property "dragging" "bool" (dataValue.bool false)
-            ui.property "startX" "real" (dataValue.num 0.0)
-            ui.property "startWidth" "int" (dataValue.num 0.0)
+          MouseArea
+            @id sidebarResizeHandle
+            @property dragging: bool = (bool false)
+            @property startX: real = (num 0.0)
+            @property startWidth: int = (num 0.0)
             dragging: false
             startX: 0.0
             startWidth: 0.0
             visible:
-              value = (dataValue.get (ui.lookup s "win") "sidebarShown")
-              if dataValue.truthy value
-                (dataValue.gt (dataValue.get (ui.lookup s "win") "sidebarReveal") (dataValue.num 0.95))
+              value = (get (ui.lookup s "win") "sidebarShown")
+              if truthy value
+                (gt (get (ui.lookup s "win") "sidebarReveal") (num 0.95))
               else
                 value
-            x: dataValue.sub (dataValue.get (ui.lookup s "sidebarClip") "width") (dataValue.num 4.0)
-            anchors.top: dataValue.get (ui.lookup s "parent") "top"
-            ui.value "topMargin" (dataValue.num 6.0) "anchors"
-            anchors.bottom: dataValue.get (ui.lookup s "parent") "bottom"
-            ui.value "bottomMargin" (dataValue.num 6.0) "anchors"
-            ui.explicit "width"
+            x: sub (get (ui.lookup s "sidebarClip") "width") (num 4.0)
+            anchors.top: get (ui.lookup s "parent") "top"
+            ui.value "topMargin" (num 6.0) "anchors"
+            anchors.bottom: get (ui.lookup s "parent") "bottom"
+            ui.value "bottomMargin" (num 6.0) "anchors"
             width: 9.0
             z: 1000.0
             hoverEnabled: true
             preventStealing: true
-            acceptedButtons: dataValue.get (ui.lookup s "Qt") "LeftButton"
-            cursorShape: dataValue.get (ui.lookup s "Qt") "SplitHCursor"
+            acceptedButtons: get (ui.lookup s "Qt") "LeftButton"
+            cursorShape: get (ui.lookup s "Qt") "SplitHCursor"
             ui.on "pressed" sidebarResizeHandle_pressed
             ui.on "positionChanged" sidebarResizeHandle_positionChanged
             ui.on "released" sidebarResizeHandle_released
             ui.on "pressedChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
-              locals = dataValue.rootScope
-              mut _q_t160 = (dataValue.lnot (dataValue.lookup context scopeObject locals "pressed"))
-              if dataValue.truthy _q_t160
-                _q_t160 = (dataValue.lookup context scopeObject locals "dragging")
-              if dataValue.truthy _q_t160
-                _ = (dataValue.assign context scopeObject locals "dragging" (dataValue.bool false))
-                _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "win") "persistSidebarState" [])
-              dataValue.undefined
+              locals = rootScope
+              mut value160 = (lnot (lookup context scopeObject locals "pressed"))
+              if truthy value160
+                value160 = (lookup context scopeObject locals "dragging")
+              if truthy value160
+                assign context scopeObject locals "dragging" (bool false)
+                call_method (lookup context scopeObject locals "win") "persistSidebarState" []
+              undefined
             ui.on "doubleClicked" sidebarResizeHandle_doubleClicked
-            ui.Widget "GTip"
+            GTip
               visible:
-                value = (dataValue.get (ui.lookup s "sidebarResizeHandle") "containsMouse")
-                if dataValue.truthy value
-                  (dataValue.lnot (dataValue.get (ui.lookup s "sidebarResizeHandle") "dragging"))
+                value = (get (ui.lookup s "sidebarResizeHandle") "containsMouse")
+                if truthy value
+                  (lnot (get (ui.lookup s "sidebarResizeHandle") "dragging"))
                 else
                   value
               text: "Drag to resize · double-click to reset"
               x: 12.0
-              y: (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 16.0), (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.sub (dataValue.get (ui.lookup s "sidebarResizeHandle") "height") (dataValue.num 40.0)), (dataValue.add (dataValue.get (ui.lookup s "sidebarResizeHandle") "mouseY") (dataValue.num 14.0))])])
-        ui.Widget "Rectangle"
+              y: (call_method (ui.lookup s "Math") "max" [(num 16.0), (call_method (ui.lookup s "Math") "min" [(sub (get (ui.lookup s "sidebarResizeHandle") "height") (num 40.0)), (add (get (ui.lookup s "sidebarResizeHandle") "mouseY") (num 14.0))])])
+        Rectangle
           anchors.fill: ui.lookup s "parent"
           color: "transparent"
-          border.color: dataValue.get (ui.lookup s "Theme") "glassEdge"
-          ui.value "width" (dataValue.num 1.0) "border"
-        ui.Widget "ChromeResizeEdges"
+          border.color: get (ui.lookup s "Theme") "glassEdge"
+          ui.value "width" (num 1.0) "border"
+        ChromeResizeEdges
           anchors.fill: ui.lookup s "parent"
           window: ui.lookup s "win"
-      ui.Widget "RepoSheet"
-        ui.id "repoSheet"
+      RepoSheet
+        @id repoSheet
         win: ui.lookup s "win"
-      ui.Widget "PlanSheet"
-        ui.id "planSheet"
+      PlanSheet
+        @id planSheet
         win: ui.lookup s "win"
-      ui.Widget "BtrfsSheet"
-        ui.id "btrfsSheet"
+      BtrfsSheet
+        @id btrfsSheet
         win: ui.lookup s "win"
-      ui.Widget "SnapshotBrowserSheet"
-        ui.id "browserSheet"
+      SnapshotBrowserSheet
+        @id browserSheet
         win: ui.lookup s "win"
-      ui.Widget "ConsoleSheet"
-        ui.id "consoleSheet"
+      ConsoleSheet
+        @id consoleSheet
         win: ui.lookup s "win"
-      ui.Widget "OpLogSheet"
-        ui.id "opLogSheet"
+      OpLogSheet
+        @id opLogSheet
         win: ui.lookup s "win"
-      ui.Widget "SettingsSheet"
-        ui.id "settingsSheet"
+      SettingsSheet
+        @id settingsSheet
         win: ui.lookup s "win"
-      ui.Widget "HelpWindow"
-        ui.id "helpWindow"
-      ui.Widget "ConfirmSheet"
-        ui.id "confirm"
-      ui.Widget "Toast"
-        ui.id "toast"
-        anchors.horizontalCenter: dataValue.get (ui.lookup s "parent") "horizontalCenter"
-        anchors.bottom: dataValue.get (ui.lookup s "parent") "bottom"
-        ui.value "bottomMargin" (dataValue.num 20.0) "anchors"
+      HelpWindow
+        @id helpWindow
+      ConfirmSheet
+        @id confirm
+      Toast
+        @id toast
+        anchors.horizontalCenter: get (ui.lookup s "parent") "horizontalCenter"
+        anchors.bottom: get (ui.lookup s "parent") "bottom"
+        ui.value "bottomMargin" (num 20.0) "anchors"
         z: 500.0
-    ui.Widget "Timer"
-      ui.id "testTimer"
+    Timer
+      @id testTimer
       interval: 600.0
       ui.on "triggered" testTimer_triggered
-    ui.Widget "Timer"
-      ui.id "stepRunner"
+    Timer
+      @id stepRunner
       interval: 260.0
       repeat: true
       ui.on "triggered" stepRunner_triggered
