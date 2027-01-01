@@ -8,44 +8,42 @@ pub def buildRectangle_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view1
 
 def view1 -> ui.Entry
-  ui.Widget "Rectangle"
-    ui.required "index" "int" (dataValue.num 0.0)
-    ui.explicit "width"
+  Rectangle
+    @required index: int = (dataValue.num 0.0)
     width: 6.0
-    ui.explicit "height"
     height: 6.0
     radius: 3.0
     color: dataValue.get (ui.lookup s "d") "color"
     opacity: 0.3
-    ui.Widget "SequentialAnimation"
+    SequentialAnimation
       running: dataValue.get (ui.lookup s "d") "running"
       loops: dataValue.get (ui.lookup s "Animation") "Infinite"
       ui.reference "target" 0
       property: "opacity"
-      ui.Widget "PauseAnimation"
+      PauseAnimation
         duration: dataValue.mul (ui.lookup s "index") (dataValue.num 160.0)
-      ui.Widget "NumberAnimation"
+      NumberAnimation
         to: 1.0
         duration: 320.0
-      ui.Widget "NumberAnimation"
+      NumberAnimation
         to: 0.3
         duration: 320.0
-      ui.Widget "PauseAnimation"
+      PauseAnimation
         duration: dataValue.mul (dataValue.sub (dataValue.num 2.0) (ui.lookup s "index")) (dataValue.num 160.0)
 
 pub def build_BusyDots buildRequest:ui_core.BuildReq -> i64
   ui.mount "BusyDots" buildRequest view2
 
 def view2 -> ui.Entry
-  ui.Widget "Row"
-    ui.id "d"
-    ui.property "running" "bool" (dataValue.bool false)
-    ui.property "color" "color" (dataValue.color 0)
+  Row
+    @id d
+    @property running: bool = (dataValue.bool false)
+    @property color: color = (dataValue.color 0)
     running: true
     color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
     visible: ui.lookup s "running"
     spacing: 5.0
-    ui.Widget "Repeater"
+    Repeater
       model: 3.0
       ui.delegate "delegate" "Rectangle" buildRectangle_delegate
 
