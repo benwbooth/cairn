@@ -207,8 +207,8 @@ pub def buildPushButton_delegate buildRequest:ui_core.BuildReq -> i64
 def view1 -> ui.Entry
   ui.Widget "PushButton"
     ui.required "modelData" "var" (dataValue.undefined)
-    ui.live "text" (fn (s:ui.Scope) -> ui.Value = (dataValue.add (dataValue.add (dataValue.add (dataValue.get (ui.lookup s "modelData") "mount_point") (dataValue.str "  (")) (dataValue.get (ui.lookup s "modelData") "subvol")) (dataValue.str ")")))
-    ui.live "tip" (fn (s:ui.Scope) -> ui.Value = dataValue.add (dataValue.str "Device ") (dataValue.get (ui.lookup s "modelData") "device"))
+    text: (dataValue.add (dataValue.add (dataValue.add (dataValue.get (ui.lookup s "modelData") "mount_point") (dataValue.str "  (")) (dataValue.get (ui.lookup s "modelData") "subvol")) (dataValue.str ")"))
+    tip: dataValue.add (dataValue.str "Device ") (dataValue.get (ui.lookup s "modelData") "device")
     ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
       locals = dataValue.rootScope
       _ = (dataValue.set (dataValue.lookup context scopeObject locals "sourceField") "text" (dataValue.get (dataValue.lookup context scopeObject locals "modelData") "mount_point"))
@@ -238,11 +238,11 @@ def view2 -> ui.Entry
     ui.method "openNew" openNew
     ui.method "openEdit" openEdit
     ui.method "save" save
-    ui.flag "editing" false
-    ui.text "planId" ""
-    ui.text "errorText" ""
-    ui.flag "saving" false
-    ui.live "mounts" fn (s:ui.Scope) -> ui.Value
+    editing: false
+    planId: ""
+    errorText: ""
+    saving: false
+    mounts:
       mut _q_t33 = (ui.lookup s "win")
       if dataValue.truthy _q_t33
         _q_t33 = (dataValue.get (ui.lookup s "win") "status")
@@ -259,7 +259,7 @@ def view2 -> ui.Entry
         value
       else
         (dataValue.arr [])
-    ui.live "presetList" fn (s:ui.Scope) -> ui.Value
+    presetList:
       _q_t35 = dataValue.new_obj
       dataValue.obj_put _q_t35 "id" (dataValue.str "hourly")
       dataValue.obj_put _q_t35 "label" (dataValue.str "Hourly")
@@ -276,13 +276,13 @@ def view2 -> ui.Entry
       dataValue.obj_put _q_t39 "id" (dataValue.str "manual")
       dataValue.obj_put _q_t39 "label" (dataValue.str "Manual only")
       (dataValue.arr [(dataValue.object _q_t35), (dataValue.object _q_t36), (dataValue.object _q_t37), (dataValue.object _q_t38), (dataValue.object _q_t39)])
-    ui.live "title" fn (s:ui.Scope) -> ui.Value
+    title:
       if dataValue.truthy (ui.lookup s "editing")
         (dataValue.str "Edit Btrfs Snapshot Plan")
       else
         (dataValue.str "New Btrfs Snapshot Plan")
     ui.explicit "width"
-    ui.live "width" fn (s:ui.Scope) -> ui.Value
+    width:
       mut _q_t41 = dataValue.undefined
       if dataValue.truthy (ui.lookup s "parent")
         _q_t41 = (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 40.0))
@@ -291,107 +291,107 @@ def view2 -> ui.Entry
       (dataValue.call_method (ui.lookup s "Math") "min" [_q_t41, (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 580.0) (dataValue.get (ui.lookup s "Theme") "pt"))])])
     ui.Widget "ColumnLayout"
       ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
-      ui.num "spacing" 10.0
+      width: dataValue.get (ui.lookup s "parent") "width"
+      spacing: 10.0
       ui.Widget "GLabel"
-        ui.text "text" "Plan Name"
-        ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
+        text: "Plan Name"
+        font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+        color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
       ui.Widget "GField"
         ui.id "nameField"
         ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.text "placeholderText" "e.g. Home Snapshots"
+          fillWidth: true
+        placeholderText: "e.g. Home Snapshots"
       ui.Widget "GLabel"
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "sh") "mounts") "length") (dataValue.num 0.0))
-        ui.text "text" "Detected Btrfs Mounts (click to select)"
-        ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
+        visible: dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "sh") "mounts") "length") (dataValue.num 0.0)
+        text: "Detected Btrfs Mounts (click to select)"
+        font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+        color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
       ui.Widget "Flow"
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "sh") "mounts") "length") (dataValue.num 0.0))
+        visible: dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "sh") "mounts") "length") (dataValue.num 0.0)
         ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.num "spacing" 6.0
+          fillWidth: true
+        spacing: 6.0
         ui.Widget "Repeater"
-          ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "sh") "mounts")
+          model: dataValue.get (ui.lookup s "sh") "mounts"
           ui.delegate "delegate" "PushButton" buildPushButton_delegate
       ui.Widget "RowLayout"
         ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.num "spacing" 10.0
+          fillWidth: true
+        spacing: 10.0
         ui.Widget "ColumnLayout"
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.num "spacing" 4.0
+            fillWidth: true
+          spacing: 4.0
           ui.Widget "GLabel"
-            ui.text "text" "Source Subvolume"
-            ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
+            text: "Source Subvolume"
+            font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+            color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
           ui.Widget "GField"
             ui.id "sourceField"
             ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.text "placeholderText" "/home"
+              fillWidth: true
+            placeholderText: "/home"
         ui.Widget "ColumnLayout"
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.num "spacing" 4.0
+            fillWidth: true
+          spacing: 4.0
           ui.Widget "GLabel"
-            ui.text "text" "Snapshots Folder"
-            ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
+            text: "Snapshots Folder"
+            font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+            color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
           ui.Widget "GField"
             ui.id "destField"
             ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.text "placeholderText" "/home/.snapshots"
+              fillWidth: true
+            placeholderText: "/home/.snapshots"
       ui.Widget "RowLayout"
         ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.num "spacing" 16.0
+          fillWidth: true
+        spacing: 16.0
         ui.Widget "RowLayout"
-          ui.num "spacing" 8.0
+          spacing: 8.0
           ui.Widget "GSwitch"
             ui.id "roSwitch"
-            ui.flag "checked" true
-            ui.text "tip" "Immutable read-only snapshots (recommended)"
+            checked: true
+            tip: "Immutable read-only snapshots (recommended)"
           ui.Widget "GLabel"
-            ui.text "text" "Read-only snapshots"
+            text: "Read-only snapshots"
         ui.Widget "RowLayout"
-          ui.num "spacing" 8.0
+          spacing: 8.0
           ui.Widget "GSwitch"
             ui.id "pkexecSwitch"
-            ui.flag "checked" false
-            ui.text "tip" "Elevate with pkexec when snapshotting root-owned subvolumes"
+            checked: false
+            tip: "Elevate with pkexec when snapshotting root-owned subvolumes"
           ui.Widget "GLabel"
-            ui.text "text" "Use pkexec (root)"
+            text: "Use pkexec (root)"
       ui.Widget "Rectangle"
         ui.Attached "Layout"
-          ui.flag "fillWidth" true
+          fillWidth: true
         ui.explicit "height"
-        ui.num "height" 1.0
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "separator")
+        height: 1.0
+        color: dataValue.get (ui.lookup s "Theme") "separator"
       ui.Widget "RowLayout"
         ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.num "spacing" 10.0
+          fillWidth: true
+        spacing: 10.0
         ui.Widget "GSwitch"
           ui.id "schedEnabled"
-          ui.flag "checked" true
-          ui.text "tip" "Enable automatic systemd --user timer"
+          checked: true
+          tip: "Enable automatic systemd --user timer"
         ui.Widget "GLabel"
-          ui.text "text" "Schedule"
-          ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
+          text: "Schedule"
+          font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
         ui.Widget "GCombo"
           ui.id "presetCombo"
-          ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "schedEnabled") "checked")
+          enabled: dataValue.get (ui.lookup s "schedEnabled") "checked"
           ui.bind "model" fn (context:i64, scopeObject:i64) -> ui.Value
             locals = dataValue.rootScope
             (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "sh") "presetList") "map" [(dataValue.fun "" (fn (invocation:dataValue.Call) -> dataValue.Value = (dataValue.get (dataValue.arg invocation.args 0) "label")))])
-          ui.num "implicitWidth" 160.0
+          implicitWidth: 160.0
         ui.Widget "GField"
           ui.id "timeField"
-          ui.live "visible" fn (s:ui.Scope) -> ui.Value
+          visible:
             mut _q_t52 = (dataValue.get (ui.lookup s "schedEnabled") "checked")
             if dataValue.truthy _q_t52
               mut _q_t53 = (dataValue.seq (dataValue.get (ui.lookup s "presetCombo") "currentIndex") (dataValue.num 1.0))
@@ -399,105 +399,105 @@ def view2 -> ui.Entry
                 _q_t53 = (dataValue.seq (dataValue.get (ui.lookup s "presetCombo") "currentIndex") (dataValue.num 2.0))
               _q_t52 = _q_t53
             _q_t52
-          ui.num "implicitWidth" 80.0
-          ui.text "placeholderText" "02:00"
+          implicitWidth: 80.0
+          placeholderText: "02:00"
         ui.Widget "Item"
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
+            fillWidth: true
       ui.Widget "GLabel"
-        ui.text "text" "Snapshot Retention (0 = unlimited)"
-        ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
+        text: "Snapshot Retention (0 = unlimited)"
+        font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+        color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
       ui.Widget "RowLayout"
         ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.num "spacing" 8.0
+          fillWidth: true
+        spacing: 8.0
         ui.Widget "ColumnLayout"
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.num "spacing" 2.0
+            fillWidth: true
+          spacing: 2.0
           ui.Widget "GLabel"
-            ui.text "text" "Last"
-            ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "caption") "font"
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
+            text: "Last"
+            font.pixelSize: dataValue.get (ui.lookup s "Theme") "caption"
+            color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
           ui.Widget "GField"
             ui.id "keepLastField"
             ui.Attached "Layout"
-              ui.flag "fillWidth" true
+              fillWidth: true
         ui.Widget "ColumnLayout"
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.num "spacing" 2.0
+            fillWidth: true
+          spacing: 2.0
           ui.Widget "GLabel"
-            ui.text "text" "Hourly"
-            ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "caption") "font"
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
+            text: "Hourly"
+            font.pixelSize: dataValue.get (ui.lookup s "Theme") "caption"
+            color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
           ui.Widget "GField"
             ui.id "keepHourlyField"
             ui.Attached "Layout"
-              ui.flag "fillWidth" true
+              fillWidth: true
         ui.Widget "ColumnLayout"
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.num "spacing" 2.0
+            fillWidth: true
+          spacing: 2.0
           ui.Widget "GLabel"
-            ui.text "text" "Daily"
-            ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "caption") "font"
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
+            text: "Daily"
+            font.pixelSize: dataValue.get (ui.lookup s "Theme") "caption"
+            color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
           ui.Widget "GField"
             ui.id "keepDailyField"
             ui.Attached "Layout"
-              ui.flag "fillWidth" true
+              fillWidth: true
         ui.Widget "ColumnLayout"
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.num "spacing" 2.0
+            fillWidth: true
+          spacing: 2.0
           ui.Widget "GLabel"
-            ui.text "text" "Weekly"
-            ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "caption") "font"
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
+            text: "Weekly"
+            font.pixelSize: dataValue.get (ui.lookup s "Theme") "caption"
+            color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
           ui.Widget "GField"
             ui.id "keepWeeklyField"
             ui.Attached "Layout"
-              ui.flag "fillWidth" true
+              fillWidth: true
         ui.Widget "ColumnLayout"
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.num "spacing" 2.0
+            fillWidth: true
+          spacing: 2.0
           ui.Widget "GLabel"
-            ui.text "text" "Monthly"
-            ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "caption") "font"
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
+            text: "Monthly"
+            font.pixelSize: dataValue.get (ui.lookup s "Theme") "caption"
+            color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
           ui.Widget "GField"
             ui.id "keepMonthlyField"
             ui.Attached "Layout"
-              ui.flag "fillWidth" true
+              fillWidth: true
       ui.Widget "GLabel"
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "sh") "errorText") (dataValue.str ""))
+        visible: dataValue.sne (dataValue.get (ui.lookup s "sh") "errorText") (dataValue.str "")
         ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
-        ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideNone")
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "danger")
-        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "sh") "errorText")
+          fillWidth: true
+        wrapMode: dataValue.get (ui.lookup s "Text") "WordWrap"
+        elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+        color: dataValue.get (ui.lookup s "Theme") "danger"
+        text: dataValue.get (ui.lookup s "sh") "errorText"
       ui.Widget "RowLayout"
         ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.num "spacing" 8.0
+          fillWidth: true
+        spacing: 8.0
         ui.Widget "Item"
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
+            fillWidth: true
         ui.Widget "PushButton"
-          ui.text "text" "Cancel"
+          text: "Cancel"
           ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "sh") "close" []))
         ui.Widget "PushButton"
-          ui.live "text" fn (s:ui.Scope) -> ui.Value
+          text:
             if dataValue.truthy (dataValue.get (ui.lookup s "sh") "saving")
               (dataValue.str "Saving…")
             else
               (dataValue.str "Save Plan")
-          ui.flag "primary" true
-          ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "sh") "saving"))
+          primary: true
+          enabled: dataValue.lnot (dataValue.get (ui.lookup s "sh") "saving")
           ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "sh") "save" []))
 
 pub def register -> ()

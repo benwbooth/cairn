@@ -19,7 +19,7 @@ def view1 -> ui.Entry
     ui.readonly "lit" "bool" (dataValue.bool false)
     ui.readonly "textColor" "color" (dataValue.color 0)
     ui.value "combo" (dataValue.nullValue)
-    ui.live "st" fn (s:ui.Scope) -> ui.Value
+    st:
       mut _q_t1 = (ui.lookup s "combo")
       if dataValue.truthy _q_t1
         _q_t1 = (dataValue.get (ui.lookup s "combo") "popup")
@@ -30,7 +30,7 @@ def view1 -> ui.Entry
         (dataValue.get (dataValue.get (ui.lookup s "combo") "popup") "macStyle")
       else
         (ui.lookup s "ownStyle")
-    ui.live "label" fn (s:ui.Scope) -> ui.Value
+    label:
       context = s.ctx
       scopeObject = s.item
       locals = dataValue.childScope dataValue.rootScope
@@ -59,13 +59,13 @@ def view1 -> ui.Entry
         return (dataValue.invoke s.ctx s.item locals "String" [(dataValue.get (dataValue.lookup s.ctx s.item locals "m") "modelData")])
       return (dataValue.call_method (dataValue.lookup s.ctx s.item locals "combo") "textAt" [(dataValue.lookup s.ctx s.item locals "index")])
       dataValue.undefined
-    ui.live "current" fn (s:ui.Scope) -> ui.Value
+    current:
       value = (ui.lookup s "combo")
       if dataValue.truthy value
         (dataValue.seq (dataValue.get (ui.lookup s "combo") "currentIndex") (ui.lookup s "index"))
       else
         value
-    ui.live "lit" fn (s:ui.Scope) -> ui.Value
+    lit:
       mut _q_t9 = (ui.lookup s "enabled")
       if dataValue.truthy _q_t9
         _q_t9 = (ui.lookup s "combo")
@@ -74,7 +74,7 @@ def view1 -> ui.Entry
         (dataValue.seq (dataValue.get (ui.lookup s "combo") "highlightedIndex") (ui.lookup s "index"))
       else
         value
-    ui.live "textColor" fn (s:ui.Scope) -> ui.Value
+    textColor:
       mut _q_t10 = dataValue.undefined
       if dataValue.truthy (dataValue.lnot (ui.lookup s "enabled"))
         _q_t10 = (dataValue.get (ui.lookup s "st") "fgDisabled")
@@ -87,62 +87,62 @@ def view1 -> ui.Entry
         _q_t10 = _q_t11
       _q_t10
     ui.explicit "width"
-    ui.live "width" fn (s:ui.Scope) -> ui.Value
+    width:
       if dataValue.truthy (dataValue.get (ui.lookup s "ListView") "view")
         (dataValue.get (dataValue.get (ui.lookup s "ListView") "view") "width")
       else
         (ui.lookup s "implicitWidth")
-    ui.live "implicitWidth" (fn (s:ui.Scope) -> ui.Value = (dataValue.add (dataValue.add (dataValue.get (ui.lookup s "st") "gutter") (dataValue.get (ui.lookup s "lbl") "implicitWidth")) (dataValue.mul (dataValue.num 2.0) (dataValue.get (ui.lookup s "st") "textInset"))))
-    ui.live "implicitHeight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "st") "rowHeight")
-    ui.num "padding" 0.0
-    ui.num "leftPadding" 0.0
-    ui.num "rightPadding" 0.0
-    ui.num "topPadding" 0.0
-    ui.num "bottomPadding" 0.0
-    ui.flag "hoverEnabled" true
-    ui.live "highlighted" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "lit")
+    implicitWidth: (dataValue.add (dataValue.add (dataValue.get (ui.lookup s "st") "gutter") (dataValue.get (ui.lookup s "lbl") "implicitWidth")) (dataValue.mul (dataValue.num 2.0) (dataValue.get (ui.lookup s "st") "textInset")))
+    implicitHeight: dataValue.get (ui.lookup s "st") "rowHeight"
+    padding: 0.0
+    leftPadding: 0.0
+    rightPadding: 0.0
+    topPadding: 0.0
+    bottomPadding: 0.0
+    hoverEnabled: true
+    highlighted: ui.lookup s "lit"
     ui.reference "background" 1
     ui.reference "contentItem" 2
     ui.Widget "Rectangle"
-      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "row") "st") "selectionRadius")
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "row") "st") "accent")
-      ui.live "opacity" fn (s:ui.Scope) -> ui.Value
+      radius: dataValue.get (dataValue.get (ui.lookup s "row") "st") "selectionRadius"
+      color: dataValue.get (dataValue.get (ui.lookup s "row") "st") "accent"
+      opacity:
         if dataValue.truthy (dataValue.get (ui.lookup s "row") "lit")
           (dataValue.num 1.0)
         else
           (dataValue.num 0.0)
     ui.Widget "Item"
       ui.Widget "Text"
-        ui.live "x" fn (s:ui.Scope) -> ui.Value
+        x:
           (dataValue.sub (dataValue.add (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 5.0) (dataValue.get (dataValue.get (ui.lookup s "row") "st") "pt"))]) (dataValue.div (dataValue.sub (dataValue.sub (dataValue.get (dataValue.get (ui.lookup s "row") "st") "gutter") (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 5.0) (dataValue.get (dataValue.get (ui.lookup s "row") "st") "pt"))])) (ui.lookup s "width")) (dataValue.num 2.0))) (dataValue.num 2.0))
-        ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
+        anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
         ui.value "verticalCenterOffset" (dataValue.num 0.001) "anchors"
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "row") "current")
-        ui.text "text" "✓"
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "row") "textColor")
-        ui.live "family" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "row") "st") "family") "font"
-        ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "row") "st") "fontSize") "font"
-        ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
-        ui.live "renderType" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "NativeRendering")
+        visible: dataValue.get (ui.lookup s "row") "current"
+        text: "✓"
+        color: dataValue.get (ui.lookup s "row") "textColor"
+        font.family: dataValue.get (dataValue.get (ui.lookup s "row") "st") "family"
+        font.pixelSize: dataValue.get (dataValue.get (ui.lookup s "row") "st") "fontSize"
+        font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
+        renderType: dataValue.get (ui.lookup s "Text") "NativeRendering"
       ui.Widget "Text"
         ui.id "lbl"
-        ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.add (dataValue.get (dataValue.get (ui.lookup s "row") "st") "gutter") (dataValue.num 0.001))
+        x: dataValue.add (dataValue.get (dataValue.get (ui.lookup s "row") "st") "gutter") (dataValue.num 0.001)
         ui.explicit "width"
-        ui.live "width" (fn (s:ui.Scope) -> ui.Value = (dataValue.sub (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.get (dataValue.get (ui.lookup s "row") "st") "gutter")) (dataValue.get (dataValue.get (ui.lookup s "row") "st") "textInset")))
-        ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
+        width: (dataValue.sub (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.get (dataValue.get (ui.lookup s "row") "st") "gutter")) (dataValue.get (dataValue.get (ui.lookup s "row") "st") "textInset"))
+        anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
         ui.value "verticalCenterOffset" (dataValue.num 0.001) "anchors"
-        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "row") "label")
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "row") "textColor")
-        ui.live "family" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "row") "st") "family") "font"
-        ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "row") "st") "fontSize") "font"
-        ui.live "letterSpacing" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "row") "st") "letterSpacing") "font"
-        ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
-        ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
-        ui.live "renderType" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "NativeRendering")
+        text: dataValue.get (ui.lookup s "row") "label"
+        color: dataValue.get (ui.lookup s "row") "textColor"
+        font.family: dataValue.get (dataValue.get (ui.lookup s "row") "st") "family"
+        font.pixelSize: dataValue.get (dataValue.get (ui.lookup s "row") "st") "fontSize"
+        font.letterSpacing: dataValue.get (dataValue.get (ui.lookup s "row") "st") "letterSpacing"
+        elide: dataValue.get (ui.lookup s "Text") "ElideRight"
+        textFormat: dataValue.get (ui.lookup s "Text") "PlainText"
+        renderType: dataValue.get (ui.lookup s "Text") "NativeRendering"
     ui.Widget "MacMenuStyle"
       ui.id "ownStyle"
-      ui.live "window" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "row") "palette") "window")
-      ui.live "highlight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "row") "palette") "highlight")
+      window: dataValue.get (dataValue.get (ui.lookup s "row") "palette") "window"
+      highlight: dataValue.get (dataValue.get (ui.lookup s "row") "palette") "highlight"
 
 pub def register -> ()
   ui_items.init

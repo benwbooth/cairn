@@ -239,18 +239,18 @@ def view1 -> ui.Entry
     ui.method "fmtDuration" fmtDuration
     ui.method "statusColor" statusColor
     ui.method "has" has
-    ui.text "mode" "auto"
-    ui.live "hearth" fn (s:ui.Scope) -> ui.Value
+    mode: "auto"
+    hearth:
       _q_t18 = dataValue.new_obj
       (dataValue.object _q_t18)
-    ui.live "reduceMotion" fn (s:ui.Scope) -> ui.Value
+    reduceMotion:
       mut _q_t19 = (ui.lookup s "hearth")
       if not (dataValue.truthy _q_t19)
         _q_t20 = dataValue.new_obj
         _q_t19 = (dataValue.object _q_t20)
       (dataValue.seq (dataValue.get _q_t19 "reduceMotion") (dataValue.bool true))
-    ui.flag "wheelDebug" false
-    ui.live "hearthDark" fn (s:ui.Scope) -> ui.Value
+    wheelDebug: false
+    hearthDark:
       context = s.ctx
       scopeObject = s.item
       locals = dataValue.childScope dataValue.rootScope
@@ -272,7 +272,7 @@ def view1 -> ui.Entry
         return _q_t24
       return (dataValue.bool true)
       dataValue.undefined
-    ui.live "dark" fn (s:ui.Scope) -> ui.Value
+    dark:
       mut _q_t25 = dataValue.undefined
       if dataValue.truthy (dataValue.seq (ui.lookup s "mode") (dataValue.str "dark"))
         _q_t25 = (dataValue.bool true)
@@ -284,8 +284,8 @@ def view1 -> ui.Entry
           _q_t26 = (ui.lookup s "hearthDark")
         _q_t25 = _q_t26
       _q_t25
-    ui.num "pt" 1.125
-    ui.live "accent" fn (s:ui.Scope) -> ui.Value
+    pt: 1.125
+    accent:
       mut _q_t28 = (ui.lookup s "hearth")
       if not (dataValue.truthy _q_t28)
         _q_t29 = dataValue.new_obj
@@ -299,105 +299,105 @@ def view1 -> ui.Entry
           _q_t30 = (dataValue.str "#007aff")
         _q_t27 = _q_t30
       _q_t27
-    ui.text "accentText" "#ffffff"
-    ui.live "window" fn (s:ui.Scope) -> ui.Value
+    accentText: "#ffffff"
+    window:
       if dataValue.truthy (ui.lookup s "dark")
         (dataValue.str "#1e1e20")
       else
         (dataValue.str "#ffffff")
-    ui.live "content" fn (s:ui.Scope) -> ui.Value
+    content:
       if dataValue.truthy (ui.lookup s "dark")
         (dataValue.str "#1e1e20")
       else
         (dataValue.str "#ffffff")
-    ui.live "sidebar" fn (s:ui.Scope) -> ui.Value
+    sidebar:
       if dataValue.truthy (ui.lookup s "dark")
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.20), (dataValue.num 0.205), (dataValue.num 0.22), (dataValue.num 0.97)])
       else
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.955), (dataValue.num 0.955), (dataValue.num 0.965), (dataValue.num 0.98)])
-    ui.live "toolbar" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "window")
-    ui.live "glass" fn (s:ui.Scope) -> ui.Value
+    toolbar: ui.lookup s "window"
+    glass:
       if dataValue.truthy (ui.lookup s "dark")
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.24), (dataValue.num 0.245), (dataValue.num 0.26), (dataValue.num 0.92)])
       else
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.985), (dataValue.num 0.985), (dataValue.num 0.99), (dataValue.num 0.94)])
-    ui.live "glassMenu" fn (s:ui.Scope) -> ui.Value
+    glassMenu:
       if dataValue.truthy (ui.lookup s "dark")
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.17), (dataValue.num 0.175), (dataValue.num 0.19), (dataValue.num 0.995)])
       else
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.975), (dataValue.num 0.975), (dataValue.num 0.98), (dataValue.num 0.995)])
-    ui.live "glassRim" fn (s:ui.Scope) -> ui.Value
+    glassRim:
       if dataValue.truthy (ui.lookup s "dark")
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.14)])
       else
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.85)])
-    ui.live "glassEdge" fn (s:ui.Scope) -> ui.Value
+    glassEdge:
       if dataValue.truthy (ui.lookup s "dark")
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.6)])
       else
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.13)])
-    ui.live "fg" fn (s:ui.Scope) -> ui.Value
+    fg:
       if dataValue.truthy (ui.lookup s "dark")
         (dataValue.str "#f5f5f7")
       else
         (dataValue.str "#1d1d1f")
-    ui.live "fgSecondary" fn (s:ui.Scope) -> ui.Value
+    fgSecondary:
       if dataValue.truthy (ui.lookup s "dark")
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.55)])
       else
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.5)])
-    ui.live "fgTertiary" fn (s:ui.Scope) -> ui.Value
+    fgTertiary:
       if dataValue.truthy (ui.lookup s "dark")
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.32)])
       else
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.28)])
-    ui.live "fgDisabled" fn (s:ui.Scope) -> ui.Value
+    fgDisabled:
       if dataValue.truthy (ui.lookup s "dark")
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.28)])
       else
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.26)])
-    ui.live "separator" fn (s:ui.Scope) -> ui.Value
+    separator:
       if dataValue.truthy (ui.lookup s "dark")
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.10)])
       else
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.09)])
-    ui.live "hover" fn (s:ui.Scope) -> ui.Value
+    hover:
       if dataValue.truthy (ui.lookup s "dark")
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.07)])
       else
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.05)])
-    ui.live "pressed" fn (s:ui.Scope) -> ui.Value
+    pressed:
       if dataValue.truthy (ui.lookup s "dark")
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.14)])
       else
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.10)])
-    ui.live "selectedInactive" fn (s:ui.Scope) -> ui.Value
+    selectedInactive:
       if dataValue.truthy (ui.lookup s "dark")
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.13)])
       else
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.08)])
-    ui.live "rowAlt" fn (s:ui.Scope) -> ui.Value
+    rowAlt:
       if dataValue.truthy (ui.lookup s "dark")
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.035)])
       else
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.028)])
-    ui.live "field" fn (s:ui.Scope) -> ui.Value
+    field:
       if dataValue.truthy (ui.lookup s "dark")
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.08)])
       else
         (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.05)])
-    ui.text "danger" "#ff453a"
-    ui.text "warn" "#ff9f0a"
-    ui.text "good" "#30d158"
-    ui.live "shadow" fn (s:ui.Scope) -> ui.Value
+    danger: "#ff453a"
+    warn: "#ff9f0a"
+    good: "#30d158"
+    shadow:
       mut _q_t48 = dataValue.undefined
       if dataValue.truthy (ui.lookup s "dark")
         _q_t48 = (dataValue.num 0.45)
       else
         _q_t48 = (dataValue.num 0.18)
       (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 0.0), (dataValue.num 0.0), (dataValue.num 0.0), _q_t48])
-    ui.live "dropTarget" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.get (ui.lookup s "accent") "r"), (dataValue.get (ui.lookup s "accent") "g"), (dataValue.get (ui.lookup s "accent") "b"), (dataValue.num 0.25)]))
-    ui.live "families" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Qt") "fontFamilies" [])
+    dropTarget: (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.get (ui.lookup s "accent") "r"), (dataValue.get (ui.lookup s "accent") "g"), (dataValue.get (ui.lookup s "accent") "b"), (dataValue.num 0.25)])
+    families: dataValue.call_method (ui.lookup s "Qt") "fontFamilies" []
     ui.bind "family" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = dataValue.rootScope
       mut _q_t49 = dataValue.undefined
@@ -426,16 +426,16 @@ def view1 -> ui.Entry
           _q_t50 = _q_t51
         _q_t49 = _q_t50
       _q_t49
-    ui.live "fontScale" fn (s:ui.Scope) -> ui.Value
+    fontScale:
       if dataValue.truthy (dataValue.seq (dataValue.call_method (ui.lookup s "family") "indexOf" [(dataValue.str "Inter")]) (dataValue.num 0.0))
         (dataValue.num 0.962)
       else
         (dataValue.num 1.0)
-    ui.live "body" (fn (s:ui.Scope) -> ui.Value = (dataValue.div (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.mul (dataValue.mul (dataValue.num 13.0) (ui.lookup s "pt")) (ui.lookup s "fontScale")) (dataValue.num 10.0))]) (dataValue.num 10.0)))
-    ui.live "small" (fn (s:ui.Scope) -> ui.Value = (dataValue.div (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.mul (dataValue.mul (dataValue.num 11.0) (ui.lookup s "pt")) (ui.lookup s "fontScale")) (dataValue.num 10.0))]) (dataValue.num 10.0)))
-    ui.live "caption" (fn (s:ui.Scope) -> ui.Value = (dataValue.div (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.mul (dataValue.mul (dataValue.num 10.0) (ui.lookup s "pt")) (ui.lookup s "fontScale")) (dataValue.num 10.0))]) (dataValue.num 10.0)))
-    ui.live "title" (fn (s:ui.Scope) -> ui.Value = (dataValue.div (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.mul (dataValue.mul (dataValue.num 15.0) (ui.lookup s "pt")) (ui.lookup s "fontScale")) (dataValue.num 10.0))]) (dataValue.num 10.0)))
-    ui.live "large" (fn (s:ui.Scope) -> ui.Value = (dataValue.div (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.mul (dataValue.mul (dataValue.num 20.0) (ui.lookup s "pt")) (ui.lookup s "fontScale")) (dataValue.num 10.0))]) (dataValue.num 10.0)))
+    body: (dataValue.div (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.mul (dataValue.mul (dataValue.num 13.0) (ui.lookup s "pt")) (ui.lookup s "fontScale")) (dataValue.num 10.0))]) (dataValue.num 10.0))
+    small: (dataValue.div (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.mul (dataValue.mul (dataValue.num 11.0) (ui.lookup s "pt")) (ui.lookup s "fontScale")) (dataValue.num 10.0))]) (dataValue.num 10.0))
+    caption: (dataValue.div (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.mul (dataValue.mul (dataValue.num 10.0) (ui.lookup s "pt")) (ui.lookup s "fontScale")) (dataValue.num 10.0))]) (dataValue.num 10.0))
+    title: (dataValue.div (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.mul (dataValue.mul (dataValue.num 15.0) (ui.lookup s "pt")) (ui.lookup s "fontScale")) (dataValue.num 10.0))]) (dataValue.num 10.0))
+    large: (dataValue.div (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.mul (dataValue.mul (dataValue.num 20.0) (ui.lookup s "pt")) (ui.lookup s "fontScale")) (dataValue.num 10.0))]) (dataValue.num 10.0))
     ui.bind "mono" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = dataValue.rootScope
       mut _q_t55 = dataValue.undefined
@@ -449,19 +449,19 @@ def view1 -> ui.Entry
           _q_t56 = (dataValue.str "monospace")
         _q_t55 = _q_t56
       _q_t55
-    ui.live "toolbarHeight" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 52.0) (ui.lookup s "pt"))])
-    ui.live "controlHeight" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 28.0) (ui.lookup s "pt"))])
-    ui.live "rowHeight" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 24.0) (ui.lookup s "pt"))])
-    ui.live "sidebarRow" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 26.0) (ui.lookup s "pt"))])
-    ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 6.0) (ui.lookup s "pt"))])
-    ui.live "glassRadius" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 12.0) (ui.lookup s "pt"))])
-    ui.live "windowRadius" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 16.0) (ui.lookup s "pt"))])
-    ui.live "menuRow" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 24.0) (ui.lookup s "pt"))])
-    ui.live "menuPad" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 5.0) (ui.lookup s "pt"))])
-    ui.num "spacing" 8.0
-    ui.num "tooltipDelay" 800.0
-    ui.num "fast" 120.0
-    ui.num "normal" 180.0
+    toolbarHeight: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 52.0) (ui.lookup s "pt"))]
+    controlHeight: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 28.0) (ui.lookup s "pt"))]
+    rowHeight: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 24.0) (ui.lookup s "pt"))]
+    sidebarRow: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 26.0) (ui.lookup s "pt"))]
+    radius: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 6.0) (ui.lookup s "pt"))]
+    glassRadius: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 12.0) (ui.lookup s "pt"))]
+    windowRadius: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 16.0) (ui.lookup s "pt"))]
+    menuRow: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 24.0) (ui.lookup s "pt"))]
+    menuPad: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 5.0) (ui.lookup s "pt"))]
+    spacing: 8.0
+    tooltipDelay: 800.0
+    fast: 120.0
+    normal: 180.0
 
 pub def register -> ()
   ui_items.init

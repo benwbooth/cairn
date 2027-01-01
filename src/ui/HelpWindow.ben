@@ -78,16 +78,16 @@ def view1 -> ui.Entry
     ui.required "index" "int" (dataValue.num 0.0)
     ui.required "modelData" "var" (dataValue.undefined)
     ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "ListView") "view") "width")
+    width: dataValue.get (dataValue.get (ui.lookup s "ListView") "view") "width"
     ui.explicit "height"
-    ui.live "height" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.get (ui.lookup s "Theme") "sidebarRow"), (dataValue.add (dataValue.get (ui.lookup s "tl") "implicitHeight") (dataValue.num 10.0))]))
-    ui.flag "hoverEnabled" true
+    height: (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.get (ui.lookup s "Theme") "sidebarRow"), (dataValue.add (dataValue.get (ui.lookup s "tl") "implicitHeight") (dataValue.num 10.0))])
+    hoverEnabled: true
     ui.reference "background" 1
     ui.reference "contentItem" 2
     ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "hw") "current" (ui.lookup s "index")))
     ui.Widget "Rectangle"
-      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "radius")
-      ui.live "color" fn (s:ui.Scope) -> ui.Value
+      radius: dataValue.get (ui.lookup s "Theme") "radius"
+      color:
         mut _q_t12 = dataValue.undefined
         if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "tb") "index") (dataValue.get (ui.lookup s "hw") "current"))
           _q_t12 = (dataValue.get (ui.lookup s "Theme") "accent")
@@ -101,12 +101,12 @@ def view1 -> ui.Entry
         _q_t12
     ui.Widget "GLabel"
       ui.id "tl"
-      ui.num "leftPadding" 8.0
-      ui.num "rightPadding" 8.0
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "tb") "modelData") "title")
-      ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-      ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideNone")
-      ui.live "color" fn (s:ui.Scope) -> ui.Value
+      leftPadding: 8.0
+      rightPadding: 8.0
+      text: dataValue.get (dataValue.get (ui.lookup s "tb") "modelData") "title"
+      wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
+      elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+      color:
         if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "tb") "index") (dataValue.get (ui.lookup s "hw") "current"))
           (dataValue.get (ui.lookup s "Theme") "accentText")
         else
@@ -119,10 +119,10 @@ def view2 -> ui.Entry
   ui.Widget "Loader"
     ui.required "modelData" "var" (dataValue.undefined)
     ui.property "b" "var" (dataValue.undefined)
-    ui.live "b" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "modelData")
+    b: ui.lookup s "modelData"
     ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "topicCol") "width")
-    ui.live "sourceComponent" fn (s:ui.Scope) -> ui.Value
+    width: dataValue.get (ui.lookup s "topicCol") "width"
+    sourceComponent:
       mut _q_t15 = dataValue.undefined
       if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "modelData") "kind") (dataValue.str "list"))
         _q_t15 = (ui.lookup s "listC")
@@ -142,20 +142,20 @@ def view3 -> ui.Entry
   ui.Widget "Rectangle"
     ui.required "modelData" "string" (dataValue.str "")
     ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Math") "max" [(ui.lookup s "height"), (dataValue.add (dataValue.get (ui.lookup s "kl") "implicitWidth") (dataValue.num 12.0))])
+    width: dataValue.call_method (ui.lookup s "Math") "max" [(ui.lookup s "height"), (dataValue.add (dataValue.get (ui.lookup s "kl") "implicitWidth") (dataValue.num 12.0))]
     ui.explicit "height"
-    ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 20.0) (dataValue.get (ui.lookup s "Theme") "pt"))])
-    ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 5.0) (dataValue.get (ui.lookup s "Theme") "pt"))])
-    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "field")
+    height: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 20.0) (dataValue.get (ui.lookup s "Theme") "pt"))]
+    radius: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 5.0) (dataValue.get (ui.lookup s "Theme") "pt"))]
+    color: dataValue.get (ui.lookup s "Theme") "field"
     ui.value "width" (dataValue.num 1.0) "border"
-    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "separator") "border"
-    ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
+    border.color: dataValue.get (ui.lookup s "Theme") "separator"
+    anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
     ui.Widget "GLabel"
       ui.id "kl"
-      ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "modelData")
-      ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
-      ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "Medium") "font"
+      anchors.centerIn: ui.lookup s "parent"
+      text: dataValue.get (ui.lookup s "parent") "modelData"
+      font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+      font.weight: dataValue.get (ui.lookup s "Font") "Medium"
 
 pub def buildRow_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view4
@@ -164,15 +164,15 @@ def view4 -> ui.Entry
   ui.Widget "Row"
     ui.required "index" "int" (dataValue.num 0.0)
     ui.required "modelData" "string" (dataValue.str "")
-    ui.num "spacing" 6.0
+    spacing: 6.0
     ui.Widget "GLabel"
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (ui.lookup s "index") (dataValue.num 0.0))
-      ui.text "text" "or"
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgTertiary")
-      ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
-      ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
+      visible: dataValue.gt (ui.lookup s "index") (dataValue.num 0.0)
+      text: "or"
+      color: dataValue.get (ui.lookup s "Theme") "fgTertiary"
+      font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+      anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
     ui.Widget "Repeater"
-      ui.live "model" fn (s:ui.Scope) -> ui.Value
+      model:
         if dataValue.truthy (dataValue.seq (ui.lookup s "modelData") (dataValue.str "+"))
           (dataValue.arr [(dataValue.str "+")])
         else
@@ -188,39 +188,39 @@ def view5 -> ui.Entry
     ui.required "index" "int" (dataValue.num 0.0)
     ui.required "modelData" "var" (dataValue.undefined)
     ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "rows") "width")
+    width: dataValue.get (ui.lookup s "rows") "width"
     ui.explicit "height"
-    ui.live "height" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 34.0) (dataValue.get (ui.lookup s "Theme") "pt"))]), (dataValue.add (dataValue.get (ui.lookup s "act") "implicitHeight") (dataValue.num 12.0))]))
+    height: (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 34.0) (dataValue.get (ui.lookup s "Theme") "pt"))]), (dataValue.add (dataValue.get (ui.lookup s "act") "implicitHeight") (dataValue.num 12.0))])
     ui.Widget "Rectangle"
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (dataValue.get (ui.lookup s "kr") "index") (dataValue.num 0.0))
-      ui.num "x" 12.0
+      visible: dataValue.gt (dataValue.get (ui.lookup s "kr") "index") (dataValue.num 0.0)
+      x: 12.0
       ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 24.0))
+      width: dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 24.0)
       ui.explicit "height"
-      ui.num "height" 1.0
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "separator")
+      height: 1.0
+      color: dataValue.get (ui.lookup s "Theme") "separator"
     ui.Widget "GLabel"
       ui.id "act"
-      ui.num "x" 14.0
+      x: 14.0
       ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.get (ui.lookup s "caps") "width")) (dataValue.num 40.0))
-      ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "kr") "modelData") "action")
-      ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-      ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideNone")
+      width: dataValue.sub (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.get (ui.lookup s "caps") "width")) (dataValue.num 40.0)
+      anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
+      text: dataValue.get (dataValue.get (ui.lookup s "kr") "modelData") "action"
+      wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
+      elide: dataValue.get (ui.lookup s "Text") "ElideNone"
     ui.Widget "Row"
       ui.id "caps"
-      ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
+      anchors.right: dataValue.get (ui.lookup s "parent") "right"
       ui.value "rightMargin" (dataValue.num 14.0) "anchors"
-      ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-      ui.num "spacing" 6.0
+      anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
+      spacing: 6.0
       ui.Widget "GLabel"
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "kr") "modelData") "keys") "length") (dataValue.num 0.0))
-        ui.text "text" "No shortcut"
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgTertiary")
-        ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
+        visible: dataValue.seq (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "kr") "modelData") "keys") "length") (dataValue.num 0.0)
+        text: "No shortcut"
+        color: dataValue.get (ui.lookup s "Theme") "fgTertiary"
+        font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
       ui.Widget "Repeater"
-        ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "kr") "modelData") "keys")
+        model: dataValue.get (dataValue.get (ui.lookup s "kr") "modelData") "keys"
         ui.delegate "delegate" "Row" buildRow_delegate
 
 pub def buildColumn_delegate buildRequest:ui_core.BuildReq -> i64
@@ -232,27 +232,27 @@ def view6 -> ui.Entry
     ui.required "modelData" "var" (dataValue.undefined)
     ui.factoryId "kr" "Item" buildItem_delegate
     ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "keyCol") "width")
-    ui.num "spacing" 4.0
+    width: dataValue.get (ui.lookup s "keyCol") "width"
+    spacing: 4.0
     ui.Widget "GLabel"
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = (dataValue.add (dataValue.call_method (dataValue.call_method (dataValue.get (dataValue.get (ui.lookup s "grp") "modelData") "group") "charAt" [(dataValue.num 0.0)]) "toUpperCase" []) (dataValue.call_method (dataValue.get (dataValue.get (ui.lookup s "grp") "modelData") "group") "slice" [(dataValue.num 1.0)])))
-      ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
-      ui.num "leftPadding" 10.0
-      ui.num "bottomPadding" 2.0
+      text: (dataValue.add (dataValue.call_method (dataValue.call_method (dataValue.get (dataValue.get (ui.lookup s "grp") "modelData") "group") "charAt" [(dataValue.num 0.0)]) "toUpperCase" []) (dataValue.call_method (dataValue.get (dataValue.get (ui.lookup s "grp") "modelData") "group") "slice" [(dataValue.num 1.0)]))
+      font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
+      color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
+      leftPadding: 10.0
+      bottomPadding: 2.0
     ui.Widget "Rectangle"
       ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
+      width: dataValue.get (ui.lookup s "parent") "width"
       ui.explicit "height"
-      ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "rows") "implicitHeight")
-      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "glassRadius")
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "rowAlt")
+      height: dataValue.get (ui.lookup s "rows") "implicitHeight"
+      radius: dataValue.get (ui.lookup s "Theme") "glassRadius"
+      color: dataValue.get (ui.lookup s "Theme") "rowAlt"
       ui.Widget "Column"
         ui.id "rows"
         ui.explicit "width"
-        ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
+        width: dataValue.get (ui.lookup s "parent") "width"
         ui.Widget "Repeater"
-          ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "grp") "modelData") "rows")
+          model: dataValue.get (dataValue.get (ui.lookup s "grp") "modelData") "rows"
           ui.delegate "delegate" "Item" buildItem_delegate
 
 pub def buildparaC_paraC buildRequest:ui_core.BuildReq -> i64
@@ -260,10 +260,10 @@ pub def buildparaC_paraC buildRequest:ui_core.BuildReq -> i64
 
 def view7 -> ui.Entry
   ui.Widget "GLabel"
-    ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "parent") "b") "text")
-    ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-    ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideNone")
-    ui.num "lineHeight" 1.12
+    text: dataValue.get (dataValue.get (ui.lookup s "parent") "b") "text"
+    wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
+    elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+    lineHeight: 1.12
 
 pub def GLabel_font_features context:i64 scopeObject:i64 -> dataValue.Value
   locals = dataValue.rootScope
@@ -279,27 +279,27 @@ def view8 -> ui.Entry
     ui.id "li"
     ui.required "modelData" "var" (dataValue.undefined)
     ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
+    width: dataValue.get (ui.lookup s "parent") "width"
     ui.explicit "height"
-    ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "lt") "implicitHeight")
+    height: dataValue.get (ui.lookup s "lt") "implicitHeight"
     ui.Widget "GLabel"
       ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 22.0) (dataValue.get (ui.lookup s "Theme") "pt"))])
-      ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignRight")
-      ui.live "verticalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignTop")
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "li") "modelData") "mark")
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
+      width: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 22.0) (dataValue.get (ui.lookup s "Theme") "pt"))]
+      horizontalAlignment: dataValue.get (ui.lookup s "Text") "AlignRight"
+      verticalAlignment: dataValue.get (ui.lookup s "Text") "AlignTop"
+      text: dataValue.get (dataValue.get (ui.lookup s "li") "modelData") "mark"
+      color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
       ui.bind "features" GLabel_font_features "font"
     ui.Widget "GLabel"
       ui.id "lt"
-      ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 30.0) (dataValue.get (ui.lookup s "Theme") "pt"))])
+      x: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 30.0) (dataValue.get (ui.lookup s "Theme") "pt"))]
       ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (ui.lookup s "x"))
-      ui.live "verticalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignTop")
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "li") "modelData") "text")
-      ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-      ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideNone")
-      ui.num "lineHeight" 1.12
+      width: dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (ui.lookup s "x")
+      verticalAlignment: dataValue.get (ui.lookup s "Text") "AlignTop"
+      text: dataValue.get (dataValue.get (ui.lookup s "li") "modelData") "text"
+      wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
+      elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+      lineHeight: 1.12
 
 pub def buildlistC_listC buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view9
@@ -308,10 +308,10 @@ def view9 -> ui.Entry
   ui.Widget "Column"
     ui.readonly "b" "var" (dataValue.undefined)
     ui.factoryId "li" "Item" buildItem_delegate2
-    ui.live "b" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "b")
-    ui.num "spacing" 7.0
+    b: dataValue.get (ui.lookup s "parent") "b"
+    spacing: 7.0
     ui.Widget "Repeater"
-      ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "parent") "b") "items")
+      model: dataValue.get (dataValue.get (ui.lookup s "parent") "b") "items"
       ui.delegate "delegate" "Item" buildItem_delegate2
 
 pub def GLabel_font_family context:i64 scopeObject:i64 -> dataValue.Value
@@ -335,23 +335,23 @@ def view10 -> ui.Entry
   ui.Widget "GLabel"
     ui.required "index" "int" (dataValue.num 0.0)
     ui.readonly "r" "var" (dataValue.undefined)
-    ui.live "r" (fn (s:ui.Scope) -> ui.Value = (dataValue.get_idx (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "grid") "parent") "b") "rows") (dataValue.call_method (ui.lookup s "Math") "floor" [(dataValue.div (ui.lookup s "index") (dataValue.num 2.0))])))
-    ui.live "text" fn (s:ui.Scope) -> ui.Value
+    r: (dataValue.get_idx (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "grid") "parent") "b") "rows") (dataValue.call_method (ui.lookup s "Math") "floor" [(dataValue.div (ui.lookup s "index") (dataValue.num 2.0))]))
+    text:
       if dataValue.truthy (dataValue.seq (dataValue.mod (ui.lookup s "index") (dataValue.num 2.0)) (dataValue.num 0.0))
         (dataValue.get (ui.lookup s "r") "cmd")
       else
         (dataValue.get (ui.lookup s "r") "desc")
     ui.bind "family" GLabel_font_family "font"
     ui.bind "pixelSize" GLabel_font_pixelSize "font"
-    ui.live "color" fn (s:ui.Scope) -> ui.Value
+    color:
       if dataValue.truthy (dataValue.seq (dataValue.mod (ui.lookup s "index") (dataValue.num 2.0)) (dataValue.num 0.0))
         (dataValue.get (ui.lookup s "Theme") "fg")
       else
         (dataValue.get (ui.lookup s "Theme") "fgSecondary")
     ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 1.0), (ui.lookup s "implicitWidth")])
+    width: dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 1.0), (ui.lookup s "implicitWidth")]
     ui.explicit "height"
-    ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 18.0) (dataValue.get (ui.lookup s "Theme") "pt"))])
+    height: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 18.0) (dataValue.get (ui.lookup s "Theme") "pt"))]
 
 pub def buildcodeC_codeC buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view11
@@ -359,20 +359,20 @@ pub def buildcodeC_codeC buildRequest:ui_core.BuildReq -> i64
 def view11 -> ui.Entry
   ui.Widget "Rectangle"
     ui.readonly "b" "var" (dataValue.undefined)
-    ui.live "b" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "b")
+    b: dataValue.get (ui.lookup s "parent") "b"
     ui.explicit "height"
-    ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.add (dataValue.get (ui.lookup s "grid") "implicitHeight") (dataValue.num 20.0))
-    ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.add (dataValue.get (ui.lookup s "Theme") "radius") (dataValue.num 2.0))
-    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "field")
+    height: dataValue.add (dataValue.get (ui.lookup s "grid") "implicitHeight") (dataValue.num 20.0)
+    radius: dataValue.add (dataValue.get (ui.lookup s "Theme") "radius") (dataValue.num 2.0)
+    color: dataValue.get (ui.lookup s "Theme") "field"
     ui.Widget "Grid"
       ui.id "grid"
-      ui.num "x" 14.0
-      ui.num "y" 10.0
-      ui.num "columns" 2.0
-      ui.num "columnSpacing" 22.0
-      ui.num "rowSpacing" 5.0
+      x: 14.0
+      y: 10.0
+      columns: 2.0
+      columnSpacing: 22.0
+      rowSpacing: 5.0
       ui.Widget "Repeater"
-        ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "grid") "parent") "b") "rows") "length") (dataValue.num 2.0))
+        model: dataValue.mul (dataValue.get (dataValue.get (dataValue.get (dataValue.get (ui.lookup s "grid") "parent") "b") "rows") "length") (dataValue.num 2.0)
         ui.delegate "delegate" "GLabel" buildGLabel_delegate
 
 pub def build_HelpWindow buildRequest:ui_core.BuildReq -> i64
@@ -403,9 +403,9 @@ def view12 -> ui.Entry
     ui.factoryId "paraC" "paraC" buildparaC_paraC
     ui.factoryId "listC" "listC" buildlistC_listC
     ui.factoryId "codeC" "codeC" buildcodeC_codeC
-    ui.num "page" 0.0
-    ui.num "current" 0.0
-    ui.live "q" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (dataValue.call_method (dataValue.get (ui.lookup s "search") "text") "trim" []) "toLowerCase" [])
+    page: 0.0
+    current: 0.0
+    q: dataValue.call_method (dataValue.call_method (dataValue.get (ui.lookup s "search") "text") "trim" []) "toLowerCase" []
     ui.bind "topics" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = dataValue.rootScope
       buildTopic = fn (inputs2:dataValue.Call) -> dataValue.Value
@@ -428,7 +428,7 @@ def view12 -> ui.Entry
         else
           (dataValue.ge (dataValue.call_method (dataValue.call_method (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.get (dataValue.lookup context scopeObject callbackScope3 "s") "action") (dataValue.str " ")) (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject callbackScope3 "s") "keys") "join" [(dataValue.str " ")])) (dataValue.str " ")) (dataValue.get (dataValue.lookup context scopeObject callbackScope3 "s") "group")) "toLowerCase" []) "indexOf" [(dataValue.lookup context scopeObject callbackScope3 "q")]) (dataValue.num 0.0))
       (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "Help") "shortcuts") "filter" [(dataValue.fun "" buildKey)])
-    ui.live "keyGroups" fn (s:ui.Scope) -> ui.Value
+    keyGroups:
       context = s.ctx
       scopeObject = s.item
       locals = dataValue.childScope dataValue.rootScope
@@ -446,14 +446,14 @@ def view12 -> ui.Entry
         _ = (dataValue.call_method (dataValue.get (dataValue.get_idx (dataValue.lookup s.ctx s.item locals "out") (dataValue.sub (dataValue.get (dataValue.lookup s.ctx s.item locals "out") "length") (dataValue.num 1.0))) "rows") "push" [(dataValue.lookup s.ctx s.item locals "s")])
       return (dataValue.lookup s.ctx s.item locals "out")
       dataValue.undefined
-    ui.live "topic" fn (s:ui.Scope) -> ui.Value
+    topic:
       if dataValue.truthy (dataValue.get (ui.lookup s "topics") "length")
         (dataValue.get_idx (ui.lookup s "topics") (dataValue.call_method (ui.lookup s "Math") "min" [(ui.lookup s "current"), (dataValue.sub (dataValue.get (ui.lookup s "topics") "length") (dataValue.num 1.0))]))
       else
         dataValue.nullValue
-    ui.text "title" "Cairn Help"
+    title: "Cairn Help"
     ui.explicit "width"
-    ui.live "width" fn (s:ui.Scope) -> ui.Value
+    width:
       mut _q_t29 = dataValue.undefined
       if dataValue.truthy (ui.lookup s "parent")
         _q_t29 = (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 40.0))
@@ -466,18 +466,18 @@ def view12 -> ui.Entry
       _ = (dataValue.assign context scopeObject locals "current" (dataValue.num 0.0))
       dataValue.undefined
     ui.Widget "PushButton"
-      ui.flag "primary" true
-      ui.text "text" "Done"
+      primary: true
+      text: "Done"
       ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "hw") "close" []))
     ui.Widget "Item"
       ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
+      width: dataValue.get (ui.lookup s "parent") "width"
       ui.explicit "height"
-      ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 30.0) (dataValue.get (ui.lookup s "Theme") "pt"))])
+      height: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 30.0) (dataValue.get (ui.lookup s "Theme") "pt"))]
       ui.Widget "Segmented"
         ui.id "seg"
-        ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-        ui.live "model" fn (s:ui.Scope) -> ui.Value
+        anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
+        model:
           _q_t30 = dataValue.new_obj
           dataValue.obj_put _q_t30 "text" (dataValue.str "Help")
           dataValue.obj_put _q_t30 "tip" (dataValue.str "How Cairn backs up with restic, rclone, and systemd timers")
@@ -485,25 +485,25 @@ def view12 -> ui.Entry
           dataValue.obj_put _q_t31 "text" (dataValue.str "Keyboard Shortcuts")
           dataValue.obj_put _q_t31 "tip" (dataValue.str "Every shortcut")
           (dataValue.arr [(dataValue.object _q_t30), (dataValue.object _q_t31)])
-        ui.live "current" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "hw") "page")
+        current: dataValue.get (ui.lookup s "hw") "page"
         ui.on "picked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
           locals = dataValue.rootScope
           dataValue.obj_put locals "i" (dataValue.arg arguments 0)
           (dataValue.set (dataValue.lookup context scopeObject locals "hw") "page" (dataValue.lookup context scopeObject locals "i"))
       ui.Widget "GField"
         ui.id "search"
-        ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "seg") "right") "anchors"
+        anchors.left: dataValue.get (ui.lookup s "seg") "right"
         ui.value "leftMargin" (dataValue.num 10.0) "anchors"
-        ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-        ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-        ui.text "iconName" "edit-find|system-search"
-        ui.live "placeholderText" fn (s:ui.Scope) -> ui.Value
+        anchors.right: dataValue.get (ui.lookup s "parent") "right"
+        anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
+        iconName: "edit-find|system-search"
+        placeholderText:
           if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "hw") "page") (dataValue.num 0.0))
             (dataValue.str "Search help")
           else
             (dataValue.str "Search shortcuts")
-        ui.flag "clearable" true
-        ui.text "tip" "Find help topics and shortcuts"
+        clearable: true
+        tip: "Find help topics and shortcuts"
         ui.Attached "Keys"
           ui.on "downPressed" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
             locals = dataValue.rootScope
@@ -519,9 +519,9 @@ def view12 -> ui.Entry
     ui.Widget "Item"
       ui.id "pages"
       ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
+      width: dataValue.get (ui.lookup s "parent") "width"
       ui.explicit "height"
-      ui.live "height" fn (s:ui.Scope) -> ui.Value
+      height:
         mut _q_t35 = dataValue.undefined
         if dataValue.truthy (dataValue.get (ui.lookup s "hw") "parent")
           _q_t35 = (dataValue.get (dataValue.get (ui.lookup s "hw") "parent") "height")
@@ -529,59 +529,59 @@ def view12 -> ui.Entry
           _q_t35 = (dataValue.num 700.0)
         (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 300.0) (dataValue.get (ui.lookup s "Theme") "pt"))]), (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 520.0) (dataValue.get (ui.lookup s "Theme") "pt"))]), (dataValue.sub _q_t35 (dataValue.num 200.0))])])
       ui.Widget "Item"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (dataValue.get (ui.lookup s "hw") "page") (dataValue.num 0.0))
+        anchors.fill: ui.lookup s "parent"
+        visible: dataValue.seq (dataValue.get (ui.lookup s "hw") "page") (dataValue.num 0.0)
         ui.Widget "Rectangle"
           ui.id "listPane"
           ui.explicit "width"
-          ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 210.0) (dataValue.get (ui.lookup s "Theme") "pt"))])
+          width: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 210.0) (dataValue.get (ui.lookup s "Theme") "pt"))]
           ui.explicit "height"
-          ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "height")
-          ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "glassRadius")
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "rowAlt")
+          height: dataValue.get (ui.lookup s "parent") "height"
+          radius: dataValue.get (ui.lookup s "Theme") "glassRadius"
+          color: dataValue.get (ui.lookup s "Theme") "rowAlt"
           ui.Widget "ListView"
             ui.id "topicList"
-            ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+            anchors.fill: ui.lookup s "parent"
             ui.value "margins" (dataValue.num 6.0) "anchors"
-            ui.flag "clip" true
-            ui.num "spacing" 1.0
-            ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "hw") "topics")
-            ui.live "currentIndex" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "hw") "current")
+            clip: true
+            spacing: 1.0
+            model: dataValue.get (ui.lookup s "hw") "topics"
+            currentIndex: dataValue.get (ui.lookup s "hw") "current"
             ui.Attached "ScrollBar"
               ui.reference "vertical" 9
             ui.delegate "delegate" "AbstractButton" buildAbstractButton_delegate
             ui.leaf "GScrollBar"
             ui.Widget "KineticWheel"
-              ui.live "flickable" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "topicList")
-              ui.num "notch" 120.0
+              flickable: ui.lookup s "topicList"
+              notch: 120.0
           ui.Widget "GLabel"
-            ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+            anchors.centerIn: ui.lookup s "parent"
             ui.explicit "width"
-            ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 24.0))
-            ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "hw") "topics") "length") (dataValue.num 0.0))
-            ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
-            ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-            ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideNone")
-            ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.add (dataValue.add (dataValue.str "Nothing matches “") (dataValue.get (ui.lookup s "search") "text")) (dataValue.str "”."))
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
+            width: dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 24.0)
+            visible: dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "hw") "topics") "length") (dataValue.num 0.0)
+            horizontalAlignment: dataValue.get (ui.lookup s "Text") "AlignHCenter"
+            wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
+            elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+            text: dataValue.add (dataValue.add (dataValue.str "Nothing matches “") (dataValue.get (ui.lookup s "search") "text")) (dataValue.str "”.")
+            color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
         ui.Widget "Flickable"
           ui.id "topicView"
-          ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "listPane") "right") "anchors"
+          anchors.left: dataValue.get (ui.lookup s "listPane") "right"
           ui.value "leftMargin" (dataValue.num 22.0) "anchors"
-          ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
+          anchors.right: dataValue.get (ui.lookup s "parent") "right"
           ui.explicit "height"
-          ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "height")
-          ui.flag "clip" true
-          ui.live "contentHeight" (fn (s:ui.Scope) -> ui.Value = dataValue.add (dataValue.get (ui.lookup s "topicCol") "implicitHeight") (dataValue.num 8.0))
-          ui.live "boundsBehavior" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Flickable") "StopAtBounds")
+          height: dataValue.get (ui.lookup s "parent") "height"
+          clip: true
+          contentHeight: dataValue.add (dataValue.get (ui.lookup s "topicCol") "implicitHeight") (dataValue.num 8.0)
+          boundsBehavior: dataValue.get (ui.lookup s "Flickable") "StopAtBounds"
           ui.Attached "ScrollBar"
             ui.reference "vertical" 13
           ui.leaf "GScrollBar"
           ui.Widget "KineticWheel"
-            ui.live "flickable" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "topicView")
-            ui.num "notch" 120.0
+            flickable: ui.lookup s "topicView"
+            notch: 120.0
           ui.Widget "Connections"
-            ui.live "target" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "hw")
+            target: ui.lookup s "hw"
             ui.connection "topicChanged" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
               locals = dataValue.rootScope
               _ = (dataValue.set (dataValue.lookup context scopeObject locals "topicView") "contentY" (dataValue.num 0.0))
@@ -589,23 +589,23 @@ def view12 -> ui.Entry
           ui.Widget "Column"
             ui.id "topicCol"
             ui.explicit "width"
-            ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.get (ui.lookup s "topicView") "width") (dataValue.num 14.0))
-            ui.num "spacing" 12.0
+            width: dataValue.sub (dataValue.get (ui.lookup s "topicView") "width") (dataValue.num 14.0)
+            spacing: 12.0
             ui.Widget "GLabel"
               ui.explicit "width"
-              ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
-              ui.live "text" fn (s:ui.Scope) -> ui.Value
+              width: dataValue.get (ui.lookup s "parent") "width"
+              text:
                 if dataValue.truthy (dataValue.get (ui.lookup s "hw") "topic")
                   (dataValue.get (dataValue.get (ui.lookup s "hw") "topic") "title")
                 else
                   (dataValue.str "")
-              ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "large") "font"
-              ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "Bold") "font"
-              ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-              ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideNone")
-              ui.num "bottomPadding" 2.0
+              font.pixelSize: dataValue.get (ui.lookup s "Theme") "large"
+              font.weight: dataValue.get (ui.lookup s "Font") "Bold"
+              wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
+              elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+              bottomPadding: 2.0
             ui.Widget "Repeater"
-              ui.live "model" fn (s:ui.Scope) -> ui.Value
+              model:
                 if dataValue.truthy (dataValue.get (ui.lookup s "hw") "topic")
                   (dataValue.call_method (ui.lookup s "hw") "blocks" [(dataValue.get (dataValue.get (ui.lookup s "hw") "topic") "body")])
                 else
@@ -613,30 +613,30 @@ def view12 -> ui.Entry
               ui.delegate "delegate" "Loader" buildLoader_delegate
       ui.Widget "Flickable"
         ui.id "keyView"
-        ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (dataValue.get (ui.lookup s "hw") "page") (dataValue.num 1.0))
-        ui.flag "clip" true
-        ui.live "contentHeight" (fn (s:ui.Scope) -> ui.Value = dataValue.add (dataValue.get (ui.lookup s "keyCol") "implicitHeight") (dataValue.num 8.0))
-        ui.live "boundsBehavior" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Flickable") "StopAtBounds")
+        anchors.fill: ui.lookup s "parent"
+        visible: dataValue.seq (dataValue.get (ui.lookup s "hw") "page") (dataValue.num 1.0)
+        clip: true
+        contentHeight: dataValue.add (dataValue.get (ui.lookup s "keyCol") "implicitHeight") (dataValue.num 8.0)
+        boundsBehavior: dataValue.get (ui.lookup s "Flickable") "StopAtBounds"
         ui.Attached "ScrollBar"
           ui.reference "vertical" 20
         ui.leaf "GScrollBar"
         ui.Widget "KineticWheel"
-          ui.live "flickable" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "keyView")
-          ui.num "notch" 120.0
+          flickable: ui.lookup s "keyView"
+          notch: 120.0
         ui.Widget "Column"
           ui.id "keyCol"
           ui.explicit "width"
-          ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.get (ui.lookup s "keyView") "width") (dataValue.num 14.0))
-          ui.num "spacing" 18.0
+          width: dataValue.sub (dataValue.get (ui.lookup s "keyView") "width") (dataValue.num 14.0)
+          spacing: 18.0
           ui.Widget "Repeater"
-            ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "hw") "keyGroups")
+            model: dataValue.get (ui.lookup s "hw") "keyGroups"
             ui.delegate "delegate" "Column" buildColumn_delegate
         ui.Widget "GLabel"
-          ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-          ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "hw") "keys") "length") (dataValue.num 0.0))
-          ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.add (dataValue.add (dataValue.str "Nothing matches “") (dataValue.get (ui.lookup s "search") "text")) (dataValue.str "”."))
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
+          anchors.centerIn: ui.lookup s "parent"
+          visible: dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "hw") "keys") "length") (dataValue.num 0.0)
+          text: dataValue.add (dataValue.add (dataValue.str "Nothing matches “") (dataValue.get (ui.lookup s "search") "text")) (dataValue.str "”.")
+          color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
 
 pub def register -> ()
   ui_items.init

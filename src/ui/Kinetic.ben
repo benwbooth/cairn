@@ -360,22 +360,22 @@ def view1 -> ui.Entry
     ui.method "start" start
     ui.method "curve" curve
     ui.method "advance" advance
-    ui.flag "horizontal" false
-    ui.num "notch" 60.0
-    ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "Theme") "reduceMotion") (dataValue.bool true))
-    ui.num "velocity" 0.0
-    ui.num "maximumVelocity" 7000.0
-    ui.num "deceleration" 2400.0
-    ui.flag "wheelAnimating" false
-    ui.num "wheelTarget" 0.0
-    ui.num "wheelStart" 0.0
-    ui.num "wheelStartVelocity" 0.0
-    ui.num "wheelElapsed" 0.0
-    ui.num "wheelDuration" 0.18
-    ui.num "lastPixelTime" 0.0
-    ui.num "pixelVelocity" 0.0
-    ui.flag "touchpadStream" false
-    ui.live "debugLeft" fn (s:ui.Scope) -> ui.Value
+    horizontal: false
+    notch: 60.0
+    enabled: dataValue.sne (dataValue.get (ui.lookup s "Theme") "reduceMotion") (dataValue.bool true)
+    velocity: 0.0
+    maximumVelocity: 7000.0
+    deceleration: 2400.0
+    wheelAnimating: false
+    wheelTarget: 0.0
+    wheelStart: 0.0
+    wheelStartVelocity: 0.0
+    wheelElapsed: 0.0
+    wheelDuration: 0.18
+    lastPixelTime: 0.0
+    pixelVelocity: 0.0
+    touchpadStream: false
+    debugLeft:
       if dataValue.truthy (dataValue.get (ui.lookup s "Theme") "wheelDebug")
         (dataValue.num 40.0)
       else
@@ -383,7 +383,7 @@ def view1 -> ui.Entry
     ui.reference "release" 1
     ui.reference "anim" 2
     ui.Widget "Timer"
-      ui.num "interval" 45.0
+      interval: 45.0
       ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "k") "finishPixels" []))
     ui.Widget "FrameAnimation"
       ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "k") "advance" [(ui.lookup s "frameTime")]))

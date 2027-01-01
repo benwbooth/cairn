@@ -19,17 +19,17 @@ def view1 -> ui.Entry
   ui.Widget "MacMenuItem"
     ui.id "row"
     ui.required "modelData" "var" (dataValue.undefined)
-    ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "text")
+    text: dataValue.get (ui.lookup s "modelData") "text"
     ui.bind "name" row_icon_name "icon"
     ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "gm") "triggered" [(dataValue.get (ui.lookup s "modelData") "id")]))
     ui.Widget "GTip"
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
+      visible:
         value = (dataValue.get (ui.lookup s "row") "hovered")
         if dataValue.truthy value
           (dataValue.lnot (dataValue.lnot (dataValue.get (dataValue.get (ui.lookup s "row") "modelData") "tip")))
         else
           value
-      ui.live "text" fn (s:ui.Scope) -> ui.Value
+      text:
         value = (dataValue.get (dataValue.get (ui.lookup s "row") "modelData") "tip")
         if dataValue.truthy value
           value
@@ -56,13 +56,13 @@ def view2 -> ui.Entry
       _ = _q_t0
       dataValue.undefined
     ui.factoryId "row" "MacMenuItem" buildMacMenuItem_delegate
-    ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
-    ui.flag "alignRight" true
-    ui.live "dark" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "dark")
-    ui.live "accent" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "accent")
-    ui.live "parent" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "anchorItem")
-    ui.live "closePolicy" (fn (s:ui.Scope) -> ui.Value = dataValue.bor (dataValue.get (ui.lookup s "Popup") "CloseOnEscape") (dataValue.get (ui.lookup s "Popup") "CloseOnPressOutsideParent"))
-    ui.live "x" fn (s:ui.Scope) -> ui.Value
+    model: dataValue.arr []
+    alignRight: true
+    dark: dataValue.get (ui.lookup s "Theme") "dark"
+    accent: dataValue.get (ui.lookup s "Theme") "accent"
+    parent: ui.lookup s "anchorItem"
+    closePolicy: dataValue.bor (dataValue.get (ui.lookup s "Popup") "CloseOnEscape") (dataValue.get (ui.lookup s "Popup") "CloseOnPressOutsideParent")
+    x:
       mut _q_t4 = (ui.lookup s "alignRight")
       if dataValue.truthy _q_t4
         _q_t4 = (ui.lookup s "anchorItem")
@@ -70,13 +70,13 @@ def view2 -> ui.Entry
         (dataValue.sub (dataValue.get (ui.lookup s "anchorItem") "width") (ui.lookup s "width"))
       else
         (dataValue.num 0.0)
-    ui.live "y" fn (s:ui.Scope) -> ui.Value
+    y:
       if dataValue.truthy (ui.lookup s "anchorItem")
         (dataValue.add (dataValue.get (ui.lookup s "anchorItem") "height") (dataValue.num 4.0))
       else
         (dataValue.num 0.0)
     ui.Widget "Instantiator"
-      ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "gm") "model")
+      model: dataValue.get (ui.lookup s "gm") "model"
       ui.delegate "delegate" "MacMenuItem" buildMacMenuItem_delegate
       ui.on "objectAdded" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
         locals = dataValue.rootScope

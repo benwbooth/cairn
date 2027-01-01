@@ -62,11 +62,11 @@ def view1 -> ui.Entry
     ui.property "hooked" "var" (dataValue.undefined)
     ui.method "call" call
     ui.method "reply" reply
-    ui.num "seq" 0.0
-    ui.live "waiting" fn (s:ui.Scope) -> ui.Value
+    seq: 0.0
+    waiting:
       _q_t5 = dataValue.new_obj
       (dataValue.object _q_t5)
-    ui.live "hooked" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
+    hooked: dataValue.arr []
 
 pub def register -> ()
   ui_items.init

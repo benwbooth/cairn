@@ -39,7 +39,7 @@ def view1 -> ui.Entry
       dataValue.undefined
     ui.alias "menuDark" "winMenu" "dark"
     ui.alias "menuAccent" "winMenu" "accent"
-    ui.live "maximized" fn (s:ui.Scope) -> ui.Value
+    maximized:
       value = (ui.lookup s "window")
       if dataValue.truthy value
         (dataValue.seq (dataValue.get (ui.lookup s "window") "visibility") (dataValue.get (ui.lookup s "Window") "Maximized"))
@@ -47,14 +47,14 @@ def view1 -> ui.Entry
         value
     ui.Widget "DragHandler"
       ui.value "target" (dataValue.nullValue)
-      ui.live "acceptedButtons" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "LeftButton")
-      ui.live "grabPermissions" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "PointerHandler") "CanTakeOverFromAnything")
+      acceptedButtons: dataValue.get (ui.lookup s "Qt") "LeftButton"
+      grabPermissions: dataValue.get (ui.lookup s "PointerHandler") "CanTakeOverFromAnything"
       ui.on "activeChanged" DragHandler_activeChanged
     ui.Widget "TapHandler"
-      ui.live "acceptedButtons" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "LeftButton")
+      acceptedButtons: dataValue.get (ui.lookup s "Qt") "LeftButton"
       ui.action "doubleTapped" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "ta") "toggleMaximized" []))
     ui.Widget "TapHandler"
-      ui.live "acceptedButtons" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "RightButton")
+      acceptedButtons: dataValue.get (ui.lookup s "Qt") "RightButton"
       ui.on "tapped" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
         locals = dataValue.rootScope
         dataValue.obj_put locals "point" (dataValue.arg arguments 0)
@@ -81,8 +81,8 @@ def view1 -> ui.Entry
           locals = dataValue.rootScope
           (dataValue.invoke context scopeObject locals "qsTr" [(dataValue.str "Keep Above Others")])
         ui.value "name" (dataValue.str "window-keep-above") "icon"
-        ui.flag "checkable" true
-        ui.live "checked" fn (s:ui.Scope) -> ui.Value
+        checkable: true
+        checked:
           value = (dataValue.get (ui.lookup s "ta") "window")
           if dataValue.truthy value
             (dataValue.sne (dataValue.band (dataValue.get (dataValue.get (ui.lookup s "ta") "window") "flags") (dataValue.get (ui.lookup s "Qt") "WindowStaysOnTopHint")) (dataValue.num 0.0))

@@ -20,9 +20,9 @@ pub def buildMacMenuIcon_sourceComponent buildRequest:ui_core.BuildReq -> i64
 def view1 -> ui.Entry
   ui.Widget "MacMenuIcon"
     ui.id "rowIcon"
-    ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.div (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (ui.lookup s "width")) (dataValue.num 2.0)) (dataValue.num 2.0))
-    ui.live "y" (fn (s:ui.Scope) -> ui.Value = dataValue.div (dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (ui.lookup s "height")) (dataValue.num 2.0))
-    ui.live "name" fn (s:ui.Scope) -> ui.Value
+    x: dataValue.sub (dataValue.div (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (ui.lookup s "width")) (dataValue.num 2.0)) (dataValue.num 2.0)
+    y: dataValue.div (dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (ui.lookup s "height")) (dataValue.num 2.0)
+    name:
       mut _q_t1 = (dataValue.get (ui.lookup s "mi") "menu")
       if dataValue.truthy _q_t1
         _q_t1 = (dataValue.get (dataValue.get (ui.lookup s "mi") "menu") "iconUrl")
@@ -30,7 +30,7 @@ def view1 -> ui.Entry
         (dataValue.get (ui.lookup s "mi") "iconName")
       else
         (dataValue.get_idx (dataValue.call_method (dataValue.get (ui.lookup s "mi") "iconName") "split" [(dataValue.str "|")]) (dataValue.num 0.0))
-    ui.live "iconUrl" fn (s:ui.Scope) -> ui.Value
+    iconUrl:
       mut _q_t3 = (dataValue.get (ui.lookup s "mi") "menu")
       if dataValue.truthy _q_t3
         _q_t3 = (dataValue.get (dataValue.get (ui.lookup s "mi") "menu") "iconUrl")
@@ -38,7 +38,7 @@ def view1 -> ui.Entry
         (dataValue.get (dataValue.get (ui.lookup s "mi") "menu") "iconUrl")
       else
         dataValue.nullValue
-    ui.live "color" fn (s:ui.Scope) -> ui.Value
+    color:
       mut _q_t6 = (dataValue.get (ui.lookup s "mi") "menu")
       if dataValue.truthy _q_t6
         _q_t6 = (dataValue.get (dataValue.get (ui.lookup s "mi") "menu") "monoIcon")
@@ -49,14 +49,14 @@ def view1 -> ui.Entry
         (dataValue.get (ui.lookup s "mi") "textColor")
       else
         (dataValue.str "transparent")
-    ui.live "opacity" fn (s:ui.Scope) -> ui.Value
+    opacity:
       if dataValue.truthy (dataValue.get (ui.lookup s "mi") "enabled")
         (dataValue.num 1.0)
       else
         (dataValue.num 0.4)
     ui.Widget "Connections"
-      ui.live "target" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "mi") "menu")
-      ui.flag "ignoreUnknownSignals" true
+      target: dataValue.get (ui.lookup s "mi") "menu"
+      ignoreUnknownSignals: true
       ui.connection "opened" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
         locals = dataValue.rootScope
         _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "Qt") "callLater" [(dataValue.get (dataValue.lookup context scopeObject locals "rowIcon") "snap")])
@@ -76,24 +76,24 @@ pub def buildShape_sourceComponent buildRequest:ui_core.BuildReq -> i64
 def view2 -> ui.Entry
   ui.Widget "Shape"
     ui.explicit "width"
-    ui.num "width" 6.0
+    width: 6.0
     ui.explicit "height"
-    ui.num "height" 11.0
-    ui.live "preferredRendererType" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Shape") "CurveRenderer")
+    height: 11.0
+    preferredRendererType: dataValue.get (ui.lookup s "Shape") "CurveRenderer"
     ui.Widget "ShapePath"
-      ui.live "strokeColor" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "mi") "textColor")
-      ui.num "strokeWidth" 1.6
-      ui.text "fillColor" "transparent"
-      ui.live "capStyle" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "ShapePath") "RoundCap")
-      ui.live "joinStyle" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "ShapePath") "RoundJoin")
-      ui.num "startX" 0.8
-      ui.num "startY" 0.8
+      strokeColor: dataValue.get (ui.lookup s "mi") "textColor"
+      strokeWidth: 1.6
+      fillColor: "transparent"
+      capStyle: dataValue.get (ui.lookup s "ShapePath") "RoundCap"
+      joinStyle: dataValue.get (ui.lookup s "ShapePath") "RoundJoin"
+      startX: 0.8
+      startY: 0.8
       ui.Widget "PathLine"
-        ui.num "x" 5.2
-        ui.num "y" 5.5
+        x: 5.2
+        y: 5.5
       ui.Widget "PathLine"
-        ui.num "x" 0.8
-        ui.num "y" 10.2
+        x: 0.8
+        y: 10.2
 
 pub def buildownStyleMaker_ownStyleMaker buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view3
@@ -106,8 +106,8 @@ pub def buildShortcut_sourceComponent buildRequest:ui_core.BuildReq -> i64
 
 def view4 -> ui.Entry
   ui.Widget "Shortcut"
-    ui.flag "enabled" false
-    ui.live "sequences" fn (s:ui.Scope) -> ui.Value
+    enabled: false
+    sequences:
       if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "mi") "_key") dataValue.undefined)
         (dataValue.arr [])
       else
@@ -166,16 +166,16 @@ def view5 -> ui.Entry
     ui.method "ownStyle" ownStyle
     ui.factoryId "rowIcon" "MacMenuIcon" buildMacMenuIcon_sourceComponent
     ui.factoryId "ownStyleMaker" "ownStyleMaker" buildownStyleMaker_ownStyleMaker
-    ui.text "shortcutText" ""
+    shortcutText: ""
     ui.value "shortcut" (dataValue.undefined)
-    ui.live "iconName" fn (s:ui.Scope) -> ui.Value
+    iconName:
       value = (dataValue.get (ui.lookup s "icon") "name")
       if dataValue.truthy value
         value
       else
         (dataValue.str "")
-    ui.flag "radio" false
-    ui.text "swatch" "transparent"
+    radio: false
+    swatch: "transparent"
     ui.value "styleHint" (dataValue.nullValue)
     ui.bind "st" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = dataValue.rootScope
@@ -193,10 +193,10 @@ def view5 -> ui.Entry
           _q_t13 = (dataValue.invoke context scopeObject locals "ownStyle" [])
         _q_t11 = _q_t13
       _q_t11
-    ui.live "_own" fn (s:ui.Scope) -> ui.Value
+    _own:
       _q_t14 = dataValue.new_obj
       (dataValue.object _q_t14)
-    ui.live "gutter" fn (s:ui.Scope) -> ui.Value
+    gutter:
       mut _q_t15 = (ui.lookup s "menu")
       if dataValue.truthy _q_t15
         _q_t15 = (dataValue.sne (dataValue.get (ui.lookup s "menu") "gutter") dataValue.undefined)
@@ -204,13 +204,13 @@ def view5 -> ui.Entry
         (dataValue.get (ui.lookup s "menu") "gutter")
       else
         (dataValue.bool true)
-    ui.live "label" (fn (s:ui.Scope) -> ui.Value = dataValue.get_idx (dataValue.call_method (ui.lookup s "text") "split" [(dataValue.str "\t")]) (dataValue.num 0.0))
-    ui.live "tabKey" fn (s:ui.Scope) -> ui.Value
+    label: dataValue.get_idx (dataValue.call_method (ui.lookup s "text") "split" [(dataValue.str "\t")]) (dataValue.num 0.0)
+    tabKey:
       if dataValue.truthy (dataValue.ge (dataValue.call_method (ui.lookup s "text") "indexOf" [(dataValue.str "\t")]) (dataValue.num 0.0))
         (dataValue.get_idx (dataValue.call_method (ui.lookup s "text") "split" [(dataValue.str "\t")]) (dataValue.num 1.0))
       else
         (dataValue.str "")
-    ui.live "keyText" fn (s:ui.Scope) -> ui.Value
+    keyText:
       mut _q_t18 = dataValue.undefined
       if dataValue.truthy (ui.lookup s "subMenu")
         _q_t18 = (dataValue.str "")
@@ -232,7 +232,7 @@ def view5 -> ui.Entry
           _q_t19 = _q_t20
         _q_t18 = (dataValue.call_method (ui.lookup s "st") "pcShortcut" [_q_t19])
       _q_t18
-    ui.live "_key" fn (s:ui.Scope) -> ui.Value
+    _key:
       mut _q_t23 = (dataValue.sne (ui.lookup s "shortcut") dataValue.undefined)
       if dataValue.truthy _q_t23
         _q_t23 = (dataValue.sne (ui.lookup s "shortcut") dataValue.nullValue)
@@ -259,9 +259,9 @@ def view5 -> ui.Entry
           _q_t28 = dataValue.undefined
         _q_t24 = _q_t28
       _q_t24
-    ui.flag "chosen" false
-    ui.flag "blinkOff" false
-    ui.live "lit" fn (s:ui.Scope) -> ui.Value
+    chosen: false
+    blinkOff: false
+    lit:
       mut _q_t30 = (ui.lookup s "enabled")
       if dataValue.truthy _q_t30
         _q_t30 = (dataValue.lnot (ui.lookup s "blinkOff"))
@@ -272,7 +272,7 @@ def view5 -> ui.Entry
           _q_t31 = (ui.lookup s "chosen")
         _q_t29 = _q_t31
       _q_t29
-    ui.live "textColor" fn (s:ui.Scope) -> ui.Value
+    textColor:
       mut _q_t32 = dataValue.undefined
       if dataValue.truthy (dataValue.lnot (ui.lookup s "enabled"))
         _q_t32 = (dataValue.get (ui.lookup s "st") "fgDisabled")
@@ -284,18 +284,18 @@ def view5 -> ui.Entry
           _q_t33 = (dataValue.get (ui.lookup s "st") "fg")
         _q_t32 = _q_t33
       _q_t32
-    ui.live "implicitHeight" fn (s:ui.Scope) -> ui.Value
+    implicitHeight:
       if dataValue.truthy (ui.lookup s "visible")
         (dataValue.get (ui.lookup s "st") "rowHeight")
       else
         (dataValue.num 0.0)
     ui.explicit "height"
-    ui.live "height" fn (s:ui.Scope) -> ui.Value
+    height:
       if dataValue.truthy (ui.lookup s "visible")
         (ui.lookup s "implicitHeight")
       else
         (dataValue.num 0.0)
-    ui.live "implicitWidth" fn (s:ui.Scope) -> ui.Value
+    implicitWidth:
       mut _q_t36 = dataValue.undefined
       if dataValue.truthy (ui.lookup s "gutter")
         _q_t36 = (dataValue.get (ui.lookup s "st") "gutter")
@@ -312,15 +312,15 @@ def view5 -> ui.Entry
       else
         _q_t38 = (dataValue.num 0.0)
       (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.sub (dataValue.get (ui.lookup s "st") "minWidth") (dataValue.mul (dataValue.num 2.0) (dataValue.get (ui.lookup s "st") "padding"))), (dataValue.add (dataValue.add (dataValue.add (dataValue.add _q_t36 (dataValue.get (ui.lookup s "label") "implicitWidth")) _q_t37) _q_t38) (dataValue.get (ui.lookup s "st") "textInset"))])
-    ui.num "padding" 0.0
-    ui.num "leftPadding" 0.0
-    ui.num "rightPadding" 0.0
-    ui.num "topPadding" 0.0
-    ui.num "bottomPadding" 0.0
-    ui.num "spacing" 0.0
-    ui.flag "hoverEnabled" true
-    ui.live "family" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "st") "family") "font"
-    ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "st") "fontSize") "font"
+    padding: 0.0
+    leftPadding: 0.0
+    rightPadding: 0.0
+    topPadding: 0.0
+    bottomPadding: 0.0
+    spacing: 0.0
+    hoverEnabled: true
+    font.family: dataValue.get (ui.lookup s "st") "family"
+    font.pixelSize: dataValue.get (ui.lookup s "st") "fontSize"
     ui.reference "indicator" 1
     ui.reference "arrow" 2
     ui.reference "background" 3
@@ -342,15 +342,15 @@ def view5 -> ui.Entry
     ui.leaf "Item"
     ui.leaf "Item"
     ui.Widget "Rectangle"
-      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "mi") "st") "selectionRadius")
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "mi") "st") "accent")
-      ui.live "opacity" fn (s:ui.Scope) -> ui.Value
+      radius: dataValue.get (dataValue.get (ui.lookup s "mi") "st") "selectionRadius"
+      color: dataValue.get (dataValue.get (ui.lookup s "mi") "st") "accent"
+      opacity:
         if dataValue.truthy (dataValue.get (ui.lookup s "mi") "lit")
           (dataValue.num 1.0)
         else
           (dataValue.num 0.0)
       ui.Widget "Behavior"
-        ui.live "enabled" fn (s:ui.Scope) -> ui.Value
+        enabled:
           value = (dataValue.lnot (dataValue.get (ui.lookup s "mi") "lit"))
           if dataValue.truthy value
             (dataValue.lnot (dataValue.get (ui.lookup s "mi") "blinkOff"))
@@ -358,32 +358,32 @@ def view5 -> ui.Entry
             value
         ui.reference "animation" 5
         ui.Widget "NumberAnimation"
-          ui.num "duration" 70.0
+          duration: 70.0
           ui.reference "target" 3
-          ui.text "property" "opacity"
+          property: "opacity"
     ui.Widget "Item"
       ui.Widget "Item"
         ui.id "column"
-        ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 5.0) (dataValue.get (dataValue.get (ui.lookup s "mi") "st") "pt"))])
+        x: dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 5.0) (dataValue.get (dataValue.get (ui.lookup s "mi") "st") "pt"))]
         ui.explicit "width"
-        ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.get (dataValue.get (ui.lookup s "mi") "st") "gutter") (ui.lookup s "x"))
+        width: dataValue.sub (dataValue.get (dataValue.get (ui.lookup s "mi") "st") "gutter") (ui.lookup s "x")
         ui.explicit "height"
-        ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "height")
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "mi") "gutter")
+        height: dataValue.get (ui.lookup s "parent") "height"
+        visible: dataValue.get (ui.lookup s "mi") "gutter"
         ui.Widget "Rectangle"
-          ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.div (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (ui.lookup s "width")) (dataValue.num 2.0)) (dataValue.num 2.0))
-          ui.live "y" (fn (s:ui.Scope) -> ui.Value = dataValue.div (dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (ui.lookup s "height")) (dataValue.num 2.0))
+          x: dataValue.sub (dataValue.div (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (ui.lookup s "width")) (dataValue.num 2.0)) (dataValue.num 2.0)
+          y: dataValue.div (dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (ui.lookup s "height")) (dataValue.num 2.0)
           ui.explicit "width"
-          ui.num "width" 22.0
+          width: 22.0
           ui.explicit "height"
-          ui.num "height" 22.0
-          ui.num "radius" 5.0
-          ui.live "color" fn (s:ui.Scope) -> ui.Value
+          height: 22.0
+          radius: 5.0
+          color:
             if dataValue.truthy (dataValue.get (ui.lookup s "mi") "lit")
               (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.25)])
             else
               (dataValue.get (dataValue.get (ui.lookup s "mi") "st") "accentDim")
-          ui.live "visible" fn (s:ui.Scope) -> ui.Value
+          visible:
             mut _q_t43 = (dataValue.get (ui.lookup s "mi") "checkable")
             if dataValue.truthy _q_t43
               _q_t43 = (dataValue.get (ui.lookup s "mi") "checked")
@@ -393,10 +393,10 @@ def view5 -> ui.Entry
             else
               value
         ui.Widget "Text"
-          ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.div (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (ui.lookup s "width")) (dataValue.num 2.0)) (dataValue.num 2.0))
-          ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
+          x: dataValue.sub (dataValue.div (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (ui.lookup s "width")) (dataValue.num 2.0)) (dataValue.num 2.0)
+          anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
           ui.value "verticalCenterOffset" (dataValue.num 0.001) "anchors"
-          ui.live "visible" fn (s:ui.Scope) -> ui.Value
+          visible:
             mut _q_t46 = (dataValue.get (ui.lookup s "mi") "checkable")
             if dataValue.truthy _q_t46
               _q_t46 = (dataValue.get (ui.lookup s "mi") "checked")
@@ -408,31 +408,31 @@ def view5 -> ui.Entry
               (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "mi") "swatch") "a") (dataValue.num 0.0))
             else
               value
-          ui.live "text" fn (s:ui.Scope) -> ui.Value
+          text:
             if dataValue.truthy (dataValue.get (ui.lookup s "mi") "radio")
               (dataValue.str "●")
             else
               (dataValue.str "✓")
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "mi") "textColor")
-          ui.live "family" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "mi") "st") "family") "font"
+          color: dataValue.get (ui.lookup s "mi") "textColor"
+          font.family: dataValue.get (dataValue.get (ui.lookup s "mi") "st") "family"
           ui.bind "pixelSize" Text_font_pixelSize "font"
-          ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
-          ui.live "renderType" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "NativeRendering")
+          font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
+          renderType: dataValue.get (ui.lookup s "Text") "NativeRendering"
         ui.Widget "Rectangle"
-          ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.div (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (ui.lookup s "width")) (dataValue.num 2.0)) (dataValue.num 2.0))
-          ui.live "y" (fn (s:ui.Scope) -> ui.Value = dataValue.div (dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (ui.lookup s "height")) (dataValue.num 2.0))
+          x: dataValue.sub (dataValue.div (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (ui.lookup s "width")) (dataValue.num 2.0)) (dataValue.num 2.0)
+          y: dataValue.div (dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (ui.lookup s "height")) (dataValue.num 2.0)
           ui.explicit "width"
-          ui.num "width" 11.0
+          width: 11.0
           ui.explicit "height"
-          ui.num "height" 11.0
-          ui.num "radius" 6.0
-          ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "mi") "swatch") "a") (dataValue.num 0.0))
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "mi") "swatch")
+          height: 11.0
+          radius: 6.0
+          visible: dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "mi") "swatch") "a") (dataValue.num 0.0)
+          color: dataValue.get (ui.lookup s "mi") "swatch"
           ui.bind "width" Rectangle_border_width "border"
           ui.bind "color" Rectangle_border_color "border"
         ui.Widget "Loader"
-          ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-          ui.live "active" fn (s:ui.Scope) -> ui.Value
+          anchors.fill: ui.lookup s "parent"
+          active:
             value = (dataValue.sne (dataValue.get (ui.lookup s "mi") "iconName") (dataValue.str ""))
             if dataValue.truthy value
               (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "mi") "swatch") "a") (dataValue.num 0.0))
@@ -442,14 +442,14 @@ def view5 -> ui.Entry
       ui.Widget "Text"
         ui.id "label"
         ui.readonly "textLeft" "int" (dataValue.num 0.0)
-        ui.live "textLeft" fn (s:ui.Scope) -> ui.Value
+        textLeft:
           if dataValue.truthy (dataValue.get (ui.lookup s "mi") "gutter")
             (dataValue.get (dataValue.get (ui.lookup s "mi") "st") "gutter")
           else
             (dataValue.get (dataValue.get (ui.lookup s "mi") "st") "textInset")
-        ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.add (ui.lookup s "textLeft") (dataValue.num 0.001))
+        x: dataValue.add (ui.lookup s "textLeft") (dataValue.num 0.001)
         ui.explicit "width"
-        ui.live "width" fn (s:ui.Scope) -> ui.Value
+        width:
           mut _q_t55 = dataValue.undefined
           if dataValue.truthy (dataValue.get (ui.lookup s "key") "visible")
             _q_t55 = (dataValue.add (dataValue.get (ui.lookup s "key") "implicitWidth") (dataValue.num 16.0))
@@ -461,25 +461,25 @@ def view5 -> ui.Entry
           else
             _q_t56 = (dataValue.num 0.0)
           (dataValue.sub (dataValue.sub (dataValue.sub (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (ui.lookup s "textLeft")) _q_t55) _q_t56) (dataValue.get (dataValue.get (ui.lookup s "mi") "st") "textInset"))
-        ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
+        anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
         ui.value "verticalCenterOffset" (dataValue.num 0.001) "anchors"
-        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "mi") "label")
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "mi") "textColor")
-        ui.live "family" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "mi") "st") "family") "font"
-        ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "mi") "st") "fontSize") "font"
-        ui.live "letterSpacing" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "mi") "st") "letterSpacing") "font"
-        ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideRight")
-        ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
-        ui.live "renderType" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "NativeRendering")
+        text: dataValue.get (ui.lookup s "mi") "label"
+        color: dataValue.get (ui.lookup s "mi") "textColor"
+        font.family: dataValue.get (dataValue.get (ui.lookup s "mi") "st") "family"
+        font.pixelSize: dataValue.get (dataValue.get (ui.lookup s "mi") "st") "fontSize"
+        font.letterSpacing: dataValue.get (dataValue.get (ui.lookup s "mi") "st") "letterSpacing"
+        elide: dataValue.get (ui.lookup s "Text") "ElideRight"
+        textFormat: dataValue.get (ui.lookup s "Text") "PlainText"
+        renderType: dataValue.get (ui.lookup s "Text") "NativeRendering"
       ui.Widget "Text"
         ui.id "key"
-        ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-        ui.live "rightMargin" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "mi") "st") "textInset") "anchors"
-        ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
+        anchors.right: dataValue.get (ui.lookup s "parent") "right"
+        anchors.rightMargin: dataValue.get (dataValue.get (ui.lookup s "mi") "st") "textInset"
+        anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
         ui.value "verticalCenterOffset" (dataValue.num 0.001) "anchors"
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "mi") "keyText") (dataValue.str ""))
-        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "mi") "keyText")
-        ui.live "color" fn (s:ui.Scope) -> ui.Value
+        visible: dataValue.sne (dataValue.get (ui.lookup s "mi") "keyText") (dataValue.str "")
+        text: dataValue.get (ui.lookup s "mi") "keyText"
+        color:
           mut _q_t57 = dataValue.undefined
           if dataValue.truthy (dataValue.lnot (dataValue.get (ui.lookup s "mi") "enabled"))
             _q_t57 = (dataValue.get (dataValue.get (ui.lookup s "mi") "st") "fgDisabled")
@@ -491,20 +491,20 @@ def view5 -> ui.Entry
               _q_t58 = (dataValue.get (dataValue.get (ui.lookup s "mi") "st") "fgSecondary")
             _q_t57 = _q_t58
           _q_t57
-        ui.live "family" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "mi") "st") "family") "font"
-        ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "mi") "st") "fontSize") "font"
-        ui.live "letterSpacing" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "mi") "st") "keySpacing") "font"
-        ui.live "textFormat" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "PlainText")
-        ui.live "renderType" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "NativeRendering")
+        font.family: dataValue.get (dataValue.get (ui.lookup s "mi") "st") "family"
+        font.pixelSize: dataValue.get (dataValue.get (ui.lookup s "mi") "st") "fontSize"
+        font.letterSpacing: dataValue.get (dataValue.get (ui.lookup s "mi") "st") "keySpacing"
+        textFormat: dataValue.get (ui.lookup s "Text") "PlainText"
+        renderType: dataValue.get (ui.lookup s "Text") "NativeRendering"
       ui.Widget "Loader"
-        ui.live "active" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "mi") "subMenu") dataValue.nullValue)
-        ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-        ui.live "rightMargin" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "mi") "st") "textInset") "anchors"
-        ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
+        active: dataValue.sne (dataValue.get (ui.lookup s "mi") "subMenu") dataValue.nullValue
+        anchors.right: dataValue.get (ui.lookup s "parent") "right"
+        anchors.rightMargin: dataValue.get (dataValue.get (ui.lookup s "mi") "st") "textInset"
+        anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
         ui.delegate "sourceComponent" "Shape" buildShape_sourceComponent
     ui.Widget "Loader"
       ui.id "keyReader"
-      ui.live "active" fn (s:ui.Scope) -> ui.Value
+      active:
         mut _q_t62 = (dataValue.sne (dataValue.get (ui.lookup s "mi") "_key") dataValue.undefined)
         if dataValue.truthy _q_t62
           _q_t62 = (dataValue.seq (dataValue.get (ui.lookup s "mi") "shortcutText") (dataValue.str ""))
@@ -517,21 +517,21 @@ def view5 -> ui.Entry
     ui.Widget "SequentialAnimation"
       ui.id "blink"
       ui.Widget "PropertyAction"
-        ui.live "target" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "mi")
-        ui.text "property" "blinkOff"
-        ui.flag "value" true
+        target: ui.lookup s "mi"
+        property: "blinkOff"
+        value: true
       ui.Widget "PauseAnimation"
-        ui.live "duration" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "mi") "st") "blinkMs")
+        duration: dataValue.get (dataValue.get (ui.lookup s "mi") "st") "blinkMs"
       ui.Widget "PropertyAction"
-        ui.live "target" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "mi")
-        ui.text "property" "blinkOff"
-        ui.flag "value" false
+        target: ui.lookup s "mi"
+        property: "blinkOff"
+        value: false
       ui.Widget "PauseAnimation"
-        ui.live "duration" (fn (s:ui.Scope) -> ui.Value = dataValue.mul (dataValue.get (dataValue.get (ui.lookup s "mi") "st") "blinkMs") (dataValue.num 4.0))
+        duration: dataValue.mul (dataValue.get (dataValue.get (ui.lookup s "mi") "st") "blinkMs") (dataValue.num 4.0)
       ui.Widget "PropertyAction"
-        ui.live "target" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "mi")
-        ui.text "property" "chosen"
-        ui.flag "value" false
+        target: ui.lookup s "mi"
+        property: "chosen"
+        value: false
 
 pub def register -> ()
   ui_items.init

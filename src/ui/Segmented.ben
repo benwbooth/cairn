@@ -30,16 +30,16 @@ def view1 -> ui.Entry
     ui.required "index" "int" (dataValue.num 0.0)
     ui.required "modelData" "var" (dataValue.undefined)
     ui.explicit "height"
-    ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "row") "height")
+    height: dataValue.get (ui.lookup s "row") "height"
     ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.add (dataValue.get (ui.lookup s "lbl") "implicitWidth") (dataValue.num 24.0)), (dataValue.num 70.0)])
-    ui.flag "hoverEnabled" true
+    width: dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.add (dataValue.get (ui.lookup s "lbl") "implicitWidth") (dataValue.num 24.0)), (dataValue.num 70.0)]
+    hoverEnabled: true
     ui.reference "background" 1
     ui.reference "contentItem" 2
     ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "seg") "picked" [(dataValue.get (ui.lookup s "b") "index")]))
     ui.Widget "Rectangle"
-      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.div (ui.lookup s "height") (dataValue.num 2.0))
-      ui.live "color" fn (s:ui.Scope) -> ui.Value
+      radius: dataValue.div (ui.lookup s "height") (dataValue.num 2.0)
+      color:
         mut _q_t0 = dataValue.undefined
         if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "b") "index") (dataValue.get (ui.lookup s "seg") "current"))
           mut _q_t1 = dataValue.undefined
@@ -57,14 +57,14 @@ def view1 -> ui.Entry
           _q_t0 = _q_t2
         _q_t0
       ui.bind "width" Rectangle_border_width "border"
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "separator") "border"
+      border.color: dataValue.get (ui.lookup s "Theme") "separator"
     ui.Widget "GLabel"
       ui.id "lbl"
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (dataValue.get (ui.lookup s "b") "modelData") "text")
-      ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
+      text: dataValue.get (dataValue.get (ui.lookup s "b") "modelData") "text"
+      horizontalAlignment: dataValue.get (ui.lookup s "Text") "AlignHCenter"
       ui.bind "weight" lbl_font_weight "font"
     ui.Widget "GTip"
-      ui.live "visible" fn (s:ui.Scope) -> ui.Value
+      visible:
         mut _q_t6 = (dataValue.get (ui.lookup s "b") "hovered")
         if dataValue.truthy _q_t6
           mut _q_t7 = (dataValue.get (dataValue.get (ui.lookup s "b") "modelData") "tip")
@@ -72,7 +72,7 @@ def view1 -> ui.Entry
             _q_t7 = (dataValue.str "")
           _q_t6 = (dataValue.sne _q_t7 (dataValue.str ""))
         _q_t6
-      ui.live "text" fn (s:ui.Scope) -> ui.Value
+      text:
         value = (dataValue.get (dataValue.get (ui.lookup s "b") "modelData") "tip")
         if dataValue.truthy value
           value
@@ -89,20 +89,20 @@ def view2 -> ui.Entry
     ui.property "current" "int" (dataValue.num 0.0)
     ui.signal "picked" ["index"]
     ui.factoryId "b" "AbstractButton" buildAbstractButton_delegate
-    ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
-    ui.num "current" 0.0
-    ui.live "implicitHeight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "controlHeight")
-    ui.live "implicitWidth" (fn (s:ui.Scope) -> ui.Value = dataValue.add (dataValue.get (ui.lookup s "row") "implicitWidth") (dataValue.num 4.0))
-    ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.div (ui.lookup s "height") (dataValue.num 2.0))
-    ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "field")
+    model: dataValue.arr []
+    current: 0.0
+    implicitHeight: dataValue.get (ui.lookup s "Theme") "controlHeight"
+    implicitWidth: dataValue.add (dataValue.get (ui.lookup s "row") "implicitWidth") (dataValue.num 4.0)
+    radius: dataValue.div (ui.lookup s "height") (dataValue.num 2.0)
+    color: dataValue.get (ui.lookup s "Theme") "field"
     ui.Widget "Row"
       ui.id "row"
-      ui.num "x" 2.0
-      ui.num "y" 2.0
+      x: 2.0
+      y: 2.0
       ui.explicit "height"
-      ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (dataValue.num 4.0))
+      height: dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (dataValue.num 4.0)
       ui.Widget "Repeater"
-        ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "seg") "model")
+        model: dataValue.get (ui.lookup s "seg") "model"
         ui.delegate "delegate" "AbstractButton" buildAbstractButton_delegate
 
 pub def register -> ()

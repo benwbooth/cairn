@@ -19,13 +19,13 @@ def view1 -> ui.Entry
       _ = (dataValue.invoke context scopeObject locals "open" [])
       dataValue.undefined
     ui.value "op" (dataValue.nullValue)
-    ui.live "title" fn (s:ui.Scope) -> ui.Value
+    title:
       if dataValue.truthy (ui.lookup s "op")
         (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.call_method (dataValue.call_method (dataValue.get (ui.lookup s "op") "kind") "charAt" [(dataValue.num 0.0)]) "toUpperCase" []) (dataValue.call_method (dataValue.get (ui.lookup s "op") "kind") "slice" [(dataValue.num 1.0)])) (dataValue.str " #")) (dataValue.get (ui.lookup s "op") "id")) (dataValue.str " — ")) (dataValue.get (ui.lookup s "op") "status"))
       else
         (dataValue.str "Operation Details")
     ui.explicit "width"
-    ui.live "width" fn (s:ui.Scope) -> ui.Value
+    width:
       mut _q_t1 = dataValue.undefined
       if dataValue.truthy (ui.lookup s "parent")
         _q_t1 = (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 40.0))
@@ -34,30 +34,30 @@ def view1 -> ui.Entry
       (dataValue.call_method (ui.lookup s "Math") "min" [_q_t1, (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 620.0) (dataValue.get (ui.lookup s "Theme") "pt"))])])
     ui.Widget "ColumnLayout"
       ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
-      ui.num "spacing" 10.0
+      width: dataValue.get (ui.lookup s "parent") "width"
+      spacing: 10.0
       ui.Widget "RowLayout"
         ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.num "spacing" 12.0
+          fillWidth: true
+        spacing: 12.0
         ui.Widget "Rectangle"
           ui.explicit "width"
-          ui.num "width" 10.0
+          width: 10.0
           ui.explicit "height"
-          ui.num "height" 10.0
-          ui.num "radius" 5.0
-          ui.live "color" fn (s:ui.Scope) -> ui.Value
+          height: 10.0
+          radius: 5.0
+          color:
             if dataValue.truthy (dataValue.get (ui.lookup s "sh") "op")
               (dataValue.call_method (ui.lookup s "Theme") "statusColor" [(dataValue.get (dataValue.get (ui.lookup s "sh") "op") "status")])
             else
               (dataValue.get (ui.lookup s "Theme") "fgTertiary")
         ui.Widget "GLabel"
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-          ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideNone")
-          ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
-          ui.live "text" fn (s:ui.Scope) -> ui.Value
+            fillWidth: true
+          wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
+          elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+          font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
+          text:
             mut _q_t5 = dataValue.undefined
             if dataValue.truthy (dataValue.get (ui.lookup s "sh") "op")
               mut _q_t6 = dataValue.undefined
@@ -70,41 +70,41 @@ def view1 -> ui.Entry
               _q_t5 = (dataValue.str "")
             _q_t5
         ui.Widget "GLabel"
-          ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
-          ui.live "text" fn (s:ui.Scope) -> ui.Value
+          font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+          color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
+          text:
             if dataValue.truthy (dataValue.get (ui.lookup s "sh") "op")
               (dataValue.add (dataValue.add (dataValue.add (dataValue.call_method (ui.lookup s "Theme") "fmtDateTime" [(dataValue.get (dataValue.get (ui.lookup s "sh") "op") "started_at")]) (dataValue.str " (")) (dataValue.call_method (ui.lookup s "Theme") "fmtDuration" [(dataValue.get (dataValue.get (ui.lookup s "sh") "op") "started_at"), (dataValue.get (dataValue.get (ui.lookup s "sh") "op") "finished_at")])) (dataValue.str ")"))
             else
               (dataValue.str "")
       ui.Widget "RowLayout"
-        ui.live "visible" fn (s:ui.Scope) -> ui.Value
+        visible:
           value = (dataValue.get (ui.lookup s "sh") "op")
           if dataValue.truthy value
             (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "sh") "op") "kind") (dataValue.str "backup"))
           else
             value
         ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.num "spacing" 12.0
+          fillWidth: true
+        spacing: 12.0
         ui.Widget "GLabel"
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-          ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideNone")
-          ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
-          ui.live "text" fn (s:ui.Scope) -> ui.Value
+            fillWidth: true
+          wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
+          elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+          font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+          color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
+          text:
             if dataValue.truthy (dataValue.get (ui.lookup s "sh") "op")
               (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.add (dataValue.str "New: ") (dataValue.get (dataValue.get (ui.lookup s "sh") "op") "files_new")) (dataValue.str "  ·  Changed: ")) (dataValue.get (dataValue.get (ui.lookup s "sh") "op") "files_changed")) (dataValue.str "  ·  Unmodified: ")) (dataValue.get (dataValue.get (ui.lookup s "sh") "op") "files_unmodified"))
             else
               (dataValue.str "")
         ui.Widget "GLabel"
-          ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-          ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideNone")
-          ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
-          ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
-          ui.live "text" fn (s:ui.Scope) -> ui.Value
+          wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
+          elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+          font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+          font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
+          text:
             mut _q_t12 = dataValue.undefined
             if dataValue.truthy (dataValue.get (ui.lookup s "sh") "op")
               mut _q_t13 = dataValue.undefined
@@ -117,61 +117,61 @@ def view1 -> ui.Entry
               _q_t12 = (dataValue.str "")
             _q_t12
       ui.Widget "Rectangle"
-        ui.live "visible" fn (s:ui.Scope) -> ui.Value
+        visible:
           value = (dataValue.get (ui.lookup s "sh") "op")
           if dataValue.truthy value
             (dataValue.sne (dataValue.get (dataValue.get (ui.lookup s "sh") "op") "error_message") (dataValue.str ""))
           else
             value
         ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.live "implicitHeight" (fn (s:ui.Scope) -> ui.Value = dataValue.add (dataValue.get (ui.lookup s "errLbl") "implicitHeight") (dataValue.num 16.0))
-        ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "radius")
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.get (dataValue.get (ui.lookup s "Theme") "danger") "r"), (dataValue.get (dataValue.get (ui.lookup s "Theme") "danger") "g"), (dataValue.get (dataValue.get (ui.lookup s "Theme") "danger") "b"), (dataValue.num 0.14)]))
+          fillWidth: true
+        implicitHeight: dataValue.add (dataValue.get (ui.lookup s "errLbl") "implicitHeight") (dataValue.num 16.0)
+        radius: dataValue.get (ui.lookup s "Theme") "radius"
+        color: (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.get (dataValue.get (ui.lookup s "Theme") "danger") "r"), (dataValue.get (dataValue.get (ui.lookup s "Theme") "danger") "g"), (dataValue.get (dataValue.get (ui.lookup s "Theme") "danger") "b"), (dataValue.num 0.14)])
         ui.Widget "GLabel"
           ui.id "errLbl"
-          ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+          anchors.fill: ui.lookup s "parent"
           ui.value "margins" (dataValue.num 8.0) "anchors"
-          ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
-          ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideNone")
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "danger")
-          ui.live "text" fn (s:ui.Scope) -> ui.Value
+          wrapMode: dataValue.get (ui.lookup s "Text") "WordWrap"
+          elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+          color: dataValue.get (ui.lookup s "Theme") "danger"
+          text:
             if dataValue.truthy (dataValue.get (ui.lookup s "sh") "op")
               (dataValue.get (dataValue.get (ui.lookup s "sh") "op") "error_message")
             else
               (dataValue.str "")
       ui.Widget "Rectangle"
         ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.num "implicitHeight" 260.0
-        ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "radius")
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "window")
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "separator") "border"
-        ui.flag "clip" true
+          fillWidth: true
+        implicitHeight: 260.0
+        radius: dataValue.get (ui.lookup s "Theme") "radius"
+        color: dataValue.get (ui.lookup s "Theme") "window"
+        border.color: dataValue.get (ui.lookup s "Theme") "separator"
+        clip: true
         ui.Widget "Flickable"
           ui.id "lf"
-          ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+          anchors.fill: ui.lookup s "parent"
           ui.value "margins" (dataValue.num 8.0) "anchors"
-          ui.live "contentWidth" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "width")
-          ui.live "contentHeight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "logEdit") "implicitHeight")
-          ui.flag "clip" true
+          contentWidth: ui.lookup s "width"
+          contentHeight: dataValue.get (ui.lookup s "logEdit") "implicitHeight"
+          clip: true
           ui.Attached "ScrollBar"
             ui.reference "vertical" 13
           ui.leaf "GScrollBar"
           ui.Widget "KineticWheel"
-            ui.live "flickable" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "lf")
+            flickable: ui.lookup s "lf"
           ui.Widget "TextEdit"
             ui.id "logEdit"
             ui.explicit "width"
-            ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "lf") "width")
-            ui.flag "readOnly" true
-            ui.flag "selectByMouse" true
-            ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "TextEdit") "Wrap")
-            ui.live "family" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "mono") "font"
-            ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fg")
-            ui.live "renderType" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "NativeRendering")
-            ui.live "text" fn (s:ui.Scope) -> ui.Value
+            width: dataValue.get (ui.lookup s "lf") "width"
+            readOnly: true
+            selectByMouse: true
+            wrapMode: dataValue.get (ui.lookup s "TextEdit") "Wrap"
+            font.family: dataValue.get (ui.lookup s "Theme") "mono"
+            font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+            color: dataValue.get (ui.lookup s "Theme") "fg"
+            renderType: dataValue.get (ui.lookup s "Text") "NativeRendering"
+            text:
               mut _q_t19 = (dataValue.get (ui.lookup s "sh") "op")
               if dataValue.truthy _q_t19
                 _q_t19 = (dataValue.get (dataValue.get (ui.lookup s "sh") "op") "log_text")
@@ -181,17 +181,17 @@ def view1 -> ui.Entry
                 (dataValue.str "(No output captured)")
       ui.Widget "RowLayout"
         ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.num "spacing" 8.0
+          fillWidth: true
+        spacing: 8.0
         ui.Widget "PushButton"
-          ui.live "visible" fn (s:ui.Scope) -> ui.Value
+          visible:
             mut _q_t22 = (dataValue.get (ui.lookup s "sh") "op")
             if dataValue.truthy _q_t22
               _q_t22 = (dataValue.sne (dataValue.get (dataValue.get (ui.lookup s "sh") "op") "status") (dataValue.str "running"))
             (dataValue.lnot (dataValue.lnot _q_t22))
-          ui.text "text" "Dismiss Entry"
-          ui.flag "destructive" true
-          ui.text "tip" "Remove this entry from activity history"
+          text: "Dismiss Entry"
+          destructive: true
+          tip: "Remove this entry from activity history"
           ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
             locals = dataValue.rootScope
             dataValue.obj_put locals "id" (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "sh") "op") "id")
@@ -200,10 +200,10 @@ def view1 -> ui.Entry
             dataValue.undefined
         ui.Widget "Item"
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
+            fillWidth: true
         ui.Widget "PushButton"
-          ui.text "text" "Copy Log"
-          ui.live "enabled" fn (s:ui.Scope) -> ui.Value
+          text: "Copy Log"
+          enabled:
             mut _q_t24 = (dataValue.get (ui.lookup s "sh") "op")
             if dataValue.truthy _q_t24
               _q_t24 = (dataValue.get (dataValue.get (ui.lookup s "sh") "op") "log_text")
@@ -213,8 +213,8 @@ def view1 -> ui.Entry
             _ = (dataValue.call_method (dataValue.get (dataValue.get (ui.lookup s "sh") "win") "toast") "show" [(dataValue.str "Log copied")])
             dataValue.undefined
         ui.Widget "PushButton"
-          ui.text "text" "Close"
-          ui.flag "primary" true
+          text: "Close"
+          primary: true
           ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "sh") "close" []))
 
 pub def register -> ()

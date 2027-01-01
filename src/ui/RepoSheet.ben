@@ -495,7 +495,7 @@ def view1 -> ui.Entry
   ui.Widget "Rectangle"
     ui.required "modelData" "var" (dataValue.undefined)
     ui.readonly "sel" "bool" (dataValue.bool false)
-    ui.live "sel" fn (s:ui.Scope) -> ui.Value
+    sel:
       mut _q_t70 = dataValue.undefined
       if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "modelData") "source") (dataValue.str "hearth_google"))
         mut _q_t71 = (dataValue.seq (dataValue.get (ui.lookup s "sh") "selectedSource") (dataValue.str "hearth_google"))
@@ -509,11 +509,11 @@ def view1 -> ui.Entry
         _q_t70 = _q_t72
       _q_t70
     ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
+    width: dataValue.get (ui.lookup s "parent") "width"
     ui.explicit "height"
-    ui.num "height" 40.0
-    ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "radius")
-    ui.live "color" fn (s:ui.Scope) -> ui.Value
+    height: 40.0
+    radius: dataValue.get (ui.lookup s "Theme") "radius"
+    color:
       mut _q_t73 = dataValue.undefined
       if dataValue.truthy (ui.lookup s "sel")
         _q_t73 = (dataValue.get (ui.lookup s "Theme") "accent")
@@ -527,33 +527,33 @@ def view1 -> ui.Entry
       _q_t73
     ui.Widget "MouseArea"
       ui.id "rma"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.flag "hoverEnabled" true
-      ui.live "cursorShape" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "PointingHandCursor")
+      anchors.fill: ui.lookup s "parent"
+      hoverEnabled: true
+      cursorShape: dataValue.get (ui.lookup s "Qt") "PointingHandCursor"
       ui.action "clicked" fn (s:ui.Scope) -> ui.Value
         _ = (dataValue.call_method (ui.lookup s "sh") "selectCloudChoice" [(ui.lookup s "modelData"), (dataValue.lnot (dataValue.get (ui.lookup s "sh") "editing"))])
         dataValue.undefined
     ui.Widget "RowLayout"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+      anchors.fill: ui.lookup s "parent"
       ui.value "leftMargin" (dataValue.num 10.0) "anchors"
       ui.value "rightMargin" (dataValue.num 10.0) "anchors"
-      ui.num "spacing" 8.0
+      spacing: 8.0
       ui.Widget "GIcon"
-        ui.live "name" fn (s:ui.Scope) -> ui.Value
+        name:
           mut _q_t75 = (dataValue.get (ui.lookup s "modelData") "icon")
           if not (dataValue.truthy _q_t75)
             _q_t75 = (dataValue.str "folder-cloud")
           (dataValue.call_method (ui.lookup s "Theme") "glyph" [_q_t75])
-        ui.num "size" 18.0
-        ui.live "tint" fn (s:ui.Scope) -> ui.Value
+        size: 18.0
+        tint:
           if dataValue.truthy (ui.lookup s "sel")
             (dataValue.get (ui.lookup s "Theme") "accentText")
           else
             (dataValue.get (ui.lookup s "Theme") "fgSecondary")
       ui.Widget "GLabel"
-        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "name")
-        ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
-        ui.live "color" fn (s:ui.Scope) -> ui.Value
+        text: dataValue.get (ui.lookup s "modelData") "name"
+        font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
+        color:
           if dataValue.truthy (ui.lookup s "sel")
             (dataValue.get (ui.lookup s "Theme") "accentText")
           else
@@ -561,14 +561,14 @@ def view1 -> ui.Entry
       ui.Widget "GLabel"
         ui.id "cloudSumLbl"
         ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
-        ui.live "color" fn (s:ui.Scope) -> ui.Value
+          fillWidth: true
+        font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+        color:
           if dataValue.truthy (ui.lookup s "sel")
             (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 1.0), (dataValue.num 0.82)])
           else
             (dataValue.get (ui.lookup s "Theme") "fgSecondary")
-        ui.live "text" fn (s:ui.Scope) -> ui.Value
+        text:
           mut _q_t80 = dataValue.undefined
           if dataValue.truthy (dataValue.get (ui.lookup s "modelData") "summary")
             _q_t80 = (dataValue.add (dataValue.str " · ") (dataValue.get (ui.lookup s "modelData") "summary"))
@@ -576,8 +576,8 @@ def view1 -> ui.Entry
             _q_t80 = (dataValue.str "")
           (dataValue.add (dataValue.get (ui.lookup s "modelData") "title") _q_t80)
         ui.Widget "GTip"
-          ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "cloudSumLbl") "text")
-          ui.live "visible" fn (s:ui.Scope) -> ui.Value
+          text: dataValue.get (ui.lookup s "cloudSumLbl") "text"
+          visible:
             value = (dataValue.get (ui.lookup s "cloudSumHover") "hovered")
             if dataValue.truthy value
               (dataValue.get (ui.lookup s "cloudSumLbl") "truncated")
@@ -586,7 +586,7 @@ def view1 -> ui.Entry
         ui.Widget "HoverHandler"
           ui.id "cloudSumHover"
       ui.Widget "PushButton"
-        ui.live "visible" fn (s:ui.Scope) -> ui.Value
+        visible:
           mut _q_t82 = (dataValue.seq (dataValue.get (ui.lookup s "modelData") "source") (dataValue.str "hearth_google"))
           if dataValue.truthy _q_t82
             mut _q_t83 = (dataValue.get (ui.lookup s "modelData") "signed_out")
@@ -594,8 +594,8 @@ def view1 -> ui.Entry
               _q_t83 = (dataValue.lnot (dataValue.get (ui.lookup s "modelData") "can_drive"))
             _q_t82 = _q_t83
           _q_t82
-        ui.text "text" "Sign In"
-        ui.text "tip" "Re-authenticate this Google account in Hearth Internet Accounts"
+        text: "Sign In"
+        tip: "Re-authenticate this Google account in Hearth Internet Accounts"
         ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
           locals = dataValue.rootScope
           _q_t84 = dataValue.new_obj
@@ -614,7 +614,7 @@ pub def buildPushButton_delegate buildRequest:ui_core.BuildReq -> i64
 def view2 -> ui.Entry
   ui.Widget "PushButton"
     ui.required "modelData" "string" (dataValue.str "")
-    ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.add (ui.lookup s "modelData") (dataValue.str "/"))
+    text: dataValue.add (ui.lookup s "modelData") (dataValue.str "/")
     ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
       locals = dataValue.rootScope
       mut _q_t85 = dataValue.undefined
@@ -699,27 +699,27 @@ def view3 -> ui.Entry
       _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "sh") "win") "api" [(dataValue.str "test_repo"), (dataValue.object _q_t62), (dataValue.fun "" testRequest), (dataValue.fun "" testReply)])
       dataValue.undefined
     ui.method "save" save
-    ui.flag "editing" false
-    ui.text "repoId" ""
-    ui.num "destTab" 0.0
-    ui.text "selectedRemote" ""
-    ui.text "selectedSource" "rclone"
-    ui.text "selectedHearthId" ""
-    ui.text "selectedHearthEmail" ""
-    ui.flag "selectedNeedsBucket" false
-    ui.live "remoteDirs" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
-    ui.text "listedBasePath" ""
-    ui.flag "loadingDirs" false
-    ui.flag "showBrowser" false
-    ui.flag "testing" false
-    ui.flag "saving" false
+    editing: false
+    repoId: ""
+    destTab: 0.0
+    selectedRemote: ""
+    selectedSource: "rclone"
+    selectedHearthId: ""
+    selectedHearthEmail: ""
+    selectedNeedsBucket: false
+    remoteDirs: dataValue.arr []
+    listedBasePath: ""
+    loadingDirs: false
+    showBrowser: false
+    testing: false
+    saving: false
     ui.value "testResult" (dataValue.nullValue)
-    ui.text "errorText" ""
-    ui.flag "showPassword" false
-    ui.live "keepEnv" fn (s:ui.Scope) -> ui.Value
+    errorText: ""
+    showPassword: false
+    keepEnv:
       _q_t86 = dataValue.new_obj
       (dataValue.object _q_t86)
-    ui.live "rcloneInfo" fn (s:ui.Scope) -> ui.Value
+    rcloneInfo:
       mut _q_t88 = (ui.lookup s "win")
       if dataValue.truthy _q_t88
         _q_t88 = (dataValue.get (ui.lookup s "win") "status")
@@ -736,13 +736,13 @@ def view3 -> ui.Entry
         dataValue.obj_put _q_t90 "hearth_available" (dataValue.bool false)
         _q_t89 = (dataValue.object _q_t90)
       _q_t89
-    ui.live "remotes" fn (s:ui.Scope) -> ui.Value
+    remotes:
       value = (dataValue.get (ui.lookup s "rcloneInfo") "remotes")
       if dataValue.truthy value
         value
       else
         (dataValue.arr [])
-    ui.live "hearthInfo" fn (s:ui.Scope) -> ui.Value
+    hearthInfo:
       mut _q_t93 = (ui.lookup s "win")
       if dataValue.truthy _q_t93
         _q_t93 = (dataValue.get (ui.lookup s "win") "status")
@@ -758,13 +758,13 @@ def view3 -> ui.Entry
         dataValue.obj_put _q_t95 "google_accounts" (dataValue.arr [])
         _q_t94 = (dataValue.object _q_t95)
       _q_t94
-    ui.live "googleAccounts" fn (s:ui.Scope) -> ui.Value
+    googleAccounts:
       value = (dataValue.get (ui.lookup s "hearthInfo") "google_accounts")
       if dataValue.truthy value
         value
       else
         (dataValue.arr [])
-    ui.live "cloudChoices" fn (s:ui.Scope) -> ui.Value
+    cloudChoices:
       context = s.ctx
       scopeObject = s.item
       locals = dataValue.childScope dataValue.rootScope
@@ -816,13 +816,13 @@ def view3 -> ui.Entry
         _ = (dataValue.call_method (dataValue.lookup s.ctx s.item locals "list") "push" [(dataValue.object _q_t103)])
       return (dataValue.lookup s.ctx s.item locals "list")
       dataValue.undefined
-    ui.live "title" fn (s:ui.Scope) -> ui.Value
+    title:
       if dataValue.truthy (ui.lookup s "editing")
         (dataValue.str "Edit Repository")
       else
         (dataValue.str "Add Repository")
     ui.explicit "width"
-    ui.live "width" fn (s:ui.Scope) -> ui.Value
+    width:
       mut _q_t107 = dataValue.undefined
       if dataValue.truthy (ui.lookup s "parent")
         _q_t107 = (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 40.0))
@@ -832,40 +832,40 @@ def view3 -> ui.Entry
     ui.action "closed" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "hearthPoll") "stop" []))
     ui.Widget "Timer"
       ui.id "hearthPoll"
-      ui.num "interval" 2500.0
-      ui.flag "repeat" true
-      ui.flag "running" false
+      interval: 2500.0
+      repeat: true
+      running: false
       ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (dataValue.get (ui.lookup s "sh") "win") "cn") "refresh" []))
     ui.Widget "Flickable"
       ui.id "sf"
       ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
+      width: dataValue.get (ui.lookup s "parent") "width"
       ui.explicit "height"
-      ui.live "height" fn (s:ui.Scope) -> ui.Value
+      height:
         mut _q_t108 = dataValue.undefined
         if dataValue.truthy (dataValue.get (ui.lookup s "sh") "parent")
           _q_t108 = (dataValue.sub (dataValue.get (dataValue.get (ui.lookup s "sh") "parent") "height") (dataValue.num 230.0))
         else
           _q_t108 = (dataValue.num 480.0)
         (dataValue.call_method (ui.lookup s "Math") "min" [(ui.lookup s "contentHeight"), _q_t108])
-      ui.live "contentWidth" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "width")
-      ui.live "contentHeight" (fn (s:ui.Scope) -> ui.Value = dataValue.add (dataValue.get (ui.lookup s "form") "implicitHeight") (dataValue.num 6.0))
-      ui.flag "clip" true
+      contentWidth: ui.lookup s "width"
+      contentHeight: dataValue.add (dataValue.get (ui.lookup s "form") "implicitHeight") (dataValue.num 6.0)
+      clip: true
       ui.Attached "ScrollBar"
         ui.reference "vertical" 3
       ui.leaf "GScrollBar"
       ui.Widget "KineticWheel"
-        ui.live "flickable" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "sf")
+        flickable: ui.lookup s "sf"
       ui.Widget "ColumnLayout"
         ui.id "form"
         ui.explicit "width"
-        ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.get (ui.lookup s "sf") "width") (dataValue.num 8.0))
-        ui.num "spacing" 10.0
+        width: dataValue.sub (dataValue.get (ui.lookup s "sf") "width") (dataValue.num 8.0)
+        spacing: 10.0
         ui.Widget "Segmented"
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.live "current" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "sh") "destTab")
-          ui.live "model" fn (s:ui.Scope) -> ui.Value
+            fillWidth: true
+          current: dataValue.get (ui.lookup s "sh") "destTab"
+          model:
             _q_t111 = dataValue.new_obj
             dataValue.obj_put _q_t111 "text" (dataValue.str "Hearth Cloud Drive")
             dataValue.obj_put _q_t111 "tip" (dataValue.str "Any cloud drive configured in Hearth / rclone (Google Drive, B2, S3, SFTP, OneDrive, Dropbox…)")
@@ -887,40 +887,40 @@ def view3 -> ui.Entry
             _ = (dataValue.set (dataValue.lookup context scopeObject locals "sh") "errorText" (dataValue.str ""))
             dataValue.undefined
         ui.Widget "GLabel"
-          ui.text "text" "Repository Name"
-          ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
+          text: "Repository Name"
+          font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+          color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
         ui.Widget "GField"
           ui.id "nameField"
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.text "placeholderText" "e.g. Backblaze B2, Home NAS, Google Drive"
+            fillWidth: true
+          placeholderText: "e.g. Backblaze B2, Home NAS, Google Drive"
         ui.Widget "ColumnLayout"
-          ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (dataValue.get (ui.lookup s "sh") "destTab") (dataValue.num 0.0))
+          visible: dataValue.seq (dataValue.get (ui.lookup s "sh") "destTab") (dataValue.num 0.0)
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.num "spacing" 8.0
+            fillWidth: true
+          spacing: 8.0
           ui.Widget "RowLayout"
             ui.Attached "Layout"
-              ui.flag "fillWidth" true
+              fillWidth: true
             ui.Widget "GLabel"
               ui.Attached "Layout"
-                ui.flag "fillWidth" true
-              ui.text "text" "Hearth Google Drive & Cloud Drives (rclone)"
-              ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
-              ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
+                fillWidth: true
+              text: "Hearth Google Drive & Cloud Drives (rclone)"
+              font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+              color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
             ui.Widget "GButton"
-              ui.live "text" fn (s:ui.Scope) -> ui.Value
+              text:
                 if dataValue.truthy (dataValue.get (dataValue.get (ui.lookup s "sh") "rcloneInfo") "hearth_available")
                   (dataValue.str "Add Drive in Hearth…")
                 else
                   (dataValue.str "Refresh")
-              ui.live "iconName" fn (s:ui.Scope) -> ui.Value
+              iconName:
                 if dataValue.truthy (dataValue.get (dataValue.get (ui.lookup s "sh") "rcloneInfo") "hearth_available")
                   (dataValue.str "list-add")
                 else
                   (dataValue.str "view-refresh")
-              ui.live "tip" fn (s:ui.Scope) -> ui.Value
+              tip:
                 if dataValue.truthy (dataValue.get (dataValue.get (ui.lookup s "sh") "rcloneInfo") "hearth_available")
                   (dataValue.str "Opens Hearth Settings › Internet Accounts › Cloud Drives wizard")
                 else
@@ -937,75 +937,75 @@ def view3 -> ui.Entry
                   _ = (dataValue.call_method (dataValue.get (dataValue.get (dataValue.lookup context scopeObject locals "sh") "win") "cn") "refresh" [])
                 dataValue.undefined
             ui.Widget "GButton"
-              ui.text "iconName" "view-refresh"
-              ui.text "tip" "Reload Hearth accounts and rclone remotes"
+              iconName: "view-refresh"
+              tip: "Reload Hearth accounts and rclone remotes"
               ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (dataValue.get (dataValue.get (ui.lookup s "sh") "win") "cn") "refresh" []))
           ui.Widget "Rectangle"
             ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.live "implicitHeight" fn (s:ui.Scope) -> ui.Value
+              fillWidth: true
+            implicitHeight:
               mut _q_t124 = dataValue.undefined
               if dataValue.truthy (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "sh") "cloudChoices") "length") (dataValue.num 0.0))
                 _q_t124 = (dataValue.add (dataValue.get (ui.lookup s "emptyCloudLbl") "implicitHeight") (dataValue.num 20.0))
               else
                 _q_t124 = (dataValue.add (dataValue.get (ui.lookup s "remCol") "implicitHeight") (dataValue.num 8.0))
               (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.num 164.0), (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 46.0), _q_t124])])
-            ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "radius")
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "field")
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "separator") "border"
-            ui.flag "clip" true
+            radius: dataValue.get (ui.lookup s "Theme") "radius"
+            color: dataValue.get (ui.lookup s "Theme") "field"
+            border.color: dataValue.get (ui.lookup s "Theme") "separator"
+            clip: true
             ui.Widget "GLabel"
               ui.id "emptyCloudLbl"
-              ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "sh") "cloudChoices") "length") (dataValue.num 0.0))
-              ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "left") "anchors"
-              ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-              ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
+              visible: dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "sh") "cloudChoices") "length") (dataValue.num 0.0)
+              anchors.left: dataValue.get (ui.lookup s "parent") "left"
+              anchors.right: dataValue.get (ui.lookup s "parent") "right"
+              anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
               ui.value "margins" (dataValue.num 10.0) "anchors"
-              ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
-              ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-              ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideNone")
-              ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
-              ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
-              ui.live "text" fn (s:ui.Scope) -> ui.Value
+              horizontalAlignment: dataValue.get (ui.lookup s "Text") "AlignHCenter"
+              wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
+              elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+              color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
+              font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+              text:
                 if dataValue.truthy (dataValue.get (dataValue.get (ui.lookup s "sh") "rcloneInfo") "available")
                   (dataValue.str "No Hearth Google accounts or rclone cloud drives yet. Click Add Drive in Hearth… above.")
                 else
                   (dataValue.str "rclone is not installed.")
             ui.Widget "Flickable"
               ui.id "cloudFlick"
-              ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+              anchors.fill: ui.lookup s "parent"
               ui.value "margins" (dataValue.num 4.0) "anchors"
-              ui.live "contentHeight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "remCol") "implicitHeight")
-              ui.flag "clip" true
-              ui.live "boundsBehavior" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Flickable") "StopAtBounds")
+              contentHeight: dataValue.get (ui.lookup s "remCol") "implicitHeight"
+              clip: true
+              boundsBehavior: dataValue.get (ui.lookup s "Flickable") "StopAtBounds"
               ui.Attached "ScrollBar"
                 ui.reference "vertical" 17
               ui.leaf "GScrollBar"
               ui.Widget "KineticWheel"
-                ui.live "flickable" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "cloudFlick")
+                flickable: ui.lookup s "cloudFlick"
               ui.Widget "Column"
                 ui.id "remCol"
                 ui.explicit "width"
-                ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
-                ui.num "spacing" 2.0
+                width: dataValue.get (ui.lookup s "parent") "width"
+                spacing: 2.0
                 ui.Widget "Repeater"
-                  ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "sh") "cloudChoices")
+                  model: dataValue.get (ui.lookup s "sh") "cloudChoices"
                   ui.delegate "delegate" "Rectangle" buildRectangle_delegate
           ui.Widget "RowLayout"
             ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.num "spacing" 8.0
+              fillWidth: true
+            spacing: 8.0
             ui.Widget "GField"
               ui.id "rclonePathField"
               ui.Attached "Layout"
-                ui.flag "fillWidth" true
-              ui.live "placeholderText" fn (s:ui.Scope) -> ui.Value
+                fillWidth: true
+              placeholderText:
                 if dataValue.truthy (dataValue.get (ui.lookup s "sh") "selectedNeedsBucket")
                   (dataValue.str "your-bucket-name/cairn (pick an existing bucket below)")
                 else
                   (dataValue.str "Folder path on remote (e.g. Backups/cairn)")
             ui.Widget "PushButton"
-              ui.live "text" fn (s:ui.Scope) -> ui.Value
+              text:
                 mut _q_t130 = dataValue.undefined
                 if dataValue.truthy (dataValue.get (ui.lookup s "sh") "loadingDirs")
                   _q_t130 = (dataValue.str "Loading…")
@@ -1017,7 +1017,7 @@ def view3 -> ui.Entry
                     _q_t131 = (dataValue.str "Browse Folders")
                   _q_t130 = _q_t131
                 _q_t130
-              ui.live "enabled" fn (s:ui.Scope) -> ui.Value
+              enabled:
                 mut _q_t134 = (dataValue.seq (dataValue.get (ui.lookup s "sh") "selectedSource") (dataValue.str "hearth_google"))
                 if dataValue.truthy _q_t134
                   _q_t134 = (dataValue.sne (dataValue.get (ui.lookup s "sh") "selectedHearthId") (dataValue.str ""))
@@ -1032,17 +1032,17 @@ def view3 -> ui.Entry
                   (dataValue.lnot (dataValue.get (ui.lookup s "sh") "loadingDirs"))
                 else
                   value
-              ui.live "tip" fn (s:ui.Scope) -> ui.Value
+              tip:
                 if dataValue.truthy (dataValue.get (ui.lookup s "sh") "selectedNeedsBucket")
                   (dataValue.str "List existing buckets & folders on this B2/S3 remote")
                 else
                   (dataValue.str "List existing folders on the selected drive")
               ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "sh") "browseRemote" [(dataValue.get (ui.lookup s "rclonePathField") "text")]))
           ui.Widget "Rectangle"
-            ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "sh") "showBrowser")
+            visible: dataValue.get (ui.lookup s "sh") "showBrowser"
             ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.live "implicitHeight" fn (s:ui.Scope) -> ui.Value
+              fillWidth: true
+            implicitHeight:
               mut _q_t138 = dataValue.undefined
               if dataValue.truthy (dataValue.get (ui.lookup s "sh") "loadingDirs")
                 _q_t138 = (dataValue.num 40.0)
@@ -1054,38 +1054,38 @@ def view3 -> ui.Entry
                   _q_t139 = (dataValue.add (dataValue.get (ui.lookup s "dirCol") "implicitHeight") (dataValue.num 16.0))
                 _q_t138 = _q_t139
               (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.num 140.0), (dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 40.0), _q_t138])])
-            ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "radius")
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "window")
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "separator") "border"
-            ui.flag "clip" true
+            radius: dataValue.get (ui.lookup s "Theme") "radius"
+            color: dataValue.get (ui.lookup s "Theme") "window"
+            border.color: dataValue.get (ui.lookup s "Theme") "separator"
+            clip: true
             ui.Widget "GLabel"
-              ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "sh") "loadingDirs")
-              ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-              ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
-              ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
-              ui.live "text" fn (s:ui.Scope) -> ui.Value
+              visible: dataValue.get (ui.lookup s "sh") "loadingDirs"
+              anchors.centerIn: ui.lookup s "parent"
+              font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+              color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
+              text:
                 if dataValue.truthy (dataValue.get (ui.lookup s "sh") "selectedNeedsBucket")
                   (dataValue.str "Listing buckets…")
                 else
                   (dataValue.str "Listing folders…")
             ui.Widget "GLabel"
               ui.id "emptyDirsLbl"
-              ui.live "visible" fn (s:ui.Scope) -> ui.Value
+              visible:
                 value = (dataValue.lnot (dataValue.get (ui.lookup s "sh") "loadingDirs"))
                 if dataValue.truthy value
                   (dataValue.seq (dataValue.get (dataValue.get (ui.lookup s "sh") "remoteDirs") "length") (dataValue.num 0.0))
                 else
                   value
-              ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "left") "anchors"
-              ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-              ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
+              anchors.left: dataValue.get (ui.lookup s "parent") "left"
+              anchors.right: dataValue.get (ui.lookup s "parent") "right"
+              anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
               ui.value "margins" (dataValue.num 10.0) "anchors"
-              ui.live "horizontalAlignment" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "AlignHCenter")
-              ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-              ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideNone")
-              ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
-              ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
-              ui.live "text" fn (s:ui.Scope) -> ui.Value
+              horizontalAlignment: dataValue.get (ui.lookup s "Text") "AlignHCenter"
+              wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
+              elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+              font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+              color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
+              text:
                 mut _q_t142 = (dataValue.get (ui.lookup s "sh") "selectedNeedsBucket")
                 if dataValue.truthy _q_t142
                   _q_t142 = (dataValue.lnot (dataValue.get (ui.lookup s "sh") "listedBasePath"))
@@ -1096,7 +1096,7 @@ def view3 -> ui.Entry
             ui.Widget "Column"
               ui.id "dirCol"
               ui.readonly "looksLikeRestic" "bool" (dataValue.bool false)
-              ui.live "looksLikeRestic" fn (s:ui.Scope) -> ui.Value
+              looksLikeRestic:
                 mut _q_t145 = (dataValue.ge (dataValue.call_method (dataValue.get (ui.lookup s "sh") "remoteDirs") "indexOf" [(dataValue.str "data")]) (dataValue.num 0.0))
                 if dataValue.truthy _q_t145
                   _q_t145 = (dataValue.ge (dataValue.call_method (dataValue.get (ui.lookup s "sh") "remoteDirs") "indexOf" [(dataValue.str "keys")]) (dataValue.num 0.0))
@@ -1105,17 +1105,17 @@ def view3 -> ui.Entry
                   (dataValue.ge (dataValue.call_method (dataValue.get (ui.lookup s "sh") "remoteDirs") "indexOf" [(dataValue.str "snapshots")]) (dataValue.num 0.0))
                 else
                   value
-              ui.live "visible" fn (s:ui.Scope) -> ui.Value
+              visible:
                 value = (dataValue.lnot (dataValue.get (ui.lookup s "sh") "loadingDirs"))
                 if dataValue.truthy value
                   (dataValue.gt (dataValue.get (dataValue.get (ui.lookup s "sh") "remoteDirs") "length") (dataValue.num 0.0))
                 else
                   value
-              ui.live "left" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "left") "anchors"
-              ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
+              anchors.left: dataValue.get (ui.lookup s "parent") "left"
+              anchors.right: dataValue.get (ui.lookup s "parent") "right"
               ui.value "margins" (dataValue.num 8.0) "anchors"
-              ui.num "y" 8.0
-              ui.num "spacing" 6.0
+              y: 8.0
+              spacing: 6.0
               ui.action "looksLikeResticChanged" fn (s:ui.Scope) -> ui.Value
                 mut _q_t147 = (ui.lookup s "looksLikeRestic")
                 if dataValue.truthy _q_t147
@@ -1125,21 +1125,21 @@ def view3 -> ui.Entry
                 dataValue.undefined
               ui.Widget "RowLayout"
                 ui.explicit "width"
-                ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
-                ui.num "spacing" 8.0
+                width: dataValue.get (ui.lookup s "parent") "width"
+                spacing: 8.0
                 ui.Widget "GLabel"
                   ui.Attached "Layout"
-                    ui.flag "fillWidth" true
-                  ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-                  ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideNone")
-                  ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "caption") "font"
+                    fillWidth: true
+                  wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
+                  elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+                  font.pixelSize: dataValue.get (ui.lookup s "Theme") "caption"
                   ui.bind "weight" GLabel_font_weight "font"
-                  ui.live "color" fn (s:ui.Scope) -> ui.Value
+                  color:
                     if dataValue.truthy (dataValue.get (ui.lookup s "dirCol") "looksLikeRestic")
                       (dataValue.get (ui.lookup s "Theme") "good")
                     else
                       (dataValue.get (ui.lookup s "Theme") "fgSecondary")
-                  ui.live "text" fn (s:ui.Scope) -> ui.Value
+                  text:
                     mut _q_t151 = dataValue.undefined
                     if dataValue.truthy (dataValue.get (ui.lookup s "dirCol") "looksLikeRestic")
                       _q_t151 = (dataValue.add (dataValue.add (dataValue.str "Existing restic repository detected in /") (dataValue.get (ui.lookup s "sh") "listedBasePath")) (dataValue.str " — ready to import!"))
@@ -1155,9 +1155,9 @@ def view3 -> ui.Entry
                       _q_t151 = _q_t153
                     _q_t151
                 ui.Widget "GButton"
-                  ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "sh") "listedBasePath") (dataValue.str ""))
-                  ui.text "text" "↑ Up"
-                  ui.text "tip" "Go up one folder"
+                  visible: dataValue.sne (dataValue.get (ui.lookup s "sh") "listedBasePath") (dataValue.str "")
+                  text: "↑ Up"
+                  tip: "Go up one folder"
                   ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
                     locals = dataValue.rootScope
                     dataValue.obj_put locals "idx" (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "sh") "listedBasePath") "lastIndexOf" [(dataValue.str "/")])
@@ -1171,15 +1171,15 @@ def view3 -> ui.Entry
                     _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "sh") "browseRemote" [(dataValue.lookup context scopeObject locals "up")])
                     dataValue.undefined
               ui.Widget "Flow"
-                ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "dirCol") "looksLikeRestic"))
+                visible: dataValue.lnot (dataValue.get (ui.lookup s "dirCol") "looksLikeRestic")
                 ui.explicit "width"
-                ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
-                ui.num "spacing" 6.0
+                width: dataValue.get (ui.lookup s "parent") "width"
+                spacing: 6.0
                 ui.Widget "Repeater"
-                  ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "sh") "remoteDirs")
+                  model: dataValue.get (ui.lookup s "sh") "remoteDirs"
                   ui.delegate "delegate" "PushButton" buildPushButton_delegate
               ui.Widget "GLabel"
-                ui.live "visible" fn (s:ui.Scope) -> ui.Value
+                visible:
                   mut _q_t158 = (dataValue.lnot (dataValue.get (ui.lookup s "dirCol") "looksLikeRestic"))
                   if dataValue.truthy _q_t158
                     _q_t158 = (dataValue.lnot (dataValue.get (ui.lookup s "sh") "editing"))
@@ -1195,21 +1195,21 @@ def view3 -> ui.Entry
                   else
                     value
                 ui.explicit "width"
-                ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
-                ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
-                ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideNone")
-                ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "caption") "font"
-                ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "warn")
-                ui.text "text" "Tip: Click into a subfolder above if your existing restic repo is inside it, or append a new folder name (e.g. /cairn) to initialize a separate repo."
+                width: dataValue.get (ui.lookup s "parent") "width"
+                wrapMode: dataValue.get (ui.lookup s "Text") "WordWrap"
+                elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+                font.pixelSize: dataValue.get (ui.lookup s "Theme") "caption"
+                color: dataValue.get (ui.lookup s "Theme") "warn"
+                text: "Tip: Click into a subfolder above if your existing restic repo is inside it, or append a new folder name (e.g. /cairn) to initialize a separate repo."
         ui.Widget "ColumnLayout"
-          ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "sh") "destTab") (dataValue.num 0.0))
+          visible: dataValue.sne (dataValue.get (ui.lookup s "sh") "destTab") (dataValue.num 0.0)
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.num "spacing" 6.0
+            fillWidth: true
+          spacing: 6.0
           ui.Widget "GLabel"
-            ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
-            ui.live "text" fn (s:ui.Scope) -> ui.Value
+            font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+            color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
+            text:
               mut _q_t160 = dataValue.undefined
               if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "sh") "destTab") (dataValue.num 1.0))
                 _q_t160 = (dataValue.str "Local Repository Folder")
@@ -1223,13 +1223,13 @@ def view3 -> ui.Entry
               _q_t160
           ui.Widget "RowLayout"
             ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.num "spacing" 8.0
+              fillWidth: true
+            spacing: 8.0
             ui.Widget "GField"
               ui.id "uriField"
               ui.Attached "Layout"
-                ui.flag "fillWidth" true
-              ui.live "placeholderText" fn (s:ui.Scope) -> ui.Value
+                fillWidth: true
+              placeholderText:
                 mut _q_t164 = dataValue.undefined
                 if dataValue.truthy (dataValue.seq (dataValue.get (ui.lookup s "sh") "destTab") (dataValue.num 1.0))
                   _q_t164 = (dataValue.str "/mnt/backup/cairn-repo")
@@ -1242,9 +1242,9 @@ def view3 -> ui.Entry
                   _q_t164 = _q_t165
                 _q_t164
             ui.Widget "PushButton"
-              ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (dataValue.get (ui.lookup s "sh") "destTab") (dataValue.num 1.0))
-              ui.text "text" "Choose Folder…"
-              ui.text "tip" "Browse for a local or mounted drive folder"
+              visible: dataValue.seq (dataValue.get (ui.lookup s "sh") "destTab") (dataValue.num 1.0)
+              text: "Choose Folder…"
+              tip: "Browse for a local or mounted drive folder"
               ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
                 locals = dataValue.rootScope
                 onPushButton_clicked2Result10 = fn (inputs10:dataValue.Call) -> dataValue.Value
@@ -1264,22 +1264,22 @@ def view3 -> ui.Entry
                 dataValue.undefined
         ui.Widget "Rectangle"
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
+            fillWidth: true
           ui.explicit "height"
-          ui.num "height" 1.0
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "separator")
+          height: 1.0
+          color: dataValue.get (ui.lookup s "Theme") "separator"
         ui.Widget "RowLayout"
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
+            fillWidth: true
           ui.Widget "GLabel"
             ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.text "text" "Repository Encryption Password"
-            ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
-            ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
+              fillWidth: true
+            text: "Repository Encryption Password"
+            font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+            color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
           ui.Widget "Segmented"
             ui.id "pwSourceSeg"
-            ui.live "model" fn (s:ui.Scope) -> ui.Value
+            model:
               _q_t170 = dataValue.new_obj
               dataValue.obj_put _q_t170 "text" (dataValue.str "System Keyring")
               dataValue.obj_put _q_t170 "tip" (dataValue.str "Store password securely in Hearth / OS keyring")
@@ -1292,39 +1292,39 @@ def view3 -> ui.Entry
               dataValue.obj_put locals "i" (dataValue.arg arguments 0)
               (dataValue.set (dataValue.lookup context scopeObject locals "pwSourceSeg") "current" (dataValue.lookup context scopeObject locals "i"))
         ui.Widget "RowLayout"
-          ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (dataValue.get (ui.lookup s "pwSourceSeg") "current") (dataValue.num 0.0))
+          visible: dataValue.seq (dataValue.get (ui.lookup s "pwSourceSeg") "current") (dataValue.num 0.0)
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.num "spacing" 8.0
+            fillWidth: true
+          spacing: 8.0
           ui.Widget "GField"
             ui.id "pwField"
             ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.live "echoMode" fn (s:ui.Scope) -> ui.Value
+              fillWidth: true
+            echoMode:
               if dataValue.truthy (dataValue.get (ui.lookup s "sh") "showPassword")
                 (dataValue.get (ui.lookup s "TextInput") "Normal")
               else
                 (dataValue.get (ui.lookup s "TextInput") "Password")
-            ui.live "placeholderText" fn (s:ui.Scope) -> ui.Value
+            placeholderText:
               if dataValue.truthy (dataValue.get (ui.lookup s "sh") "editing")
                 (dataValue.str "Leave blank to keep existing saved password")
               else
                 (dataValue.str "Enter or generate a strong encryption password")
           ui.Widget "GButton"
-            ui.live "iconName" fn (s:ui.Scope) -> ui.Value
+            iconName:
               if dataValue.truthy (dataValue.get (ui.lookup s "sh") "showPassword")
                 (dataValue.str "view-hidden|password-show-off")
               else
                 (dataValue.str "view-visible|password-show-on")
-            ui.live "tip" fn (s:ui.Scope) -> ui.Value
+            tip:
               if dataValue.truthy (dataValue.get (ui.lookup s "sh") "showPassword")
                 (dataValue.str "Hide password")
               else
                 (dataValue.str "Show password")
             ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "sh") "showPassword" (dataValue.lnot (dataValue.get (ui.lookup s "sh") "showPassword"))))
           ui.Widget "PushButton"
-            ui.text "text" "Generate"
-            ui.text "tip" "Generate a strong random restic repository password"
+            text: "Generate"
+            tip: "Generate a strong random restic repository password"
             ui.on "clicked" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
               locals = dataValue.rootScope
               _q_t178 = dataValue.new_obj
@@ -1341,118 +1341,118 @@ def view3 -> ui.Entry
               _ = (dataValue.call_method (dataValue.get (dataValue.lookup context scopeObject locals "sh") "win") "api" [(dataValue.str "generate_password"), (dataValue.object _q_t178), (dataValue.fun "" onPushButton_clicked4Result12)])
               dataValue.undefined
           ui.Widget "GButton"
-            ui.text "iconName" "edit-copy"
-            ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "pwField") "text") (dataValue.str ""))
-            ui.text "tip" "Copy password (save a recovery copy in your password manager!)"
+            iconName: "edit-copy"
+            enabled: dataValue.sne (dataValue.get (ui.lookup s "pwField") "text") (dataValue.str "")
+            tip: "Copy password (save a recovery copy in your password manager!)"
             ui.action "clicked" fn (s:ui.Scope) -> ui.Value
               _ = (dataValue.call_method (dataValue.get (dataValue.get (ui.lookup s "sh") "win") "cn") "copyText" [(dataValue.get (ui.lookup s "pwField") "text")])
               _ = (dataValue.call_method (dataValue.get (dataValue.get (ui.lookup s "sh") "win") "toast") "show" [(dataValue.str "Password copied — store a recovery copy safely!")])
               dataValue.undefined
         ui.Widget "GField"
           ui.id "pwFileField"
-          ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.seq (dataValue.get (ui.lookup s "pwSourceSeg") "current") (dataValue.num 1.0))
+          visible: dataValue.seq (dataValue.get (ui.lookup s "pwSourceSeg") "current") (dataValue.num 1.0)
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.text "placeholderText" "/path/to/restic-password.txt"
+            fillWidth: true
+          placeholderText: "/path/to/restic-password.txt"
         ui.Widget "Rectangle"
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
+            fillWidth: true
           ui.explicit "height"
-          ui.num "height" 1.0
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "separator")
+          height: 1.0
+          color: dataValue.get (ui.lookup s "Theme") "separator"
         ui.Widget "GLabel"
-          ui.text "text" "Automated Repository Maintenance (optional)"
-          ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
+          text: "Automated Repository Maintenance (optional)"
+          font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+          color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
         ui.Widget "RowLayout"
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.num "spacing" 10.0
+            fillWidth: true
+          spacing: 10.0
           ui.Widget "GSwitch"
             ui.id "pruneSwitch"
-            ui.text "tip" "Schedule automatic restic prune timer"
+            tip: "Schedule automatic restic prune timer"
           ui.Widget "GLabel"
-            ui.text "text" "Scheduled Prune"
+            text: "Scheduled Prune"
             ui.explicit "width"
-            ui.num "width" 120.0
+            width: 120.0
           ui.Widget "GField"
             ui.id "pruneCalField"
-            ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "pruneSwitch") "checked")
+            enabled: dataValue.get (ui.lookup s "pruneSwitch") "checked"
             ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.text "placeholderText" "Sun *-*-* 03:30:00"
-            ui.text "tip" "When to prune: a systemd OnCalendar time (e.g. Sun *-*-08..14 03:30:00 is the second Sunday of each month)"
+              fillWidth: true
+            placeholderText: "Sun *-*-* 03:30:00"
+            tip: "When to prune: a systemd OnCalendar time (e.g. Sun *-*-08..14 03:30:00 is the second Sunday of each month)"
           ui.Widget "GField"
             ui.id "pruneUnusedField"
-            ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "pruneSwitch") "checked")
-            ui.num "implicitWidth" 72.0
-            ui.text "placeholderText" "5%"
-            ui.text "tip" "Prune repacks data only once more than this share of the repository is unused (restic --max-unused). Higher means fewer uploads and downloads, lower means less wasted space"
+            enabled: dataValue.get (ui.lookup s "pruneSwitch") "checked"
+            implicitWidth: 72.0
+            placeholderText: "5%"
+            tip: "Prune repacks data only once more than this share of the repository is unused (restic --max-unused). Higher means fewer uploads and downloads, lower means less wasted space"
         ui.Widget "RowLayout"
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.num "spacing" 10.0
+            fillWidth: true
+          spacing: 10.0
           ui.Widget "GSwitch"
             ui.id "checkSwitch"
-            ui.text "tip" "Schedule automatic restic integrity check timer"
+            tip: "Schedule automatic restic integrity check timer"
           ui.Widget "GLabel"
-            ui.text "text" "Scheduled Check"
+            text: "Scheduled Check"
             ui.explicit "width"
-            ui.num "width" 120.0
+            width: 120.0
           ui.Widget "GField"
             ui.id "checkCalField"
-            ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "checkSwitch") "checked")
+            enabled: dataValue.get (ui.lookup s "checkSwitch") "checked"
             ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.text "placeholderText" "Mon *-*-* 04:00:00"
-            ui.text "tip" "When to check: a systemd OnCalendar time (e.g. Mon *-*-01..07 04:00:00 is the first Monday of each month)"
+              fillWidth: true
+            placeholderText: "Mon *-*-* 04:00:00"
+            tip: "When to check: a systemd OnCalendar time (e.g. Mon *-*-01..07 04:00:00 is the first Monday of each month)"
           ui.Widget "GField"
             ui.id "checkSubField"
-            ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "checkSwitch") "checked")
-            ui.num "implicitWidth" 72.0
-            ui.text "placeholderText" "5%"
-            ui.text "tip" "Share of the backed-up data to download and verify on each check (restic --read-data-subset). Each check reads a different part, so 5% monthly covers everything in about 20 months"
+            enabled: dataValue.get (ui.lookup s "checkSwitch") "checked"
+            implicitWidth: 72.0
+            placeholderText: "5%"
+            tip: "Share of the backed-up data to download and verify on each check (restic --read-data-subset). Each check reads a different part, so 5% monthly covers everything in about 20 months"
         ui.Widget "RowLayout"
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.num "spacing" 10.0
+            fillWidth: true
+          spacing: 10.0
           ui.Widget "GCheck"
             ui.id "autoUnlockCheck"
-            ui.text "text" "Remove stale locks automatically"
-            ui.text "tip" "Before each run, clear restic locks left by a crashed or killed run (restic unlock). Turn off if other computers write to this repository at the same time"
+            text: "Remove stale locks automatically"
+            tip: "Before each run, clear restic locks left by a crashed or killed run (restic unlock). Turn off if other computers write to this repository at the same time"
           ui.Widget "GField"
             ui.id "repoFlagsField"
             ui.Attached "Layout"
-              ui.flag "fillWidth" true
-            ui.text "placeholderText" "Extra restic flags (e.g. --limit-upload 5000)"
-            ui.text "tip" "Flags added to every restic command for this repository, separated by spaces"
+              fillWidth: true
+            placeholderText: "Extra restic flags (e.g. --limit-upload 5000)"
+            tip: "Flags added to every restic command for this repository, separated by spaces"
         ui.Widget "RowLayout"
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.num "spacing" 10.0
+            fillWidth: true
+          spacing: 10.0
           ui.Widget "GCheck"
             ui.id "initCheck"
-            ui.text "text" "Initialize restic repository if new"
-            ui.text "tip" "Run `restic init` automatically when saving"
+            text: "Initialize restic repository if new"
+            tip: "Run `restic init` automatically when saving"
           ui.Widget "Item"
             ui.Attached "Layout"
-              ui.flag "fillWidth" true
+              fillWidth: true
           ui.Widget "PushButton"
-            ui.live "text" fn (s:ui.Scope) -> ui.Value
+            text:
               if dataValue.truthy (dataValue.get (ui.lookup s "sh") "testing")
                 (dataValue.str "Testing…")
               else
                 (dataValue.str "Test Connection")
-            ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "sh") "testing"))
-            ui.text "tip" "Verify reachability and check whether a restic repo already exists here"
+            enabled: dataValue.lnot (dataValue.get (ui.lookup s "sh") "testing")
+            tip: "Verify reachability and check whether a restic repo already exists here"
             ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "sh") "runTest" []))
         ui.Widget "Rectangle"
-          ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "sh") "testResult") dataValue.nullValue)
+          visible: dataValue.sne (dataValue.get (ui.lookup s "sh") "testResult") dataValue.nullValue
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.live "implicitHeight" (fn (s:ui.Scope) -> ui.Value = dataValue.add (dataValue.get (ui.lookup s "trLbl") "implicitHeight") (dataValue.num 16.0))
-          ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "radius")
-          ui.live "color" fn (s:ui.Scope) -> ui.Value
+            fillWidth: true
+          implicitHeight: dataValue.add (dataValue.get (ui.lookup s "trLbl") "implicitHeight") (dataValue.num 16.0)
+          radius: dataValue.get (ui.lookup s "Theme") "radius"
+          color:
             mut _q_t192 = (dataValue.get (ui.lookup s "sh") "testResult")
             if dataValue.truthy _q_t192
               _q_t192 = (dataValue.get (dataValue.get (ui.lookup s "sh") "testResult") "ok")
@@ -1462,12 +1462,12 @@ def view3 -> ui.Entry
               (dataValue.call_method (ui.lookup s "Qt") "rgba" [(dataValue.get (dataValue.get (ui.lookup s "Theme") "danger") "r"), (dataValue.get (dataValue.get (ui.lookup s "Theme") "danger") "g"), (dataValue.get (dataValue.get (ui.lookup s "Theme") "danger") "b"), (dataValue.num 0.14)])
           ui.Widget "GLabel"
             ui.id "trLbl"
-            ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+            anchors.fill: ui.lookup s "parent"
             ui.value "margins" (dataValue.num 8.0) "anchors"
-            ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
-            ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideNone")
-            ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
-            ui.live "color" fn (s:ui.Scope) -> ui.Value
+            wrapMode: dataValue.get (ui.lookup s "Text") "WordWrap"
+            elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+            font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+            color:
               mut _q_t194 = (dataValue.get (ui.lookup s "sh") "testResult")
               if dataValue.truthy _q_t194
                 _q_t194 = (dataValue.get (dataValue.get (ui.lookup s "sh") "testResult") "ok")
@@ -1475,7 +1475,7 @@ def view3 -> ui.Entry
                 (dataValue.get (ui.lookup s "Theme") "good")
               else
                 (dataValue.get (ui.lookup s "Theme") "danger")
-            ui.live "text" fn (s:ui.Scope) -> ui.Value
+            text:
               mut _q_t196 = dataValue.undefined
               if dataValue.truthy (dataValue.get (ui.lookup s "sh") "testResult")
                 mut _q_t197 = dataValue.undefined
@@ -1488,31 +1488,31 @@ def view3 -> ui.Entry
                 _q_t196 = (dataValue.str "")
               _q_t196
     ui.Widget "GLabel"
-      ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "sh") "errorText") (dataValue.str ""))
+      visible: dataValue.sne (dataValue.get (ui.lookup s "sh") "errorText") (dataValue.str "")
       ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
-      ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "WordWrap")
-      ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideNone")
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "danger")
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "sh") "errorText")
+      width: dataValue.get (ui.lookup s "parent") "width"
+      wrapMode: dataValue.get (ui.lookup s "Text") "WordWrap"
+      elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+      color: dataValue.get (ui.lookup s "Theme") "danger"
+      text: dataValue.get (ui.lookup s "sh") "errorText"
     ui.Widget "Rectangle"
       ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
+      width: dataValue.get (ui.lookup s "parent") "width"
       ui.explicit "height"
-      ui.num "height" 1.0
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "separator")
+      height: 1.0
+      color: dataValue.get (ui.lookup s "Theme") "separator"
     ui.Widget "RowLayout"
       ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
-      ui.num "spacing" 8.0
+      width: dataValue.get (ui.lookup s "parent") "width"
+      spacing: 8.0
       ui.Widget "Item"
         ui.Attached "Layout"
-          ui.flag "fillWidth" true
+          fillWidth: true
       ui.Widget "PushButton"
-        ui.text "text" "Cancel"
+        text: "Cancel"
         ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "sh") "close" []))
       ui.Widget "PushButton"
-        ui.live "text" fn (s:ui.Scope) -> ui.Value
+        text:
           mut _q_t199 = dataValue.undefined
           if dataValue.truthy (dataValue.get (ui.lookup s "sh") "saving")
             _q_t199 = (dataValue.str "Saving…")
@@ -1529,8 +1529,8 @@ def view3 -> ui.Entry
               _q_t200 = _q_t201
             _q_t199 = _q_t200
           _q_t199
-        ui.flag "primary" true
-        ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "sh") "saving"))
+        primary: true
+        enabled: dataValue.lnot (dataValue.get (ui.lookup s "sh") "saving")
         ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "sh") "save" []))
 
 pub def register -> ()

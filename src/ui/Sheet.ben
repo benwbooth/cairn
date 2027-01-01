@@ -9,7 +9,7 @@ pub def buildRectangle_modal buildRequest:ui_core.BuildReq -> i64
 
 def view1 -> ui.Entry
   ui.Widget "Rectangle"
-    ui.live "color" fn (s:ui.Scope) -> ui.Value
+    color:
       mut _q_t0 = dataValue.undefined
       if dataValue.truthy (dataValue.get (ui.lookup s "Theme") "dark")
         _q_t0 = (dataValue.num 0.35)
@@ -28,23 +28,23 @@ def view2 -> ui.Entry
     ui.alias "body" "content" "data"
     ui.defaultProperty "body"
     ui.alias "buttons" "buttonRow" "data"
-    ui.text "title" ""
-    ui.text "message" ""
-    ui.flag "modal" true
-    ui.flag "focus" true
-    ui.live "centerIn" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Overlay") "overlay") "anchors"
+    title: ""
+    message: ""
+    modal: true
+    focus: true
+    anchors.centerIn: dataValue.get (ui.lookup s "Overlay") "overlay"
     ui.explicit "width"
-    ui.live "width" fn (s:ui.Scope) -> ui.Value
+    width:
       mut _q_t3 = dataValue.undefined
       if dataValue.truthy (ui.lookup s "parent")
         _q_t3 = (dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 40.0))
       else
         _q_t3 = (dataValue.num 460.0)
       (dataValue.call_method (ui.lookup s "Math") "min" [_q_t3, (dataValue.call_method (ui.lookup s "Math") "round" [(dataValue.mul (dataValue.num 440.0) (dataValue.get (ui.lookup s "Theme") "pt"))])])
-    ui.num "padding" 20.0
-    ui.num "topPadding" 20.001
-    ui.num "leftPadding" 20.001
-    ui.live "closePolicy" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Popup") "CloseOnEscape")
+    padding: 20.0
+    topPadding: 20.001
+    leftPadding: 20.001
+    closePolicy: dataValue.get (ui.lookup s "Popup") "CloseOnEscape"
     ui.Attached "Overlay"
       ui.delegate "modal" "Rectangle" buildRectangle_modal
     ui.reference "background" 1
@@ -52,55 +52,55 @@ def view2 -> ui.Entry
     ui.reference "enter" 7
     ui.reference "exit" 11
     ui.Widget "GlassPanel"
-      ui.live "tint" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "glassMenu")
-      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "windowRadius")
+      tint: dataValue.get (ui.lookup s "Theme") "glassMenu"
+      radius: dataValue.get (ui.lookup s "Theme") "windowRadius"
     ui.Widget "Column"
-      ui.num "spacing" 12.0
+      spacing: 12.0
       ui.Widget "GLabel"
         ui.explicit "width"
-        ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "sh") "title") (dataValue.str ""))
-        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "sh") "title")
+        width: dataValue.get (ui.lookup s "parent") "width"
+        visible: dataValue.sne (dataValue.get (ui.lookup s "sh") "title") (dataValue.str "")
+        text: dataValue.get (ui.lookup s "sh") "title"
         ui.value "bold" (dataValue.bool true) "font"
-        ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "title") "font"
-        ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-        ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideNone")
+        font.pixelSize: dataValue.get (ui.lookup s "Theme") "title"
+        wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
+        elide: dataValue.get (ui.lookup s "Text") "ElideNone"
       ui.Widget "GLabel"
         ui.explicit "width"
-        ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
-        ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "sh") "message") (dataValue.str ""))
-        ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "sh") "message")
-        ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-        ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideNone")
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
+        width: dataValue.get (ui.lookup s "parent") "width"
+        visible: dataValue.sne (dataValue.get (ui.lookup s "sh") "message") (dataValue.str "")
+        text: dataValue.get (ui.lookup s "sh") "message"
+        wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
+        elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+        color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
       ui.Widget "Column"
         ui.id "content"
         ui.explicit "width"
-        ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
-        ui.num "spacing" 10.0
+        width: dataValue.get (ui.lookup s "parent") "width"
+        spacing: 10.0
       ui.Widget "Row"
         ui.id "buttonRow"
-        ui.live "right" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "right") "anchors"
-        ui.num "spacing" 10.0
+        anchors.right: dataValue.get (ui.lookup s "parent") "right"
+        spacing: 10.0
     ui.Widget "Transition"
       ui.Widget "ParallelAnimation"
         ui.Widget "NumberAnimation"
-          ui.text "property" "opacity"
-          ui.num "from" 0.0
-          ui.num "to" 1.0
-          ui.num "duration" 160.0
+          property: "opacity"
+          from: 0.0
+          to: 1.0
+          duration: 160.0
         ui.Widget "NumberAnimation"
-          ui.text "property" "scale"
-          ui.num "from" 0.96
-          ui.num "to" 1.0
-          ui.num "duration" 200.0
-          ui.live "type" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Easing") "OutCubic") "easing"
+          property: "scale"
+          from: 0.96
+          to: 1.0
+          duration: 200.0
+          easing.type: dataValue.get (ui.lookup s "Easing") "OutCubic"
     ui.Widget "Transition"
       ui.Widget "NumberAnimation"
-        ui.text "property" "opacity"
-        ui.num "from" 1.0
-        ui.num "to" 0.0
-        ui.num "duration" 140.0
+        property: "opacity"
+        from: 1.0
+        to: 0.0
+        duration: 140.0
 
 pub def register -> ()
   ui_items.init

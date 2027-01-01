@@ -10,9 +10,9 @@ pub def buildPushButton_delegate buildRequest:ui_core.BuildReq -> i64
 def view1 -> ui.Entry
   ui.Widget "PushButton"
     ui.required "modelData" "var" (dataValue.undefined)
-    ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-    ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "modelData") "text")
-    ui.live "tip" fn (s:ui.Scope) -> ui.Value
+    anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
+    text: dataValue.get (ui.lookup s "modelData") "text"
+    tip:
       value = (dataValue.get (ui.lookup s "modelData") "tip")
       if dataValue.truthy value
         value
@@ -64,31 +64,31 @@ def view2 -> ui.Entry
       _ = (dataValue.set (dataValue.lookup context scopeObject locals "hide") "interval" _q_t1)
       _ = (dataValue.call_method (dataValue.lookup context scopeObject locals "hide") "restart" [])
       dataValue.undefined
-    ui.text "message" ""
-    ui.flag "error" false
-    ui.live "actions" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
+    message: ""
+    error: false
+    actions: dataValue.arr []
     ui.explicit "width"
-    ui.live "width" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 40.0)), (dataValue.get (ui.lookup s "box") "implicitWidth")]))
+    width: (dataValue.call_method (ui.lookup s "Math") "min" [(dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (dataValue.num 40.0)), (dataValue.get (ui.lookup s "box") "implicitWidth")])
     ui.explicit "height"
-    ui.live "height" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "box") "implicitHeight")
-    ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.gt (ui.lookup s "opacity") (dataValue.num 0.0))
-    ui.num "opacity" 0.0
+    height: dataValue.get (ui.lookup s "box") "implicitHeight"
+    visible: dataValue.gt (ui.lookup s "opacity") (dataValue.num 0.0)
+    opacity: 0.0
     ui.Widget "Behavior"
       ui.reference "animation" 2
       ui.Widget "NumberAnimation"
-        ui.num "duration" 180.0
+        duration: 180.0
         ui.reference "target" 0
-        ui.text "property" "opacity"
+        property: "opacity"
     ui.Widget "Timer"
       ui.id "hide"
       ui.action "triggered" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "toast") "opacity" (dataValue.num 0.0)))
     ui.Widget "Rectangle"
       ui.id "box"
-      ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
-      ui.live "implicitWidth" (fn (s:ui.Scope) -> ui.Value = dataValue.add (dataValue.get (ui.lookup s "row") "implicitWidth") (dataValue.num 32.0))
-      ui.live "implicitHeight" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 44.0), (dataValue.add (dataValue.get (ui.lookup s "row") "implicitHeight") (dataValue.num 20.0))])
-      ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "glassRadius")
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "glassMenu")
+      anchors.fill: ui.lookup s "parent"
+      implicitWidth: dataValue.add (dataValue.get (ui.lookup s "row") "implicitWidth") (dataValue.num 32.0)
+      implicitHeight: dataValue.call_method (ui.lookup s "Math") "max" [(dataValue.num 44.0), (dataValue.add (dataValue.get (ui.lookup s "row") "implicitHeight") (dataValue.num 20.0))]
+      radius: dataValue.get (ui.lookup s "Theme") "glassRadius"
+      color: dataValue.get (ui.lookup s "Theme") "glassMenu"
       ui.bind "color" box_border_color "border"
       ui.value "width" (dataValue.num 1.0) "border"
       ui.Widget "HoverHandler"
@@ -100,36 +100,36 @@ def view2 -> ui.Entry
           dataValue.undefined
       ui.Widget "Row"
         ui.id "row"
-        ui.num "x" 16.0
-        ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-        ui.num "spacing" 10.0
+        x: 16.0
+        anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
+        spacing: 10.0
         ui.Widget "GIcon"
-          ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-          ui.live "name" fn (s:ui.Scope) -> ui.Value
+          anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
+          name:
             if dataValue.truthy (dataValue.get (ui.lookup s "toast") "error")
               (dataValue.str "dialog-error|dialog-warning")
             else
               (dataValue.str "dialog-information|emblem-default")
-          ui.num "size" 18.0
+          size: 18.0
         ui.Widget "GLabel"
-          ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-          ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "toast") "message")
+          anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
+          text: dataValue.get (ui.lookup s "toast") "message"
           ui.explicit "width"
-          ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Math") "min" [(ui.lookup s "implicitWidth"), (dataValue.num 520.0)])
-          ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-          ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideNone")
+          width: dataValue.call_method (ui.lookup s "Math") "min" [(ui.lookup s "implicitWidth"), (dataValue.num 520.0)]
+          wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
+          elide: dataValue.get (ui.lookup s "Text") "ElideNone"
         ui.Widget "Repeater"
-          ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "toast") "actions")
+          model: dataValue.get (ui.lookup s "toast") "actions"
           ui.delegate "delegate" "PushButton" buildPushButton_delegate
         ui.Widget "GButton"
-          ui.live "verticalCenter" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "verticalCenter") "anchors"
-          ui.text "iconName" "window-close"
-          ui.num "iconSize" 12.0
+          anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
+          iconName: "window-close"
+          iconSize: 12.0
           ui.explicit "width"
-          ui.num "width" 24.0
+          width: 24.0
           ui.explicit "height"
-          ui.num "height" 24.0
-          ui.text "tip" "Dismiss"
+          height: 24.0
+          tip: "Dismiss"
           ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.set (ui.lookup s "toast") "opacity" (dataValue.num 0.0)))
 
 pub def register -> ()

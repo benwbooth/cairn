@@ -143,99 +143,99 @@ def consoleSheet -> ui.Entry
     ui.method "openFor" openFor
     ui.method "runCmd" runCommand
     ui.value "repo" (dataValue.nullValue)
-    ui.flag "running" false
-    ui.text "outputText" ""
-    ui.num "exitCode" 0.0
+    running: false
+    outputText: ""
+    exitCode: 0.0
     ui.bind "title" consoleTitle
     ui.explicit "width"
     ui.bind "width" consoleWidth
     ui.Widget "ColumnLayout"
       ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "parent") "width")
-      ui.num "spacing" 10.0
+      width: dataValue.get (ui.lookup s "parent") "width"
+      spacing: 10.0
       ui.Widget "GLabel"
         ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-        ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideNone")
-        ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "fgSecondary")
+          fillWidth: true
+        wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
+        elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+        font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+        color: dataValue.get (ui.lookup s "Theme") "fgSecondary"
         ui.bind "text" repositoryDescription
       ui.Widget "Flow"
         ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.num "spacing" 6.0
+          fillWidth: true
+        spacing: 6.0
         ui.Widget "Repeater"
           ui.bind "model" presetCommands
           ui.delegate "delegate" "PushButton" buildPresetButton
       ui.Widget "RowLayout"
         ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.num "spacing" 8.0
+          fillWidth: true
+        spacing: 8.0
         ui.Widget "GLabel"
-          ui.text "text" "restic"
-          ui.live "family" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "mono") "font"
-          ui.live "weight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Font") "DemiBold") "font"
-          ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "accent")
+          text: "restic"
+          font.family: dataValue.get (ui.lookup s "Theme") "mono"
+          font.weight: dataValue.get (ui.lookup s "Font") "DemiBold"
+          color: dataValue.get (ui.lookup s "Theme") "accent"
         ui.Widget "GField"
           ui.id "cmdField"
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
-          ui.text "placeholderText" "e.g. diff <snap1> <snap2>, find *.pdf, snapshots --compact"
+            fillWidth: true
+          placeholderText: "e.g. diff <snap1> <snap2>, find *.pdf, snapshots --compact"
           ui.on "accepted" runInput
         ui.Widget "PushButton"
           ui.bind "text" runButtonText
-          ui.flag "primary" true
-          ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.lnot (dataValue.get (ui.lookup s "sh") "running"))
+          primary: true
+          enabled: dataValue.lnot (dataValue.get (ui.lookup s "sh") "running")
           ui.on "clicked" runInput
       ui.Widget "Rectangle"
         ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.num "implicitHeight" 300.0
-        ui.live "radius" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "radius")
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "window")
-        ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "separator") "border"
-        ui.flag "clip" true
+          fillWidth: true
+        implicitHeight: 300.0
+        radius: dataValue.get (ui.lookup s "Theme") "radius"
+        color: dataValue.get (ui.lookup s "Theme") "window"
+        border.color: dataValue.get (ui.lookup s "Theme") "separator"
+        clip: true
         ui.Widget "Flickable"
           ui.id "outFlick"
-          ui.live "fill" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "parent") "anchors"
+          anchors.fill: ui.lookup s "parent"
           ui.value "margins" (dataValue.num 8.0) "anchors"
-          ui.live "contentWidth" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "width")
-          ui.live "contentHeight" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "outEdit") "implicitHeight")
-          ui.flag "clip" true
+          contentWidth: ui.lookup s "width"
+          contentHeight: dataValue.get (ui.lookup s "outEdit") "implicitHeight"
+          clip: true
           ui.Attached "ScrollBar"
             ui.reference "vertical" 11
           ui.leaf "GScrollBar"
           ui.Widget "KineticWheel"
-            ui.live "flickable" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "outFlick")
+            flickable: ui.lookup s "outFlick"
           ui.Widget "TextEdit"
             ui.id "outEdit"
             ui.explicit "width"
-            ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "outFlick") "width")
-            ui.flag "readOnly" true
-            ui.flag "selectByMouse" true
-            ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "TextEdit") "Wrap")
-            ui.live "family" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "mono") "font"
-            ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
+            width: dataValue.get (ui.lookup s "outFlick") "width"
+            readOnly: true
+            selectByMouse: true
+            wrapMode: dataValue.get (ui.lookup s "TextEdit") "Wrap"
+            font.family: dataValue.get (ui.lookup s "Theme") "mono"
+            font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
             ui.bind "color" outputColor
-            ui.live "renderType" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "NativeRendering")
+            renderType: dataValue.get (ui.lookup s "Text") "NativeRendering"
             ui.bind "text" consoleOutput
       ui.Widget "RowLayout"
         ui.Attached "Layout"
-          ui.flag "fillWidth" true
-        ui.num "spacing" 8.0
+          fillWidth: true
+        spacing: 8.0
         ui.Widget "BusyDots"
-          ui.live "visible" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "sh") "running")
-          ui.live "running" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "sh") "running")
+          visible: dataValue.get (ui.lookup s "sh") "running"
+          running: dataValue.get (ui.lookup s "sh") "running"
         ui.Widget "Item"
           ui.Attached "Layout"
-            ui.flag "fillWidth" true
+            fillWidth: true
         ui.Widget "PushButton"
-          ui.text "text" "Copy Output"
-          ui.live "enabled" (fn (s:ui.Scope) -> ui.Value = dataValue.sne (dataValue.get (ui.lookup s "sh") "outputText") (dataValue.str ""))
+          text: "Copy Output"
+          enabled: dataValue.sne (dataValue.get (ui.lookup s "sh") "outputText") (dataValue.str "")
           ui.on "clicked" copyOutput
         ui.Widget "PushButton"
-          ui.text "text" "Close"
+          text: "Close"
           ui.on "clicked" closeConsole
 
 pub def register -> ()

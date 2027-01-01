@@ -30,9 +30,9 @@ def buildEdge request:ui_core.BuildReq -> i64
 def edge -> ui.Entry
   ui.Widget "MouseArea"
     ui.property "edges" "int" (dataValue.num 0.0)
-    ui.flag "hoverEnabled" true
-    ui.live "acceptedButtons" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "LeftButton")
-    ui.live "cursorShape" resizeCursor
+    hoverEnabled: true
+    acceptedButtons: dataValue.get (ui.lookup s "Qt") "LeftButton"
+    cursorShape: resizeCursor s
     ui.on "pressed" startResize
 
 def canResize s:ui.Scope -> ui.Value
@@ -65,72 +65,72 @@ def resizeEdges -> ui.Entry
     ui.component "Edge" "ChromeResizeEdges__Edge" buildEdge
     ui.required "window" "var" (dataValue.undefined)
     ui.property "grip" "int" (dataValue.num 0.0)
-    ui.num "grip" 6.0
-    ui.live "visible" canResize
+    grip: 6.0
+    visible: canResize s
     ui.Widget "ChromeResizeEdges__Edge"
-      ui.live "edges" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "LeftEdge")
-      ui.num "x" 0.0
-      ui.live "y" cornerSize
+      edges: dataValue.get (ui.lookup s "Qt") "LeftEdge"
+      x: 0.0
+      y: cornerSize s
       ui.explicit "width"
-      ui.live "width" grip
+      width: grip s
       ui.explicit "height"
-      ui.live "height" (fn (s:ui.Scope) -> ui.Value = span s "height")
+      height: span s "height"
     ui.Widget "ChromeResizeEdges__Edge"
-      ui.live "edges" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "RightEdge")
-      ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (grip s))
-      ui.live "y" cornerSize
+      edges: dataValue.get (ui.lookup s "Qt") "RightEdge"
+      x: dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (grip s)
+      y: cornerSize s
       ui.explicit "width"
-      ui.live "width" grip
+      width: grip s
       ui.explicit "height"
-      ui.live "height" (fn (s:ui.Scope) -> ui.Value = span s "height")
+      height: span s "height"
     ui.Widget "ChromeResizeEdges__Edge"
-      ui.live "edges" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "TopEdge")
-      ui.live "x" cornerSize
-      ui.num "y" 0.0
+      edges: dataValue.get (ui.lookup s "Qt") "TopEdge"
+      x: cornerSize s
+      y: 0.0
       ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = span s "width")
+      width: span s "width"
       ui.explicit "height"
-      ui.live "height" grip
+      height: grip s
     ui.Widget "ChromeResizeEdges__Edge"
-      ui.live "edges" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Qt") "BottomEdge")
-      ui.live "x" cornerSize
-      ui.live "y" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (grip s))
+      edges: dataValue.get (ui.lookup s "Qt") "BottomEdge"
+      x: cornerSize s
+      y: dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (grip s)
       ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = span s "width")
+      width: span s "width"
       ui.explicit "height"
-      ui.live "height" grip
+      height: grip s
     ui.Widget "ChromeResizeEdges__Edge"
-      ui.live "edges" (fn (s:ui.Scope) -> ui.Value = corner s "LeftEdge" "TopEdge")
-      ui.num "x" 0.0
-      ui.num "y" 0.0
+      edges: corner s "LeftEdge" "TopEdge"
+      x: 0.0
+      y: 0.0
       ui.explicit "width"
-      ui.live "width" cornerSize
+      width: cornerSize s
       ui.explicit "height"
-      ui.live "height" cornerSize
+      height: cornerSize s
     ui.Widget "ChromeResizeEdges__Edge"
-      ui.live "edges" (fn (s:ui.Scope) -> ui.Value = corner s "RightEdge" "TopEdge")
-      ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (cornerSize s))
-      ui.num "y" 0.0
+      edges: corner s "RightEdge" "TopEdge"
+      x: dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (cornerSize s)
+      y: 0.0
       ui.explicit "width"
-      ui.live "width" cornerSize
+      width: cornerSize s
       ui.explicit "height"
-      ui.live "height" cornerSize
+      height: cornerSize s
     ui.Widget "ChromeResizeEdges__Edge"
-      ui.live "edges" (fn (s:ui.Scope) -> ui.Value = corner s "LeftEdge" "BottomEdge")
-      ui.num "x" 0.0
-      ui.live "y" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (cornerSize s))
+      edges: corner s "LeftEdge" "BottomEdge"
+      x: 0.0
+      y: dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (cornerSize s)
       ui.explicit "width"
-      ui.live "width" cornerSize
+      width: cornerSize s
       ui.explicit "height"
-      ui.live "height" cornerSize
+      height: cornerSize s
     ui.Widget "ChromeResizeEdges__Edge"
-      ui.live "edges" (fn (s:ui.Scope) -> ui.Value = corner s "RightEdge" "BottomEdge")
-      ui.live "x" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (cornerSize s))
-      ui.live "y" (fn (s:ui.Scope) -> ui.Value = dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (cornerSize s))
+      edges: corner s "RightEdge" "BottomEdge"
+      x: dataValue.sub (dataValue.get (ui.lookup s "parent") "width") (cornerSize s)
+      y: dataValue.sub (dataValue.get (ui.lookup s "parent") "height") (cornerSize s)
       ui.explicit "width"
-      ui.live "width" cornerSize
+      width: cornerSize s
       ui.explicit "height"
-      ui.live "height" cornerSize
+      height: cornerSize s
 
 pub def register -> ()
   ui_items.init

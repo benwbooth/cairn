@@ -10,49 +10,49 @@ pub def build_GTip buildRequest:ui_core.BuildReq -> i64
 def view1 -> ui.Entry
   ui.Widget "ToolTip"
     ui.id "tip"
-    ui.live "delay" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "tooltipDelay")
-    ui.live "popupType" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Popup") "Item")
-    ui.live "y" fn (s:ui.Scope) -> ui.Value
+    delay: dataValue.get (ui.lookup s "Theme") "tooltipDelay"
+    popupType: dataValue.get (ui.lookup s "Popup") "Item"
+    y:
       if dataValue.truthy (ui.lookup s "parent")
         (dataValue.add (dataValue.get (ui.lookup s "parent") "height") (dataValue.num 6.0))
       else
         (dataValue.num 0.0)
-    ui.num "timeout" 12000.0
-    ui.num "padding" 0.0
-    ui.num "topPadding" 0.001
-    ui.num "leftPadding" 0.001
+    timeout: 12000.0
+    padding: 0.0
+    topPadding: 0.001
+    leftPadding: 0.001
     ui.reference "contentItem" 1
     ui.reference "background" 2
     ui.reference "enter" 3
     ui.reference "exit" 5
     ui.Widget "GLabel"
-      ui.live "text" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "tip") "text")
-      ui.live "pixelSize" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "small") "font"
-      ui.live "wrapMode" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "Wrap")
-      ui.live "elide" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Text") "ElideNone")
-      ui.num "leftPadding" 8.0
-      ui.num "rightPadding" 8.0
-      ui.num "topPadding" 4.0
-      ui.num "bottomPadding" 4.0
+      text: dataValue.get (ui.lookup s "tip") "text"
+      font.pixelSize: dataValue.get (ui.lookup s "Theme") "small"
+      wrapMode: dataValue.get (ui.lookup s "Text") "Wrap"
+      elide: dataValue.get (ui.lookup s "Text") "ElideNone"
+      leftPadding: 8.0
+      rightPadding: 8.0
+      topPadding: 4.0
+      bottomPadding: 4.0
       ui.explicit "width"
-      ui.live "width" (fn (s:ui.Scope) -> ui.Value = dataValue.call_method (ui.lookup s "Math") "min" [(ui.lookup s "implicitWidth"), (dataValue.num 360.0)])
+      width: dataValue.call_method (ui.lookup s "Math") "min" [(ui.lookup s "implicitWidth"), (dataValue.num 360.0)]
     ui.Widget "Rectangle"
-      ui.num "radius" 7.0
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "glassMenu")
-      ui.live "color" (fn (s:ui.Scope) -> ui.Value = dataValue.get (ui.lookup s "Theme") "glassEdge") "border"
+      radius: 7.0
+      color: dataValue.get (ui.lookup s "Theme") "glassMenu"
+      border.color: dataValue.get (ui.lookup s "Theme") "glassEdge"
       ui.value "width" (dataValue.num 1.0) "border"
     ui.Widget "Transition"
       ui.Widget "NumberAnimation"
-        ui.text "property" "opacity"
-        ui.num "from" 0.0
-        ui.num "to" 1.0
-        ui.num "duration" 110.0
+        property: "opacity"
+        from: 0.0
+        to: 1.0
+        duration: 110.0
     ui.Widget "Transition"
       ui.Widget "NumberAnimation"
-        ui.text "property" "opacity"
-        ui.num "from" 1.0
-        ui.num "to" 0.0
-        ui.num "duration" 160.0
+        property: "opacity"
+        from: 1.0
+        to: 0.0
+        duration: 160.0
 
 pub def register -> ()
   ui_items.init

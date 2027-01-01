@@ -485,20 +485,20 @@ def view4 -> ui.Entry
     ui.factoryId "macItem" "macItem" buildmacItem_macItem
     ui.factoryId "macSeparator" "macSeparator" buildmacSeparator_macSeparator
     ui.factoryId "macSubmenu" "macSubmenu" buildmacSubmenu_macSubmenu
-    ui.live "model" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
-    ui.live "itemDelegate" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "macItem")
-    ui.live "submenuDelegate" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "macSubmenu")
-    ui.live "separatorDelegate" (fn (s:ui.Scope) -> ui.Value = ui.lookup s "macSeparator")
-    ui.flag "flat" false
-    ui.flag "appMenuAtEnd" false
-    ui.live "_objects" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
-    ui.live "_entries" (fn (s:ui.Scope) -> ui.Value = dataValue.arr [])
-    ui.text "_shape" ""
+    model: dataValue.arr []
+    itemDelegate: ui.lookup s "macItem"
+    submenuDelegate: ui.lookup s "macSubmenu"
+    separatorDelegate: ui.lookup s "macSeparator"
+    flat: false
+    appMenuAtEnd: false
+    _objects: dataValue.arr []
+    _entries: dataValue.arr []
+    _shape: ""
     ui.on "modelChanged" root_modelChanged
     ui.on "completed" root_completed
     ui.Widget "Timer"
       ui.id "prepare"
-      ui.num "interval" 250.0
+      interval: 250.0
       ui.on "triggered" prepare_triggered
 
 pub def register -> ()
