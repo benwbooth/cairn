@@ -1,0 +1,81 @@
+import EmptyState
+import ui_core
+import ui_items
+import ui_scene
+import ui_js
+import ui_shared.GLabel
+import ui_shared.PushButton
+import Theme
+import GTip
+
+static mut calls:Array[String] = []
+
+def newRepo c:ui_js.Call -> ui_js.Val
+  calls.push "new"
+  ui_js.Val.Undef
+
+def api c:ui_js.Call -> ui_js.Val
+  calls.push (ui_js.to_str c.args[0])
+  calls.push (ui_js.to_str (ui_js.get c.args[1] "arg"))
+  ui_js.Val.Undef
+
+def makeStatus enabled:bool -> ui_js.Val
+  rclone = ui_js.new_obj
+  ui_js.obj_put rclone "hearth_available" (ui_js.bool enabled)
+  if enabled
+    ui_js.obj_put rclone "remotes" (ui_js.arr [ui_js.str "home", ui_js.str "work"])
+  state = ui_js.new_obj
+  ui_js.obj_put state "rclone" (ui_js.Val.Obj rclone)
+  ui_js.Val.Obj state
+
+test "EmptyState reacts to resizing and account changes and dispatches both actions"
+  ui_items.init
+  Theme.register
+  GTip.register
+  ui_shared.GLabel.register
+  ui_shared.PushButton.register
+  EmptyState.register
+  ctx = ui_core.ctx_new -1
+  win = ui_core.create "Window" ctx -1
+  ui_core.set_value win "width" (ui_js.num 800.0)
+  ui_core.set_value win "height" (ui_js.num 700.0)
+  ui_core.set_value win "visible" (ui_js.bool true)
+  parent = ui_core.peek_ref win "contentItem"
+  ui_core.declare win "status" "var" (makeStatus false)
+  ui_core.declare_method win "openNewRepo" newRepo
+  ui_core.declare_method win "api" api
+  root = ui_core.create "EmptyState" ctx parent
+  ui_core.set_value root "height" (ui_js.num 650.0)
+  ui_core.set_value root "win" (ui_js.ref win)
+  ui_core.set_value root "width" (ui_js.num 400.0)
+  ui_core.flush_completion
+  ui_core.run_deferred
+  column = (ui_core.children_of root)[0]
+  content = ui_core.children_of column
+  buttons = ui_core.children_of content[4]
+  assert (buttons.length == 2)
+  assert (ui_core.read_num column "width" == 320.0)
+  assert (ui_core.read_num content[2] "width" == 320.0)
+  ui_core.set_value root "width" (ui_js.num 370.0)
+  ui_core.run_deferred
+  assert (ui_core.read_num column "width" == 290.0)
+  assert (ui_core.read_num content[5] "width" == 290.0)
+  assert (not (ui_core.read_bool buttons[1] "visible"))
+  assert ((ui_core.read_str content[5] "text").starts_with "Step 1:")
+  ui_core.set_value win "status" (makeStatus true)
+  ui_core.run_deferred
+  assert (ui_core.read_bool buttons[1] "visible")
+  assert (ui_core.read_str content[5] "text" == "2 rclone cloud drives ready to use.")
+  assert (calls.length == 0)
+  ui_items.polish_all
+  row = content[4]
+  x = (ui_core.read_num column "x") + (ui_core.read_num row "x")
+  y = (ui_core.read_num column "y") + (ui_core.read_num row "y")
+  for button in buttons
+    bx = x + (ui_core.read_num button "x") + (ui_core.read_num button "width") * 0.5
+    by = y + (ui_core.read_num button "y") + (ui_core.read_num button "height") * 0.5
+    ui_scene.dispatch_click win bx by
+  assert (calls.length == 3)
+  assert (calls[0] == "new")
+  assert (calls[1] == "open_hearth_cloud_drives")
+  assert (calls[2] == "clouddrives:add")
