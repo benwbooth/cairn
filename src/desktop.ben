@@ -4,7 +4,7 @@ import path
 import process
 import dbus
 
-def _ben_from_str_radix_i64 s:String radix:i64 -> Result[i64, String]
+pub def _ben_from_str_radix_i64 s:String radix:i64 -> Result[i64, String]
   if s.is_empty
     return Err "empty"
   mut acc: i64 = 0
@@ -24,25 +24,25 @@ def _ben_from_str_radix_i64 s:String radix:i64 -> Result[i64, String]
     i += 1
   Ok acc
 
-def _ben_from_str_radix_u8 s:String radix:i64 -> Result[u8, String]
+pub def _ben_from_str_radix_u8 s:String radix:i64 -> Result[u8, String]
   r = _ben_from_str_radix_i64 s radix
   if r.is_err
     return Err "invalid"
   Ok (trunc_u8 r.unwrap)
 
-def _ben_from_str_radix_u32 s:String radix:i64 -> Result[u32, String]
+pub def _ben_from_str_radix_u32 s:String radix:i64 -> Result[u32, String]
   r = _ben_from_str_radix_i64 s radix
   if r.is_err
     return Err "invalid"
   Ok (trunc_u32 r.unwrap)
-def _ben_trim_start_matches s:String pat:String -> String
+pub def _ben_trim_start_matches s:String pat:String -> String
   if pat.is_empty
     return s
   mut cur = s
   while cur.starts_with pat
     cur = cur[pat.length:]
   cur
-def run_detached cmd:String args:Array[String] -> bool
+pub def run_detached cmd:String args:Array[String] -> bool
   match (((((process.Command.new cmd).args args).stdin 2).stdout 2).stderr 2).spawn
     Ok(mut c) ->
       c.wait
@@ -95,7 +95,7 @@ pub def choose_folder current:String -> Result[Option[String], String]
   mut p = (if (text.starts_with prefix_str) == true then Some text[prefix_str.length:] else None) ?? uri
   Ok (Some (percent_decode p))
 
-def percent_decode s:String -> String
+pub def percent_decode s:String -> String
   mut b = s.bytes
   mut out = []
   mut i = 0

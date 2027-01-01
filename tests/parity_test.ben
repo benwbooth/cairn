@@ -23,11 +23,11 @@ import core_secrets
 import core_systemd
 import ui_main_window
 
-struct TestStats
-  passed: i64
-  failed: i64
+pub struct TestStats
+  pub passed: i64
+  pub failed: i64
 
-def assert_ok inout st:TestStats cond:bool name:String detail:String -> ()
+pub def assert_ok inout st:TestStats cond:bool name:String detail:String -> ()
   if cond
     st.passed += 1
     print "[PASS] $name"
@@ -35,7 +35,7 @@ def assert_ok inout st:TestStats cond:bool name:String detail:String -> ()
     st.failed += 1
     print "[FAIL] $name: $detail"
 
-def run_cli_iso iso_home:String bin:String args:Array[String] -> String ! ProcessError
+pub def run_cli_iso iso_home:String bin:String args:Array[String] -> String ! ProcessError
   mut full: Array[String] = [
     "HOME=$iso_home",
     "XDG_CONFIG_HOME=$iso_home/.config",
@@ -51,7 +51,7 @@ def run_cli_iso iso_home:String bin:String args:Array[String] -> String ! Proces
     full.push a
   process.run_cmd "env" full
 
-def test_cli_end_to_end inout st:TestStats -> ()
+pub def test_cli_end_to_end inout st:TestStats -> ()
   bin = "/home/ben/src/cairn/out/cairn_ben"
   iso = "/tmp/cairn_parity_cli_home"
   src_dir = "/tmp/cairn_parity_src"
@@ -157,7 +157,7 @@ def test_cli_end_to_end inout st:TestStats -> ()
 
   _ = proc_exec "rm" ["-rf", iso, src_dir, repo_dir, restore_dir]
 
-def test_interactive_ui inout st:TestStats -> ()
+pub def test_interactive_ui inout st:TestStats -> ()
   iso = "/tmp/cairn_parity_ui_home"
   _ = proc_exec "rm" ["-rf", iso]
   _ = fs.mkdir_p "$iso/.config/cairn"
@@ -392,7 +392,7 @@ def test_interactive_ui inout st:TestStats -> ()
 
   _ = proc_exec "rm" ["-rf", iso]
 
-def main_test -> i64
+pub def main_test -> i64
   print "=== Cairn Pure-BenLang Parity & Interactive Verification Suite ==="
   mut st = TestStats { passed: 0, failed: 0 }
   test_cli_end_to_end st

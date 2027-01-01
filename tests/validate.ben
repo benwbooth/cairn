@@ -9,34 +9,34 @@ import fs
 import process
 import string
 
-struct CaseResult
-  suite: String
-  name: String
-  status: String
-  message: String
+pub struct CaseResult
+  pub suite: String
+  pub name: String
+  pub status: String
+  pub message: String
 
-struct CmdOut
-  ok: bool
-  output: String
+pub struct CmdOut
+  pub ok: bool
+  pub output: String
 
-struct PpmImage
-  ok: bool
-  err: String
-  width: i64
-  height: i64
-  maxval: i64
-  data_off: i64
-  buf: i64
-  size: i64
+pub struct PpmImage
+  pub ok: bool
+  pub err: String
+  pub width: i64
+  pub height: i64
+  pub maxval: i64
+  pub data_off: i64
+  pub buf: i64
+  pub size: i64
 
-def make_case suite:String name:String status:String message:String -> CaseResult
+pub def make_case suite:String name:String status:String message:String -> CaseResult
   CaseResult
     suite: suite
     name: name
     status: status
     message: message
 
-def run_capture cmd:String args:Array[String] out_file:String -> CmdOut
+pub def run_capture cmd:String args:Array[String] out_file:String -> CmdOut
   mut full_args: Array[String] = []
   for a in args
     full_args.push a
@@ -49,7 +49,7 @@ def run_capture cmd:String args:Array[String] out_file:String -> CmdOut
     ok: res.is_ok
     output: txt
 
-def first_line s:String -> String
+pub def first_line s:String -> String
   if s.is_empty
     return ""
   lines = s.split "\n"
@@ -61,19 +61,19 @@ def first_line s:String -> String
     i += 1
   ""
 
-def trunc_msg s:String max_len:i64 -> String
+pub def trunc_msg s:String max_len:i64 -> String
   clean = (s.replace "\n" " | ").trim
   if clean.length <= max_len
     return clean
   clean[0:max_len] + "..."
 
-def to_signed_i32 raw:i64 -> i64
+pub def to_signed_i32 raw:i64 -> i64
   u = raw & 4294967295
   if u >= 2147483648
     return u - 4294967296
   u
 
-def read_binary_file path:String -> PpmImage
+pub def read_binary_file path:String -> PpmImage
   mut img = PpmImage
     ok: false
     err: "uninitialized"
@@ -120,15 +120,15 @@ def read_binary_file path:String -> PpmImage
   img.err = ""
   img
 
-def free_ppm img:PpmImage -> ()
+pub def free_ppm img:PpmImage -> ()
   if img.buf != 0
     unsafe
       ffi.free img.buf
 
-def is_ws b:i64 -> bool
+pub def is_ws b:i64 -> bool
   b == 32 or b == 10 or b == 13 or b == 9
 
-def skip_ws_and_comments buf:i64 size:i64 start:i64 -> i64
+pub def skip_ws_and_comments buf:i64 size:i64 start:i64 -> i64
   mut pos = start
   unsafe
     while pos < size
@@ -142,7 +142,7 @@ def skip_ws_and_comments buf:i64 size:i64 start:i64 -> i64
         break
   pos
 
-def parse_ppm_int buf:i64 size:i64 start:i64 -> Array[i64]
+pub def parse_ppm_int buf:i64 size:i64 start:i64 -> Array[i64]
   mut pos = skip_ws_and_comments buf size start
   mut val: i64 = 0
   mut digits: i64 = 0
@@ -157,7 +157,7 @@ def parse_ppm_int buf:i64 size:i64 start:i64 -> Array[i64]
         break
   [val, pos, digits]
 
-def load_ppm path:String -> PpmImage
+pub def load_ppm path:String -> PpmImage
   mut img = read_binary_file path
   if not img.ok
     return img
@@ -213,12 +213,12 @@ def load_ppm path:String -> PpmImage
   img.data_off = data_off
   img
 
-def abs_i64 x:i64 -> i64
+pub def abs_i64 x:i64 -> i64
   if x < 0
     return 0 - x
   x
 
-def fmt_pct num:i64 den:i64 -> String
+pub def fmt_pct num:i64 den:i64 -> String
   if den <= 0
     return "0.00"
   scaled = (num * 10000 + (den / 2)) / den
@@ -228,7 +228,7 @@ def fmt_pct num:i64 den:i64 -> String
     return "$whole.0$frac"
   "$whole.$frac"
 
-def run_validation -> i64
+pub def run_validation -> i64
   proj_dir = "/home/ben/src/cairn-ben"
   ben_bin = "/home/ben/.local/bin/ben"
   progress_bin = "/home/ben/src/benos/out/progress_db"

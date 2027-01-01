@@ -31,44 +31,44 @@ import path
 import process
 import string
 
-struct CmdResult
-  rc: i64
-  stdout: String
-  stderr: String
+pub struct CmdResult
+  pub rc: i64
+  pub stdout: String
+  pub stderr: String
 
-struct ProbeResult
-  cmd: CmdResult
-  out_dir: String
-  crashes: Array[String]
-  js_errors: Array[String]
+pub struct ProbeResult
+  pub cmd: CmdResult
+  pub out_dir: String
+  pub crashes: Array[String]
+  pub js_errors: Array[String]
 
-struct TreeNode
-  node_path: String
-  node: json.Json
+pub struct TreeNode
+  pub node_path: String
+  pub node: json.Json
 
-struct Point
-  found: bool
-  x: i64
-  y: i64
+pub struct Point
+  pub found: bool
+  pub x: i64
+  pub y: i64
 
-struct MenuItemEntry
-  node_path: String
-  label: String
-  x: i64
-  y: i64
-  w: f64
-  h: f64
+pub struct MenuItemEntry
+  pub node_path: String
+  pub label: String
+  pub x: i64
+  pub y: i64
+  pub w: f64
+  pub h: f64
 
-struct MenuScan
-  items: Array[MenuItemEntry]
-  sub_triggers: Array[MenuItemEntry]
+pub struct MenuScan
+  pub items: Array[MenuItemEntry]
+  pub sub_triggers: Array[MenuItemEntry]
 
-struct TestRunner
-  total: i64 = 0
-  passed: i64 = 0
-  failed: i64 = 0
+pub struct TestRunner
+  pub total: i64 = 0
+  pub passed: i64 = 0
+  pub failed: i64 = 0
 
-def record inout tr:TestRunner name:String ok:bool detail:String -> ()
+pub def record inout tr:TestRunner name:String ok:bool detail:String -> ()
   tr.total += 1
   if ok
     tr.passed += 1
@@ -80,12 +80,12 @@ def record inout tr:TestRunner name:String ok:bool detail:String -> ()
   else
     print "[$tag] $name — $detail"
 
-def round_i64 v:f64 -> i64
+pub def round_i64 v:f64 -> i64
   if v >= 0.0
     return (v + 0.5) as i64
   (v - 0.5) as i64
 
-def resolve_binary -> String
+pub def resolve_binary -> String
   env_bin = env.get_env_or "CAIRN_BIN" ""
   if (not env_bin.is_empty) and (fs.path_exists env_bin)
     return env_bin
@@ -98,7 +98,7 @@ def resolve_binary -> String
     return fallback_bin
   ""
 
-def collapse_ws s:String -> String
+pub def collapse_ws s:String -> String
   mut out = ""
   mut prev_ws = false
   mut i: i64 = 0
@@ -115,7 +115,7 @@ def collapse_ws s:String -> String
     i += 1
   out
 
-def has_word_match hay:String needle:String -> bool
+pub def has_word_match hay:String needle:String -> bool
   hlen = hay.length
   nlen = needle.length
   if nlen == 0 or hlen < nlen
@@ -135,14 +135,14 @@ def has_word_match hay:String needle:String -> bool
     off = pos + 1
   false
 
-def line_has_js_error line:String -> bool
+pub def line_has_js_error line:String -> bool
   norm = collapse_ws (string.to_ascii_lower line)
   for pat in ["typeerror", "referenceerror", "syntaxerror", "rangeerror", "uncaught error", "unhandled js"]
     if has_word_match norm pat
       return true
   false
 
-def extract_js_errors text:String -> Array[String]
+pub def extract_js_errors text:String -> Array[String]
   mut errs: Array[String] = []
   for raw_line in (text.split "\n")
     if line_has_js_error raw_line
@@ -153,24 +153,24 @@ def extract_js_errors text:String -> Array[String]
         errs.push t
   errs
 
-def array_contains xs:Array[String] val:String -> bool
+pub def array_contains xs:Array[String] val:String -> bool
   for x in xs
     if x == val
       return true
   false
 
-def array_any_contains xs:Array[String] needle:String -> bool
+pub def array_any_contains xs:Array[String] needle:String -> bool
   for x in xs
     if x.contains needle
       return true
   false
 
-def trunc_str s:String max_len:i64 -> String
+pub def trunc_str s:String max_len:i64 -> String
   if s.length <= max_len
     return s
   s[0:max_len]
 
-def exec_cmd cmd:process.Command -> CmdResult
+pub def exec_cmd cmd:process.Command -> CmdResult
   match cmd.output
     Ok(o) ->
       rc_val = (o.status.code ?? -1) as i64
@@ -178,7 +178,7 @@ def exec_cmd cmd:process.Command -> CmdResult
     Err(e) ->
       CmdResult { rc: -1, stdout: "", stderr: e }
 
-def build_isolated_cmd binary:String args:Array[String] td:String timeout_s:i64 crash_dir:String demo:bool script_path:String out_dir:String -> process.Command
+pub def build_isolated_cmd binary:String args:Array[String] td:String timeout_s:i64 crash_dir:String demo:bool script_path:String out_dir:String -> process.Command
   for sub in ["cfg", "data", "cache", "state", "run", "crashes"]
     _ = fs.mkdir_p "$td/$sub"
   cdir = if crash_dir.is_empty then "$td/crashes" else crash_dir
@@ -211,7 +211,7 @@ def build_isolated_cmd binary:String args:Array[String] td:String timeout_s:i64 
     _ = c.env "UIPROBE_OUT" out_dir
   c
 
-def list_regular_files dir:String -> Array[String]
+pub def list_regular_files dir:String -> Array[String]
   mut files: Array[String] = []
   if not (fs.path_exists dir)
     return files
@@ -221,7 +221,7 @@ def list_regular_files dir:String -> Array[String]
       files.push name
   files
 
-def run_probe binary:String script_lines:Array[String] td:String pass_name:String timeout_s:i64 = 45 -> ProbeResult
+pub def run_probe binary:String script_lines:Array[String] td:String pass_name:String timeout_s:i64 = 45 -> ProbeResult
   pdir = "$td/$pass_name"
   _ = fs.mkdir_p pdir
   crash_dir = "$pdir/crashes"
@@ -234,7 +234,7 @@ def run_probe binary:String script_lines:Array[String] td:String pass_name:Strin
   js_errs = extract_js_errors "${res.stderr}\n${res.stdout}"
   ProbeResult { cmd: res, out_dir: pdir, crashes: crashes, js_errors: js_errs }
 
-def assert_clean_run pr:ProbeResult baseline_js:Array[String] check_baseline:bool -> String
+pub def assert_clean_run pr:ProbeResult baseline_js:Array[String] check_baseline:bool -> String
   if pr.cmd.rc != 0
     raw = if not pr.cmd.stderr.trim.is_empty then pr.cmd.stderr.trim else pr.cmd.stdout.trim
     return "rc=${pr.cmd.rc}: ${trunc_str raw 220}"
@@ -253,7 +253,7 @@ def assert_clean_run pr:ProbeResult baseline_js:Array[String] check_baseline:boo
     return "new JS errors detected (${new_js.length}): ${sample.join " | "}"
   ""
 
-def load_json_file file_path:String -> json.Json
+pub def load_json_file file_path:String -> json.Json
   if not (fs.path_exists file_path)
     return json.null_val
   raw = (fs.read_text file_path) ?? ""
@@ -261,12 +261,12 @@ def load_json_file file_path:String -> json.Json
     return json.null_val
   json.parse raw
 
-def dump_root dump:json.Json -> json.Json
+pub def dump_root dump:json.Json -> json.Json
   if (not dump.is_array) or dump.length == 0
     return json.null_val
   (dump.at 0).g "root"
 
-def walk_tree_rec node:json.Json cur_prefix:String inout out:Array[TreeNode] -> ()
+pub def walk_tree_rec node:json.Json cur_prefix:String inout out:Array[TreeNode] -> ()
   if not node.is_object
     return ()
   tname_raw = node.s "t"
@@ -278,12 +278,12 @@ def walk_tree_rec node:json.Json cur_prefix:String inout out:Array[TreeNode] -> 
   for c in (node.arr "c")
     walk_tree_rec c cur_path out
 
-def walk_tree root:json.Json prefix:String = "" -> Array[TreeNode]
+pub def walk_tree root:json.Json prefix:String = "" -> Array[TreeNode]
   mut out: Array[TreeNode] = []
   walk_tree_rec root prefix out
   out
 
-def node_enabled node:json.Json -> bool
+pub def node_enabled node:json.Json -> bool
   if node.has "en"
     if (node.g "en").as_bool == (Some false)
       return false
@@ -292,7 +292,7 @@ def node_enabled node:json.Json -> bool
     op = node.f "op"
   op > 0.05
 
-def node_center node:json.Json -> Point
+pub def node_center node:json.Json -> Point
   x = node.f "x"
   y = node.f "y"
   w = node.f "w"
@@ -302,7 +302,7 @@ def node_center node:json.Json -> Point
     x: round_i64 (x + w * 0.5)
     y: round_i64 (y + h * 0.5)
 
-def node_texts_rec node:json.Json limit:i64 inout out:Array[String] -> ()
+pub def node_texts_rec node:json.Json limit:i64 inout out:Array[String] -> ()
   if out.length >= limit or (not node.is_object)
     return ()
   t = (node.s "text").trim
@@ -313,12 +313,12 @@ def node_texts_rec node:json.Json limit:i64 inout out:Array[String] -> ()
       break
     node_texts_rec c limit out
 
-def node_texts node:json.Json limit:i64 = 4 -> Array[String]
+pub def node_texts node:json.Json limit:i64 = 4 -> Array[String]
   mut out: Array[String] = []
   node_texts_rec node limit out
   out
 
-def visible_texts dump:json.Json -> Array[String]
+pub def visible_texts dump:json.Json -> Array[String]
   root = dump_root dump
   mut out: Array[String] = []
   if not root.is_object
@@ -335,7 +335,7 @@ def visible_texts dump:json.Json -> Array[String]
       out.push t
   out
 
-def find_text_nodes dump:json.Json needle:String exact:bool = false -> Array[TreeNode]
+pub def find_text_nodes dump:json.Json needle:String exact:bool = false -> Array[TreeNode]
   root = dump_root dump
   mut matches: Array[TreeNode] = []
   if not root.is_object
@@ -354,7 +354,7 @@ def find_text_nodes dump:json.Json needle:String exact:bool = false -> Array[Tre
       matches.push entry
   matches
 
-def find_nodes_by_type dump:json.Json type_substr:String -> Array[TreeNode]
+pub def find_nodes_by_type dump:json.Json type_substr:String -> Array[TreeNode]
   root = dump_root dump
   mut matches: Array[TreeNode] = []
   if not root.is_object
@@ -371,10 +371,10 @@ def find_nodes_by_type dump:json.Json type_substr:String -> Array[TreeNode]
       matches.push entry
   matches
 
-def has_arrow_glyph s:String -> bool
+pub def has_arrow_glyph s:String -> bool
   (s.contains ">") or (s.contains "›") or (s.contains "▸") or (s.contains "❯")
 
-def find_open_menu_items dump:json.Json -> MenuScan
+pub def find_open_menu_items dump:json.Json -> MenuScan
   mut all_items: Array[MenuItemEntry] = []
   mut sub_triggers: Array[MenuItemEntry] = []
   root = dump_root dump
@@ -426,7 +426,7 @@ def find_open_menu_items dump:json.Json -> MenuScan
       sub_triggers.push item
   MenuScan { items: all_items, sub_triggers: sub_triggers }
 
-def find_chrome_close dump:json.Json -> Point
+pub def find_chrome_close dump:json.Json -> Point
   root = dump_root dump
   if not root.is_object
     return Point { found: false, x: 0, y: 0 }
@@ -478,21 +478,21 @@ def find_chrome_close dump:json.Json -> Point
       y: round_i64 (y + h * 0.5)
   Point { found: false, x: 0, y: 0 }
 
-def find_sidebar_point dump:json.Json label:String -> Point
+pub def find_sidebar_point dump:json.Json label:String -> Point
   for entry in (find_text_nodes dump label true)
     pt = node_center entry.node
     if pt.x < 240 and pt.y > 40
       return pt
   Point { found: false, x: 0, y: 0 }
 
-def find_content_text_point dump:json.Json label:String -> Point
+pub def find_content_text_point dump:json.Json label:String -> Point
   for entry in (find_text_nodes dump label true)
     pt = node_center entry.node
     if pt.x > 230
       return pt
   Point { found: false, x: 0, y: 0 }
 
-def overview_header_y dump:json.Json -> Option[f64]
+pub def overview_header_y dump:json.Json -> Option[f64]
   for entry in (find_text_nodes dump "Overview" true)
     x = entry.node.f "x"
     y = entry.node.f "y"
@@ -505,7 +505,7 @@ def overview_header_y dump:json.Json -> Option[f64]
       return Some y
   None
 
-def run_cli_tests binary:String inout tr:TestRunner td:String -> ()
+pub def run_cli_tests binary:String inout tr:TestRunner td:String -> ()
   ## 1. Run every CLI claim from /home/ben/src/cairn/parity.json
   parity_path = "/home/ben/src/cairn/parity.json"
   parity = load_json_file parity_path
@@ -597,7 +597,7 @@ def run_cli_tests binary:String inout tr:TestRunner td:String -> ()
       disp_missing.push dc.0
   record tr "CLI isolated subcommand usage dispatch" (disp_ok == dispatch_checks.length) "$disp_ok/${dispatch_checks.length} subcommands dispatched${if disp_missing.is_empty then "" else " (missing: ${disp_missing.join ", "})"}"
 
-def run_gui_tests binary:String inout tr:TestRunner td:String -> ()
+pub def run_gui_tests binary:String inout tr:TestRunner td:String -> ()
   ## Pass 0: Initial discovery in demo mode
   p0 = run_probe binary ["wait 400", "paint", "dump init", "clickables init_clickables", "quit"] td "pass0_init"
   baseline_js: Array[String] = []

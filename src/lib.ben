@@ -184,8 +184,8 @@ pub def full_state_json -> Result[json.Json, String]
     ("exclude_presets", json.from_array exclude_presets)
   ])
 
-static ENV_LOCK: Mutex[()] = Mutex.new ()
-def setup_env -> TempDir
+pub static ENV_LOCK: Mutex[()] = Mutex.new ()
+pub def setup_env -> TempDir
   mut dir = fs.TempDir.new.unwrap
   env.set_var "CAIRN_CONFIG_DIR" (dir.path.join "config")
   env.set_var "CAIRN_STATE_DIR" (dir.path.join "state")
@@ -199,7 +199,7 @@ def setup_env -> TempDir
   dir
 
 @test
-def test_schedule_and_retention_formatting -> ()
+pub def test_schedule_and_retention_formatting -> ()
   mut updated = config.Schedule.default
   updated.enabled = true
   updated.preset = "daily"
@@ -223,7 +223,7 @@ test "schedule_and_retention_formatting"
   test_schedule_and_retention_formatting
 
 @test
-def test_systemd_unit_generation_and_cleanup -> ()
+pub def test_systemd_unit_generation_and_cleanup -> ()
   lock = ENV_LOCK
   mut _g = lock.raw_lock
   mut lock_held = true
@@ -258,7 +258,7 @@ test "systemd_unit_generation_and_cleanup"
   test_systemd_unit_generation_and_cleanup
 
 @test
-def test_restic_end_to_end_backup_browse_restore_forget -> ()
+pub def test_restic_end_to_end_backup_browse_restore_forget -> ()
   lock = ENV_LOCK
   mut _g = lock.raw_lock
   mut lock_held = true
@@ -324,7 +324,7 @@ test "restic_end_to_end_backup_browse_restore_forget"
   test_restic_end_to_end_backup_browse_restore_forget
 
 @test
-def test_btrfs_retention_and_timer_generation -> ()
+pub def test_btrfs_retention_and_timer_generation -> ()
   lock = ENV_LOCK
   mut _g = lock.raw_lock
   mut lock_held = true

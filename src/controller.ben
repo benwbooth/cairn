@@ -13,7 +13,7 @@ import mount_browse
 from config import BtrfsPlan, Config, Plan, Repo, Settings, Repo_from_json, Plan_from_json, Settings_from_json, BtrfsPlan_from_json
 from db import Db
 
-def _ben_trim_start_matches s:String pat:String -> String
+pub def _ben_trim_start_matches s:String pat:String -> String
   if pat.is_empty
     return s
   mut cur = s
@@ -21,7 +21,7 @@ def _ben_trim_start_matches s:String pat:String -> String
     cur = cur[pat.length:]
   cur
 
-def _ben_trim_end_matches s:String pat:String -> String
+pub def _ben_trim_end_matches s:String pat:String -> String
   if pat.is_empty
     return s
   mut cur = s
@@ -29,7 +29,7 @@ def _ben_trim_end_matches s:String pat:String -> String
     cur = cur[0:(cur.length - pat.length)]
   cur
 
-def _ben_utf8_chars s:String -> Array[String]
+pub def _ben_utf8_chars s:String -> Array[String]
   mut out: Array[String] = []
   n = s.length
   mut i: i64 = 0
@@ -346,7 +346,7 @@ pub def dispatch cmd:String args:json.Json -> Result[(json.Json, bool), String]
     _ ->
       Err "unknown command '$cmd'"
 
-def split_shell_words s:String -> Array[String]
+pub def split_shell_words s:String -> Array[String]
   mut out: Array[String] = []
   mut cur = ""
   mut quote: Option[String] = None

@@ -9,11 +9,11 @@ import ui_js
 import ui_scene
 import ui.qml_registry
 
-struct TestState
-  passed: i64 = 0
-  failed: i64 = 0
+pub struct TestState
+  pub passed: i64 = 0
+  pub failed: i64 = 0
 
-def check inout st:TestState cond:bool name:String detail:String -> ()
+pub def check inout st:TestState cond:bool name:String detail:String -> ()
   if cond
     st.passed += 1
     print "[PASS] $name"
@@ -21,7 +21,7 @@ def check inout st:TestState cond:bool name:String detail:String -> ()
     st.failed += 1
     print "[FAIL] $name :: $detail"
 
-def check_eq inout st:TestState got:String want:String name:String -> ()
+pub def check_eq inout st:TestState got:String want:String name:String -> ()
   check st (got == want) name "got='$got' want='$want'"
 
 def main -> ()

@@ -15,24 +15,24 @@ import ui_items
 import ui_js
 import ui.qml_registry
 
-struct TestState
-  passed: i64 = 0
-  failed: i64 = 0
+pub struct TestState
+  pub passed: i64 = 0
+  pub failed: i64 = 0
 
-struct RectNode
-  item: i64
-  parent: i64
-  x: f64
-  y: f64
-  w: f64
-  h: f64
-  text: String
-  wrap_mode: i64
-  elide: i64
-  line_count: i64
-  truncated: bool
+pub struct RectNode
+  pub item: i64
+  pub parent: i64
+  pub x: f64
+  pub y: f64
+  pub w: f64
+  pub h: f64
+  pub text: String
+  pub wrap_mode: i64
+  pub elide: i64
+  pub line_count: i64
+  pub truncated: bool
 
-def check inout st:TestState cond:bool name:String detail:String -> ()
+pub def check inout st:TestState cond:bool name:String detail:String -> ()
   if cond
     st.passed += 1
     print "[PASS] $name"
@@ -40,12 +40,12 @@ def check inout st:TestState cond:bool name:String detail:String -> ()
     st.failed += 1
     print "[FAIL] $name :: $detail"
 
-def abs_f64 v:f64 -> f64
+pub def abs_f64 v:f64 -> f64
   if v < 0.0
     return -v
   v
 
-def register_mock_cairn status_json:String -> ()
+pub def register_mock_cairn status_json:String -> ()
   ui_core.register_type "Cairn" "QtObject" false [
     ui_core.prop "statusJson" "string" (ui_js.str status_json),
     ui_core.prop "liveJson" "string" (ui_js.str "[]"),
@@ -71,7 +71,7 @@ def register_mock_cairn status_json:String -> ()
   ui_core.native_method "Cairn" "grabWindows" noop
   ui_core.native_method "Cairn" "saveSidebarState" noop
 
-def collect_nodes item:i64 parent_id:i64 ox:f64 oy:f64 inout seen:Dict[i64, bool] inout out:Array[RectNode] -> ()
+pub def collect_nodes item:i64 parent_id:i64 ox:f64 oy:f64 inout seen:Dict[i64, bool] inout out:Array[RectNode] -> ()
   if item < 0 or not (ui_core.alive item)
     return ()
   if seen.contains item
@@ -98,7 +98,7 @@ def collect_nodes item:i64 parent_id:i64 ox:f64 oy:f64 inout seen:Dict[i64, bool
     if k != ci
       collect_nodes k item ix iy seen out
 
-def snapshot_tree win:i64 -> Array[RectNode]
+pub def snapshot_tree win:i64 -> Array[RectNode]
   mut seen: Dict[i64, bool] = Dict.new
   mut out: Array[RectNode] = []
   ci = ui_core.peek_ref win "contentItem"
@@ -106,46 +106,46 @@ def snapshot_tree win:i64 -> Array[RectNode]
     collect_nodes ci win 0.0 0.0 seen out
   out
 
-def find_in_body nodes:Array[RectNode] needle:String min_x:f64 min_y:f64 -> RectNode
+pub def find_in_body nodes:Array[RectNode] needle:String min_x:f64 min_y:f64 -> RectNode
   for n in nodes
     if n.text == needle and n.w > 0.0 and n.h > 0.0 and n.x >= min_x and n.y >= min_y
       return n
   RectNode { item: -1, parent: -1, x: 0.0, y: 0.0, w: 0.0, h: 0.0, text: "", wrap_mode: 0, elide: 3, line_count: 1, truncated: false }
 
-def find_in_pane nodes:Array[RectNode] needle:String min_x:f64 -> RectNode
+pub def find_in_pane nodes:Array[RectNode] needle:String min_x:f64 -> RectNode
   find_in_body nodes needle min_x 0.0
 
-def find_by_text nodes:Array[RectNode] needle:String -> RectNode
+pub def find_by_text nodes:Array[RectNode] needle:String -> RectNode
   find_in_pane nodes needle 0.0
 
-def find_contains nodes:Array[RectNode] needle:String -> RectNode
+pub def find_contains nodes:Array[RectNode] needle:String -> RectNode
   for n in nodes
     if (str_contains n.text needle) and n.w > 0.0 and n.h > 0.0
       return n
   RectNode { item: -1, parent: -1, x: 0.0, y: 0.0, w: 0.0, h: 0.0, text: "", wrap_mode: 0, elide: 3, line_count: 1, truncated: false }
 
-def find_by_placeholder nodes:Array[RectNode] needle:String min_x:f64 -> RectNode
+pub def find_by_placeholder nodes:Array[RectNode] needle:String min_x:f64 -> RectNode
   for n in nodes
     if n.w > 0.0 and n.h > 0.0 and n.x >= min_x and (ui_core.has_prop n.item "placeholderText")
       if (ui_core.peek_str n.item "placeholderText") == needle
         return n
   RectNode { item: -1, parent: -1, x: 0.0, y: 0.0, w: 0.0, h: 0.0, text: "", wrap_mode: 0, elide: 3, line_count: 1, truncated: false }
 
-def find_by_tip nodes:Array[RectNode] needle:String min_x:f64 -> RectNode
+pub def find_by_tip nodes:Array[RectNode] needle:String min_x:f64 -> RectNode
   for n in nodes
     if n.w > 0.0 and n.h > 0.0 and n.x >= min_x and (ui_core.has_prop n.item "tip")
       if (ui_core.peek_str n.item "tip") == needle
         return n
   RectNode { item: -1, parent: -1, x: 0.0, y: 0.0, w: 0.0, h: 0.0, text: "", wrap_mode: 0, elide: 3, line_count: 1, truncated: false }
 
-def find_by_id nodes:Array[RectNode] id:i64 -> RectNode
+pub def find_by_id nodes:Array[RectNode] id:i64 -> RectNode
   for n in nodes
     if n.item == id
       return n
   RectNode { item: -1, parent: -1, x: 0.0, y: 0.0, w: 0.0, h: 0.0, text: "", wrap_mode: 0, elide: 3, line_count: 1, truncated: false }
 
 ## Walk ancestors up to the enclosing card Rectangle (first ancestor Rectangle with radius > 0 and height >= 60).
-def enclosing_card nodes:Array[RectNode] start_item:i64 -> RectNode
+pub def enclosing_card nodes:Array[RectNode] start_item:i64 -> RectNode
   mut cur = find_by_id nodes start_item
   mut guard: i64 = 0
   while cur.item >= 0 and cur.parent >= 0 and guard < 12
@@ -158,12 +158,12 @@ def enclosing_card nodes:Array[RectNode] start_item:i64 -> RectNode
     guard += 1
   RectNode { item: -1, parent: -1, x: 0.0, y: 0.0, w: 0.0, h: 0.0, text: "", wrap_mode: 0, elide: 3, line_count: 1, truncated: false }
 
-def rects_overlap a:RectNode b:RectNode -> bool
+pub def rects_overlap a:RectNode b:RectNode -> bool
   if a.item < 0 or b.item < 0
     return false
   (a.x < b.x + b.w - 0.5) and (a.x + a.w > b.x + 0.5) and (a.y < b.y + b.h - 0.5) and (a.y + a.h > b.y + 0.5)
 
-def switch_view win:i64 w:f64 h:f64 page:String sel_id:String -> Array[RectNode]
+pub def switch_view win:i64 w:f64 h:f64 page:String sel_id:String -> Array[RectNode]
   ui_core.set_value win "width" (ui_js.num w)
   ui_core.set_value win "height" (ui_js.num h)
   ui_core.set_value win "page" (ui_js.str page)
@@ -172,10 +172,10 @@ def switch_view win:i64 w:f64 h:f64 page:String sel_id:String -> Array[RectNode]
   ui_items.polish_all
   snapshot_tree win
 
-def demo_status_json -> String
+pub def demo_status_json -> String
   "{\"restic_available\":true,\"restic_version\":\"restic 0.20.0 compiled with go1.27.4 on linux/amd64\",\"scheduler_backend\":\"systemd --user timers\",\"rclone\":{\"available\":true,\"version\":\"rclone v1.76.0\",\"remotes\":[]},\"btrfs\":{\"available\":true,\"version\":\"btrfs-progs v7.3\",\"mounts\":[]},\"hearth_accounts\":{\"available\":true,\"google_accounts\":[]},\"config\":{\"settings\":{\"appearance\":\"dark\"}},\"repos\":[{\"repo\":{\"id\":\"b2-home\",\"name\":\"Backblaze B2\",\"kind\":\"rclone\",\"hearth_account_id\":\"\",\"hearth_email\":\"\",\"rclone_remote\":\"b2-backups\",\"rclone_path\":\"cairn/workstation\",\"uri\":\"rclone:b2-backups:cairn/workstation\",\"prune_policy\":{\"enabled\":true,\"calendar\":\"Sun *-*-* 03:30:00\",\"max_unused\":\"5%\"},\"check_policy\":{\"enabled\":true,\"calendar\":\"Mon *-*-* 04:00:00\",\"read_data_subset\":\"5%\"}},\"stats\":{\"total_size\":4831838208,\"raw_size\":12884901888,\"total_file_count\":18453,\"updated_at\":\"2026-12-30T18:00:00Z\"},\"snapshots_count\":2,\"snapshots\":[{\"snapshot_id\":\"a4f91e0c11112222\",\"short_id\":\"a4f91e0c\",\"plan_id\":\"documents-code\",\"time\":\"2026-12-30T19:00:00Z\",\"hostname\":\"hearth-workstation\",\"paths\":[\"/home/ben/Documents\",\"/home/ben/src\"],\"tags\":[\"cairn:plan:documents-code\"],\"total_files\":18453,\"total_bytes\":12884901888}]}],\"plans\":[{\"plan\":{\"id\":\"documents-code\",\"name\":\"Documents & Code\",\"repo_id\":\"b2-home\",\"paths\":[\"/home/ben/Documents\",\"/home/ben/src\"],\"excludes\":[\"**/.cache/**\",\"**/node_modules/**\",\"**/target/debug/**\"],\"exclude_caches\":true,\"retention\":{\"enabled\":true,\"prune_after_forget\":false}},\"schedule_summary\":\"Daily at 02:00\",\"retention_summary\":\"Keep 5 last, 12 hourly, 14 daily, 8 weekly, 12 monthly, 2 yearly\",\"timer\":{\"next_run\":\"Thu 2026-12-31 02:00:00\"},\"last_backup\":{\"status\":\"success\",\"started_at\":\"2026-12-30T19:00:00Z\"}}],\"btrfs_plans\":[{\"plan\":{\"id\":\"home-hourly\",\"name\":\"Home Snapshots\",\"source_subvolume\":\"/home\",\"snapshot_dir\":\"/home/.snapshots\",\"read_only\":true},\"schedule_summary\":\"Every hour\",\"retention_summary\":\"Keep 5 last, 24 hourly, 7 daily, 4 weekly, 6 monthly\",\"timer\":{\"next_run\":\"Wed 2026-12-30 15:00:00\"},\"snapshots\":[{\"name\":\"home-hourly-20261230-210504\",\"created_at\":\"2026-12-30T21:05:04Z\",\"path\":\"/home/.snapshots/home-hourly-latest\"}]}],\"operations\":[{\"id\":1,\"kind\":\"backup\",\"status\":\"success\",\"trigger\":\"scheduled\",\"repo_id\":\"b2-home\",\"plan_id\":\"documents-code\",\"snapshot_id\":\"a4f91e0c\",\"files_new\":14,\"files_changed\":27,\"bytes_added\":48234496,\"started_at\":\"2026-12-30T19:00:00Z\",\"finished_at\":\"2026-12-30T19:00:42Z\",\"error_message\":\"\"},{\"id\":2,\"kind\":\"backup\",\"status\":\"error\",\"trigger\":\"manual\",\"repo_id\":\"b2-home\",\"plan_id\":\"documents-code\",\"snapshot_id\":\"\",\"files_new\":0,\"files_changed\":0,\"bytes_added\":0,\"started_at\":\"2026-12-29T19:00:00Z\",\"finished_at\":\"2026-12-29T19:00:05Z\",\"error_message\":\"Fatal: repository is locked exclusively by PID 4812 on hearth-workstation since 2026-12-29T18:55:00Z\"}],\"timers\":[{\"target_name\":\"Home Snapshots (Btrfs)\",\"unit\":\"cairn-btrfs-home-hourly.timer\",\"summary\":\"Every hour\",\"calendar\":\"hourly\",\"next_run\":\"Wed 2026-12-30 15:00:00\",\"last_run\":\"\",\"active\":false,\"enabled\":true},{\"target_name\":\"Backblaze B2 (Check)\",\"unit\":\"cairn-check-b2-home.timer\",\"summary\":\"Check (Mon *-*-* 04:00:00)\",\"calendar\":\"Mon *-*-* 04:00:00\",\"next_run\":\"Mon 2027-01-04 04:00:00\",\"last_run\":\"\",\"active\":false,\"enabled\":true}]}"
 
-def verify_size inout st:TestState win:i64 win_w:f64 win_h:f64 tag:String -> ()
+pub def verify_size inout st:TestState win:i64 win_w:f64 win_h:f64 tag:String -> ()
   ## 1. PlanView: Retention Policy wrapping, dynamic height, equal cards, zero overlap
   pv_nodes = switch_view win win_w win_h "plan" "documents-code"
   ret_sum = find_by_text pv_nodes "Keep 5 last, 12 hourly, 14 daily, 8 weekly, 12 monthly, 2 yearly"

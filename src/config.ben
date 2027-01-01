@@ -7,7 +7,7 @@ import paths
 import hearth
 from datetime import Utc
 
-def _ben_fmt_dec val:i64 width:i64 -> String
+pub def _ben_fmt_dec val:i64 width:i64 -> String
   mut neg = false
   mut v = val
   if v < 0
@@ -20,21 +20,21 @@ def _ben_fmt_dec val:i64 width:i64 -> String
   if neg
     return "-$s"
   s
-def _ben_trim_start_matches s:String pat:String -> String
+pub def _ben_trim_start_matches s:String pat:String -> String
   if pat.is_empty
     return s
   mut cur = s
   while cur.starts_with pat
     cur = cur[pat.length:]
   cur
-def _ben_trim_end_matches s:String pat:String -> String
+pub def _ben_trim_end_matches s:String pat:String -> String
   if pat.is_empty
     return s
   mut cur = s
   while cur.ends_with pat
     cur = cur[0:(cur.length - pat.length)]
   cur
-def _ben_utf8_chars s:String -> Array[String]
+pub def _ben_utf8_chars s:String -> Array[String]
   mut out: Array[String] = []
   n = s.length
   mut i: i64 = 0
@@ -56,11 +56,11 @@ def _ben_utf8_chars s:String -> Array[String]
 @derive(Debug, Json, FromJson)
 @serde(default)
 pub struct Config
-  version: u32
-  repos: Array[Repo]
-  plans: Array[Plan]
-  btrfs_plans: Array[BtrfsPlan]
-  settings: Settings
+  pub version: u32
+  pub repos: Array[Repo]
+  pub plans: Array[Plan]
+  pub btrfs_plans: Array[BtrfsPlan]
+  pub settings: Settings
 
 impl Config
   pub def default -> Config
@@ -71,23 +71,23 @@ impl Config
 @derive(Debug, Json, FromJson)
 @serde(default)
 pub struct BtrfsPlan
-  id: String
-  name: String
+  pub id: String
+  pub name: String
   ## Mounted Btrfs subvolume path (e.g. "/home" or "/").
-  source_subvolume: String
+  pub source_subvolume: String
   ## Destination directory on the same Btrfs filesystem where snapshots are stored.
-  snapshot_dir: String
+  pub snapshot_dir: String
   ## Create read-only snapshots (`btrfs subvolume snapshot -r`).
-  read_only: bool
+  pub read_only: bool
   ## Use `pkexec` when root privileges are needed to create/delete/restore snapshots.
-  use_pkexec: bool
-  schedule: Schedule
-  keep_last: u32
-  keep_hourly: u32
-  keep_daily: u32
-  keep_weekly: u32
-  keep_monthly: u32
-  created_at: String
+  pub use_pkexec: bool
+  pub schedule: Schedule
+  pub keep_last: u32
+  pub keep_hourly: u32
+  pub keep_daily: u32
+  pub keep_weekly: u32
+  pub keep_monthly: u32
+  pub created_at: String
 
 impl BtrfsPlan
   pub def default -> BtrfsPlan
@@ -123,17 +123,17 @@ impl BtrfsPlan
 @serde(default)
 pub struct Settings
   ## "auto" (follow Hearth), "dark", or "light".
-  appearance: String
+  pub appearance: String
   ## Optional explicit path to restic binary.
-  restic_binary: String
+  pub restic_binary: String
   ## Optional explicit path to rclone binary.
-  rclone_binary: String
+  pub rclone_binary: String
   ## Send desktop notification on successful scheduled backup.
-  notify_success: bool
+  pub notify_success: bool
   ## Send desktop notification on backup failure or warning.
-  notify_error: bool
+  pub notify_error: bool
   ## Automatically sync systemd --user timers when config changes.
-  systemd_auto_sync: bool
+  pub systemd_auto_sync: bool
 
 impl Settings
   pub def default -> Settings
@@ -144,34 +144,34 @@ impl Settings
 @derive(Debug, FromJson)
 @serde(default)
 pub struct Repo
-  id: String
-  name: String
+  pub id: String
+  pub name: String
   ## "hearth_google" | "rclone" | "local" | "sftp" | "rest" | "s3" | "b2" | "custom"
-  kind: String
+  pub kind: String
   ## When kind == "hearth_google", the Hearth Internet Accounts id & email.
-  hearth_account_id: String
-  hearth_email: String
+  pub hearth_account_id: String
+  pub hearth_email: String
   ## When kind == "rclone", the rclone remote name (from Hearth Cloud Drives).
-  rclone_remote: String
+  pub rclone_remote: String
   ## When kind == "rclone" or "hearth_google", the folder path inside the remote.
-  rclone_path: String
+  pub rclone_path: String
   ## Full restic repository URI (e.g. "rclone:gdrive:Backups/cairn" or "/mnt/backup/repo").
-  uri: String
+  pub uri: String
   ## "keyring" | "file" | "env"
-  password_source: String
+  pub password_source: String
   ## Path to password file when password_source == "file".
-  password_file: String
+  pub password_file: String
   ## Extra environment variables (e.g. RESTIC_COMPRESSION, AWS_DEFAULT_REGION).
-  env: Dict[String, String]
+  pub env: Dict[String, String]
   ## Extra CLI flags passed to restic commands on this repo.
-  flags: Array[String]
+  pub flags: Array[String]
   ## Automatically run `restic unlock` if a stale lock blocks a scheduled job.
-  auto_unlock: bool
+  pub auto_unlock: bool
   ## Optional scheduled prune policy.
-  prune_policy: MaintenanceSchedule
+  pub prune_policy: MaintenanceSchedule
   ## Optional scheduled integrity check policy.
-  check_policy: CheckSchedule
-  created_at: String
+  pub check_policy: CheckSchedule
+  pub created_at: String
 
 impl Repo
   pub def default -> Repo
@@ -234,9 +234,9 @@ impl Repo
 @derive(Debug, Json, FromJson)
 @serde(default)
 pub struct MaintenanceSchedule
-  enabled: bool
-  calendar: String
-  max_unused: String
+  pub enabled: bool
+  pub calendar: String
+  pub max_unused: String
 
 impl MaintenanceSchedule
   pub def default -> MaintenanceSchedule
@@ -247,9 +247,9 @@ impl MaintenanceSchedule
 @derive(Debug, Json, FromJson)
 @serde(default)
 pub struct CheckSchedule
-  enabled: bool
-  calendar: String
-  read_data_subset: String
+  pub enabled: bool
+  pub calendar: String
+  pub read_data_subset: String
 
 impl CheckSchedule
   pub def default -> CheckSchedule
@@ -260,19 +260,19 @@ impl CheckSchedule
 @derive(Debug, Json, FromJson)
 @serde(default)
 pub struct Plan
-  id: String
-  name: String
-  repo_id: String
-  paths: Array[String]
-  excludes: Array[String]
-  exclude_caches: bool
-  one_file_system: bool
-  tags: Array[String]
-  schedule: Schedule
-  retention: RetentionPolicy
-  hooks: Array[Hook]
-  flags: Array[String]
-  created_at: String
+  pub id: String
+  pub name: String
+  pub repo_id: String
+  pub paths: Array[String]
+  pub excludes: Array[String]
+  pub exclude_caches: bool
+  pub one_file_system: bool
+  pub tags: Array[String]
+  pub schedule: Schedule
+  pub retention: RetentionPolicy
+  pub hooks: Array[Hook]
+  pub flags: Array[String]
+  pub created_at: String
 
 impl Plan
   pub def default -> Plan
@@ -301,23 +301,23 @@ impl Plan
 @derive(Debug, Json, FromJson)
 @serde(default)
 pub struct Schedule
-  enabled: bool
+  pub enabled: bool
   ## "manual" | "hourly" | "daily" | "weekly" | "monthly" | "interval" | "calendar"
-  preset: String
+  pub preset: String
   ## "HH:MM" for daily / weekly / monthly
-  time: String
+  pub time: String
   ## "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" for weekly
-  weekday: String
+  pub weekday: String
   ## 1..=28 for monthly
-  day_of_month: u32
+  pub day_of_month: u32
   ## Hours between runs for "interval" preset
-  interval_hours: u32
+  pub interval_hours: u32
   ## Custom systemd OnCalendar= expression for "calendar" preset
-  on_calendar: String
+  pub on_calendar: String
   ## Catch up missed backups after sleep/reboot (systemd Persistent=true)
-  persistent: bool
+  pub persistent: bool
   ## Random jitter in seconds (systemd RandomizedDelaySec=)
-  randomized_delay_sec: u32
+  pub randomized_delay_sec: u32
 
 impl Schedule
   pub def default -> Schedule
@@ -385,17 +385,17 @@ impl Schedule
 @derive(Debug, Json, FromJson)
 @serde(default)
 pub struct RetentionPolicy
-  enabled: bool
+  pub enabled: bool
   ## "time_bucketed" | "count" | "none"
-  mode: String
-  keep_last: Option[u32]
-  keep_hourly: Option[u32]
-  keep_daily: Option[u32]
-  keep_weekly: Option[u32]
-  keep_monthly: Option[u32]
-  keep_yearly: Option[u32]
-  keep_within: Option[String]
-  prune_after_forget: bool
+  pub mode: String
+  pub keep_last: Option[u32]
+  pub keep_hourly: Option[u32]
+  pub keep_daily: Option[u32]
+  pub keep_weekly: Option[u32]
+  pub keep_monthly: Option[u32]
+  pub keep_yearly: Option[u32]
+  pub keep_within: Option[String]
+  pub prune_after_forget: bool
 
 impl RetentionPolicy
   pub def default -> RetentionPolicy
@@ -450,8 +450,8 @@ impl RetentionPolicy
 @serde(default)
 pub struct Hook
   ## "before_backup" | "after_backup" | "on_error" | "on_success"
-  condition: String
-  command: String
+  pub condition: String
+  pub command: String
 
 impl Hook
   pub def default -> Hook
@@ -483,7 +483,7 @@ pub def slugify input:String -> String
   else
     trimmed
 
-def parse_hhmm s:String -> (u32, u32)
+pub def parse_hhmm s:String -> (u32, u32)
   mut parts = s.trim.split ":"
   min_val = (parts.next.and_then (fn (x) = x.parse[u32].ok)) ?? 2
   min_val_2 = 23
@@ -493,7 +493,7 @@ def parse_hhmm s:String -> (u32, u32)
   mut m = if (min_val_3 < min_val_4) == true then min_val_3 else min_val_4
   (h, m)
 
-def normalize_weekday s:String -> String
+pub def normalize_weekday s:String -> String
   match s.trim.to_lower.get 0..3
     Some("mon") -> "Mon"
     Some("tue") -> "Tue"

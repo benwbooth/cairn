@@ -10,7 +10,7 @@ import paths
 from datetime import Utc
 from sqlite import Connection
 
-def _parse_str_arr s:String -> Array[String]
+pub def _parse_str_arr s:String -> Array[String]
   mut out: Array[String] = []
   if let Ok(v) = json.try_parse s
     for item in v.items
@@ -20,53 +20,53 @@ def _parse_str_arr s:String -> Array[String]
 
 @derive(Debug, Json, FromJson)
 pub struct OperationRecord
-  id: i64
-  kind: String
-  repo_id: String
-  plan_id: Option[String]
-  snapshot_id: Option[String]
-  trigger: String
-  status: String
-  started_at: i64
-  finished_at: Option[i64]
-  pid: u32
-  files_new: u64
-  files_changed: u64
-  files_unmodified: u64
-  total_files: u64
-  bytes_added: u64
-  total_bytes: u64
-  percent_done: f64
-  summary_json: String
-  log_text: String
-  error_message: String
+  pub id: i64
+  pub kind: String
+  pub repo_id: String
+  pub plan_id: Option[String]
+  pub snapshot_id: Option[String]
+  pub trigger: String
+  pub status: String
+  pub started_at: i64
+  pub finished_at: Option[i64]
+  pub pid: u32
+  pub files_new: u64
+  pub files_changed: u64
+  pub files_unmodified: u64
+  pub total_files: u64
+  pub bytes_added: u64
+  pub total_bytes: u64
+  pub percent_done: f64
+  pub summary_json: String
+  pub log_text: String
+  pub error_message: String
 
 @derive(Debug, Json, FromJson)
 pub struct CachedSnapshot
-  repo_id: String
-  snapshot_id: String
-  short_id: String
-  time: String
-  hostname: String
-  username: String
-  paths: Array[String]
-  tags: Array[String]
-  plan_id: Option[String]
-  total_files: u64
-  total_bytes: u64
-  bytes_added: u64
+  pub repo_id: String
+  pub snapshot_id: String
+  pub short_id: String
+  pub time: String
+  pub hostname: String
+  pub username: String
+  pub paths: Array[String]
+  pub tags: Array[String]
+  pub plan_id: Option[String]
+  pub total_files: u64
+  pub total_bytes: u64
+  pub bytes_added: u64
 
 @derive(Debug, Json, FromJson)
 pub struct CachedRepoStats
-  repo_id: String
-  total_size: u64
-  total_file_count: u64
-  snapshots_count: u64
-  raw_size: u64
-  updated_at: i64
+  pub repo_id: String
+  pub total_size: u64
+  pub total_file_count: u64
+  pub snapshots_count: u64
+  pub raw_size: u64
+  pub updated_at: i64
 
 pub struct Db
-  conn: sqlite.Connection
+  pub conn: sqlite.Connection
 
 impl Db
   pub def open -> Result[Db, String]
@@ -84,7 +84,7 @@ impl Db
     db.migrate?
     Ok db
 
-  def migrate self -> Result[(), String]
+  pub def migrate self -> Result[(), String]
     (self.conn.execute_batch "\n            CREATE TABLE IF NOT EXISTS operations (\n                id INTEGER PRIMARY KEY AUTOINCREMENT,\n                kind TEXT NOT NULL,\n                repo_id TEXT NOT NULL,\n                plan_id TEXT,\n                snapshot_id TEXT,\n                trigger_src TEXT NOT NULL DEFAULT 'manual',\n                status TEXT NOT NULL DEFAULT 'running',\n                started_at INTEGER NOT NULL,\n                finished_at INTEGER,\n                pid INTEGER NOT NULL DEFAULT 0,\n                files_new INTEGER NOT NULL DEFAULT 0,\n                files_changed INTEGER NOT NULL DEFAULT 0,\n                files_unmodified INTEGER NOT NULL DEFAULT 0,\n                total_files INTEGER NOT NULL DEFAULT 0,\n                bytes_added INTEGER NOT NULL DEFAULT 0,\n                total_bytes INTEGER NOT NULL DEFAULT 0,\n                percent_done REAL NOT NULL DEFAULT 0.0,\n                summary_json TEXT NOT NULL DEFAULT '',\n                log_text TEXT NOT NULL DEFAULT '',\n                error_message TEXT NOT NULL DEFAULT ''\n            );\n            CREATE INDEX IF NOT EXISTS idx_ops_started ON operations(started_at DESC);\n            CREATE INDEX IF NOT EXISTS idx_ops_repo ON operations(repo_id, started_at DESC);\n            CREATE INDEX IF NOT EXISTS idx_ops_plan ON operations(plan_id, started_at DESC);\n\n            CREATE TABLE IF NOT EXISTS snapshots_cache (\n                repo_id TEXT NOT NULL,\n                snapshot_id TEXT NOT NULL,\n                short_id TEXT NOT NULL,\n                time TEXT NOT NULL,\n                hostname TEXT NOT NULL DEFAULT '',\n                username TEXT NOT NULL DEFAULT '',\n                paths_json TEXT NOT NULL DEFAULT '[]',\n                tags_json TEXT NOT NULL DEFAULT '[]',\n                plan_id TEXT,\n                total_files INTEGER NOT NULL DEFAULT 0,\n                total_bytes INTEGER NOT NULL DEFAULT 0,\n                bytes_added INTEGER NOT NULL DEFAULT 0,\n                PRIMARY KEY (repo_id, snapshot_id)\n            );\n            CREATE INDEX IF NOT EXISTS idx_snaps_repo_time ON snapshots_cache(repo_id, time DESC);\n\n            CREATE TABLE IF NOT EXISTS repo_stats_cache (\n                repo_id TEXT PRIMARY KEY,\n                total_size INTEGER NOT NULL DEFAULT 0,\n                total_file_count INTEGER NOT NULL DEFAULT 0,\n                snapshots_count INTEGER NOT NULL DEFAULT 0,\n                raw_size INTEGER NOT NULL DEFAULT 0,\n                updated_at INTEGER NOT NULL DEFAULT 0\n            );\n            ")?
     Ok ()
 
@@ -241,20 +241,20 @@ impl Db
 
 
 pub struct OperationFinish
-  op_id: i64
-  status: String
-  snapshot_id: Option[String]
-  files_new: u64
-  files_changed: u64
-  files_unmodified: u64
-  total_files: u64
-  bytes_added: u64
-  total_bytes: u64
-  percent_done: f64
-  summary_json: String
-  log_text: String
-  error_message: String
+  pub op_id: i64
+  pub status: String
+  pub snapshot_id: Option[String]
+  pub files_new: u64
+  pub files_changed: u64
+  pub files_unmodified: u64
+  pub total_files: u64
+  pub bytes_added: u64
+  pub total_bytes: u64
+  pub percent_done: f64
+  pub summary_json: String
+  pub log_text: String
+  pub error_message: String
 
-def row_to_op r:Row -> Result[OperationRecord, String]
+pub def row_to_op r:Row -> Result[OperationRecord, String]
   Ok (OperationRecord { id: (Ok (r.get_int 0))?, kind: (Ok (r.get_text 1))?, repo_id: (Ok (r.get_text 2))?, plan_id: (Ok (r.get_opt_text 3))?, snapshot_id: (Ok (r.get_opt_text 4))?, trigger: (Ok (r.get_text 5))?, status: (Ok (r.get_text 6))?, started_at: (Ok (r.get_int 7))?, finished_at: (Ok (r.get_opt_int 8))?, pid: trunc_u32 (Ok (r.get_int 9))?, files_new: trunc_u64 (Ok (r.get_int 10))?, files_changed: trunc_u64 (Ok (r.get_int 11))?, files_unmodified: trunc_u64 (Ok (r.get_int 12))?, total_files: trunc_u64 (Ok (r.get_int 13))?, bytes_added: trunc_u64 (Ok (r.get_int 14))?, total_bytes: trunc_u64 (Ok (r.get_int 15))?, percent_done: (Ok (r.get_float 16))?, summary_json: (Ok (r.get_text 17))?, log_text: (Ok (r.get_text 18))?, error_message: (Ok (r.get_text 19))? })
 

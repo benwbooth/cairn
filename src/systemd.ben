@@ -15,7 +15,7 @@ from datetime import Duration
 from datetime import Local
 from datetime import NaiveTime
 
-def _ben_fmt_dec val:i64 width:i64 -> String
+pub def _ben_fmt_dec val:i64 width:i64 -> String
   mut neg = false
   mut v = val
   if v < 0
@@ -28,7 +28,7 @@ def _ben_fmt_dec val:i64 width:i64 -> String
   if neg
     return "-$s"
   s
-def _ben_utf8_chars s:String -> Array[String]
+pub def _ben_utf8_chars s:String -> Array[String]
   mut out: Array[String] = []
   n = s.length
   mut i: i64 = 0
@@ -47,33 +47,33 @@ def _ben_utf8_chars s:String -> Array[String]
     out.push s[i:end]
     i = end
   out
-type Row = (String, String, String, String, String, String, String, u32, String, String)
+pub type Row = (String, String, String, String, String, String, String, u32, String, String)
 
 pub def scheduler_backend_name -> String
   "systemd --user timers"
 
 @derive(Debug, Json, FromJson)
 pub struct TimerStatus
-  unit: String
-  kind: String
-  target_id: String
-  target_name: String
-  calendar: String
-  summary: String
-  enabled: bool
-  active: bool
-  next_run: String
-  last_run: String
-  persistent: bool
-  timer_file: String
-  service_file: String
+  pub unit: String
+  pub kind: String
+  pub target_id: String
+  pub target_name: String
+  pub calendar: String
+  pub summary: String
+  pub enabled: bool
+  pub active: bool
+  pub next_run: String
+  pub last_run: String
+  pub persistent: bool
+  pub timer_file: String
+  pub service_file: String
 
 @derive(Debug, Json, FromJson)
 pub struct SyncReport
-  enabled: Array[String]
-  removed: Array[String]
-  systemctl_used: bool
-  warnings: Array[String]
+  pub enabled: Array[String]
+  pub removed: Array[String]
+  pub systemctl_used: bool
+  pub warnings: Array[String]
 
 ## Platform-independent parsed schedule trigger (used for macOS LaunchAgents,
 ## Windows Task Scheduler XML, and cross-platform next-run calculation).
@@ -87,7 +87,7 @@ pub enum ParsedTrigger
   ## `day`: 1..=28
   Monthly(day: u32, hour: u32, minute: u32)
 
-def scheduler_disabled -> bool
+pub def scheduler_disabled -> bool
   ((env.get "CAIRN_NO_SYSTEMCTL").is_some or (env.get "CAIRN_SYSTEMD_DIR").is_some) or (((env.get "DBUS_SESSION_BUS_ADDRESS").map (fn (v) = v == "disabled:")) ?? false)
 
 ## Resolve the executable path to embed in generated native timers.
@@ -102,7 +102,7 @@ pub def cairn_bin_path -> String
     return exe.to_string_lossy
   "cairn"
 
-def current_path_env -> String
+pub def current_path_env -> String
   helper = fn (_)
     "/run/current-system/sw/bin:/usr/local/bin:/usr/bin:/bin"
   (env.get "PATH") ?? "/run/current-system/sw/bin:/usr/local/bin:/usr/bin:/bin"
@@ -125,7 +125,7 @@ pub def launchd_label base:String -> String
 pub def windows_task_name base:String -> String
   "\\Cairn\\$base"
 
-def parse_weekday_num s:String -> Option[u32]
+pub def parse_weekday_num s:String -> Option[u32]
   mut low = s.trim.to_lower
   if low.starts_with "sun"
     Some 0
@@ -144,7 +144,7 @@ def parse_weekday_num s:String -> Option[u32]
   else
     None
 
-def parse_hhmm_tuple s:String -> (u32, u32)
+pub def parse_hhmm_tuple s:String -> (u32, u32)
   mut parts = s.trim.split ":"
   min_val = (parts.next.and_then (fn (v) = v.parse[u32].ok)) ?? 2
   min_val_2 = 23
@@ -326,7 +326,7 @@ pub def render_maintenance_timer repo:Repo kind:String calendar:String -> String
   mut label = if (kind == "prune") == true then "prune" else "check"
   "[Unit]\nDescription=Schedule for Cairn repository $label: ${sanitize_desc repo.name}\n\n[Timer]\nOnCalendar=$calendar\nPersistent=true\nRandomizedDelaySec=600\nUnit=$unit.service\n\n[Install]\nWantedBy=timers.target\n"
 
-def xml_escape s:String -> String
+pub def xml_escape s:String -> String
   ((((s.replace "&" "&amp;").replace "<" "&lt;").replace ">" "&gt;").replace "\"" "&quot;").replace "'" "&apos;"
 
 pub def render_launchd_plist label:String bin:String args:Array[String] trigger:ParsedTrigger log_path:String -> String
@@ -389,17 +389,17 @@ pub def render_windows_task_xml description:String bin:String args:Array[String]
   formatted_2 = if (persistent) == true then "true" else "false"
   "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\n<RegistrationInfo>\n<Description>${xml_escape (sanitize_desc description)}</Description>\n</RegistrationInfo>\n<Triggers>\n$trigger_xml\n</Triggers>\n<Settings>\n<MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>\n<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>\n<StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>\n<StartWhenAvailable>$formatted_2</StartWhenAvailable>\n<RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>\n<Enabled>true</Enabled>\n<Hidden>true</Hidden>\n</Settings>\n<Actions Context=\"Author\">\n<Exec>\n<Command>${xml_escape bin}</Command>\n<Arguments>${xml_escape arg_str}</Arguments>\n</Exec>\n</Actions>\n</Task>\n"
 
-def sanitize_desc s:String -> String
+pub def sanitize_desc s:String -> String
   (s.replace "\r" " ").replace "\n" " "
 
-def quote_exec s:String -> String
+pub def quote_exec s:String -> String
   if s.contains " "
     formatted = s.replace "\"" "\\\""
     "\"$formatted\""
   else
     s
 
-def write_if_changed path:Path content:String -> Result[bool, String]
+pub def write_if_changed path:Path content:String -> Result[bool, String]
   if (fs.read_to_string path).ok.as_deref == (Some content)
     return Ok false
   (fs.write path content)?
@@ -415,7 +415,7 @@ pub def validate_calendar expr:String -> Result[(String, String), String]
 pub def sync_timers cfg:Config -> Result[SyncReport, String]
   sync_timers_linux cfg
 
-def sync_timers_linux cfg:Config -> Result[SyncReport, String]
+pub def sync_timers_linux cfg:Config -> Result[SyncReport, String]
   mut dir = paths.systemd_user_dir
   (fs.create_dir_all dir)?
   mut bin = cairn_bin_path
@@ -494,16 +494,16 @@ def sync_timers_linux cfg:Config -> Result[SyncReport, String]
   Ok report
 
 ## The user's systemd manager over D-Bus (no systemctl): runs `f` with it.
-def user_systemd f:fn (dbus.ZbusProxy) -> Result[(), String] -> Result[(), String]
+pub def user_systemd f:fn (dbus.ZbusProxy) -> Result[(), String] -> Result[(), String]
   mut c = dbus.zbus_session?
   mut m = (dbus.zbus_proxy c "org.freedesktop.systemd1" "/org/freedesktop/systemd1" "org.freedesktop.systemd1.Manager")?
   (f m).map_err (fn (e) = "$e")
 
-struct LiveTimerInfo
-  next: String
-  last: String
+pub struct LiveTimerInfo
+  pub next: String
+  pub last: String
 
-def unit_display_and_paths dir:Path base:String -> (String, String, String)
+pub def unit_display_and_paths dir:Path base:String -> (String, String, String)
   mut unit = "$base.timer"
   (unit, (dir.join unit).to_string_lossy, (dir.join "$base.service").to_string_lossy)
 
@@ -570,12 +570,12 @@ pub def list_timer_statuses cfg:Config -> Array[TimerStatus]
   out
 
 ## Returns live timers keyed by unit `base` (e.g. `cairn-plan-docs`).
-def query_live_timers -> Dict[String, LiveTimerInfo]
+pub def query_live_timers -> Dict[String, LiveTimerInfo]
   if (scheduler_disabled and true)
     return Dict {}
   query_linux_live_timers
 
-def parse_csv_line line:String -> Array[String]
+pub def parse_csv_line line:String -> Array[String]
   mut cols = []
   mut cur = ""
   mut in_quotes = false
@@ -595,7 +595,7 @@ def parse_csv_line line:String -> Array[String]
   cols.push cur
   cols
 
-def query_linux_live_timers -> Dict[String, LiveTimerInfo]
+pub def query_linux_live_timers -> Dict[String, LiveTimerInfo]
   mut map = Dict {}
   let Ok(mut c) = dbus.zbus_session else
     return map
@@ -613,7 +613,7 @@ def query_linux_live_timers -> Dict[String, LiveTimerInfo]
     map.insert base (LiveTimerInfo { next: format_usec next, last: format_usec last })
   map
 
-def format_usec us:Option[u64] -> String
+pub def format_usec us:Option[u64] -> String
   let Some(mut us) = us.filter (fn (v) = v > 0) else
     return ""
   mut secs = trunc_i64 (us / 1000000)
@@ -626,7 +626,7 @@ def format_usec us:Option[u64] -> String
   call_res ?? ""
 
 @test
-def test_parses_calendar_expressions_and_renders_native_timers -> ()
+pub def test_parses_calendar_expressions_and_renders_native_timers -> ()
   assert_eq (parse_calendar_expr "Sun *-*-* 03:30:00") (ParsedTrigger.Weekly 0 3 30)
   assert_eq (parse_calendar_expr "*-*-01 04:00:00") (ParsedTrigger.Monthly 1 4 0)
   assert_eq (parse_calendar_expr "*-*-* 00/4:00:00") (ParsedTrigger.IntervalHours 4)

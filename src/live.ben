@@ -7,22 +7,22 @@ import paths
 
 @derive(Debug, Json, FromJson, Default)
 pub struct LiveOp
-  op_id: i64
-  pid: u32
-  kind: String
-  repo_id: String
-  plan_id: Option[String]
-  trigger: String
-  phase: String
-  percent_done: f64
-  files_done: u64
-  total_files: u64
-  bytes_done: u64
-  total_bytes: u64
-  seconds_elapsed: u64
-  seconds_remaining: Option[u64]
-  current_file: String
-  updated_at: i64
+  pub op_id: i64
+  pub pid: u32
+  pub kind: String
+  pub repo_id: String
+  pub plan_id: Option[String]
+  pub trigger: String
+  pub phase: String
+  pub percent_done: f64
+  pub files_done: u64
+  pub total_files: u64
+  pub bytes_done: u64
+  pub total_bytes: u64
+  pub seconds_elapsed: u64
+  pub seconds_remaining: Option[u64]
+  pub current_file: String
+  pub updated_at: i64
 
 impl LiveOp
   pub def default -> LiveOp
@@ -45,7 +45,7 @@ impl LiveOp
       updated_at: 0
   pub def default_val -> LiveOp = LiveOp.default
 
-def op_path op_id:i64 -> Path
+pub def op_path op_id:i64 -> Path
   paths.live_dir.join "op-$op_id.json"
 
 pub def write_live op:LiveOp -> ()

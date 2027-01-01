@@ -5,7 +5,7 @@ import process
 import dbus
 import paths
 
-def _ben_fmt_float val:f64 prec:i64 -> String
+pub def _ben_fmt_float val:f64 prec:i64 -> String
   mut neg = false
   mut v = val
   if v < 0.0
@@ -30,14 +30,14 @@ def _ben_fmt_float val:f64 prec:i64 -> String
   while fs.length < prec
     fs = "0$fs"
   "$sgn$w_out.$fs"
-def _ben_trim_start_matches s:String pat:String -> String
+pub def _ben_trim_start_matches s:String pat:String -> String
   if pat.is_empty
     return s
   mut cur = s
   while cur.starts_with pat
     cur = cur[pat.length:]
   cur
-def _ben_trim_end_matches s:String pat:String -> String
+pub def _ben_trim_end_matches s:String pat:String -> String
   if pat.is_empty
     return s
   mut cur = s
@@ -46,19 +46,19 @@ def _ben_trim_end_matches s:String pat:String -> String
   cur
 @derive(Debug, Json, FromJson)
 pub struct RcloneRemote
-  name: String
-  rtype: String
-  title: String
-  summary: String
-  icon: String
-  needs_bucket: bool
+  pub name: String
+  pub rtype: String
+  pub title: String
+  pub summary: String
+  pub icon: String
+  pub needs_bucket: bool
 
 @derive(Debug, Json, FromJson)
 pub struct RcloneOverview
-  available: bool
-  version: String
-  hearth_available: bool
-  remotes: Array[RcloneRemote]
+  pub available: bool
+  pub version: String
+  pub hearth_available: bool
+  pub remotes: Array[RcloneRemote]
 
 pub def binary override_bin:String -> String
   if not override_bin.trim.is_empty
@@ -101,12 +101,12 @@ pub def open_hearth_cloud_drives arg:String -> bool
       return true
   ((((((process.Command.new "hearth-ipc").args ["call", "settings", "open", "accounts:$arg"]).stdin 2).stdout 2).stderr 2).status.map (fn (s) = s.success)) ?? false
 
-const SUMMARY_KEYS: Array[String] = ["provider", "host", "user", "username", "url", "endpoint", "region", "remote", "upstreams", "account", "vendor", "apple_id", "email", "drive_type"]
-def is_secret_key k:String -> bool
+pub const SUMMARY_KEYS: Array[String] = ["provider", "host", "user", "username", "url", "endpoint", "region", "remote", "upstreams", "account", "vendor", "apple_id", "email", "drive_type"]
+pub def is_secret_key k:String -> bool
   mut low = k.to_lower
   ["pass", "secret", "token", "key", "cookie", "credential", "sas_url", "connection_string", "otp"].any (fn (w) = low.contains w)
 
-def friendly_title rtype:String provider:Option[String] -> String
+pub def friendly_title rtype:String provider:Option[String] -> String
   if rtype == "s3"
     if let Some(mut p) = provider
       return match p
@@ -159,10 +159,10 @@ def friendly_title rtype:String provider:Option[String] -> String
       mut other = rtype
       "$other"
 
-def is_bucket_backend rtype:String -> bool
+pub def is_bucket_backend rtype:String -> bool
   (rtype == "b2") or (rtype == "s3") or (rtype == "google cloud storage") or (rtype == "azureblob") or (rtype == "swift") or (rtype == "storj") or (rtype == "oracleobjectstorage") or (rtype == "qingstor") or (rtype == "oos")
 
-def icon_for_type rtype:String -> String
+pub def icon_for_type rtype:String -> String
   match rtype
     "drive" ->
       "folder-gdrive|folder-cloud"

@@ -16,21 +16,21 @@ from restic import SnapshotNode
 from datetime import DateTime
 from datetime import Utc
 
-def _ben_trim_start_matches s:String pat:String -> String
+pub def _ben_trim_start_matches s:String pat:String -> String
   if pat.is_empty
     return s
   mut cur = s
   while cur.starts_with pat
     cur = cur[pat.length:]
   cur
-def _ben_trim_end_matches s:String pat:String -> String
+pub def _ben_trim_end_matches s:String pat:String -> String
   if pat.is_empty
     return s
   mut cur = s
   while cur.ends_with pat
     cur = cur[0:(cur.length - pat.length)]
   cur
-def _ben_utf8_chars s:String -> Array[String]
+pub def _ben_utf8_chars s:String -> Array[String]
   mut out: Array[String] = []
   n = s.length
   mut i: i64 = 0
@@ -49,30 +49,30 @@ def _ben_utf8_chars s:String -> Array[String]
     out.push s[i:end]
     i = end
   out
-def _ben_arr_take_str xs:Array[String] k:i64 -> Array[String]
+pub def _ben_arr_take_str xs:Array[String] k:i64 -> Array[String]
   mut out: Array[String] = []
   mut i: i64 = 0
   while i < xs.length and i < k
     out.push xs[i]
     i += 1
   out
-struct MountEntry
-  mount_point: Path
-  child: process.Child
-  _hearth_guard: Option[HearthDriveEnv]
-  last_used: i64
+pub struct MountEntry
+  pub mount_point: Path
+  pub child: process.Child
+  pub _hearth_guard: Option[HearthDriveEnv]
+  pub last_used: i64
 
-static mut MOUNTS: Option[Mutex[Dict[String, MountEntry]]] = None
-static mut MOUNT_INIT_LOCK: Option[Mutex[()]] = None
-static mut REAPER_STARTED: Option[()] = None
-def mounts -> Mutex[Dict[String, MountEntry]]
+pub static mut MOUNTS: Option[Mutex[Dict[String, MountEntry]]] = None
+pub static mut MOUNT_INIT_LOCK: Option[Mutex[()]] = None
+pub static mut REAPER_STARTED: Option[()] = None
+pub def mounts -> Mutex[Dict[String, MountEntry]]
   MOUNTS ?? (Mutex.new (Dict {}))
 
-def init_lock -> Mutex[()]
+pub def init_lock -> Mutex[()]
   MOUNT_INIT_LOCK ?? (Mutex.new ())
 
-const IDLE_TIMEOUT: i64 = 600 * 1000
-def ensure_reaper -> ()
+pub const IDLE_TIMEOUT: i64 = 600 * 1000
+pub def ensure_reaper -> ()
   helper = fn ()
     helper_2 = fn ()
       mut match_result: Option[i64] = None
@@ -162,12 +162,12 @@ pub def fuse_available -> bool
     return false
   (Path "/dev/fuse").exists and ((((((((process.Command.new "fusermount3").arg "--version").stdin 2).stdout 2).stderr 2).status.map (fn (s) = s.success)) ?? false) or (((((((process.Command.new "fusermount").arg "--version").stdin 2).stdout 2).stderr 2).status.map (fn (s) = s.success)) ?? false))
 
-def unmount_path mp:Path -> ()
+pub def unmount_path mp:Path -> ()
   ((((((process.Command.new "fusermount3").args ["-u", "-z"]).arg mp).stdin 2).stdout 2).stderr 2).status
   ((((((process.Command.new "fusermount").args ["-u", "-z"]).arg mp).stdin 2).stdout 2).stderr 2).status
   fs.remove_dir mp
 
-def teardown_entry entry_in:MountEntry -> ()
+pub def teardown_entry entry_in:MountEntry -> ()
   mut entry = entry_in
   unmount_path entry.mount_point
   entry.child.kill

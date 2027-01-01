@@ -4,12 +4,12 @@ import env
 import ffi
 import libc
 
-def BUS_NAME -> String = "io.github.benwbooth.Cairn"
-def OBJ_PATH -> String = "/io/github/benwbooth/Cairn"
+pub def BUS_NAME -> String = "io.github.benwbooth.Cairn"
+pub def OBJ_PATH -> String = "/io/github/benwbooth/Cairn"
 
 pub struct SingleInstance
-  conn: i64
-  active: bool
+  pub conn: i64
+  pub active: bool
 
 ## Claims `io.github.benwbooth.Cairn` on a dedicated private D-Bus session connection.
 ## Returns `(true, handle)` if we are the primary owner (or D-Bus is unavailable),

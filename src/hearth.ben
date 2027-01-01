@@ -13,7 +13,7 @@ from sync import AtomicBool
 from sync import Ordering
 from stdlib.net import IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, UnixStream, UnixListener, TcpStream, TcpListener
 
-def _ben_fmt_hex val:i64 width:i64 upper:bool -> String
+pub def _ben_fmt_hex val:i64 width:i64 upper:bool -> String
   digits = if upper == true then "0123456789ABCDEF" else "0123456789abcdef"
   if val == 0
     mut z = "0"
@@ -31,7 +31,7 @@ def _ben_fmt_hex val:i64 width:i64 upper:bool -> String
   while out.length < width
     out = "0$out"
   out
-def _ben_getrandom_fill inout buf:Array[u8] -> Result[(), String]
+pub def _ben_getrandom_fill inout buf:Array[u8] -> Result[(), String]
   fd = libc.open "/dev/urandom" libc.O_RDONLY 0
   if fd < 0
     return Err "urandom open failed"
@@ -49,19 +49,19 @@ pub const IFACE: String = "io.github.benwbooth.Accounts1"
 pub const VIRTUAL_REMOTE: String = "hearthgdrive"
 @derive(Debug, Json, FromJson)
 pub struct HearthGoogleAccount
-  id: String
-  email: String
-  name: String
-  can_sync: bool
-  can_drive: bool
-  signed_out: bool
-  error: String
+  pub id: String
+  pub email: String
+  pub name: String
+  pub can_sync: bool
+  pub can_drive: bool
+  pub signed_out: bool
+  pub error: String
 
 @derive(Debug, Json, FromJson)
 pub struct HearthAccountsOverview
-  available: bool
-  google_registered: bool
-  google_accounts: Array[HearthGoogleAccount]
+  pub available: bool
+  pub google_registered: bool
+  pub google_accounts: Array[HearthGoogleAccount]
 
 pub def overview -> HearthAccountsOverview
   if (env.get "CAIRN_DEMO").is_some
@@ -72,7 +72,7 @@ pub def overview -> HearthAccountsOverview
   mut google_accounts = google_accounts ?? []
   HearthAccountsOverview { available: true, google_registered: google_registered, google_accounts: google_accounts }
 
-def session_conn -> Option[dbus.ZbusConn]
+pub def session_conn -> Option[dbus.ZbusConn]
   if (env.get "CAIRN_NO_HEARTH").is_some or (((env.get "DBUS_SESSION_BUS_ADDRESS").map (fn (v) = v == "disabled:")) ?? false)
     return None
   dbus.zbus_session.ok
@@ -88,7 +88,7 @@ pub def available -> bool
       return true
   false
 
-def dbus_call_args method:String args:Array[String] -> Result[String, String]
+pub def dbus_call_args method:String args:Array[String] -> Result[String, String]
   if (env.get "CAIRN_NO_HEARTH").is_some or (((env.get "DBUS_SESSION_BUS_ADDRESS").map (fn (v) = v == "disabled:")) ?? false)
     return Err "No session D-Bus connection"
   match dbus.call_method dbus.BUS_SESSION NAME PATH IFACE method args 1500
@@ -158,9 +158,9 @@ pub def sign_in_again account_id:String -> Result[(), String]
 ## `restic` against a Hearth Internet Accounts Google Drive without modifying
 ## `~/.config/rclone/rclone.conf`.
 pub struct HearthDriveEnv
-  envs: Array[(String, String)]
-  stop: sync.AtomicBool
-  addr: SocketAddr
+  pub envs: Array[(String, String)]
+  pub stop: sync.AtomicBool
+  pub addr: SocketAddr
 
 impl HearthDriveEnv
   pub def start account_id:String -> Result[HearthDriveEnv, String]

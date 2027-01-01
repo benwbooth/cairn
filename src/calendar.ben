@@ -9,7 +9,7 @@ from datetime import NaiveDate
 from datetime import NaiveDateTime
 from datetime import Utc
 
-def _ben_fmt_dec val:i64 width:i64 -> String
+pub def _ben_fmt_dec val:i64 width:i64 -> String
   mut neg = false
   mut v = val
   if v < 0
@@ -22,7 +22,7 @@ def _ben_fmt_dec val:i64 width:i64 -> String
   if neg
     return "-$s"
   s
-def _ben_fmt_pad s:String width:i64 fill:String align:i64 -> String
+pub def _ben_fmt_pad s:String width:i64 fill:String align:i64 -> String
   if s.length >= width
     return s
   ch = if fill.is_empty == true then " " else fill[0:1]
@@ -54,7 +54,7 @@ def _ben_fmt_pad s:String width:i64 fill:String align:i64 -> String
     rp += ch
     ri += 1
   lp + s + rp
-def _ben_trim_start_matches s:String pat:String -> String
+pub def _ben_trim_start_matches s:String pat:String -> String
   if pat.is_empty
     return s
   mut cur = s
@@ -63,13 +63,13 @@ def _ben_trim_start_matches s:String pat:String -> String
   cur
 ## One `start[..stop][/repeat]` piece of a field.
 @derive(Debug, Eq)
-struct Piece
-  start: u32
-  stop: Option[u32]
-  repeat: u32
+pub struct Piece
+  pub start: u32
+  pub stop: Option[u32]
+  pub repeat: u32
 
 impl Piece
-  def matches self v:u32 -> bool
+  pub def matches self v:u32 -> bool
     if v < self.start
       return false
     if let Some(mut stop) = self.stop
@@ -81,8 +81,8 @@ impl Piece
 
 
 ## A field: None = `*` (anything).
-type Field = Option[Array[Piece]]
-def field_matches f:Field v:u32 -> bool
+pub type Field = Option[Array[Piece]]
+pub def field_matches f:Field v:u32 -> bool
   helper = fn (ps)
     ps.any (fn (p) = p.matches v)
   f.is_none_or fn (ps)
@@ -91,25 +91,25 @@ def field_matches f:Field v:u32 -> bool
 @derive(Debug)
 pub struct Calendar
   ## Bit 0 = Monday … bit 6 = Sunday; 0 = any day.
-  weekdays: u8
-  year: Field
-  month: Field
-  day: Field
+  pub weekdays: u8
+  pub year: Field
+  pub month: Field
+  pub day: Field
   ## `~`: days counted back from the month's end.
-  end_of_month: bool
-  hour: Field
-  minute: Field
+  pub end_of_month: bool
+  pub hour: Field
+  pub minute: Field
   ## In microseconds (fractions allowed).
-  second: Field
-  utc: bool
+  pub second: Field
+  pub utc: bool
 
-const DAYS: Array[String] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-const FULL_DAYS: Array[String] = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
-def weekday s:String -> Option[u32]
+pub const DAYS: Array[String] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+pub const FULL_DAYS: Array[String] = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+pub def weekday s:String -> Option[u32]
   mut l = s.to_lower
   ((0..7).find (fn (i) = (l == DAYS[i].to_lower) or (l == FULL_DAYS[i]))).map (fn (i) = trunc_u32 i)
 
-def parse_weekdays s:String -> Option[u8]
+pub def parse_weekdays s:String -> Option[u8]
   mut bits = 0
   for part in (s.split ",").filter (fn (p) = not p.is_empty)
     split_src = part
@@ -143,7 +143,7 @@ def parse_weekdays s:String -> Option[u8]
   if ((bits != 0)) == true then Some bits else None
 
 ## A number, or (for seconds, `micro`) a decimal in microseconds.
-def number s:String micro:bool -> Option[u32]
+pub def number s:String micro:bool -> Option[u32]
   if s.is_empty
     return None
   if (micro and true)
@@ -162,7 +162,7 @@ def number s:String micro:bool -> Option[u32]
 
 ## One field: `*`, or a comma list of `V`, `A..B`, `V/S`, `A..B/S`.
 ## `max` is the largest value allowed (in the field's units).
-def parse_field s:String min:u32 max:u32 micro:bool -> Result[Field, String]
+pub def parse_field s:String min:u32 max:u32 micro:bool -> Result[Field, String]
   if s == "*"
     return Ok None
   mut bad = fn () = "“$s” isn't a valid value"
@@ -199,7 +199,7 @@ def parse_field s:String min:u32 max:u32 micro:bool -> Result[Field, String]
     pieces.push (Piece { start: start, stop: stop, repeat: repeat ?? 0 })
   Ok (Some pieces)
 
-def shorthand s:String -> Option[String]
+pub def shorthand s:String -> Option[String]
   match_val = match s.to_lower
     "minutely" -> "*-*-* *:*:00"
     "hourly" -> "*-*-* *:00:00"
@@ -423,7 +423,7 @@ impl Calendar
       out += " UTC"
     out
 
-  def date_matches self d:NaiveDate -> bool
+  pub def date_matches self d:NaiveDate -> bool
     if (self.weekdays != 0) and ((self.weekdays & (1 << d.weekday.num_days_from_monday)) == 0)
       return false
     if (not (field_matches self.year (trunc_u32 d.year))) or (not (field_matches self.month d.month))
@@ -437,7 +437,7 @@ impl Calendar
     field_matches self.day day
 
   ## The first matching time of day at or after `from` seconds.
-  def first_time self r_from:u32 -> Option[u32]
+  pub def first_time self r_from:u32 -> Option[u32]
     for h in 0..24
       if (not (field_matches self.hour h)) or (((h + 1) * 3600) <= r_from)
         continue
@@ -450,7 +450,7 @@ impl Calendar
             return Some t
     None
 
-  def second_matches self s:u32 -> bool
+  pub def second_matches self s:u32 -> bool
     let Some(mut ps) = self.second else
       return true
     mut (lo, hi) = (s * 1000000, (s * 1000000) + 999999)
@@ -490,7 +490,7 @@ impl Calendar
     None
 
 
-def days_in_month y:i32 m:u32 -> u32
+pub def days_in_month y:i32 m:u32 -> u32
   mut (ny, nm) = if (m == 12) == true then (y + 1, 1) else (y, m + 1)
   (((datetime.NaiveDate.from_ymd_opt ny nm 1).and_then (fn (d) = d.pred_opt)).map (fn (d) = d.day)) ?? 28
 
@@ -502,11 +502,11 @@ pub def validate expr:String -> Result[(String, String), String]
   ts_val = next.format "%a %Y-%m-%d %H:%M:%S"
   Ok (cal.normalized, "$ts_val")
 
-def norm e:String -> String
+pub def norm e:String -> String
   (Calendar.parse e).unwrap.normalized
 
 @test
-def test_normalizes_like_systemd -> ()
+pub def test_normalizes_like_systemd -> ()
   for (mut e, mut n) in [("daily", "*-*-* 00:00:00"), ("hourly", "*-*-* *:00:00"), ("weekly", "Mon *-*-* 00:00:00"), ("quarterly", "*-01,04,07,10-01 00:00:00"), ("Sun *-*-* 03:30:00", "Sun *-*-* 03:30:00"), ("Mon..Fri 9:5", "Mon..Fri *-*-* 09:05:00"), ("Mon,Tue 12:00", "Mon,Tue *-*-* 12:00:00"), ("Sat,Sun,Mon 1:2:3", "Mon,Sat,Sun *-*-* 01:02:03"), ("*-*-01 04:00:00", "*-*-01 04:00:00"), ("*-*-* 00/4:00:00", "*-*-* 00/4:00:00"), ("2027-1..3-5 1:2:3.5", "2027-01..03-05 01:02:03.500000"), ("*-02~01 12:00", "*-02~01 12:00:00"), ("03:30 UTC", "*-*-* 03:30:00 UTC"), ("*:0/15", "*-*-* *:00/15:00")]
     assert_eq (norm e) n
 
@@ -514,7 +514,7 @@ test "normalizes_like_systemd"
   test_normalizes_like_systemd
 
 @test
-def test_rejects_nonsense -> ()
+pub def test_rejects_nonsense -> ()
   for e in ["", "*-*-* */4:00", "Funday 03:00", "25:00", "*-13-01", "1..", "*-*-* 1:2:3:4", "every day"]
     assert (Calendar.parse e).is_err
 
@@ -522,7 +522,7 @@ test "rejects_nonsense"
   test_rejects_nonsense
 
 @test
-def test_next_elapse -> ()
+pub def test_next_elapse -> ()
   helper = fn (e:String, now:String)
     arg_val = do
       mut s: String = now
@@ -630,7 +630,7 @@ test "next_elapse"
 
 ## CAIRN_CAL_EXPRS="expr|expr|…": prints "expr => normalized | next" (compare with systemd-analyze calendar).
 @test
-def test_r_print -> ()
+pub def test_r_print -> ()
   for e in ((env.get "CAIRN_CAL_EXPRS") ?? "").split "|"
     match validate e
       Ok((mut n, mut x)) -> print "OURS $e => $n | $x"

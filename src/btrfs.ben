@@ -14,7 +14,7 @@ from datetime import DateTime
 from datetime import NaiveDateTime
 from datetime import Utc
 
-def _ben_trim_start_matches s:String pat:String -> String
+pub def _ben_trim_start_matches s:String pat:String -> String
   if pat.is_empty
     return s
   mut cur = s
@@ -23,23 +23,23 @@ def _ben_trim_start_matches s:String pat:String -> String
   cur
 @derive(Debug, Json, FromJson)
 pub struct BtrfsMount
-  device: String
-  mount_point: String
-  subvol: String
+  pub device: String
+  pub mount_point: String
+  pub subvol: String
 
 @derive(Debug, Json, FromJson)
 pub struct BtrfsSnapshot
-  plan_id: String
-  name: String
-  path: String
-  created_at: String
-  read_only: bool
+  pub plan_id: String
+  pub name: String
+  pub path: String
+  pub created_at: String
+  pub read_only: bool
 
 @derive(Debug, Json, FromJson)
 pub struct BtrfsOverview
-  available: bool
-  version: String
-  mounts: Array[BtrfsMount]
+  pub available: bool
+  pub version: String
+  pub mounts: Array[BtrfsMount]
 
 pub def binary -> String
   (env.get "CAIRN_BTRFS") ?? "btrfs"
@@ -83,10 +83,10 @@ pub def detect_mounts -> Array[BtrfsMount]
   out.sort_by (fn (a, b) = if (a.mount_point < b.mount_point) == true then -1 else (if (a.mount_point > b.mount_point) == true then 1 else 0))
   out
 
-def unescape_mount s:String -> String
+pub def unescape_mount s:String -> String
   (((s.replace "\\040" " ").replace "\\011" "\t").replace "\\012" "\n").replace "\\134" "\\"
 
-def run_btrfs use_pkexec:bool args:Array[String] -> Result[String, String]
+pub def run_btrfs use_pkexec:bool args:Array[String] -> Result[String, String]
   mut cmd = do
     if (use_pkexec and true)
       mut c = process.Command.new "pkexec"
@@ -180,7 +180,7 @@ pub def list_snapshots plan:BtrfsPlan -> Array[BtrfsSnapshot]
   snaps.sort_by (fn (a, b) = if (b.created_at < a.created_at) == true then -1 else (if (b.created_at > a.created_at) == true then 1 else 0))
   snaps
 
-def parse_snap_time s:String -> Option[datetime.DateTime]
+pub def parse_snap_time s:String -> Option[datetime.DateTime]
   mut naive = (datetime.NaiveDateTime.parse_from_str s "%Y%m%d-%H%M%S").ok?
   Some (Utc.from_utc_datetime naive)
 

@@ -1,0 +1,3 @@
+# benOS native dependency manifest for cairn
+name = "cairn"
+inputs = ["wayland", "dbus", "cairo", "librsvg", "sqlite"]
