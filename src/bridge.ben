@@ -180,7 +180,7 @@ pub def cn_call r:ui_js.HostReq -> ui_js.Val
   key = ui_js.to_str (ui_js.arg r.args 0)
   cmd = ui_js.to_str (ui_js.arg r.args 1)
   args_raw = ui_js.to_str (ui_js.arg r.args 2)
-  if cmd == "ls_snapshot" or cmd == "btrfs_ls" or cmd == "raw_command"
+  if cmd == "run_plan" or cmd == "ls_snapshot" or cmd == "btrfs_ls" or cmd == "raw_command"
     if replies.is_none
       jobs: Channel[BackendRequest] = channel 64
       results: Channel[BackendReply] = channel 64
