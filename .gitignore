@@ -4,3 +4,6 @@ out/
 .uioracle/
 
 /out/
+
+/tests/features
+/tests/validate
