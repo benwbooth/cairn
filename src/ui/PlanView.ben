@@ -383,7 +383,7 @@ def view4 -> ui.Entry
             ui.Widget "RowLayout"
               ui.Attached "Layout"
                 fillWidth: true
-              ui.Widget "BusyDots"
+              BusyDots
                 running: true
               ui.Widget "GLabel"
                 ui.Attached "Layout"

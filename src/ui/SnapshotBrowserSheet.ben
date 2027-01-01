@@ -353,7 +353,7 @@ def view1 -> ui.Entry
           _q_t65 = (dataValue.num 0.0)
         (dataValue.add (dataValue.num 42.0) (dataValue.mul _q_t65 (dataValue.num 18.0)))
       spacing: 6.0
-      ui.Widget "BusyDots"
+      BusyDots
         visible: dataValue.seq (dataValue.get (ui.lookup s "modelData") "rowType") (dataValue.str "loading")
         running: ui.lookup s "visible"
         anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
@@ -872,7 +872,7 @@ def view2 -> ui.Entry
           enabled: dataValue.gt (dataValue.get (dataValue.call_method (ui.lookup s "Object") "keys" [(dataValue.get (ui.lookup s "sh") "expandedMap")]) "length") (dataValue.num 0.0)
           tip: "Collapse all expanded folders"
           ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (dataValue.call_method (ui.lookup s "sh") "collapseAll" []))
-        ui.Widget "BusyDots"
+        BusyDots
           visible: dataValue.get (ui.lookup s "sh") "anyLoading"
           running: dataValue.get (ui.lookup s "sh") "anyLoading"
         ui.Widget "GLabel"

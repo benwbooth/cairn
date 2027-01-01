@@ -187,10 +187,7 @@ pub def unmount_all -> ()
     teardown_entry entry
 
 ## Ensure a read-only FUSE mount is active for `repo`, returning its mountpoint.
-pub def ensure_mounted cfg:Config repo:Repo -> Result[Path, String]
-  if not fuse_available
-    return (Err "FUSE not available")
-  ensure_reaper
+def mounted_path repo:Repo -> Option[Path]
   lock = mounts
   mut map = lock.raw_lock
   mut lock_held = true
@@ -202,12 +199,20 @@ pub def ensure_mounted cfg:Config repo:Repo -> Result[Path, String]
     mut alive = entry.child.try_wait.ok.flatten.is_none
     if alive and (entry.mount_point.join "ids").is_dir
       entry.last_used = os_monotonic_ms
-      return Ok entry.mount_point
+      return Some entry.mount_point
     rem_key = repo.id
     rem_val = map.get rem_key
     _ = map.remove rem_key
     if let Some(mut dead) = rem_val
       teardown_entry dead
+  None
+
+pub def ensure_mounted cfg:Config repo:Repo -> Result[Path, String]
+  if not fuse_available
+    return (Err "FUSE not available")
+  ensure_reaper
+  if let Some(existing) = mounted_path repo
+    return Ok existing
   lock_2 = init_lock
   mut _init_guard = lock_2.raw_lock
   mut lock_held_2 = true
@@ -215,23 +220,8 @@ pub def ensure_mounted cfg:Config repo:Repo -> Result[Path, String]
     if lock_held_2
       lock_2.raw_store _init_guard
       lock_2.unlock
-  lock_3 = mounts
-  mut map = lock_3.raw_lock
-  mut lock_held_3 = true
-  defer
-    if lock_held_3
-      lock_3.raw_store map
-      lock_3.unlock
-  if let Some(mut entry) = map.get_mut repo.id
-    mut alive = entry.child.try_wait.ok.flatten.is_none
-    if alive and (entry.mount_point.join "ids").is_dir
-      entry.last_used = os_monotonic_ms
-      return Ok entry.mount_point
-    rem_key_2 = repo.id
-    rem_val_2 = map.get rem_key_2
-    _ = map.remove rem_key_2
-    if let Some(mut dead) = rem_val_2
-      teardown_entry dead
+  if let Some(existing) = mounted_path repo
+    return Ok existing
   mut mp = (paths.runtime_dir.join "mounts").join repo.id
   unmount_path mp
   (fs.create_dir_all mp)?

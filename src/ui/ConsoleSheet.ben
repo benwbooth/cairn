@@ -224,7 +224,7 @@ def consoleSheet -> ui.Entry
         ui.Attached "Layout"
           fillWidth: true
         spacing: 8.0
-        ui.Widget "BusyDots"
+        BusyDots
           visible: dataValue.get (ui.lookup s "sh") "running"
           running: dataValue.get (ui.lookup s "sh") "running"
         ui.Widget "Item"

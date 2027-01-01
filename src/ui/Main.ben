@@ -1559,7 +1559,7 @@ def view1 -> ui.Entry
                     ui.id "livePillRow"
                     anchors.centerIn: ui.lookup s "parent"
                     spacing: 6.0
-                    ui.Widget "BusyDots"
+                    BusyDots
                       running: true
                       anchors.verticalCenter: dataValue.get (ui.lookup s "parent") "verticalCenter"
                     ui.Widget "GLabel"

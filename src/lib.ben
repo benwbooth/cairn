@@ -6,6 +6,7 @@ import btrfs
 import calendar
 import app_cli as cli
 import config
+import controller
 import db
 import demo
 import hearth
@@ -308,6 +309,10 @@ pub def test_restic_end_to_end_backup_browse_restore_forget -> ()
   mut nodes = (restic.ls_snapshot cfg repo snaps[0].snapshot_id src_dir.to_string_lossy).unwrap
   assert (nodes.any (fn (n) = (n.name == "hello.txt") and (n.kind == "file")))
   assert (nodes.any (fn (n) = (n.name == "nested") and (n.kind == "dir")))
+  args = json.from_entries [("repo_id", json.from_str repo.id), ("snapshot_id", json.from_str snaps[0].snapshot_id), ("path", json.from_str src_dir.to_string_lossy)]
+  listing = (controller.dispatch "ls_snapshot" args).unwrap
+  assert listing.0["nodes"].is_array
+  assert_eq listing.0["nodes"].length 2
   mut restore_dir = dir.path.join "restored"
   (restic.restore_snapshot cfg repo snaps[0].snapshot_id restore_dir.to_string_lossy [] "manual").unwrap
   text = src_dir

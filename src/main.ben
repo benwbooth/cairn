@@ -216,6 +216,7 @@ def main -> ()
   ) false
 
   code = ui_scene.run win
+  bridge.shutdown
   mount_browse.unmount_all
   if code != 0
     process.exit code

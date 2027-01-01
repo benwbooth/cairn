@@ -31,7 +31,7 @@ def view1 -> ui.Entry
         ui.Attached "Layout"
           fillWidth: true
         spacing: 8.0
-        ui.Widget "BusyDots"
+        BusyDots
           running: true
         ui.Widget "GLabel"
           ui.Attached "Layout"

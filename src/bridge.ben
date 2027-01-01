@@ -132,17 +132,73 @@ pub def cn_refresh r:ui_js.HostReq -> ui_js.Val
   _refresh_idx idx
   ui_js.Val.Undef
 
+struct BackendReply
+  obj: i64
+  key: String
+  payload: String
+  refresh: bool
+
+struct BackendRequest
+  obj: i64
+  key: String
+  cmd: String
+  raw: String
+
+static mut requests: Option[Channel[BackendRequest]] = None
+static mut replies: Option[Channel[BackendReply]] = None
+static mut workers: Array[Task[i64]] = []
+
+def serve jobs:Channel[BackendRequest] results:Channel[BackendReply] -> i64
+  while let Some(req) = jobs.recv
+    _ = run_request req.obj req.key req.cmd req.raw results
+  0
+
+pub def shutdown -> ()
+  if let Some(mut jobs) = requests
+    jobs.close
+  if let Some(mut results) = replies
+    results.close
+  for worker in workers
+    _ = worker.join
+  workers = []
+  requests = None
+  replies = None
+
+def run_request obj:i64 key:String cmd:String raw:String queue:Channel[BackendReply] -> i64
+  args: json.Json = (json.try_parse raw) ?? (Dict {})
+  match controller.dispatch cmd args
+    Ok((result, refresh)) ->
+      reply = json.from_entries [("ok", json.from_bool true), ("result", result)]
+      _ = queue.send (BackendReply { obj: obj, key: key, payload: "$reply", refresh: refresh })
+    Err(message) ->
+      reply = Dict { "ok": false, "error": "$message" }
+      _ = queue.send (BackendReply { obj: obj, key: key, payload: "$reply", refresh: false })
+  0
+
 pub def cn_call r:ui_js.HostReq -> ui_js.Val
   idx = _ensure_obj r.h
   key = ui_js.to_str (ui_js.arg r.args 0)
   cmd = ui_js.to_str (ui_js.arg r.args 1)
   args_raw = ui_js.to_str (ui_js.arg r.args 2)
+  if cmd == "ls_snapshot" or cmd == "btrfs_ls" or cmd == "raw_command"
+    if replies.is_none
+      jobs: Channel[BackendRequest] = channel 64
+      results: Channel[BackendReply] = channel 64
+      requests = Some jobs
+      replies = Some results
+      work = fn () -> i64 = serve jobs results
+      workers.push (spawn work)
+    if let Some(queue) = requests
+      match queue.try_send (BackendRequest { obj: r.h, key: key, cmd: cmd, raw: args_raw })
+        Ok _ -> ()
+        Err _ -> _emit_async_reply r.h key "{\"ok\":false,\"error\":\"Request queue full\"}"
+      return ui_js.Val.Undef
   args: json.Json = (json.try_parse args_raw) ?? (Dict {})
   match controller.dispatch cmd args
     Ok((res_val, need_refresh)) ->
       if need_refresh
         _refresh_idx idx
-      reply = Dict { "ok": true, "result": res_val }
+      reply = json.from_entries [("ok", json.from_bool true), ("result", res_val)]
       _emit_async_reply r.h key "$reply"
     Err(e) ->
       reply = Dict { "ok": false, "error": "$e" }
@@ -223,6 +279,12 @@ pub def cn_grab_windows r:ui_js.HostReq -> ui_js.Val
   ui_js.Val.Undef
 
 pub def pump -> ()
+  if let Some(queue) = replies
+    while let Some(reply) = queue.try_recv
+      if ui_core.alive reply.obj
+        if reply.refresh
+          _refresh_idx (_ensure_obj reply.obj)
+        _emit_async_reply reply.obj reply.key reply.payload
   G_TICK_COUNT += 1
   do_poll = (G_TICK_COUNT % 5) == 0
   mut idx: i64 = 0

@@ -13,6 +13,12 @@ import mount_browse
 from config import BtrfsPlan, Config, Plan, Repo, Settings, Repo_from_json, Plan_from_json, Settings_from_json, BtrfsPlan_from_json
 from db import Db
 
+def snapshot_entries nodes:Array[restic.SnapshotNode] -> json.Json
+  mut entries: Array[json.Json] = []
+  for node in nodes
+    entries.push (json.parse node.to_json)
+  json.from_entries [("nodes", json.from_array entries)]
+
 pub def _ben_trim_start_matches s:String pat:String -> String
   if pat.is_empty
     return s
@@ -174,7 +180,8 @@ pub def dispatch cmd:String args:json.Json -> Result[(json.Json, bool), String]
       mut cfg = Config.load?
       mut repo = (if (cfg.repo repo_id).is_some then Ok ((cfg.repo repo_id).unwrap) else Err "Repository not found")?
       mut nodes = (restic.ls_snapshot cfg repo snap_id p)?
-      Ok ((Dict { "nodes": nodes }), false)
+      ## Return directly so the dispatch match cannot coerce the array to a string dictionary.
+      return Ok (snapshot_entries nodes, false)
     "open_snapshot_in_files" ->
       mut repo_id = (if args["repo_id"].as_str.is_some then Ok (args["repo_id"].as_str.unwrap) else Err "missing repo_id")?
       mut snap_id = (if args["snapshot_id"].as_str.is_some then Ok (args["snapshot_id"].as_str.unwrap) else Err "missing snapshot_id")?
@@ -318,7 +325,8 @@ pub def dispatch cmd:String args:json.Json -> Result[(json.Json, bool), String]
       mut cfg = Config.load?
       mut plan = (btrfs.find_plan cfg id)?
       mut nodes = (btrfs.ls_snapshot plan snap p)?
-      Ok ((Dict { "nodes": nodes }), false)
+      ## Return directly so the dispatch match cannot coerce the array to a string dictionary.
+      return Ok (snapshot_entries nodes, false)
     "btrfs_restore" ->
       mut id = (if args["plan_id"].as_str.is_some then Ok (args["plan_id"].as_str.unwrap) else Err "missing plan_id")?
       mut snap = (if args["snapshot"].as_str.is_some then Ok (args["snapshot"].as_str.unwrap) else Err "missing snapshot")?
