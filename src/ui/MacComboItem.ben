@@ -81,11 +81,7 @@ def view1 -> ui.Entry
       if truthy (lnot (ui.lookup s "enabled"))
         value10 = (get (ui.lookup s "st") "fgDisabled")
       else
-        mut value11 = undefined
-        if truthy (ui.lookup s "lit")
-          value11 = (get (ui.lookup s "st") "accentText")
-        else
-          value11 = (get (ui.lookup s "st") "fg")
+        value11 = if truthy (ui.lookup s "lit") then (get (ui.lookup s "st") "accentText") else (get (ui.lookup s "st") "fg")
         value10 = value11
       value10
     width:

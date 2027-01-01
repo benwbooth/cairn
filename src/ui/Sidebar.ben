@@ -44,11 +44,7 @@ def view1 -> ui.Entry
         if truthy (get (ui.lookup s "r") "selected")
           value1 = (get (ui.lookup s "Theme") "accent")
         else
-          mut value2 = undefined
-          if truthy (get (ui.lookup s "ma") "containsMouse")
-            value2 = (get (ui.lookup s "Theme") "hover")
-          else
-            value2 = (str "transparent")
+          value2 = if truthy (get (ui.lookup s "ma") "containsMouse") then (get (ui.lookup s "Theme") "hover") else (str "transparent")
           value1 = value2
         value1
     Row
@@ -103,11 +99,7 @@ def view1 -> ui.Entry
           if truthy (get (ui.lookup s "r") "selected")
             value6 = (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.25)])
           else
-            mut value7 = undefined
-            if truthy (get (ui.lookup s "r") "alert")
-              value7 = (get (ui.lookup s "Theme") "danger")
-            else
-              value7 = (get (ui.lookup s "Theme") "field")
+            value7 = if truthy (get (ui.lookup s "r") "alert") then (get (ui.lookup s "Theme") "danger") else (get (ui.lookup s "Theme") "field")
             value6 = value7
           value6
         GLabel
@@ -259,11 +251,7 @@ def view5 -> ui.Entry
         if truthy (seq (get (ui.lookup s "r") "kind") (str "rclone"))
           value20 = (str "folder-cloud|network-server")
         else
-          mut value21 = undefined
-          if truthy (seq (get (ui.lookup s "r") "kind") (str "local"))
-            value21 = (str "drive-harddisk|folder")
-          else
-            value21 = (str "network-server|folder-remote")
+          value21 = if truthy (seq (get (ui.lookup s "r") "kind") (str "local")) then (str "drive-harddisk|folder") else (str "network-server|folder-remote")
           value20 = value21
         value19 = value20
       value19
