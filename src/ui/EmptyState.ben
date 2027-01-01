@@ -2,253 +2,213 @@
 import ui_core
 import ui_items
 import ui_js
+import ui_qml
 
-pub def _q_env_root -> Arc[ui_js.JsObj]
-  ui_js.new_obj
 
-pub def _q_env_new _q_p:Arc[ui_js.JsObj] -> Arc[ui_js.JsObj]
-  _q_e = ui_js.new_obj
-  ui_js.obj_put _q_e "@p" (ui_js.Val.Obj _q_p)
-  _q_e
+pub def bind_anchors_0 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_qml.env_get qmlContext scopeObject locals "parent")
 
-pub def _q_env_get _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      return _q_cur.vals[_q_k]
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup _q_ctx _q_scope _q_k
+pub def bind_width_1 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "min" [(ui_js.sub (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "width") (ui_js.num 80.0)), (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Math") "round" [(ui_js.mul (ui_js.num 500.0) (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "pt"))])])
 
-pub def _q_env_set _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_v:ui_js.Val -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      _q_cur.vals[_q_k] = _q_v
-      return _q_v
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup_assign _q_ctx _q_scope _q_k _q_v
+pub def bind_anchors_2 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "horizontalCenter")
 
-pub def _q_env_call _q_ctx:i64 _q_scope:i64 _q_env:Arc[ui_js.JsObj] _q_k:String _q_args:Array[ui_js.Val] -> ui_js.Val
-  mut _q_cur = _q_env
-  while true
-    if _q_cur.vals.contains _q_k
-      return ui_js.call _q_cur.vals[_q_k] _q_args
-    if _q_cur.vals.contains "@p"
-      _q_cur = ui_js.obj_ptr _q_cur.vals["@p"]
-    else
-      break
-  ui_core.lookup_call _q_ctx _q_scope _q_k _q_args
+pub def bind_source_3 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Theme") "iconUrl" [(ui_js.str "cairn|drive-harddisk|folder-cloud")])
 
-pub def _q_bind_0 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (_q_env_get _q_ctx _q_scope _q_env "parent")
+pub def bind_sourceSize_4 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "Qt") "size" [(ui_js.num 64.0), (ui_js.num 64.0)])
 
-pub def _q_bind_1 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "min" [(ui_js.sub (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "width") (ui_js.num 80.0)), (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Math") "round" [(ui_js.mul (ui_js.num 500.0) (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "pt"))])])
+pub def bind_anchors_5 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "horizontalCenter")
 
-pub def _q_bind_2 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "horizontalCenter")
+pub def bind_font_6 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "large")
 
-pub def _q_bind_3 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Theme") "iconUrl" [(ui_js.str "cairn|drive-harddisk|folder-cloud")])
+pub def bind_font_7 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Font") "DemiBold")
 
-pub def _q_bind_4 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "Qt") "size" [(ui_js.num 64.0), (ui_js.num 64.0)])
+pub def bind_width_8 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "width")
 
-pub def _q_bind_5 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "horizontalCenter")
+pub def bind_horizontalAlignment_9 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignHCenter")
 
-pub def _q_bind_6 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "large")
+pub def bind_wrapMode_10 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "WordWrap")
 
-pub def _q_bind_7 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Font") "DemiBold")
+pub def bind_elide_11 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "ElideNone")
 
-pub def _q_bind_8 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "width")
+pub def bind_color_12 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "fgSecondary")
 
-pub def _q_bind_9 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Text") "AlignHCenter")
+pub def bind_anchors_13 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "horizontalCenter")
 
-pub def _q_bind_10 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Text") "WordWrap")
-
-pub def _q_bind_11 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Text") "ElideNone")
-
-pub def _q_bind_12 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "fgSecondary")
-
-pub def _q_bind_13 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "horizontalCenter")
-
-pub def _q_hdl_14 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
-  _ = (ui_js.call_method (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "es") "win") "openNewRepo" [])
+pub def handle_clicked_14 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
+  _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "es") "win") "openNewRepo" [])
   ui_js.Val.Undef
 
-pub def _q_bind_15 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  mut _q_t0 = (ui_js.get (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "es") "win") "status") "rclone")
+pub def bind_visible_15 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  mut _q_t0 = (ui_js.get (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "es") "win") "status") "rclone")
   if not (ui_js.truthy _q_t0)
     _q_t1 = ui_js.new_obj
     _q_t0 = (ui_js.Val.Obj _q_t1)
   (ui_js.seq (ui_js.get _q_t0 "hearth_available") (ui_js.bool true))
 
-pub def _q_hdl_16 _q_ctx:i64 _q_scope:i64 _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_root
+pub def handle_clicked_16 qmlContext:i64 scopeObject:i64 arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_root
   _q_t2 = ui_js.new_obj
   ui_js.obj_put _q_t2 "arg" (ui_js.str "clouddrives:add")
-  _ = (ui_js.call_method (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "es") "win") "api" [(ui_js.str "open_hearth_cloud_drives"), (ui_js.Val.Obj _q_t2)])
+  _ = (ui_js.call_method (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "es") "win") "api" [(ui_js.str "open_hearth_cloud_drives"), (ui_js.Val.Obj _q_t2)])
   ui_js.Val.Undef
 
-pub def _q_bind_17 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parent") "width")
+pub def bind_width_17 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parent") "width")
 
-pub def _q_bind_18 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Text") "AlignHCenter")
+pub def bind_horizontalAlignment_18 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "AlignHCenter")
 
-pub def _q_bind_19 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Text") "WordWrap")
+pub def bind_wrapMode_19 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "WordWrap")
 
-pub def _q_bind_20 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Text") "ElideNone")
+pub def bind_elide_20 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Text") "ElideNone")
 
-pub def _q_bind_21 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "small")
+pub def bind_font_21 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "small")
 
-pub def _q_bind_22 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "Theme") "fgTertiary")
+pub def bind_color_22 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "Theme") "fgTertiary")
 
-pub def _q_fn_24 _q_ctx:i64 _q_scope:i64 _q_penv:Arc[ui_js.JsObj] _q_args:Array[ui_js.Val] -> ui_js.Val
-  _q_env = _q_env_new _q_penv
-  mut _q_t4 = (ui_js.get (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "es") "win") "status") "hearth_accounts")
+pub def _q_fn_24 qmlContext:i64 scopeObject:i64 parentEnv:Arc[ui_js.JsObj] arguments:Array[ui_js.Val] -> ui_js.Val
+  locals = ui_qml.env_new parentEnv
+  mut _q_t4 = (ui_js.get (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "es") "win") "status") "hearth_accounts")
   if not (ui_js.truthy _q_t4)
     _q_t5 = ui_js.new_obj
     _q_t4 = (ui_js.Val.Obj _q_t5)
   mut _q_t3 = (ui_js.get _q_t4 "google_accounts")
   if not (ui_js.truthy _q_t3)
     _q_t3 = (ui_js.arr [])
-  ui_js.obj_put _q_env "ga" (ui_js.get _q_t3 "length")
-  mut _q_t7 = (ui_js.get (ui_js.get (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "es") "win") "status") "rclone")
+  ui_js.obj_put locals "ga" (ui_js.get _q_t3 "length")
+  mut _q_t7 = (ui_js.get (ui_js.get (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "es") "win") "status") "rclone")
   if not (ui_js.truthy _q_t7)
     _q_t8 = ui_js.new_obj
     _q_t7 = (ui_js.Val.Obj _q_t8)
   mut _q_t6 = (ui_js.get _q_t7 "remotes")
   if not (ui_js.truthy _q_t6)
     _q_t6 = (ui_js.arr [])
-  ui_js.obj_put _q_env "rc" (ui_js.get _q_t6 "length")
-  ui_js.obj_put _q_env "parts" (ui_js.arr [])
-  if ui_js.truthy (ui_js.gt (_q_env_get _q_ctx _q_scope _q_env "ga") (ui_js.num 0.0))
+  ui_js.obj_put locals "rc" (ui_js.get _q_t6 "length")
+  ui_js.obj_put locals "parts" (ui_js.arr [])
+  if ui_js.truthy (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "ga") (ui_js.num 0.0))
     mut _q_t9 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "ga") (ui_js.num 1.0))
+    if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "ga") (ui_js.num 1.0))
       _q_t9 = (ui_js.str "")
     else
       _q_t9 = (ui_js.str "s")
-    _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "parts") "push" [(ui_js.add (ui_js.add (_q_env_get _q_ctx _q_scope _q_env "ga") (ui_js.str " Hearth Google Drive account")) _q_t9)])
-  if ui_js.truthy (ui_js.gt (_q_env_get _q_ctx _q_scope _q_env "rc") (ui_js.num 0.0))
+    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "parts") "push" [(ui_js.add (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "ga") (ui_js.str " Hearth Google Drive account")) _q_t9)])
+  if ui_js.truthy (ui_js.gt (ui_qml.env_get qmlContext scopeObject locals "rc") (ui_js.num 0.0))
     mut _q_t10 = ui_js.Val.Undef
-    if ui_js.truthy (ui_js.seq (_q_env_get _q_ctx _q_scope _q_env "rc") (ui_js.num 1.0))
+    if ui_js.truthy (ui_js.seq (ui_qml.env_get qmlContext scopeObject locals "rc") (ui_js.num 1.0))
       _q_t10 = (ui_js.str "")
     else
       _q_t10 = (ui_js.str "s")
-    _ = (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "parts") "push" [(ui_js.add (ui_js.add (_q_env_get _q_ctx _q_scope _q_env "rc") (ui_js.str " rclone cloud drive")) _q_t10)])
-  if ui_js.truthy (ui_js.gt (ui_js.get (_q_env_get _q_ctx _q_scope _q_env "parts") "length") (ui_js.num 0.0))
-    return (ui_js.add (ui_js.call_method (_q_env_get _q_ctx _q_scope _q_env "parts") "join" [(ui_js.str " and ")]) (ui_js.str " ready to use."))
+    _ = (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "parts") "push" [(ui_js.add (ui_js.add (ui_qml.env_get qmlContext scopeObject locals "rc") (ui_js.str " rclone cloud drive")) _q_t10)])
+  if ui_js.truthy (ui_js.gt (ui_js.get (ui_qml.env_get qmlContext scopeObject locals "parts") "length") (ui_js.num 0.0))
+    return (ui_js.add (ui_js.call_method (ui_qml.env_get qmlContext scopeObject locals "parts") "join" [(ui_js.str " and ")]) (ui_js.str " ready to use."))
   return (ui_js.str "Step 1: Add a destination repository.  Step 2: Create a backup plan with a schedule.")
   ui_js.Val.Undef
 
-pub def _q_bind_23 _q_ctx:i64 _q_scope:i64 -> ui_js.Val
-  _q_env = _q_env_root
-  (_q_fn_24 _q_ctx _q_scope _q_env [])
+pub def bind_text_23 qmlContext:i64 scopeObject:i64 -> ui_js.Val
+  locals = ui_qml.env_root
+  (_q_fn_24 qmlContext scopeObject locals [])
 
-pub def build_EmptyState _q_req:ui_core.BuildReq -> i64
-  _q_ctx = ui_core.ctx_new _q_req.ctx
-  _q_o0 = ui_core.begin_root "EmptyState" "Item" _q_req
-  ui_core.set_ctx_root _q_ctx _q_o0
-  ui_core.set_id _q_ctx "es" _q_o0
-  _ = ui_core.declare _q_o0 "win" "var" (ui_js.Val.Undef)
-  _q_o1 = ui_core.child "Column" _q_ctx _q_o0
-  _q_o2 = ui_core.child "Image" _q_ctx _q_o1
-  _q_o3 = ui_core.child "GLabel" _q_ctx _q_o1
-  _q_o4 = ui_core.child "GLabel" _q_ctx _q_o1
-  _q_o5 = ui_core.child "Item" _q_ctx _q_o1
-  _q_o6 = ui_core.child "Row" _q_ctx _q_o1
-  _q_o7 = ui_core.child "PushButton" _q_ctx _q_o6
-  _q_o8 = ui_core.child "PushButton" _q_ctx _q_o6
-  _q_o9 = ui_core.child "GLabel" _q_ctx _q_o1
+pub def build_EmptyState buildRequest:ui_core.BuildReq -> i64
+  qmlContext = ui_core.ctx_new buildRequest.ctx
+  item_EmptyState_0 = ui_core.begin_root "EmptyState" "Item" buildRequest
+  ui_core.set_ctx_root qmlContext item_EmptyState_0
+  ui_core.set_id qmlContext "es" item_EmptyState_0
+  _ = ui_core.declare item_EmptyState_0 "win" "var" (ui_js.Val.Undef)
+  item_Column_1 = ui_core.child "Column" qmlContext item_EmptyState_0
+  item_Image_2 = ui_core.child "Image" qmlContext item_Column_1
+  item_GLabel_3 = ui_core.child "GLabel" qmlContext item_Column_1
+  item_GLabel_4 = ui_core.child "GLabel" qmlContext item_Column_1
+  item_Item_5 = ui_core.child "Item" qmlContext item_Column_1
+  item_Row_6 = ui_core.child "Row" qmlContext item_Column_1
+  item_PushButton_7 = ui_core.child "PushButton" qmlContext item_Row_6
+  item_PushButton_8 = ui_core.child "PushButton" qmlContext item_Row_6
+  item_GLabel_9 = ui_core.child "GLabel" qmlContext item_Column_1
   ui_core.defer_bindings_begin
-  ui_core.bind_sub _q_o1 "anchors" "centerIn" (fn () -> ui_js.Val = _q_bind_0 _q_ctx _q_o1)
-  ui_items.mark_explicit_w _q_o1
-  ui_core.bind _q_o1 "width" (fn () -> ui_js.Val = _q_bind_1 _q_ctx _q_o1)
-  ui_core.set_value _q_o1 "spacing" (ui_js.num 14.0)
-  ui_core.bind_sub _q_o2 "anchors" "horizontalCenter" (fn () -> ui_js.Val = _q_bind_2 _q_ctx _q_o2)
-  ui_core.bind _q_o2 "source" (fn () -> ui_js.Val = _q_bind_3 _q_ctx _q_o2)
-  ui_core.bind _q_o2 "sourceSize" (fn () -> ui_js.Val = _q_bind_4 _q_ctx _q_o2)
-  ui_items.mark_explicit_w _q_o2
-  ui_core.set_value _q_o2 "width" (ui_js.num 64.0)
-  ui_items.mark_explicit_h _q_o2
-  ui_core.set_value _q_o2 "height" (ui_js.num 64.0)
-  ui_core.bind_sub _q_o3 "anchors" "horizontalCenter" (fn () -> ui_js.Val = _q_bind_5 _q_ctx _q_o3)
-  ui_core.set_value _q_o3 "text" (ui_js.str "Encrypted Backups, Built for Hearth")
-  ui_core.bind_sub _q_o3 "font" "pixelSize" (fn () -> ui_js.Val = _q_bind_6 _q_ctx _q_o3)
-  ui_core.bind_sub _q_o3 "font" "weight" (fn () -> ui_js.Val = _q_bind_7 _q_ctx _q_o3)
-  ui_items.mark_explicit_w _q_o4
-  ui_core.bind _q_o4 "width" (fn () -> ui_js.Val = _q_bind_8 _q_ctx _q_o4)
-  ui_core.bind _q_o4 "horizontalAlignment" (fn () -> ui_js.Val = _q_bind_9 _q_ctx _q_o4)
-  ui_core.bind _q_o4 "wrapMode" (fn () -> ui_js.Val = _q_bind_10 _q_ctx _q_o4)
-  ui_core.bind _q_o4 "elide" (fn () -> ui_js.Val = _q_bind_11 _q_ctx _q_o4)
-  ui_core.bind _q_o4 "color" (fn () -> ui_js.Val = _q_bind_12 _q_ctx _q_o4)
-  ui_core.set_value _q_o4 "text" (ui_js.str "Cairn backs up your folders with restic to any Hearth Cloud Drive (rclone), local disk, NAS, SFTP, or S3 bucket — scheduled cleanly with systemd user timers.")
-  ui_items.mark_explicit_w _q_o5
-  ui_core.set_value _q_o5 "width" (ui_js.num 1.0)
-  ui_items.mark_explicit_h _q_o5
-  ui_core.set_value _q_o5 "height" (ui_js.num 6.0)
-  ui_core.bind_sub _q_o6 "anchors" "horizontalCenter" (fn () -> ui_js.Val = _q_bind_13 _q_ctx _q_o6)
-  ui_core.set_value _q_o6 "spacing" (ui_js.num 10.0)
-  ui_core.set_value _q_o7 "text" (ui_js.str "Add Repository…")
-  ui_core.set_value _q_o7 "primary" (ui_js.bool true)
-  ui_core.set_value _q_o7 "tip" (ui_js.str "Connect a Hearth Cloud Drive (rclone), local disk, SFTP, or S3 repository")
-  ui_core.on _q_o7 "clicked" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_14 _q_ctx _q_o7 _q_args)
-  ui_core.bind _q_o8 "visible" (fn () -> ui_js.Val = _q_bind_15 _q_ctx _q_o8)
-  ui_core.set_value _q_o8 "text" (ui_js.str "Cloud Drives in Hearth…")
-  ui_core.set_value _q_o8 "tip" (ui_js.str "Open Hearth Settings › Internet Accounts › Cloud Drives to connect a new cloud drive")
-  ui_core.on _q_o8 "clicked" (fn (_q_args:Array[ui_js.Val]) -> ui_js.Val = _q_hdl_16 _q_ctx _q_o8 _q_args)
-  ui_items.mark_explicit_w _q_o9
-  ui_core.bind _q_o9 "width" (fn () -> ui_js.Val = _q_bind_17 _q_ctx _q_o9)
-  ui_core.bind _q_o9 "horizontalAlignment" (fn () -> ui_js.Val = _q_bind_18 _q_ctx _q_o9)
-  ui_core.bind _q_o9 "wrapMode" (fn () -> ui_js.Val = _q_bind_19 _q_ctx _q_o9)
-  ui_core.bind _q_o9 "elide" (fn () -> ui_js.Val = _q_bind_20 _q_ctx _q_o9)
-  ui_core.bind_sub _q_o9 "font" "pixelSize" (fn () -> ui_js.Val = _q_bind_21 _q_ctx _q_o9)
-  ui_core.bind _q_o9 "color" (fn () -> ui_js.Val = _q_bind_22 _q_ctx _q_o9)
-  ui_core.bind _q_o9 "text" (fn () -> ui_js.Val = _q_bind_23 _q_ctx _q_o9)
+  ui_core.bind_sub item_Column_1 "anchors" "centerIn" (fn () -> ui_js.Val = bind_anchors_0 qmlContext item_Column_1)
+  ui_items.mark_explicit_w item_Column_1
+  ui_core.bind item_Column_1 "width" (fn () -> ui_js.Val = bind_width_1 qmlContext item_Column_1)
+  ui_core.set_value item_Column_1 "spacing" (ui_js.num 14.0)
+  ui_core.bind_sub item_Image_2 "anchors" "horizontalCenter" (fn () -> ui_js.Val = bind_anchors_2 qmlContext item_Image_2)
+  ui_core.bind item_Image_2 "source" (fn () -> ui_js.Val = bind_source_3 qmlContext item_Image_2)
+  ui_core.bind item_Image_2 "sourceSize" (fn () -> ui_js.Val = bind_sourceSize_4 qmlContext item_Image_2)
+  ui_items.mark_explicit_w item_Image_2
+  ui_core.set_value item_Image_2 "width" (ui_js.num 64.0)
+  ui_items.mark_explicit_h item_Image_2
+  ui_core.set_value item_Image_2 "height" (ui_js.num 64.0)
+  ui_core.bind_sub item_GLabel_3 "anchors" "horizontalCenter" (fn () -> ui_js.Val = bind_anchors_5 qmlContext item_GLabel_3)
+  ui_core.set_value item_GLabel_3 "text" (ui_js.str "Encrypted Backups, Built for Hearth")
+  ui_core.bind_sub item_GLabel_3 "font" "pixelSize" (fn () -> ui_js.Val = bind_font_6 qmlContext item_GLabel_3)
+  ui_core.bind_sub item_GLabel_3 "font" "weight" (fn () -> ui_js.Val = bind_font_7 qmlContext item_GLabel_3)
+  ui_items.mark_explicit_w item_GLabel_4
+  ui_core.bind item_GLabel_4 "width" (fn () -> ui_js.Val = bind_width_8 qmlContext item_GLabel_4)
+  ui_core.bind item_GLabel_4 "horizontalAlignment" (fn () -> ui_js.Val = bind_horizontalAlignment_9 qmlContext item_GLabel_4)
+  ui_core.bind item_GLabel_4 "wrapMode" (fn () -> ui_js.Val = bind_wrapMode_10 qmlContext item_GLabel_4)
+  ui_core.bind item_GLabel_4 "elide" (fn () -> ui_js.Val = bind_elide_11 qmlContext item_GLabel_4)
+  ui_core.bind item_GLabel_4 "color" (fn () -> ui_js.Val = bind_color_12 qmlContext item_GLabel_4)
+  ui_core.set_value item_GLabel_4 "text" (ui_js.str "Cairn backs up your folders with restic to any Hearth Cloud Drive (rclone), local disk, NAS, SFTP, or S3 bucket — scheduled cleanly with systemd user timers.")
+  ui_items.mark_explicit_w item_Item_5
+  ui_core.set_value item_Item_5 "width" (ui_js.num 1.0)
+  ui_items.mark_explicit_h item_Item_5
+  ui_core.set_value item_Item_5 "height" (ui_js.num 6.0)
+  ui_core.bind_sub item_Row_6 "anchors" "horizontalCenter" (fn () -> ui_js.Val = bind_anchors_13 qmlContext item_Row_6)
+  ui_core.set_value item_Row_6 "spacing" (ui_js.num 10.0)
+  ui_core.set_value item_PushButton_7 "text" (ui_js.str "Add Repository…")
+  ui_core.set_value item_PushButton_7 "primary" (ui_js.bool true)
+  ui_core.set_value item_PushButton_7 "tip" (ui_js.str "Connect a Hearth Cloud Drive (rclone), local disk, SFTP, or S3 repository")
+  ui_core.on item_PushButton_7 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_14 qmlContext item_PushButton_7 arguments)
+  ui_core.bind item_PushButton_8 "visible" (fn () -> ui_js.Val = bind_visible_15 qmlContext item_PushButton_8)
+  ui_core.set_value item_PushButton_8 "text" (ui_js.str "Cloud Drives in Hearth…")
+  ui_core.set_value item_PushButton_8 "tip" (ui_js.str "Open Hearth Settings › Internet Accounts › Cloud Drives to connect a new cloud drive")
+  ui_core.on item_PushButton_8 "clicked" (fn (arguments:Array[ui_js.Val]) -> ui_js.Val = handle_clicked_16 qmlContext item_PushButton_8 arguments)
+  ui_items.mark_explicit_w item_GLabel_9
+  ui_core.bind item_GLabel_9 "width" (fn () -> ui_js.Val = bind_width_17 qmlContext item_GLabel_9)
+  ui_core.bind item_GLabel_9 "horizontalAlignment" (fn () -> ui_js.Val = bind_horizontalAlignment_18 qmlContext item_GLabel_9)
+  ui_core.bind item_GLabel_9 "wrapMode" (fn () -> ui_js.Val = bind_wrapMode_19 qmlContext item_GLabel_9)
+  ui_core.bind item_GLabel_9 "elide" (fn () -> ui_js.Val = bind_elide_20 qmlContext item_GLabel_9)
+  ui_core.bind_sub item_GLabel_9 "font" "pixelSize" (fn () -> ui_js.Val = bind_font_21 qmlContext item_GLabel_9)
+  ui_core.bind item_GLabel_9 "color" (fn () -> ui_js.Val = bind_color_22 qmlContext item_GLabel_9)
+  ui_core.bind item_GLabel_9 "text" (fn () -> ui_js.Val = bind_text_23 qmlContext item_GLabel_9)
   ui_core.defer_bindings_end
-  _q_o0
+  item_EmptyState_0
 
 pub def register -> ()
   ui_items.init
