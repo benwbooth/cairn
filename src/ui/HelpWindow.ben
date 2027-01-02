@@ -87,8 +87,7 @@ def view1 -> ui.Entry
         if truthy (seq (get (ui.lookup s "tb") "index") (get (ui.lookup s "hw") "current"))
           (get (ui.lookup s "Theme") "accent")
         else
-          value13 = if truthy (get (ui.lookup s "tb") "hovered") then (get (ui.lookup s "Theme") "hover") else (str "transparent")
-          value13
+          if truthy (get (ui.lookup s "tb") "hovered") then (get (ui.lookup s "Theme") "hover") else (str "transparent")
     GLabel
       @id tl
       leftPadding: 8.0
@@ -115,8 +114,7 @@ def view2 -> ui.Entry
       if truthy (seq (get (ui.lookup s "modelData") "kind") (str "list"))
         (ui.lookup s "listC")
       else
-        value16 = if truthy (seq (get (ui.lookup s "modelData") "kind") (str "code")) then (ui.lookup s "codeC") else (ui.lookup s "paraC")
-        value16
+        if truthy (seq (get (ui.lookup s "modelData") "kind") (str "code")) then (ui.lookup s "codeC") else (ui.lookup s "paraC")
 
 pub def buildRectangle_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view3

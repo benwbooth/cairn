@@ -1124,8 +1124,7 @@ def view1 -> ui.Entry
           if truthy (gt (get (get (ui.lookup s "win") "liveOps") "length") (num 0.0))
             (str "Cairn: backup running…")
           else
-            value146 = if truthy (gt (get (ui.lookup s "win") "recentErrorCount") (num 0.0)) then (add (add (str "Cairn: ") (get (ui.lookup s "win") "recentErrorCount")) (str " recent error(s)")) else (add (add (add (add (str "Cairn: ") (get (ui.lookup s "win") "totalSnapshots")) (str " snapshots · ")) (get (ui.lookup s "win") "activeTimerCount")) (str " active schedules"))
-            value146
+            if truthy (gt (get (ui.lookup s "win") "recentErrorCount") (num 0.0)) then (add (add (str "Cairn: ") (get (ui.lookup s "win") "recentErrorCount")) (str " recent error(s)")) else (add (add (add (add (str "Cairn: ") (get (ui.lookup s "win") "totalSnapshots")) (str " snapshots · ")) (get (ui.lookup s "win") "activeTimerCount")) (str " active schedules"))
         ui.reference "menu" 7
         ui.on "activated" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
           locals = rootScope
@@ -1442,8 +1441,7 @@ def view1 -> ui.Entry
               if truthy (get (ui.lookup s "sidebarResizeHandle") "dragging")
                 (get (ui.lookup s "Theme") "accent")
               else
-                value156 = if truthy (get (ui.lookup s "sidebarResizeHandle") "containsMouse") then (call_method (ui.lookup s "Qt") "rgba" [(get (get (ui.lookup s "Theme") "accent") "r"), (get (get (ui.lookup s "Theme") "accent") "g"), (get (get (ui.lookup s "Theme") "accent") "b"), (num 0.55)]) else (get (ui.lookup s "Theme") "separator")
-                value156
+                if truthy (get (ui.lookup s "sidebarResizeHandle") "containsMouse") then (call_method (ui.lookup s "Qt") "rgba" [(get (get (ui.lookup s "Theme") "accent") "r"), (get (get (ui.lookup s "Theme") "accent") "g"), (get (get (ui.lookup s "Theme") "accent") "b"), (num 0.55)]) else (get (ui.lookup s "Theme") "separator")
             z: 999.0
             Behavior
               enabled: lnot (get (ui.lookup s "Theme") "reduceMotion")

@@ -286,8 +286,7 @@ def view4 -> ui.Entry
         nullValue
     snaps:
       if truthy (ui.lookup s "entry")
-        value24 = orElse (get (ui.lookup s "entry") "snapshots") (fn () -> Value = (arr []))
-        value24
+        orElse (get (ui.lookup s "entry") "snapshots") (fn () -> Value = (arr []))
       else
         (arr [])
     ui.bind "repoOps" fn (context:i64, scopeObject:i64) -> ui.Value
@@ -353,13 +352,10 @@ def view4 -> ui.Entry
                   color: get (ui.lookup s "Theme") "accent"
                   text:
                     if truthy (get (ui.lookup s "rv") "repo")
-                      mut value33 = undefined
                       if truthy (seq (get (get (ui.lookup s "rv") "repo") "kind") (str "hearth_google"))
-                        value33 = (str "Hearth Google Drive")
+                        (str "Hearth Google Drive")
                       else
-                        value34 = if truthy (seq (get (get (ui.lookup s "rv") "repo") "kind") (str "rclone")) then (str "Hearth rclone") else (call_method (get (get (ui.lookup s "rv") "repo") "kind") "toUpperCase" [])
-                        value33 = value34
-                      value33
+                        if truthy (seq (get (get (ui.lookup s "rv") "repo") "kind") (str "rclone")) then (str "Hearth rclone") else (call_method (get (get (ui.lookup s "rv") "repo") "kind") "toUpperCase" [])
                     else
                       (str "")
               Item
@@ -375,13 +371,11 @@ def view4 -> ui.Entry
               color: get (ui.lookup s "Theme") "fgSecondary"
               text:
                 if truthy (get (ui.lookup s "rv") "repo")
-                  mut value38 = undefined
                   if truthy (seq (get (get (ui.lookup s "rv") "repo") "kind") (str "hearth_google"))
                     value39 = orDefault (get (get (ui.lookup s "rv") "repo") "rclone_path") (str "")
-                    value38 = (add (add (add (str "Google Drive (") (get (get (ui.lookup s "rv") "repo") "hearth_email")) (str "):")) value39)
+                    (add (add (add (str "Google Drive (") (get (get (ui.lookup s "rv") "repo") "hearth_email")) (str "):")) value39)
                   else
-                    value38 = (get (get (ui.lookup s "rv") "repo") "uri")
-                  value38
+                    (get (get (ui.lookup s "rv") "repo") "uri")
                 else
                   (str "")
           RowLayout

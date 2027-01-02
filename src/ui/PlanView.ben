@@ -394,8 +394,7 @@ def view4 -> ui.Entry
                 color: get (ui.lookup s "Theme") "accent"
                 width:
                   value36 = if truthy (get (ui.lookup s "pv") "liveOp")
-                    value37 = orDefault (get (get (ui.lookup s "pv") "liveOp") "percent_done") (num 0.0)
-                    value37
+                    orDefault (get (get (ui.lookup s "pv") "liveOp") "percent_done") (num 0.0)
                   else
                     (num 0.0)
                   (call_method (ui.lookup s "Math") "max" [(num 6.0), (mul (get (ui.lookup s "parent") "width") (call_method (ui.lookup s "Math") "min" [(num 1.0), (call_method (ui.lookup s "Math") "max" [(num 0.0), value36])]))])

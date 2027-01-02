@@ -55,8 +55,7 @@ def view2 -> ui.Entry
       value1 = if truthy (get (lookup context scopeObject locals "actions") "length")
         (num 12000.0)
       else
-        value2 = if truthy (lookup context scopeObject locals "error") then (num 9000.0) else (num 4000.0)
-        value2
+        if truthy (lookup context scopeObject locals "error") then (num 9000.0) else (num 4000.0)
       set (lookup context scopeObject locals "hide") "interval" value1
       call_method (lookup context scopeObject locals "hide") "restart" []
       undefined

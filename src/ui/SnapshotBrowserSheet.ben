@@ -294,8 +294,7 @@ def view1 -> ui.Entry
         if truthy (ui.lookup s "isSel")
           (call_method (ui.lookup s "Qt") "rgba" [(get (get (ui.lookup s "Theme") "accent") "r"), (get (get (ui.lookup s "Theme") "accent") "g"), (get (get (ui.lookup s "Theme") "accent") "b"), (num 0.16)])
         else
-          value64 = if truthy (get (ui.lookup s "nma") "containsMouse") then (get (ui.lookup s "Theme") "hover") else (str "transparent")
-          value64
+          if truthy (get (ui.lookup s "nma") "containsMouse") then (get (ui.lookup s "Theme") "hover") else (str "transparent")
     Row
       visible: lnot (ui.lookup s "isNode")
       anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
@@ -344,8 +343,7 @@ def view1 -> ui.Entry
               if truthy (get (ui.lookup s "rowItem") "isSel")
                 (str "✓")
               else
-                value72 = if truthy (get (ui.lookup s "rowItem") "isPart") then (str "−") else (str "")
-                value72
+                if truthy (get (ui.lookup s "rowItem") "isPart") then (str "−") else (str "")
             color: "white"
             ui.value "pixelSize" (num 12.0) "font"
             ui.value "bold" (bool true) "font"
@@ -394,8 +392,7 @@ def view1 -> ui.Entry
             if truthy (get (ui.lookup s "modelData") "loading")
               (str "…")
             else
-              value77 = if truthy (get (ui.lookup s "modelData") "expanded") then (str "▾") else (str "▸")
-              value77
+              if truthy (get (ui.lookup s "modelData") "expanded") then (str "▾") else (str "▸")
         MouseArea
           @id chevMa
           visible: get (ui.lookup s "rowItem") "isDir"
@@ -860,8 +857,7 @@ def view2 -> ui.Entry
             if truthy (get (ui.lookup s "sh") "restoring")
               (str "Restoring…")
             else
-              value115 = if truthy (gt (get (get (ui.lookup s "sh") "selectedPaths") "length") (num 0.0)) then (str "Restore Selected") else (str "Restore All")
-              value115
+              if truthy (gt (get (get (ui.lookup s "sh") "selectedPaths") "length") (num 0.0)) then (str "Restore Selected") else (str "Restore All")
           primary: true
           enabled: lnot (get (ui.lookup s "sh") "restoring")
           ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "sh") "doRestore" []))

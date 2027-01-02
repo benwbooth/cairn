@@ -39,8 +39,7 @@ def view1 -> ui.Entry
           if truthy (get (ui.lookup s "modelData") "active")
             (get (ui.lookup s "Theme") "good")
           else
-            value7 = if truthy (get (ui.lookup s "modelData") "enabled") then (get (ui.lookup s "Theme") "warn") else (get (ui.lookup s "Theme") "fgTertiary")
-            value7
+            if truthy (get (ui.lookup s "modelData") "enabled") then (get (ui.lookup s "Theme") "warn") else (get (ui.lookup s "Theme") "fgTertiary")
       ColumnLayout
         @attached Layout
           fillWidth: true
@@ -91,8 +90,7 @@ def view1 -> ui.Entry
           if truthy (get (ui.lookup s "modelData") "active")
             (call_method (ui.lookup s "Qt") "rgba" [(get (get (ui.lookup s "Theme") "good") "r"), (get (get (ui.lookup s "Theme") "good") "g"), (get (get (ui.lookup s "Theme") "good") "b"), (num 0.16)])
           else
-            value18 = if truthy (get (ui.lookup s "modelData") "enabled") then (call_method (ui.lookup s "Qt") "rgba" [(get (get (ui.lookup s "Theme") "warn") "r"), (get (get (ui.lookup s "Theme") "warn") "g"), (get (get (ui.lookup s "Theme") "warn") "b"), (num 0.16)]) else (get (ui.lookup s "Theme") "window")
-            value18
+            if truthy (get (ui.lookup s "modelData") "enabled") then (call_method (ui.lookup s "Qt") "rgba" [(get (get (ui.lookup s "Theme") "warn") "r"), (get (get (ui.lookup s "Theme") "warn") "g"), (get (get (ui.lookup s "Theme") "warn") "b"), (num 0.16)]) else (get (ui.lookup s "Theme") "window")
         GLabel
           @id stLbl
           anchors.centerIn: ui.lookup s "parent"
@@ -102,14 +100,12 @@ def view1 -> ui.Entry
             if truthy (get (ui.lookup s "modelData") "active")
               (get (ui.lookup s "Theme") "good")
             else
-              value20 = if truthy (get (ui.lookup s "modelData") "enabled") then (get (ui.lookup s "Theme") "warn") else (get (ui.lookup s "Theme") "fgSecondary")
-              value20
+              if truthy (get (ui.lookup s "modelData") "enabled") then (get (ui.lookup s "Theme") "warn") else (get (ui.lookup s "Theme") "fgSecondary")
           text:
             if truthy (get (ui.lookup s "modelData") "active")
               (str "Active")
             else
-              value22 = if truthy (get (ui.lookup s "modelData") "enabled") then (str "Pending Sync") else (str "Manual")
-              value22
+              if truthy (get (ui.lookup s "modelData") "enabled") then (str "Pending Sync") else (str "Manual")
       PushButton
         visible: get (ui.lookup s "modelData") "enabled"
         text: "Inspect"

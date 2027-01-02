@@ -47,8 +47,7 @@ def view1 -> ui.Entry
       if truthy (lnot (ui.lookup s "combo"))
         (num 0.0)
       else
-        value8 = if truthy (ui.lookup s "below") then (add (get (ui.lookup s "combo") "height") (num 2.0)) else (call_method (ui.lookup s "Math") "round" [(sub (sub (div (sub (get (ui.lookup s "combo") "height") (get (ui.lookup s "style") "rowHeight")) (num 2.0)) (get (ui.lookup s "style") "padding")) (mul (call_method (ui.lookup s "Math") "max" [(num 0.0), (get (ui.lookup s "combo") "currentIndex")]) (get (ui.lookup s "style") "rowHeight")))])
-        value8
+        if truthy (ui.lookup s "below") then (add (get (ui.lookup s "combo") "height") (num 2.0)) else (call_method (ui.lookup s "Math") "round" [(sub (sub (div (sub (get (ui.lookup s "combo") "height") (get (ui.lookup s "style") "rowHeight")) (num 2.0)) (get (ui.lookup s "style") "padding")) (mul (call_method (ui.lookup s "Math") "max" [(num 0.0), (get (ui.lookup s "combo") "currentIndex")]) (get (ui.lookup s "style") "rowHeight")))])
     width:
       value9 = if truthy (ui.lookup s "combo") then (sub (get (ui.lookup s "combo") "width") (ui.lookup s "x")) else (num 0.0)
       (call_method (ui.lookup s "Math") "max" [value9, (add (add (get (ui.lookup s "list") "implicitWidth") (ui.lookup s "leftPadding")) (ui.lookup s "rightPadding"))])

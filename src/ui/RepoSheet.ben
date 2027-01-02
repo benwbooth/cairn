@@ -163,16 +163,12 @@ pub def openEdit context:i64 scopeObject:i64 arguments:Array[Value] -> Value
 pub def buildRepoObj context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   value28 = if truthy (seq (lookup context scopeObject locals "destTab") (num 0.0))
-    value29 = if truthy (seq (lookup context scopeObject locals "selectedSource") (str "hearth_google")) then (str "hearth_google") else (str "rclone")
-    value29
+    if truthy (seq (lookup context scopeObject locals "selectedSource") (str "hearth_google")) then (str "hearth_google") else (str "rclone")
   else
-    mut value30 = undefined
     if truthy (seq (lookup context scopeObject locals "destTab") (num 1.0))
-      value30 = (str "local")
+      (str "local")
     else
-      value31 = if truthy (seq (lookup context scopeObject locals "destTab") (num 2.0)) then (str "sftp") else (str "custom")
-      value30 = value31
-    value30
+      if truthy (seq (lookup context scopeObject locals "destTab") (num 2.0)) then (str "sftp") else (str "custom")
   obj_put locals "kind" value28
   obj_put locals "uri" (call_method (get (lookup context scopeObject locals "uriField") "text") "trim" [])
   if truthy (seq (lookup context scopeObject locals "kind") (str "hearth_google"))
@@ -315,8 +311,7 @@ pub def save context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     value68 = if truthy (get (lookup context scopeObject callbackScope5 "sh") "editing")
       (str "Updated")
     else
-      value69 = if truthy (get (lookup context scopeObject callbackScope5 "initCheck") "checked") then (str "Initialized") else (str "Added")
-      value69
+      if truthy (get (lookup context scopeObject callbackScope5 "initCheck") "checked") then (str "Initialized") else (str "Added")
     call_method (get (get (lookup context scopeObject callbackScope5 "sh") "win") "toast") "show" [(add (add (add value68 (str " repository “")) (get (lookup context scopeObject callbackScope5 "saved") "name")) (str "”"))]
     call_method (get (lookup context scopeObject callbackScope5 "sh") "win") "go" [(str "repo"), (get (lookup context scopeObject callbackScope5 "saved") "id")]
     undefined
@@ -338,11 +333,9 @@ def view1 -> ui.Entry
     @readonly sel: bool = (bool false)
     sel:
       if truthy (seq (get (ui.lookup s "modelData") "source") (str "hearth_google"))
-        value71 = andThen (seq (get (ui.lookup s "sh") "selectedSource") (str "hearth_google")) (fn () -> Value = (seq (get (ui.lookup s "sh") "selectedHearthId") (get (ui.lookup s "modelData") "id")))
-        value71
+        andThen (seq (get (ui.lookup s "sh") "selectedSource") (str "hearth_google")) (fn () -> Value = (seq (get (ui.lookup s "sh") "selectedHearthId") (get (ui.lookup s "modelData") "id")))
       else
-        value72 = andThen (seq (get (ui.lookup s "sh") "selectedSource") (str "rclone")) (fn () -> Value = (seq (get (ui.lookup s "sh") "selectedRemote") (get (ui.lookup s "modelData") "name")))
-        value72
+        andThen (seq (get (ui.lookup s "sh") "selectedSource") (str "rclone")) (fn () -> Value = (seq (get (ui.lookup s "sh") "selectedRemote") (get (ui.lookup s "modelData") "name")))
     width: get (ui.lookup s "parent") "width"
     height: 40.0
     radius: get (ui.lookup s "Theme") "radius"
@@ -350,8 +343,7 @@ def view1 -> ui.Entry
       if truthy (ui.lookup s "sel")
         (get (ui.lookup s "Theme") "accent")
       else
-        value74 = if truthy (get (ui.lookup s "rma") "containsMouse") then (get (ui.lookup s "Theme") "hover") else (str "transparent")
-        value74
+        if truthy (get (ui.lookup s "rma") "containsMouse") then (get (ui.lookup s "Theme") "hover") else (str "transparent")
     MouseArea
       @id rma
       anchors.fill: ui.lookup s "parent"
@@ -578,8 +570,7 @@ def view3 -> ui.Entry
         value100 = if truthy (get (lookup s.ctx s.item locals "g") "signed_out")
           (str "Signed out — sign in again")
         else
-          value101 = if truthy (get (lookup s.ctx s.item locals "g") "can_drive") then (str "Ready via Hearth Internet Accounts") else (str "Needs Drive permission")
-          value101
+          if truthy (get (lookup s.ctx s.item locals "g") "can_drive") then (str "Ready via Hearth Internet Accounts") else (str "Needs Drive permission")
         obj_put value98 "summary" value100
         obj_put value98 "icon" (str "folder-gdrive|folder-cloud")
         obj_put value98 "signed_out" (lnot (lnot (get (lookup s.ctx s.item locals "g") "signed_out")))
@@ -779,8 +770,7 @@ def view3 -> ui.Entry
                 if truthy (get (ui.lookup s "sh") "loadingDirs")
                   (str "Loading…")
                 else
-                  value131 = if truthy (get (ui.lookup s "sh") "selectedNeedsBucket") then (str "List Buckets") else (str "Browse Folders")
-                  value131
+                  if truthy (get (ui.lookup s "sh") "selectedNeedsBucket") then (str "List Buckets") else (str "Browse Folders")
               enabled:
                 value134 = andThen (seq (get (ui.lookup s "sh") "selectedSource") (str "hearth_google")) (fn () -> Value = (sne (get (ui.lookup s "sh") "selectedHearthId") (str "")))
                 value133 = orElse (value134) (fn () -> Value = andThen (seq (get (ui.lookup s "sh") "selectedSource") (str "rclone")) (fn () -> Value = (sne (get (ui.lookup s "sh") "selectedRemote") (str ""))))
@@ -803,8 +793,7 @@ def view3 -> ui.Entry
               value138 = if truthy (get (ui.lookup s "sh") "loadingDirs")
                 (num 40.0)
               else
-                value139 = if truthy (seq (get (get (ui.lookup s "sh") "remoteDirs") "length") (num 0.0)) then (add (get (ui.lookup s "emptyDirsLbl") "implicitHeight") (num 20.0)) else (add (get (ui.lookup s "dirCol") "implicitHeight") (num 16.0))
-                value139
+                if truthy (seq (get (get (ui.lookup s "sh") "remoteDirs") "length") (num 0.0)) then (add (get (ui.lookup s "emptyDirsLbl") "implicitHeight") (num 20.0)) else (add (get (ui.lookup s "dirCol") "implicitHeight") (num 16.0))
               (call_method (ui.lookup s "Math") "min" [(num 140.0), (call_method (ui.lookup s "Math") "max" [(num 40.0), value138])])
             radius: get (ui.lookup s "Theme") "radius"
             color: get (ui.lookup s "Theme") "window"
@@ -889,8 +878,7 @@ def view3 -> ui.Entry
                       (add (add (str "Existing restic repository detected in /") (get (ui.lookup s "sh") "listedBasePath")) (str " — ready to import!"))
                     else
                       value152 = andThen (get (ui.lookup s "sh") "selectedNeedsBucket") (fn () -> Value = (lnot (get (ui.lookup s "sh") "listedBasePath")))
-                      value153 = if truthy value152 then (str "Existing buckets (click one to pick it or browse inside):") else (add (add (str "Folders in /") (get (ui.lookup s "sh") "listedBasePath")) (str ":"))
-                      value153
+                      if truthy value152 then (str "Existing buckets (click one to pick it or browse inside):") else (add (add (str "Folders in /") (get (ui.lookup s "sh") "listedBasePath")) (str ":"))
                 GButton
                   visible: sne (get (ui.lookup s "sh") "listedBasePath") (str "")
                   text: "↑ Up"
@@ -938,8 +926,7 @@ def view3 -> ui.Entry
               if truthy (seq (get (ui.lookup s "sh") "destTab") (num 1.0))
                 (str "Local Repository Folder")
               else
-                value161 = if truthy (seq (get (ui.lookup s "sh") "destTab") (num 2.0)) then (str "SFTP Destination (user@host:/path/to/repo)") else (str "Restic Repository URI")
-                value161
+                if truthy (seq (get (ui.lookup s "sh") "destTab") (num 2.0)) then (str "SFTP Destination (user@host:/path/to/repo)") else (str "Restic Repository URI")
           RowLayout
             @attached Layout
               fillWidth: true
@@ -952,8 +939,7 @@ def view3 -> ui.Entry
                 if truthy (seq (get (ui.lookup s "sh") "destTab") (num 1.0))
                   (str "/mnt/backup/cairn-repo")
                 else
-                  value165 = if truthy (seq (get (ui.lookup s "sh") "destTab") (num 2.0)) then (str "sftp:ben@nas.local:/backups/cairn") else (str "s3:https://... or rest:https://... or b2:bucket:path")
-                  value165
+                  if truthy (seq (get (ui.lookup s "sh") "destTab") (num 2.0)) then (str "sftp:ben@nas.local:/backups/cairn") else (str "s3:https://... or rest:https://... or b2:bucket:path")
             PushButton
               visible: seq (get (ui.lookup s "sh") "destTab") (num 1.0)
               text: "Choose Folder…"
@@ -1207,13 +1193,10 @@ def view3 -> ui.Entry
           if truthy (get (ui.lookup s "sh") "saving")
             (str "Saving…")
           else
-            mut value200 = undefined
             if truthy (get (ui.lookup s "sh") "editing")
-              value200 = (str "Save Changes")
+              (str "Save Changes")
             else
-              value201 = if truthy (get (ui.lookup s "initCheck") "checked") then (str "Save & Initialize") else (str "Save Repository")
-              value200 = value201
-            value200
+              if truthy (get (ui.lookup s "initCheck") "checked") then (str "Save & Initialize") else (str "Save Repository")
         primary: true
         enabled: lnot (get (ui.lookup s "sh") "saving")
         ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "sh") "save" []))

@@ -43,8 +43,7 @@ def view1 -> ui.Entry
       value10 = if truthy (seq (get (lookup context scopeObject locals "appSeg") "current") (num 1.0))
         (str "dark")
       else
-        value11 = if truthy (seq (get (lookup context scopeObject locals "appSeg") "current") (num 2.0)) then (str "light") else (str "auto")
-        value11
+        if truthy (seq (get (lookup context scopeObject locals "appSeg") "current") (num 2.0)) then (str "light") else (str "auto")
       obj_put value9 "appearance" value10
       obj_put value9 "notify_error" (get (lookup context scopeObject locals "notifErrSwitch") "checked")
       obj_put value9 "notify_success" (get (lookup context scopeObject locals "notifOkSwitch") "checked")

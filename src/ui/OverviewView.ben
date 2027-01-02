@@ -149,8 +149,7 @@ def view2 -> ui.Entry
           if truthy (seq (get (ui.lookup s "modelData") "good") (bool true))
             (get (ui.lookup s "Theme") "good")
           else
-            value22 = if truthy (seq (get (ui.lookup s "modelData") "good") (bool false)) then (get (ui.lookup s "Theme") "danger") else (get (ui.lookup s "Theme") "fg")
-            value22
+            if truthy (seq (get (ui.lookup s "modelData") "good") (bool false)) then (get (ui.lookup s "Theme") "danger") else (get (ui.lookup s "Theme") "fg")
       GLabel
         @attached Layout
           fillWidth: true
@@ -207,8 +206,7 @@ def view3 -> ui.Entry
           if truthy (get (ui.lookup s "card") "liveOp")
             (get (ui.lookup s "Theme") "accent")
           else
-            value27 = if truthy (get (ui.lookup s "card") "last") then (call_method (ui.lookup s "Theme") "statusColor" [(get (get (ui.lookup s "card") "last") "status")]) else (get (ui.lookup s "Theme") "fgTertiary")
-            value27
+            if truthy (get (ui.lookup s "card") "last") then (call_method (ui.lookup s "Theme") "statusColor" [(get (get (ui.lookup s "card") "last") "status")]) else (get (ui.lookup s "Theme") "fgTertiary")
       ColumnLayout
         @attached Layout
           fillWidth: true
@@ -322,8 +320,7 @@ def view4 -> ui.Entry
           value38 = if truthy (get (ui.lookup s "modelData") "error_message")
             (add (str "  —  ") (get (ui.lookup s "modelData") "error_message"))
           else
-            value39 = if truthy (gt (get (ui.lookup s "modelData") "bytes_added") (num 0.0)) then (add (str "  ·  +") (call_method (ui.lookup s "Theme") "fmtBytes" [(get (ui.lookup s "modelData") "bytes_added")])) else (str "")
-            value39
+            if truthy (gt (get (ui.lookup s "modelData") "bytes_added") (num 0.0)) then (add (str "  ·  +") (call_method (ui.lookup s "Theme") "fmtBytes" [(get (ui.lookup s "modelData") "bytes_added")])) else (str "")
           (add value37 value38)
         color:
           if truthy (seq (get (ui.lookup s "modelData") "status") (str "error"))

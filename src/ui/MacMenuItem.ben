@@ -173,8 +173,7 @@ def view5 -> ui.Entry
         (lookup context scopeObject locals "styleHint")
       else
         value12 = andThen (lookup context scopeObject locals "menu") (fn () -> Value = (get (lookup context scopeObject locals "menu") "macStyle"))
-        value13 = if truthy value12 then (get (lookup context scopeObject locals "menu") "macStyle") else (invoke context scopeObject locals "ownStyle" [])
-        value13
+        if truthy value12 then (get (lookup context scopeObject locals "menu") "macStyle") else (invoke context scopeObject locals "ownStyle" [])
     _own:
       value14 = new_obj
       (object value14)
@@ -194,17 +193,13 @@ def view5 -> ui.Entry
       if truthy (ui.lookup s "subMenu")
         (str "")
       else
-        mut value19 = undefined
-        if truthy (sne (ui.lookup s "shortcutText") (str ""))
-          value19 = (ui.lookup s "shortcutText")
+        value19 = if truthy (sne (ui.lookup s "shortcutText") (str ""))
+          (ui.lookup s "shortcutText")
         else
-          mut value20 = undefined
           if truthy (sne (ui.lookup s "tabKey") (str ""))
-            value20 = (ui.lookup s "tabKey")
+            (ui.lookup s "tabKey")
           else
-            value21 = if truthy (get (ui.lookup s "keyReader") "item") then (get (get (ui.lookup s "keyReader") "item") "nativeText") else (str "")
-            value20 = value21
-          value19 = value20
+            if truthy (get (ui.lookup s "keyReader") "item") then (get (get (ui.lookup s "keyReader") "item") "nativeText") else (str "")
         (call_method (ui.lookup s "st") "pcShortcut" [value19])
     _key:
       value23 = andThen (sne (ui.lookup s "shortcut") undefined) (fn () -> Value = (sne (ui.lookup s "shortcut") nullValue))
@@ -215,8 +210,7 @@ def view5 -> ui.Entry
         value27 = andThen (ui.lookup s "action") (fn () -> Value = (sne (get (ui.lookup s "action") "shortcut") undefined))
         value26 = andThen (value27) (fn () -> Value = (sne (get (ui.lookup s "action") "shortcut") nullValue))
         value25 = andThen (value26) (fn () -> Value = (sne (get (ui.lookup s "action") "shortcut") (str "")))
-        value28 = if truthy value25 then (get (ui.lookup s "action") "shortcut") else undefined
-        value28
+        if truthy value25 then (get (ui.lookup s "action") "shortcut") else undefined
     chosen: false
     blinkOff: false
     lit:
@@ -227,8 +221,7 @@ def view5 -> ui.Entry
       if truthy (lnot (ui.lookup s "enabled"))
         (get (ui.lookup s "st") "fgDisabled")
       else
-        value33 = if truthy (ui.lookup s "lit") then (get (ui.lookup s "st") "accentText") else (get (ui.lookup s "st") "fg")
-        value33
+        if truthy (ui.lookup s "lit") then (get (ui.lookup s "st") "accentText") else (get (ui.lookup s "st") "fg")
     implicitHeight:
       if truthy (ui.lookup s "visible")
         (get (ui.lookup s "st") "rowHeight")
@@ -390,8 +383,7 @@ def view5 -> ui.Entry
           if truthy (lnot (get (ui.lookup s "mi") "enabled"))
             (get (get (ui.lookup s "mi") "st") "fgDisabled")
           else
-            value58 = if truthy (get (ui.lookup s "mi") "lit") then (get (get (ui.lookup s "mi") "st") "accentText") else (get (get (ui.lookup s "mi") "st") "fgSecondary")
-            value58
+            if truthy (get (ui.lookup s "mi") "lit") then (get (get (ui.lookup s "mi") "st") "accentText") else (get (get (ui.lookup s "mi") "st") "fgSecondary")
         font.family: get (get (ui.lookup s "mi") "st") "family"
         font.pixelSize: get (get (ui.lookup s "mi") "st") "fontSize"
         font.letterSpacing: get (get (ui.lookup s "mi") "st") "keySpacing"

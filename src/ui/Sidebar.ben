@@ -44,8 +44,7 @@ def view1 -> ui.Entry
         if truthy (get (ui.lookup s "r") "selected")
           (get (ui.lookup s "Theme") "accent")
         else
-          value2 = if truthy (get (ui.lookup s "ma") "containsMouse") then (get (ui.lookup s "Theme") "hover") else (str "transparent")
-          value2
+          if truthy (get (ui.lookup s "ma") "containsMouse") then (get (ui.lookup s "Theme") "hover") else (str "transparent")
     Row
       anchors.left: get (ui.lookup s "parent") "left"
       ui.value "leftMargin" (num 16.0) "anchors"
@@ -97,8 +96,7 @@ def view1 -> ui.Entry
           if truthy (get (ui.lookup s "r") "selected")
             (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.25)])
           else
-            value7 = if truthy (get (ui.lookup s "r") "alert") then (get (ui.lookup s "Theme") "danger") else (get (ui.lookup s "Theme") "field")
-            value7
+            if truthy (get (ui.lookup s "r") "alert") then (get (ui.lookup s "Theme") "danger") else (get (ui.lookup s "Theme") "field")
         GLabel
           @id n
           anchors.centerIn: ui.lookup s "parent"
@@ -188,12 +186,10 @@ def view3 -> ui.Entry
       if truthy (ui.lookup s "isRunning")
         (get (ui.lookup s "Theme") "accent")
       else
-        mut value14 = undefined
         if truthy (get (ui.lookup s "modelData") "last_backup")
-          value14 = (call_method (ui.lookup s "Theme") "statusColor" [(get (get (ui.lookup s "modelData") "last_backup") "status")])
+          (call_method (ui.lookup s "Theme") "statusColor" [(get (get (ui.lookup s "modelData") "last_backup") "status")])
         else
-          value14 = (get (ui.lookup s "Theme") "fgTertiary")
-        value14
+          (get (ui.lookup s "Theme") "fgTertiary")
     tip:
       value15 = orDefault (get (ui.lookup s "modelData") "schedule_summary") (str "Manual")
       (add (add (get (ui.lookup s "p") "name") (str " — ")) value15)
@@ -239,13 +235,10 @@ def view5 -> ui.Entry
       if truthy (seq (get (ui.lookup s "r") "kind") (str "hearth_google"))
         (str "folder-gdrive|folder-cloud")
       else
-        mut value20 = undefined
         if truthy (seq (get (ui.lookup s "r") "kind") (str "rclone"))
-          value20 = (str "folder-cloud|network-server")
+          (str "folder-cloud|network-server")
         else
-          value21 = if truthy (seq (get (ui.lookup s "r") "kind") (str "local")) then (str "drive-harddisk|folder") else (str "network-server|folder-remote")
-          value20 = value21
-        value20
+          if truthy (seq (get (ui.lookup s "r") "kind") (str "local")) then (str "drive-harddisk|folder") else (str "network-server|folder-remote")
     selected:
       value = (seq (get (get (ui.lookup s "sb") "win") "page") (str "repo"))
       if truthy value

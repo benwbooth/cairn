@@ -76,24 +76,21 @@ def view2 -> ui.Entry
           (get (ui.lookup s "b") "down")
       color:
         if truthy (get (ui.lookup s "b") "danger")
-          value8 = if truthy (get (ui.lookup s "b") "down") then (str "#c03045") else (str "#da4453")
-          value8
+          if truthy (get (ui.lookup s "b") "down") then (str "#c03045") else (str "#da4453")
         else
           (get (ui.lookup s "wc") "fg")
       opacity:
         if truthy (get (ui.lookup s "b") "danger")
           (num 1.0)
         else
-          value10 = if truthy (get (ui.lookup s "b") "down") then (num 0.75) else (num 1.0)
-          value10
+          if truthy (get (ui.lookup s "b") "down") then (num 0.75) else (num 1.0)
     Item
       @id icon
       @readonly ink: color = (color 0)
       ink:
         value11 = orElse (get (ui.lookup s "b") "hot") (fn () -> Value = (get (ui.lookup s "b") "down"))
         if truthy value11
-          value13 = if truthy (get (ui.lookup s "b") "danger") then (str "white") else (get (ui.lookup s "wc") "bg")
-          value13
+          if truthy (get (ui.lookup s "b") "danger") then (str "white") else (get (ui.lookup s "wc") "bg")
         else
           (get (ui.lookup s "wc") "fg")
       anchors.fill: ui.lookup s "parent"

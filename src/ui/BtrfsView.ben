@@ -116,8 +116,7 @@ def view2 -> ui.Entry
         nullValue
     snaps:
       if truthy (ui.lookup s "entry")
-        value10 = orElse (get (ui.lookup s "entry") "snapshots") (fn () -> Value = (arr []))
-        value10
+        orElse (get (ui.lookup s "entry") "snapshots") (fn () -> Value = (arr []))
       else
         (arr [])
     Flickable
