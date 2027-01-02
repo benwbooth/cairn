@@ -62,136 +62,47 @@ pub def menuAction context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope
   obj_put locals "id" (arg arguments 0)
   value48 = (lookup context scopeObject locals "id")
-  mut value49: i64 = -1
-  if value49 < 0
-    if strict_eq value48 (str "about")
-      value49 = 0
-  if value49 < 0
-    if strict_eq value48 (str "settings")
-      value49 = 1
-  if value49 < 0
-    if strict_eq value48 (str "quit")
-      value49 = 2
-  if value49 < 0
-    if strict_eq value48 (str "newrepo")
-      value49 = 3
-  if value49 < 0
-    if strict_eq value48 (str "newplan")
-      value49 = 4
-  if value49 < 0
-    if strict_eq value48 (str "newbtrfs")
-      value49 = 5
-  if value49 < 0
-    if strict_eq value48 (str "hearthdrives")
-      value49 = 6
-  if value49 < 0
-    if strict_eq value48 (str "backupnow")
-      value49 = 7
-  if value49 < 0
-    if strict_eq value48 (str "btrfssnap")
-      value49 = 8
-  if value49 < 0
-    if strict_eq value48 (str "refresh")
-      value49 = 9
-  if value49 < 0
-    if strict_eq value48 (str "synctimers")
-      value49 = 10
-  if value49 < 0
-    if strict_eq value48 (str "overview")
-      value49 = 11
-  if value49 < 0
-    if strict_eq value48 (str "activity")
-      value49 = 12
-  if value49 < 0
-    if strict_eq value48 (str "schedules")
-      value49 = 13
-  if value49 < 0
-    if strict_eq value48 (str "sidebar")
-      value49 = 14
-  if value49 < 0
-    if strict_eq value48 (str "help")
-      value49 = 15
-  if value49 < 0
-    if strict_eq value48 (str "shortcuts")
-      value49 = 16
-  mut value50 = false
-  while true
-    if value50 or value49 == 0
-      value50 = true
-      call_method (lookup context scopeObject locals "toast") "show" [(str "Cairn — Restic, Hearth rclone, and Btrfs backup manager")]
-      break
-    if value50 or value49 == 1
-      value50 = true
-      call_method (lookup context scopeObject locals "settingsSheet") "openSettings" []
-      break
-    if value50 or value49 == 2
-      value50 = true
-      call_method (lookup context scopeObject locals "win") "quitApp" []
-      break
-    if value50 or value49 == 3
-      value50 = true
-      invoke context scopeObject locals "openNewRepo" []
-      break
-    if value50 or value49 == 4
-      value50 = true
-      invoke context scopeObject locals "openNewPlan" []
-      break
-    if value50 or value49 == 5
-      value50 = true
-      invoke context scopeObject locals "openNewBtrfs" []
-      break
-    if value50 or value49 == 6
-      value50 = true
-      value51 = new_obj
-      obj_put value51 "arg" (str "clouddrives:add")
-      invoke context scopeObject locals "api" [(str "open_hearth_cloud_drives"), (object value51)]
-      break
-    if value50 or value49 == 7
-      value50 = true
-      value52 = andThen (seq (lookup context scopeObject locals "page") (str "plan")) (fn () -> Value = (lookup context scopeObject locals "selectedId"))
-      if truthy value52
-        invoke context scopeObject locals "runPlanNow" [(lookup context scopeObject locals "selectedId"), (bool false)]
-      break
-    if value50 or value49 == 8
-      value50 = true
-      value53 = andThen (seq (lookup context scopeObject locals "page") (str "btrfs")) (fn () -> Value = (lookup context scopeObject locals "selectedId"))
-      if truthy value53
-        invoke context scopeObject locals "btrfsSnapNow" [(lookup context scopeObject locals "selectedId")]
-      break
-    if value50 or value49 == 9
-      value50 = true
-      call_method (lookup context scopeObject locals "cairn") "refresh" []
-      call_method (lookup context scopeObject locals "toast") "show" [(str "Status refreshed")]
-      break
-    if value50 or value49 == 10
-      value50 = true
-      invoke context scopeObject locals "syncTimers" []
-      break
-    if value50 or value49 == 11
-      value50 = true
-      invoke context scopeObject locals "go" [(str "overview")]
-      break
-    if value50 or value49 == 12
-      value50 = true
-      invoke context scopeObject locals "go" [(str "activity")]
-      break
-    if value50 or value49 == 13
-      value50 = true
-      invoke context scopeObject locals "go" [(str "schedules")]
-      break
-    if value50 or value49 == 14
-      value50 = true
-      invoke context scopeObject locals "toggleSidebar" []
-      break
-    if value50 or value49 == 15
-      value50 = true
-      call_method (lookup context scopeObject locals "helpWindow") "openAt" [(num 0.0)]
-      break
-    if value50 or value49 == 16
-      value50 = true
-      call_method (lookup context scopeObject locals "helpWindow") "openAt" [(num 1.0)]
-      break
-    break
+  if strict_eq value48 (str "about")
+    call_method (lookup context scopeObject locals "toast") "show" [(str "Cairn — Restic, Hearth rclone, and Btrfs backup manager")]
+  else if strict_eq value48 (str "settings")
+    call_method (lookup context scopeObject locals "settingsSheet") "openSettings" []
+  else if strict_eq value48 (str "quit")
+    call_method (lookup context scopeObject locals "win") "quitApp" []
+  else if strict_eq value48 (str "newrepo")
+    invoke context scopeObject locals "openNewRepo" []
+  else if strict_eq value48 (str "newplan")
+    invoke context scopeObject locals "openNewPlan" []
+  else if strict_eq value48 (str "newbtrfs")
+    invoke context scopeObject locals "openNewBtrfs" []
+  else if strict_eq value48 (str "hearthdrives")
+    value51 = new_obj
+    obj_put value51 "arg" (str "clouddrives:add")
+    invoke context scopeObject locals "api" [(str "open_hearth_cloud_drives"), (object value51)]
+  else if strict_eq value48 (str "backupnow")
+    value52 = andThen (seq (lookup context scopeObject locals "page") (str "plan")) (fn () -> Value = (lookup context scopeObject locals "selectedId"))
+    if truthy value52
+      invoke context scopeObject locals "runPlanNow" [(lookup context scopeObject locals "selectedId"), (bool false)]
+  else if strict_eq value48 (str "btrfssnap")
+    value53 = andThen (seq (lookup context scopeObject locals "page") (str "btrfs")) (fn () -> Value = (lookup context scopeObject locals "selectedId"))
+    if truthy value53
+      invoke context scopeObject locals "btrfsSnapNow" [(lookup context scopeObject locals "selectedId")]
+  else if strict_eq value48 (str "refresh")
+    call_method (lookup context scopeObject locals "cairn") "refresh" []
+    call_method (lookup context scopeObject locals "toast") "show" [(str "Status refreshed")]
+  else if strict_eq value48 (str "synctimers")
+    invoke context scopeObject locals "syncTimers" []
+  else if strict_eq value48 (str "overview")
+    invoke context scopeObject locals "go" [(str "overview")]
+  else if strict_eq value48 (str "activity")
+    invoke context scopeObject locals "go" [(str "activity")]
+  else if strict_eq value48 (str "schedules")
+    invoke context scopeObject locals "go" [(str "schedules")]
+  else if strict_eq value48 (str "sidebar")
+    invoke context scopeObject locals "toggleSidebar" []
+  else if strict_eq value48 (str "help")
+    call_method (lookup context scopeObject locals "helpWindow") "openAt" [(num 0.0)]
+  else if strict_eq value48 (str "shortcuts")
+    call_method (lookup context scopeObject locals "helpWindow") "openAt" [(num 1.0)]
   undefined
 
 pub def win_statusCallbackAttempt context:i64 scopeObject:i64 locals:Arc[Object] -> Value
