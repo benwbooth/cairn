@@ -85,19 +85,11 @@ def view1 -> ui.Entry
         lookup s.ctx s.item locals "count"
         obj_put locals "w" (num 0.0)
         obj_put locals "i" (num 0.0)
-        mut value10 = true
-        while true
-          if not value10
-            value11 = num (to_num (lookup s.ctx s.item locals "i"))
-            value12 = add value11 (num 1.0)
-            assign s.ctx s.item locals "i" value12
-            value11
-          value10 = false
-          if not (truthy (lt (lookup s.ctx s.item locals "i") (lookup s.ctx s.item locals "count")))
-            break
+        while truthy (lt (lookup s.ctx s.item locals "i") (lookup s.ctx s.item locals "count"))
           obj_put locals "it" (invoke s.ctx s.item locals "itemAtIndex" [(lookup s.ctx s.item locals "i")])
           if truthy (lookup s.ctx s.item locals "it")
             assign s.ctx s.item locals "w" (call_method (lookup s.ctx s.item locals "Math") "max" [(lookup s.ctx s.item locals "w"), (get (lookup s.ctx s.item locals "it") "implicitWidth")])
+          assign s.ctx s.item locals "i" (add (num (to_num (lookup s.ctx s.item locals "i"))) (num 1.0))
         return (lookup s.ctx s.item locals "w")
         undefined
       model:

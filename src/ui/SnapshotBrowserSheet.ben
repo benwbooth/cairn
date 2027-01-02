@@ -155,20 +155,12 @@ pub def selectRange context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   obj_put locals "hi" (call_method (lookup context scopeObject locals "Math") "min" [(sub (get (lookup context scopeObject locals "flatRows") "length") (num 1.0)), (call_method (lookup context scopeObject locals "Math") "max" [(lookup context scopeObject locals "fromIdx"), (lookup context scopeObject locals "toIdx")])])
   obj_put locals "next" (call_method (lookup context scopeObject locals "selectedPaths") "slice" [])
   obj_put locals "i" (lookup context scopeObject locals "lo")
-  mut value46 = true
-  while true
-    if not value46
-      value47 = num (to_num (lookup context scopeObject locals "i"))
-      value48 = add value47 (num 1.0)
-      assign context scopeObject locals "i" value48
-      value47
-    value46 = false
-    if not (truthy (le (lookup context scopeObject locals "i") (lookup context scopeObject locals "hi")))
-      break
+  while truthy (le (lookup context scopeObject locals "i") (lookup context scopeObject locals "hi"))
     obj_put locals "row" (get_idx (lookup context scopeObject locals "flatRows") (lookup context scopeObject locals "i"))
     value49 = andThen (lookup context scopeObject locals "row") (fn () -> Value = (seq (get (lookup context scopeObject locals "row") "rowType") (str "node")))
     if truthy value49
       assign context scopeObject locals "next" (invoke context scopeObject locals "addSelectionTo" [(lookup context scopeObject locals "next"), (get (lookup context scopeObject locals "row") "path")])
+    assign context scopeObject locals "i" (add (num (to_num (lookup context scopeObject locals "i"))) (num 1.0))
   assign context scopeObject locals "selectedPaths" (lookup context scopeObject locals "next")
   undefined
 
