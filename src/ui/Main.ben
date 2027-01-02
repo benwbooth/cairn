@@ -353,13 +353,10 @@ pub def win_completed context:i64 scopeObject:i64 arguments:Array[Value] -> Valu
   locals = rootScope
   obj_put locals "@try_ft" (bool false)
   value125 = win_completedAttempt context scopeObject locals
-  mut value126 = false
   if throwing
     value127 = catch_value
     obj_put locals "e" value127
   elif not (truthy (obj_get locals "@try_ft"))
-    value126 = true
-  if value126
     return value125
   set (lookup context scopeObject locals "Theme") "wheelDebug" (sne (call_method (lookup context scopeObject locals "cairn") "env" [(str "CAIRN_WHEEL_DEBUG")]) (str ""))
   obj_put locals "initPage" (call_method (lookup context scopeObject locals "cairn") "env" [(str "CAIRN_OPEN_PAGE")])
@@ -386,13 +383,10 @@ pub def cairn_activateRequested context:i64 scopeObject:i64 arguments:Array[Valu
   obj_put locals "r" (object value132)
   obj_put locals "@try_ft" (bool false)
   value135 = cairn_activateRequestedAttempt context scopeObject locals
-  mut value136 = false
   if throwing
     value137 = catch_value
     obj_put locals "e" value137
   elif not (truthy (obj_get locals "@try_ft"))
-    value136 = true
-  if value136
     return value135
   value138 = orElse (seq (get (lookup context scopeObject locals "r") "background") (str "1")) (fn () -> Value = (seq (get (lookup context scopeObject locals "r") "background") (bool true)))
   if truthy value138
@@ -923,15 +917,12 @@ def view1 -> ui.Entry
       locals = childScope rootScope
       obj_put locals "@try_ft" (bool false)
       value57 = win_statusCallbackAttempt s.ctx s.item locals
-      mut value58 = false
       if throwing
         value59 = catch_value
         obj_put locals "e" value59
         value60 = new_obj
         return (object value60)
       elif not (truthy (obj_get locals "@try_ft"))
-        value58 = true
-      if value58
         return value57
       undefined
     liveOps:
@@ -940,14 +931,11 @@ def view1 -> ui.Entry
       locals = childScope rootScope
       obj_put locals "@try_ft" (bool false)
       value62 = win_liveOpsCallbackAttempt s.ctx s.item locals
-      mut value63 = false
       if throwing
         value64 = catch_value
         obj_put locals "e" value64
         return (arr [])
       elif not (truthy (obj_get locals "@try_ft"))
-        value63 = true
-      if value63
         return value62
       undefined
     repos:
