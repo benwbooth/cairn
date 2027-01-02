@@ -1,3 +1,4 @@
+from ui_values import obj_of, strict_eq, to_i64
 from ui_values import andThen, orElse
 from ui_values import shareMenuTheme
 from ui_values import orDefault
@@ -160,92 +161,85 @@ pub def walk context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   undefined
 
 pub def _hint context:i64 scopeObject:i64 arguments:Array[Value] -> Value
-  locals = rootScope
-  obj_put locals "menu" (arg arguments 0)
-  obj_put locals "delegate" (arg arguments 1)
-  value20 = andThen (lookup context scopeObject locals "menu") (fn () -> Value = (get (lookup context scopeObject locals "menu") "macStyle"))
-  value19 = andThen (value20) (fn () -> Value = orElse (seq (lookup context scopeObject locals "delegate") (lookup context scopeObject locals "macItem")) (fn () -> Value = (seq (lookup context scopeObject locals "delegate") (lookup context scopeObject locals "macSeparator"))))
-  value22 = if truthy value19
-    value23 = new_obj
-    obj_put value23 "styleHint" (get (lookup context scopeObject locals "menu") "macStyle")
-    (object value23)
-  else
-    value24 = new_obj
-    (object value24)
-  return value22
-  undefined
+  menu = arg arguments 0
+  delegate = arg arguments 1
+  if truthy menu and truthy (get menu "macStyle")
+    if strict_eq delegate (lookup context scopeObject rootScope "macItem") or strict_eq delegate (lookup context scopeObject rootScope "macSeparator")
+      return obj_of ["styleHint"] [(get menu "macStyle")]
+  object new_obj
 
-pub def buildMenuEntry context:i64 scopeObject:i64 parentEnv:Arc[Object] arguments:Array[Value] -> Value
-  locals = childScope parentEnv
-  obj_put locals "kind" (arg arguments 0)
-  obj_put locals "it" (arg arguments 1)
-  obj_put locals "depth" (arg arguments 2)
-  obj_put locals "menu" (get_idx (lookup context scopeObject locals "stack") (sub (get (lookup context scopeObject locals "stack") "length") (num 1.0)))
-  obj_put locals "obj" undefined
-  if truthy (seq (lookup context scopeObject locals "kind") (str "sep"))
-    assign context scopeObject locals "obj" (call_method (lookup context scopeObject locals "separatorDelegate") "createObject" [nullValue, (call_method (lookup context scopeObject locals "root") "_hint" [(lookup context scopeObject locals "menu"), (lookup context scopeObject locals "separatorDelegate")])])
-    call_method (lookup context scopeObject locals "menu") "addItem" [(lookup context scopeObject locals "obj")]
-  else
-    if truthy (seq (lookup context scopeObject locals "kind") (str "sub"))
-      value28 = new_obj
-      obj_put value28 "title" (get (lookup context scopeObject locals "it") "text")
-      obj_put value28 "enabled" (sne (get (lookup context scopeObject locals "it") "enabled") (bool false))
-      assign context scopeObject locals "obj" (call_method (lookup context scopeObject locals "submenuDelegate") "createObject" [nullValue, (object value28)])
-      call_method (lookup context scopeObject locals "root") "_share" [(lookup context scopeObject locals "obj")]
-      value29 = andThen (get (lookup context scopeObject locals "it") "icon") (fn () -> Value = (get (lookup context scopeObject locals "obj") "icon"))
-      if truthy value29
-        set (get (lookup context scopeObject locals "obj") "icon") "name" (get (lookup context scopeObject locals "it") "icon")
-      call_method (lookup context scopeObject locals "stack") "push" [(lookup context scopeObject locals "obj")]
-      call_method (lookup context scopeObject locals "entries") "push" [(arr [(lookup context scopeObject locals "obj"), (lookup context scopeObject locals "kind")])]
-      call_method (lookup context scopeObject locals "_objects") "push" [(lookup context scopeObject locals "obj")]
-      return undefined
-    else
-      if truthy (seq (lookup context scopeObject locals "kind") (str "end"))
-        obj_put locals "sub" (call_method (lookup context scopeObject locals "stack") "pop" [])
-        invoke context scopeObject locals "fitWidth" [(lookup context scopeObject locals "sub")]
-        call_method (get_idx (lookup context scopeObject locals "stack") (sub (get (lookup context scopeObject locals "stack") "length") (num 1.0))) "addMenu" [(lookup context scopeObject locals "sub")]
-        return undefined
-      else
-        value30 = new_obj
-        obj_put value30 "text" (get (lookup context scopeObject locals "it") "text")
-        value31 = orDefault (get (lookup context scopeObject locals "it") "shortcut") (str "")
-        obj_put value30 "shortcutText" value31
-        obj_put value30 "enabled" (sne (get (lookup context scopeObject locals "it") "enabled") (bool false))
-        obj_put value30 "checkable" (lnot (lnot (get (lookup context scopeObject locals "it") "checkable")))
-        value32 = andThen (lnot (lnot (get (lookup context scopeObject locals "it") "checkable"))) (fn () -> Value = (lnot (lnot (get (lookup context scopeObject locals "it") "checked"))))
-        obj_put value30 "checked" value32
-        assign context scopeObject locals "obj" (call_method (lookup context scopeObject locals "itemDelegate") "createObject" [nullValue, (call_method (lookup context scopeObject locals "Object") "assign" [(object value30), (call_method (lookup context scopeObject locals "root") "_hint" [(lookup context scopeObject locals "menu"), (lookup context scopeObject locals "itemDelegate")])])])
-        value33 = orDefault (get (lookup context scopeObject locals "it") "icon") (str "")
-        invoke context scopeObject locals "setIcon" [(lookup context scopeObject locals "obj"), value33]
-        value34 = orDefault (get (lookup context scopeObject locals "it") "id") (str "")
-        obj_put locals "id" value34
-        forwardTrigger = fn (inputs5:Call) -> Value
-          callbackScope5 = childScope locals
-          call_method (lookup context scopeObject callbackScope5 "root") "triggered" [(lookup context scopeObject callbackScope5 "id")]
-          undefined
-        call_method (get (lookup context scopeObject locals "obj") "triggered") "connect" [(fun "" forwardTrigger)]
-        call_method (lookup context scopeObject locals "menu") "addItem" [(lookup context scopeObject locals "obj")]
-  call_method (lookup context scopeObject locals "entries") "push" [(arr [(lookup context scopeObject locals "obj"), (lookup context scopeObject locals "kind")])]
-  call_method (lookup context scopeObject locals "_objects") "push" [(lookup context scopeObject locals "obj")]
+def menuItemOptions item:Value -> Value
+  shortcut = orDefault (get item "shortcut") (str "")
+  enabled = sne (get item "enabled") (bool false)
+  checkable = truthy (get item "checkable")
+  checked = checkable and truthy (get item "checked")
+  obj_of ["text", "shortcutText", "enabled", "checkable", "checked"] [
+    (get item "text"), shortcut, enabled, (bool checkable), (bool checked)
+  ]
+
+def buildMenuEntry context:i64 scopeObject:i64 stack:Value entries:Value arguments:Array[Value] -> Value
+  kind = arg arguments 0
+  item = arg arguments 1
+  menu = get_idx stack (sub (get stack "length") (num 1.0))
+  if strict_eq kind (str "end")
+    submenu = call_method stack "pop" []
+    invoke context scopeObject rootScope "fitWidth" [submenu]
+    parentMenu = get_idx stack (sub (get stack "length") (num 1.0))
+    call_method parentMenu "addMenu" [submenu]
+    return undefined
+
+  root = lookup context scopeObject rootScope "root"
+  objects = lookup context scopeObject rootScope "_objects"
+  if strict_eq kind (str "sub")
+    delegate = lookup context scopeObject rootScope "submenuDelegate"
+    options = obj_of ["title", "enabled"] [(get item "text"), (sne (get item "enabled") (bool false))]
+    submenu = call_method delegate "createObject" [nullValue, options]
+    call_method root "_share" [submenu]
+    icon = get item "icon"
+    if truthy icon and truthy (get submenu "icon")
+      set (get submenu "icon") "name" icon
+    call_method stack "push" [submenu]
+    call_method entries "push" [(arr [submenu, kind])]
+    call_method objects "push" [submenu]
+    return undefined
+
+  separator = strict_eq kind (str "sep")
+  delegate = lookup context scopeObject rootScope (if separator then "separatorDelegate" else "itemDelegate")
+  hint = call_method root "_hint" [menu, delegate]
+  options = if separator then hint else call_method (lookup context scopeObject rootScope "Object") "assign" [(menuItemOptions item), hint]
+  entry = call_method delegate "createObject" [nullValue, options]
+  if not separator
+    invoke context scopeObject rootScope "setIcon" [entry, (orDefault (get item "icon") (str ""))]
+    actionId = orDefault (get item "id") (str "")
+    forwardTrigger = fn (event:Call) -> Value
+      call_method root "triggered" [actionId]
+      undefined
+    call_method (get entry "triggered") "connect" [(fun "" forwardTrigger)]
+  call_method menu "addItem" [entry]
+  call_method entries "push" [(arr [entry, kind])]
+  call_method objects "push" [entry]
   undefined
 
 pub def rebuild context:i64 scopeObject:i64 arguments:Array[Value] -> Value
-  locals = rootScope
-  while true
-    if not (truthy (gt (lookup context scopeObject locals "count") (num 0.0)))
-      break
-    invoke context scopeObject locals "takeItem" [(num 0.0)]
-  obj_put locals "i" (num 0.0)
-  while truthy (lt (lookup context scopeObject locals "i") (get (lookup context scopeObject locals "_objects") "length"))
-    call_method (get_idx (lookup context scopeObject locals "_objects") (lookup context scopeObject locals "i")) "destroy" []
-    assign context scopeObject locals "i" (add (num (to_num (lookup context scopeObject locals "i"))) (num 1.0))
-  assign context scopeObject locals "_objects" (arr [])
-  obj_put locals "entries" (arr [])
-  obj_put locals "stack" (arr [(lookup context scopeObject locals "root")])
-  invoke context scopeObject locals "walk" [(fun "" (fn (invocation:Call) -> Value = buildMenuEntry context scopeObject locals invocation.args))]
-  assign context scopeObject locals "_entries" (lookup context scopeObject locals "entries")
-  invoke context scopeObject locals "fitWidth" [(lookup context scopeObject locals "root")]
+  while truthy (gt (lookup context scopeObject rootScope "count") (num 0.0))
+    invoke context scopeObject rootScope "takeItem" [(num 0.0)]
+  objects = lookup context scopeObject rootScope "_objects"
+  mut index = 0
+  while index < (to_i64 (get objects "length"))
+    call_method (get_idx objects (num (index as f64))) "destroy" []
+    index += 1
+  assign context scopeObject rootScope "_objects" (arr [])
+
+  entries = arr []
+  root = lookup context scopeObject rootScope "root"
+  stack = arr [root]
+  visit = fn (event:Call) -> Value
+    buildMenuEntry context scopeObject stack entries event.args
+  invoke context scopeObject rootScope "walk" [(fun "" visit)]
+  assign context scopeObject rootScope "_entries" entries
+  invoke context scopeObject rootScope "fitWidth" [root]
   undefined
+
 
 pub def update context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   locals = rootScope

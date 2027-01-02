@@ -1,3 +1,4 @@
+from ui_values import strict_eq
 from ui_values import andThen, orElse
 from ui_values import objectOrEmpty
 from ui_values import orDefault
@@ -10,36 +11,41 @@ from ui_values import num, obj_put, add, invoke, sne, childScope, new_obj, objec
 from ui_values import ge, arr, sub, mul, gt, lnot
 
 
+def defaultMount mounts:Value -> Value
+  if not (truthy (get mounts "length"))
+    return str "/home"
+  isHome = fn (candidate:Call) -> Value
+    seq (get (arg candidate.args 0) "mount_point") (str "/home")
+  home = call_method mounts "find" [(fun "" isHome)]
+  selected = if truthy home then home else get_idx mounts (num 0.0)
+  get selected "mount_point"
+
 pub def openNew context:i64 scopeObject:i64 arguments:Array[Value] -> Value
-  locals = rootScope
-  assign context scopeObject locals "editing" (bool false)
-  assign context scopeObject locals "planId" (str "")
-  assign context scopeObject locals "errorText" (str "")
-  assign context scopeObject locals "saving" (bool false)
-  set (lookup context scopeObject locals "nameField") "text" (str "Home Snapshots")
-  value0 = if truthy (get (lookup context scopeObject locals "mounts") "length")
-    mut value1 = (call_method (lookup context scopeObject locals "mounts") "find" [(fun "" (fn (invocation:Call) -> Value = (seq (get (arg invocation.args 0) "mount_point") (str "/home"))))])
-    if not (truthy value1)
-      value1 = (get_idx (lookup context scopeObject locals "mounts") (num 0.0))
-    (get value1 "mount_point")
-  else
-    (str "/home")
-  obj_put locals "firstMount" value0
-  set (lookup context scopeObject locals "sourceField") "text" (lookup context scopeObject locals "firstMount")
-  value2 = if truthy (seq (lookup context scopeObject locals "firstMount") (str "/")) then (str "/.snapshots") else (add (lookup context scopeObject locals "firstMount") (str "/.snapshots"))
-  set (lookup context scopeObject locals "destField") "text" value2
-  set (lookup context scopeObject locals "roSwitch") "checked" (bool true)
-  set (lookup context scopeObject locals "pkexecSwitch") "checked" (seq (lookup context scopeObject locals "firstMount") (str "/"))
-  set (lookup context scopeObject locals "schedEnabled") "checked" (bool true)
-  set (lookup context scopeObject locals "presetCombo") "currentIndex" (num 0.0)
-  set (lookup context scopeObject locals "timeField") "text" (str "00:00")
-  set (lookup context scopeObject locals "keepLastField") "text" (str "5")
-  set (lookup context scopeObject locals "keepHourlyField") "text" (str "24")
-  set (lookup context scopeObject locals "keepDailyField") "text" (str "7")
-  set (lookup context scopeObject locals "keepWeeklyField") "text" (str "4")
-  set (lookup context scopeObject locals "keepMonthlyField") "text" (str "6")
-  invoke context scopeObject locals "open" []
-  call_method (lookup context scopeObject locals "nameField") "forceActiveFocus" []
+  field = fn (name:String) -> Value = lookup context scopeObject rootScope name
+  setText = fn (name:String, text:String) -> Value = set (field name) "text" (str text)
+  assign context scopeObject rootScope "editing" (bool false)
+  assign context scopeObject rootScope "planId" (str "")
+  assign context scopeObject rootScope "errorText" (str "")
+  assign context scopeObject rootScope "saving" (bool false)
+
+  setText "nameField" "Home Snapshots"
+  source = defaultMount (field "mounts")
+  isRoot = strict_eq source (str "/")
+  destination = if isRoot then str "/.snapshots" else add source (str "/.snapshots")
+  set (field "sourceField") "text" source
+  set (field "destField") "text" destination
+  set (field "roSwitch") "checked" (bool true)
+  set (field "pkexecSwitch") "checked" (bool isRoot)
+  set (field "schedEnabled") "checked" (bool true)
+  set (field "presetCombo") "currentIndex" (num 0.0)
+  setText "timeField" "00:00"
+  setText "keepLastField" "5"
+  setText "keepHourlyField" "24"
+  setText "keepDailyField" "7"
+  setText "keepWeeklyField" "4"
+  setText "keepMonthlyField" "6"
+  invoke context scopeObject rootScope "open" []
+  call_method (field "nameField") "forceActiveFocus" []
   undefined
 
 pub def openEdit context:i64 scopeObject:i64 arguments:Array[Value] -> Value
