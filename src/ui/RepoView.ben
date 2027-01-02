@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 import ui_component as ui
 import ui_core
@@ -133,9 +134,7 @@ def view2 -> ui.Entry
           font.pixelSize: get (ui.lookup s "Theme") "small"
           color: get (ui.lookup s "Theme") "fgSecondary"
           text:
-            mut value13 = (get (ui.lookup s "modelData") "paths")
-            if not (truthy value13)
-              value13 = (arr [])
+            value13 = orElse (get (ui.lookup s "modelData") "paths") (fn () -> Value = (arr []))
             (call_method value13 "join" [(str ", ")])
       PushButton
         text: "Browse & Restore…"
@@ -235,17 +234,11 @@ pub def Repeater_value_model context:i64 scopeObject:i64 -> Value
   obj_put value50 "sub" value52
   value53 = new_obj
   obj_put value53 "label" (str "Uncompressed Size")
-  mut value54 = (get (lookup context scopeObject locals "rv") "stats")
-  if truthy value54
-    value54 = (gt (get (get (lookup context scopeObject locals "rv") "stats") "raw_size") (num 0.0))
+  value54 = andThen (get (lookup context scopeObject locals "rv") "stats") (fn () -> Value = (gt (get (get (lookup context scopeObject locals "rv") "stats") "raw_size") (num 0.0)))
   value55 = if truthy value54 then (call_method (lookup context scopeObject locals "Theme") "fmtBytes" [(get (get (lookup context scopeObject locals "rv") "stats") "raw_size")]) else (str "—")
   obj_put value53 "value" value55
-  mut value57 = (get (lookup context scopeObject locals "rv") "stats")
-  if truthy value57
-    value57 = (gt (get (get (lookup context scopeObject locals "rv") "stats") "raw_size") (num 0.0))
-  mut value56 = value57
-  if truthy value56
-    value56 = (gt (get (get (lookup context scopeObject locals "rv") "stats") "total_size") (num 0.0))
+  value57 = andThen (get (lookup context scopeObject locals "rv") "stats") (fn () -> Value = (gt (get (get (lookup context scopeObject locals "rv") "stats") "raw_size") (num 0.0)))
+  value56 = andThen (value57) (fn () -> Value = (gt (get (get (lookup context scopeObject locals "rv") "stats") "total_size") (num 0.0)))
   value58 = if truthy value56 then (add (call_method (div (get (get (lookup context scopeObject locals "rv") "stats") "raw_size") (get (get (lookup context scopeObject locals "rv") "stats") "total_size")) "toFixed" [(num 1.0)]) (str "× dedup / compress")) else (str "Restore footprint")
   obj_put value53 "sub" value58
   value59 = new_obj
@@ -255,24 +248,13 @@ pub def Repeater_value_model context:i64 scopeObject:i64 -> Value
   obj_put value59 "sub" value60
   value61 = new_obj
   obj_put value61 "label" (str "Maintenance Timers")
-  mut value63 = (get (lookup context scopeObject locals "rv") "repo")
-  if truthy value63
-    value63 = (get (get (get (lookup context scopeObject locals "rv") "repo") "prune_policy") "enabled")
-  mut value62 = value63
-  if not (truthy value62)
-    mut value64 = (get (lookup context scopeObject locals "rv") "repo")
-    if truthy value64
-      value64 = (get (get (get (lookup context scopeObject locals "rv") "repo") "check_policy") "enabled")
-    value62 = value64
+  value63 = andThen (get (lookup context scopeObject locals "rv") "repo") (fn () -> Value = (get (get (get (lookup context scopeObject locals "rv") "repo") "prune_policy") "enabled"))
+  value62 = orElse (value63) (fn () -> Value = andThen (get (lookup context scopeObject locals "rv") "repo") (fn () -> Value = (get (get (get (lookup context scopeObject locals "rv") "repo") "check_policy") "enabled")))
   value65 = if truthy value62 then (str "Scheduled") else (str "Manual")
   obj_put value61 "value" value65
-  mut value66 = (get (lookup context scopeObject locals "rv") "repo")
-  if truthy value66
-    value66 = (get (get (get (lookup context scopeObject locals "rv") "repo") "prune_policy") "enabled")
+  value66 = andThen (get (lookup context scopeObject locals "rv") "repo") (fn () -> Value = (get (get (get (lookup context scopeObject locals "rv") "repo") "prune_policy") "enabled"))
   value67 = if truthy value66 then (str "Prune ON  ") else (str "Prune off  ")
-  mut value68 = (get (lookup context scopeObject locals "rv") "repo")
-  if truthy value68
-    value68 = (get (get (get (lookup context scopeObject locals "rv") "repo") "check_policy") "enabled")
+  value68 = andThen (get (lookup context scopeObject locals "rv") "repo") (fn () -> Value = (get (get (get (lookup context scopeObject locals "rv") "repo") "check_policy") "enabled"))
   value69 = if truthy value68 then (str "Check ON") else (str "Check off")
   obj_put value61 "sub" (add (add value67 (str "·  ")) value69)
   (arr [(object value50), (object value53), (object value59), (object value61)])
@@ -303,15 +285,11 @@ def view4 -> ui.Entry
       else
         nullValue
     snaps:
-      mut value23 = undefined
       if truthy (ui.lookup s "entry")
-        mut value24 = (get (ui.lookup s "entry") "snapshots")
-        if not (truthy value24)
-          value24 = (arr [])
-        value23 = value24
+        value24 = orElse (get (ui.lookup s "entry") "snapshots") (fn () -> Value = (arr []))
+        value24
       else
-        value23 = (arr [])
-      value23
+        (arr [])
     ui.bind "repoOps" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = rootScope
       if truthy (lookup context scopeObject locals "repo")
@@ -374,7 +352,6 @@ def view4 -> ui.Entry
                   font.weight: get (ui.lookup s "Font") "DemiBold"
                   color: get (ui.lookup s "Theme") "accent"
                   text:
-                    mut value32 = undefined
                     if truthy (get (ui.lookup s "rv") "repo")
                       mut value33 = undefined
                       if truthy (seq (get (get (ui.lookup s "rv") "repo") "kind") (str "hearth_google"))
@@ -382,10 +359,9 @@ def view4 -> ui.Entry
                       else
                         value34 = if truthy (seq (get (get (ui.lookup s "rv") "repo") "kind") (str "rclone")) then (str "Hearth rclone") else (call_method (get (get (ui.lookup s "rv") "repo") "kind") "toUpperCase" [])
                         value33 = value34
-                      value32 = value33
+                      value33
                     else
-                      value32 = (str "")
-                    value32
+                      (str "")
               Item
                 @attached Layout
                   fillWidth: true
@@ -398,7 +374,6 @@ def view4 -> ui.Entry
               font.family: get (ui.lookup s "Theme") "mono"
               color: get (ui.lookup s "Theme") "fgSecondary"
               text:
-                mut value37 = undefined
                 if truthy (get (ui.lookup s "rv") "repo")
                   mut value38 = undefined
                   if truthy (seq (get (get (ui.lookup s "rv") "repo") "kind") (str "hearth_google"))
@@ -406,10 +381,9 @@ def view4 -> ui.Entry
                     value38 = (add (add (add (str "Google Drive (") (get (get (ui.lookup s "rv") "repo") "hearth_email")) (str "):")) value39)
                   else
                     value38 = (get (get (ui.lookup s "rv") "repo") "uri")
-                  value37 = value38
+                  value38
                 else
-                  value37 = (str "")
-                value37
+                  (str "")
           RowLayout
             @attached Layout
               fillWidth: false

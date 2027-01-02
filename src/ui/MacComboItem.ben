@@ -1,3 +1,4 @@
+from ui_values import Value, andThen
 import ui_component as ui
 import ui_core
 import ui_items
@@ -22,12 +23,8 @@ def view1 -> ui.Entry
     @readonly textColor: color = (color 0)
     ui.value "combo" (nullValue)
     st:
-      mut value1 = (ui.lookup s "combo")
-      if truthy value1
-        value1 = (get (ui.lookup s "combo") "popup")
-      mut value0 = value1
-      if truthy value0
-        value0 = (get (get (ui.lookup s "combo") "popup") "macStyle")
+      value1 = andThen (ui.lookup s "combo") (fn () -> Value = (get (ui.lookup s "combo") "popup"))
+      value0 = andThen (value1) (fn () -> Value = (get (get (ui.lookup s "combo") "popup") "macStyle"))
       if truthy value0
         (get (get (ui.lookup s "combo") "popup") "macStyle")
       else
@@ -41,22 +38,14 @@ def view1 -> ui.Entry
       obj_put locals "m" (get (lookup s.ctx s.item locals "row") "model")
       obj_put locals "role" (get (lookup s.ctx s.item locals "combo") "textRole")
       if truthy (lookup s.ctx s.item locals "role")
-        mut value3 = (lookup s.ctx s.item locals "m")
-        if truthy value3
-          value3 = (sne (get_idx (lookup s.ctx s.item locals "m") (lookup s.ctx s.item locals "role")) undefined)
+        value3 = andThen (lookup s.ctx s.item locals "m") (fn () -> Value = (sne (get_idx (lookup s.ctx s.item locals "m") (lookup s.ctx s.item locals "role")) undefined))
         if truthy value3
           return (invoke s.ctx s.item locals "String" [(get_idx (lookup s.ctx s.item locals "m") (lookup s.ctx s.item locals "role"))])
-        mut value5 = (lookup s.ctx s.item locals "m")
-        if truthy value5
-          value5 = (get (lookup s.ctx s.item locals "m") "modelData")
-        mut value4 = value5
-        if truthy value4
-          value4 = (sne (get_idx (get (lookup s.ctx s.item locals "m") "modelData") (lookup s.ctx s.item locals "role")) undefined)
+        value5 = andThen (lookup s.ctx s.item locals "m") (fn () -> Value = (get (lookup s.ctx s.item locals "m") "modelData"))
+        value4 = andThen (value5) (fn () -> Value = (sne (get_idx (get (lookup s.ctx s.item locals "m") "modelData") (lookup s.ctx s.item locals "role")) undefined))
         if truthy value4
           return (invoke s.ctx s.item locals "String" [(get_idx (get (lookup s.ctx s.item locals "m") "modelData") (lookup s.ctx s.item locals "role"))])
-      mut value6 = (lookup s.ctx s.item locals "m")
-      if truthy value6
-        value6 = (sne (get (lookup s.ctx s.item locals "m") "modelData") undefined)
+      value6 = andThen (lookup s.ctx s.item locals "m") (fn () -> Value = (sne (get (lookup s.ctx s.item locals "m") "modelData") undefined))
       if truthy value6
         return (invoke s.ctx s.item locals "String" [(get (lookup s.ctx s.item locals "m") "modelData")])
       return (call_method (lookup s.ctx s.item locals "combo") "textAt" [(lookup s.ctx s.item locals "index")])
@@ -68,22 +57,18 @@ def view1 -> ui.Entry
       else
         value
     lit:
-      mut value9 = (ui.lookup s "enabled")
-      if truthy value9
-        value9 = (ui.lookup s "combo")
+      value9 = andThen (ui.lookup s "enabled") (fn () -> Value = (ui.lookup s "combo"))
       value = value9
       if truthy value
         (seq (get (ui.lookup s "combo") "highlightedIndex") (ui.lookup s "index"))
       else
         value
     textColor:
-      mut value10 = undefined
       if truthy (lnot (ui.lookup s "enabled"))
-        value10 = (get (ui.lookup s "st") "fgDisabled")
+        (get (ui.lookup s "st") "fgDisabled")
       else
         value11 = if truthy (ui.lookup s "lit") then (get (ui.lookup s "st") "accentText") else (get (ui.lookup s "st") "fg")
-        value10 = value11
-      value10
+        value11
     width:
       if truthy (get (ui.lookup s "ListView") "view")
         (get (get (ui.lookup s "ListView") "view") "width")

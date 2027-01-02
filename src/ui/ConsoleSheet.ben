@@ -1,3 +1,4 @@
+from ui_values import orElse
 from ui_values import orDefault
 import ui_component as ui
 import ui_core
@@ -25,9 +26,7 @@ pub def runCommand context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   obj_put locals "text" (arg arguments 0)
   value0 = if truthy (sne (lookup context scopeObject locals "text") undefined) then (lookup context scopeObject locals "text") else (get (lookup context scopeObject locals "cmdField") "text")
   obj_put locals "c" (call_method value0 "trim" [])
-  mut value1 = (lnot (lookup context scopeObject locals "c"))
-  if not (truthy value1)
-    value1 = (lnot (lookup context scopeObject locals "repo"))
+  value1 = orElse (lnot (lookup context scopeObject locals "c")) (fn () -> Value = (lnot (lookup context scopeObject locals "repo")))
   if truthy value1
     return undefined
   set (lookup context scopeObject locals "cmdField") "text" (lookup context scopeObject locals "c")

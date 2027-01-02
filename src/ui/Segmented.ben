@@ -1,3 +1,4 @@
+from ui_values import andThen
 from ui_values import orDefault
 import ui_component as ui
 import ui_core
@@ -8,9 +9,7 @@ from ui_values import undefined, call_method, add, div, str, sne, arr, sub
 
 pub def Rectangle_border_width context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value3 = (seq (get (lookup context scopeObject locals "b") "index") (get (lookup context scopeObject locals "seg") "current"))
-  if truthy value3
-    value3 = (lnot (get (lookup context scopeObject locals "Theme") "dark"))
+  value3 = andThen (seq (get (lookup context scopeObject locals "b") "index") (get (lookup context scopeObject locals "seg") "current")) (fn () -> Value = (lnot (get (lookup context scopeObject locals "Theme") "dark")))
   if truthy value3
     (num 1.0)
   else
@@ -40,14 +39,12 @@ def view1 -> ui.Entry
     Rectangle
       radius: div (ui.lookup s "height") (num 2.0)
       color:
-        mut value0 = undefined
         if truthy (seq (get (ui.lookup s "b") "index") (get (ui.lookup s "seg") "current"))
           value1 = if truthy (get (ui.lookup s "Theme") "dark") then (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.18)]) else (str "#ffffff")
-          value0 = value1
+          value1
         else
           value2 = if truthy (get (ui.lookup s "b") "hovered") then (get (ui.lookup s "Theme") "hover") else (str "transparent")
-          value0 = value2
-        value0
+          value2
       ui.bind "width" Rectangle_border_width "border"
       border.color: get (ui.lookup s "Theme") "separator"
     GLabel

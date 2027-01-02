@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import objectOrEmpty
 from ui_values import orDefault
 import ui_component as ui
@@ -16,14 +17,13 @@ pub def openNew context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   assign context scopeObject locals "errorText" (str "")
   assign context scopeObject locals "saving" (bool false)
   set (lookup context scopeObject locals "nameField") "text" (str "Home Snapshots")
-  mut value0 = undefined
-  if truthy (get (lookup context scopeObject locals "mounts") "length")
+  value0 = if truthy (get (lookup context scopeObject locals "mounts") "length")
     mut value1 = (call_method (lookup context scopeObject locals "mounts") "find" [(fun "" (fn (invocation:Call) -> Value = (seq (get (arg invocation.args 0) "mount_point") (str "/home"))))])
     if not (truthy value1)
       value1 = (get_idx (lookup context scopeObject locals "mounts") (num 0.0))
-    value0 = (get value1 "mount_point")
+    (get value1 "mount_point")
   else
-    value0 = (str "/home")
+    (str "/home")
   obj_put locals "firstMount" value0
   set (lookup context scopeObject locals "sourceField") "text" (lookup context scopeObject locals "firstMount")
   value2 = if truthy (seq (lookup context scopeObject locals "firstMount") (str "/")) then (str "/.snapshots") else (add (lookup context scopeObject locals "firstMount") (str "/.snapshots"))
@@ -98,9 +98,7 @@ pub def save context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   obj_put value19 "read_only" (get (lookup context scopeObject locals "roSwitch") "checked")
   obj_put value19 "use_pkexec" (get (lookup context scopeObject locals "pkexecSwitch") "checked")
   value21 = new_obj
-  mut value22 = (get (lookup context scopeObject locals "schedEnabled") "checked")
-  if truthy value22
-    value22 = (sne (lookup context scopeObject locals "preset") (str "manual"))
+  value22 = andThen (get (lookup context scopeObject locals "schedEnabled") "checked") (fn () -> Value = (sne (lookup context scopeObject locals "preset") (str "manual")))
   obj_put value21 "enabled" value22
   obj_put value21 "preset" (lookup context scopeObject locals "preset")
   value23 = orDefault (call_method (get (lookup context scopeObject locals "timeField") "text") "trim" []) (str "00:00")
@@ -180,12 +178,8 @@ def view2 -> ui.Entry
     errorText: ""
     saving: false
     mounts:
-      mut value33 = (ui.lookup s "win")
-      if truthy value33
-        value33 = (get (ui.lookup s "win") "status")
-      mut value32 = value33
-      if truthy value32
-        value32 = (get (get (ui.lookup s "win") "status") "btrfs")
+      value33 = andThen (ui.lookup s "win") (fn () -> Value = (get (ui.lookup s "win") "status"))
+      value32 = andThen (value33) (fn () -> Value = (get (get (ui.lookup s "win") "status") "btrfs"))
       value34 = if truthy value32 then (get (get (get (ui.lookup s "win") "status") "btrfs") "mounts") else (arr [])
       value = value34
       if truthy value
@@ -318,13 +312,8 @@ def view2 -> ui.Entry
         GField
           @id timeField
           visible:
-            mut value52 = (get (ui.lookup s "schedEnabled") "checked")
-            if truthy value52
-              mut value53 = (seq (get (ui.lookup s "presetCombo") "currentIndex") (num 1.0))
-              if not (truthy value53)
-                value53 = (seq (get (ui.lookup s "presetCombo") "currentIndex") (num 2.0))
-              value52 = value53
-            value52
+            value52 = andThen (get (ui.lookup s "schedEnabled") "checked") (fn () -> Value = orElse (seq (get (ui.lookup s "presetCombo") "currentIndex") (num 1.0)) (fn () -> Value = (seq (get (ui.lookup s "presetCombo") "currentIndex") (num 2.0))))
+            andThen (get (ui.lookup s "schedEnabled") "checked") (fn () -> Value = orElse (seq (get (ui.lookup s "presetCombo") "currentIndex") (num 1.0)) (fn () -> Value = (seq (get (ui.lookup s "presetCombo") "currentIndex") (num 2.0))))
           implicitWidth: 80.0
           placeholderText: "02:00"
         Item

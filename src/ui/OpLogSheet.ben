@@ -1,3 +1,4 @@
+from ui_values import Value, andThen
 import ui_component as ui
 import ui_core
 import ui_items
@@ -52,13 +53,11 @@ def view1 -> ui.Entry
           elide: get (ui.lookup s "Text") "ElideNone"
           font.weight: get (ui.lookup s "Font") "DemiBold"
           text:
-            mut value5 = undefined
             if truthy (get (ui.lookup s "sh") "op")
               value6 = if truthy (get (get (ui.lookup s "sh") "op") "plan_id") then (call_method (get (ui.lookup s "sh") "win") "planName" [(get (get (ui.lookup s "sh") "op") "plan_id")]) else (call_method (get (ui.lookup s "sh") "win") "repoName" [(get (get (ui.lookup s "sh") "op") "repo_id")])
-              value5 = (add (add value6 (str "  ·  ")) (get (get (ui.lookup s "sh") "op") "trigger"))
+              (add (add value6 (str "  ·  ")) (get (get (ui.lookup s "sh") "op") "trigger"))
             else
-              value5 = (str "")
-            value5
+              (str "")
         GLabel
           font.pixelSize: get (ui.lookup s "Theme") "small"
           color: get (ui.lookup s "Theme") "fgSecondary"
@@ -95,13 +94,11 @@ def view1 -> ui.Entry
           font.pixelSize: get (ui.lookup s "Theme") "small"
           font.weight: get (ui.lookup s "Font") "DemiBold"
           text:
-            mut value12 = undefined
             if truthy (get (ui.lookup s "sh") "op")
               value13 = if truthy (get (get (ui.lookup s "sh") "op") "snapshot_id") then (add (str "  ·  ") (call_method (get (get (ui.lookup s "sh") "op") "snapshot_id") "slice" [(num 0.0), (num 8.0)])) else (str "")
-              value12 = (add (add (str "Added: ") (call_method (ui.lookup s "Theme") "fmtBytes" [(get (get (ui.lookup s "sh") "op") "bytes_added")])) value13)
+              (add (add (str "Added: ") (call_method (ui.lookup s "Theme") "fmtBytes" [(get (get (ui.lookup s "sh") "op") "bytes_added")])) value13)
             else
-              value12 = (str "")
-            value12
+              (str "")
       Rectangle
         visible:
           value = (get (ui.lookup s "sh") "op")
@@ -157,9 +154,7 @@ def view1 -> ui.Entry
             color: get (ui.lookup s "Theme") "fg"
             renderType: get (ui.lookup s "Text") "NativeRendering"
             text:
-              mut value19 = (get (ui.lookup s "sh") "op")
-              if truthy value19
-                value19 = (get (get (ui.lookup s "sh") "op") "log_text")
+              value19 = andThen (get (ui.lookup s "sh") "op") (fn () -> Value = (get (get (ui.lookup s "sh") "op") "log_text"))
               if truthy value19
                 (get (get (ui.lookup s "sh") "op") "log_text")
               else
@@ -170,9 +165,7 @@ def view1 -> ui.Entry
         spacing: 8.0
         PushButton
           visible:
-            mut value22 = (get (ui.lookup s "sh") "op")
-            if truthy value22
-              value22 = (sne (get (get (ui.lookup s "sh") "op") "status") (str "running"))
+            value22 = andThen (get (ui.lookup s "sh") "op") (fn () -> Value = (sne (get (get (ui.lookup s "sh") "op") "status") (str "running")))
             (lnot (lnot value22))
           text: "Dismiss Entry"
           destructive: true
@@ -189,9 +182,7 @@ def view1 -> ui.Entry
         PushButton
           text: "Copy Log"
           enabled:
-            mut value24 = (get (ui.lookup s "sh") "op")
-            if truthy value24
-              value24 = (get (get (ui.lookup s "sh") "op") "log_text")
+            value24 = andThen (get (ui.lookup s "sh") "op") (fn () -> Value = (get (get (ui.lookup s "sh") "op") "log_text"))
             (lnot (lnot value24))
           ui.action "clicked" fn (s:ui.Scope) -> ui.Value
             call_method (get (get (ui.lookup s "sh") "win") "cn") "copyText" [(get (get (ui.lookup s "sh") "op") "log_text")]

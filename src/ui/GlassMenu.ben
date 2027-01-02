@@ -1,3 +1,4 @@
+from ui_values import andThen
 import ui_component as ui
 import ui_core
 import ui_items
@@ -60,9 +61,7 @@ def view2 -> ui.Entry
     parent: ui.lookup s "anchorItem"
     closePolicy: bor (get (ui.lookup s "Popup") "CloseOnEscape") (get (ui.lookup s "Popup") "CloseOnPressOutsideParent")
     x:
-      mut value4 = (ui.lookup s "alignRight")
-      if truthy value4
-        value4 = (ui.lookup s "anchorItem")
+      value4 = andThen (ui.lookup s "alignRight") (fn () -> Value = (ui.lookup s "anchorItem"))
       if truthy value4
         (sub (get (ui.lookup s "anchorItem") "width") (ui.lookup s "width"))
       else

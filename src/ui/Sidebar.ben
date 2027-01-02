@@ -1,3 +1,4 @@
+from ui_values import Value, orElse
 from ui_values import orDefault
 import ui_component as ui
 import ui_core
@@ -40,13 +41,11 @@ def view1 -> ui.Entry
       ui.value "rightMargin" (num 8.0) "anchors"
       radius: get (ui.lookup s "Theme") "radius"
       color:
-        mut value1 = undefined
         if truthy (get (ui.lookup s "r") "selected")
-          value1 = (get (ui.lookup s "Theme") "accent")
+          (get (ui.lookup s "Theme") "accent")
         else
           value2 = if truthy (get (ui.lookup s "ma") "containsMouse") then (get (ui.lookup s "Theme") "hover") else (str "transparent")
-          value1 = value2
-        value1
+          value2
     Row
       anchors.left: get (ui.lookup s "parent") "left"
       ui.value "leftMargin" (num 16.0) "anchors"
@@ -95,13 +94,11 @@ def view1 -> ui.Entry
         radius: 8.5
         anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
         color:
-          mut value6 = undefined
           if truthy (get (ui.lookup s "r") "selected")
-            value6 = (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.25)])
+            (call_method (ui.lookup s "Qt") "rgba" [(num 1.0), (num 1.0), (num 1.0), (num 0.25)])
           else
             value7 = if truthy (get (ui.lookup s "r") "alert") then (get (ui.lookup s "Theme") "danger") else (get (ui.lookup s "Theme") "field")
-            value6 = value7
-          value6
+            value7
         GLabel
           @id n
           anchors.centerIn: ui.lookup s "parent"
@@ -111,9 +108,7 @@ def view1 -> ui.Entry
           font.pixelSize: get (ui.lookup s "Theme") "caption"
           ui.value "bold" (bool true) "font"
           color:
-            mut value8 = (get (ui.lookup s "r") "alert")
-            if not (truthy value8)
-              value8 = (get (ui.lookup s "r") "selected")
+            value8 = orElse (get (ui.lookup s "r") "alert") (fn () -> Value = (get (ui.lookup s "r") "selected"))
             if truthy value8
               (str "white")
             else
@@ -190,17 +185,15 @@ def view3 -> ui.Entry
       else
         value
     dotColor:
-      mut value13 = undefined
       if truthy (ui.lookup s "isRunning")
-        value13 = (get (ui.lookup s "Theme") "accent")
+        (get (ui.lookup s "Theme") "accent")
       else
         mut value14 = undefined
         if truthy (get (ui.lookup s "modelData") "last_backup")
           value14 = (call_method (ui.lookup s "Theme") "statusColor" [(get (get (ui.lookup s "modelData") "last_backup") "status")])
         else
           value14 = (get (ui.lookup s "Theme") "fgTertiary")
-        value13 = value14
-      value13
+        value14
     tip:
       value15 = orDefault (get (ui.lookup s "modelData") "schedule_summary") (str "Manual")
       (add (add (get (ui.lookup s "p") "name") (str " — ")) value15)
@@ -243,9 +236,8 @@ def view5 -> ui.Entry
     r: get (ui.lookup s "modelData") "repo"
     label: get (ui.lookup s "r") "name"
     icon:
-      mut value19 = undefined
       if truthy (seq (get (ui.lookup s "r") "kind") (str "hearth_google"))
-        value19 = (str "folder-gdrive|folder-cloud")
+        (str "folder-gdrive|folder-cloud")
       else
         mut value20 = undefined
         if truthy (seq (get (ui.lookup s "r") "kind") (str "rclone"))
@@ -253,8 +245,7 @@ def view5 -> ui.Entry
         else
           value21 = if truthy (seq (get (ui.lookup s "r") "kind") (str "local")) then (str "drive-harddisk|folder") else (str "network-server|folder-remote")
           value20 = value21
-        value19 = value20
-      value19
+        value20
     selected:
       value = (seq (get (get (ui.lookup s "sb") "win") "page") (str "repo"))
       if truthy value

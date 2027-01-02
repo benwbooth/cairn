@@ -40,12 +40,11 @@ def view1 -> ui.Entry
       locals = rootScope
       assign context scopeObject locals "saving" (bool true)
       value9 = new_obj
-      mut value10 = undefined
-      if truthy (seq (get (lookup context scopeObject locals "appSeg") "current") (num 1.0))
-        value10 = (str "dark")
+      value10 = if truthy (seq (get (lookup context scopeObject locals "appSeg") "current") (num 1.0))
+        (str "dark")
       else
         value11 = if truthy (seq (get (lookup context scopeObject locals "appSeg") "current") (num 2.0)) then (str "light") else (str "auto")
-        value10 = value11
+        value11
       obj_put value9 "appearance" value10
       obj_put value9 "notify_error" (get (lookup context scopeObject locals "notifErrSwitch") "checked")
       obj_put value9 "notify_success" (get (lookup context scopeObject locals "notifOkSwitch") "checked")

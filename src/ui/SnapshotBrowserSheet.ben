@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 import ui_component as ui
 import ui_core
@@ -32,9 +33,7 @@ pub def openRestic context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   assign context scopeObject locals "flatRows" (arr [])
   set (lookup context scopeObject locals "filterField") "text" (str "")
   set (lookup context scopeObject locals "targetField") "text" (str "")
-  mut value3 = (get (lookup context scopeObject locals "snap") "paths")
-  if not (truthy value3)
-    value3 = (arr [])
+  value3 = orElse (get (lookup context scopeObject locals "snap") "paths") (fn () -> Value = (arr []))
   openSnapshotRequest = fn (inputs1:Call) -> Value
     callbackScope1 = childScope locals
     obj_put callbackScope1 "p" (arg inputs1.args 0)
@@ -82,9 +81,7 @@ pub def isEffectivelySelected context:i64 scopeObject:i64 arguments:Array[Value]
   obj_put locals "path" (arg arguments 0)
   for value35 in for_of_values (lookup context scopeObject locals "selectedPaths")
     obj_put locals "p" value35
-    mut value36 = (seq (lookup context scopeObject locals "p") (lookup context scopeObject locals "path"))
-    if not (truthy value36)
-      value36 = (invoke context scopeObject locals "isAncestor" [(lookup context scopeObject locals "p"), (lookup context scopeObject locals "path")])
+    value36 = orElse (seq (lookup context scopeObject locals "p") (lookup context scopeObject locals "path")) (fn () -> Value = (invoke context scopeObject locals "isAncestor" [(lookup context scopeObject locals "p"), (lookup context scopeObject locals "path")]))
     if truthy value36
       return (bool true)
   return (bool false)
@@ -108,9 +105,7 @@ pub def addSelectionTo context:i64 scopeObject:i64 arguments:Array[Value] -> Val
   obj_put locals "path" (arg arguments 1)
   for value38 in for_of_values (lookup context scopeObject locals "list")
     obj_put locals "p" value38
-    mut value39 = (seq (lookup context scopeObject locals "p") (lookup context scopeObject locals "path"))
-    if not (truthy value39)
-      value39 = (invoke context scopeObject locals "isAncestor" [(lookup context scopeObject locals "p"), (lookup context scopeObject locals "path")])
+    value39 = orElse (seq (lookup context scopeObject locals "p") (lookup context scopeObject locals "path")) (fn () -> Value = (invoke context scopeObject locals "isAncestor" [(lookup context scopeObject locals "p"), (lookup context scopeObject locals "path")]))
     if truthy value39
       return (lookup context scopeObject locals "list")
   obj_put locals "out" (call_method (lookup context scopeObject locals "list") "filter" [(fun "" (fn (invocation:Call) -> Value = (lnot (invoke context scopeObject locals "isAncestor" [(lookup context scopeObject locals "path"), (arg invocation.args 0)]))))])
@@ -142,9 +137,7 @@ pub def removeSelectionFrom context:i64 scopeObject:i64 arguments:Array[Value] -
     obj_put locals "seg" value42
     value43 = if truthy (seq (lookup context scopeObject locals "cur") (str "/")) then (add (str "/") (lookup context scopeObject locals "seg")) else (add (add (lookup context scopeObject locals "cur") (str "/")) (lookup context scopeObject locals "seg"))
     obj_put locals "nextCur" value43
-    mut value44 = (get_idx (lookup context scopeObject locals "childrenMap") (lookup context scopeObject locals "cur"))
-    if not (truthy value44)
-      value44 = (arr [])
+    value44 = orElse (get_idx (lookup context scopeObject locals "childrenMap") (lookup context scopeObject locals "cur")) (fn () -> Value = (arr []))
     obj_put locals "kids" value44
     for value45 in for_of_values (lookup context scopeObject locals "kids")
       obj_put locals "k" value45
@@ -173,9 +166,7 @@ pub def selectRange context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     if not (truthy (le (lookup context scopeObject locals "i") (lookup context scopeObject locals "hi")))
       break
     obj_put locals "row" (get_idx (lookup context scopeObject locals "flatRows") (lookup context scopeObject locals "i"))
-    mut value49 = (lookup context scopeObject locals "row")
-    if truthy value49
-      value49 = (seq (get (lookup context scopeObject locals "row") "rowType") (str "node"))
+    value49 = andThen (lookup context scopeObject locals "row") (fn () -> Value = (seq (get (lookup context scopeObject locals "row") "rowType") (str "node")))
     if truthy value49
       assign context scopeObject locals "next" (invoke context scopeObject locals "addSelectionTo" [(lookup context scopeObject locals "next"), (get (lookup context scopeObject locals "row") "path")])
   assign context scopeObject locals "selectedPaths" (lookup context scopeObject locals "next")
@@ -186,12 +177,8 @@ pub def handleSelectClick context:i64 scopeObject:i64 arguments:Array[Value] -> 
   obj_put locals "index" (arg arguments 0)
   obj_put locals "path" (arg arguments 1)
   obj_put locals "shiftHeld" (arg arguments 2)
-  mut value51 = (lookup context scopeObject locals "shiftHeld")
-  if truthy value51
-    value51 = (ge (lookup context scopeObject locals "lastAnchorIndex") (num 0.0))
-  mut value50 = value51
-  if truthy value50
-    value50 = (lt (lookup context scopeObject locals "lastAnchorIndex") (get (lookup context scopeObject locals "flatRows") "length"))
+  value51 = andThen (lookup context scopeObject locals "shiftHeld") (fn () -> Value = (ge (lookup context scopeObject locals "lastAnchorIndex") (num 0.0)))
+  value50 = andThen (value51) (fn () -> Value = (lt (lookup context scopeObject locals "lastAnchorIndex") (get (lookup context scopeObject locals "flatRows") "length")))
   if truthy value50
     invoke context scopeObject locals "selectRange" [(lookup context scopeObject locals "lastAnchorIndex"), (lookup context scopeObject locals "index")]
     return undefined
@@ -212,21 +199,20 @@ pub def doRestore context:i64 scopeObject:i64 arguments:Array[Value] -> Value
   assign context scopeObject locals "restoring" (bool true)
   value52 = if truthy (seq (lookup context scopeObject locals "mode") (str "restic")) then (str "restore_snapshot") else (str "btrfs_restore")
   obj_put locals "cmd" value52
-  mut value53 = undefined
-  if truthy (seq (lookup context scopeObject locals "mode") (str "restic"))
+  value53 = if truthy (seq (lookup context scopeObject locals "mode") (str "restic"))
     value54 = new_obj
     obj_put value54 "repo_id" (lookup context scopeObject locals "repoId")
     obj_put value54 "snapshot_id" (lookup context scopeObject locals "snapshotId")
     obj_put value54 "target" (lookup context scopeObject locals "dest")
     obj_put value54 "includes" (lookup context scopeObject locals "selectedPaths")
-    value53 = (object value54)
+    (object value54)
   else
     value55 = new_obj
     obj_put value55 "plan_id" (lookup context scopeObject locals "btrfsPlanId")
     obj_put value55 "snapshot" (lookup context scopeObject locals "snapshotId")
     obj_put value55 "target" (lookup context scopeObject locals "dest")
     obj_put value55 "paths" (lookup context scopeObject locals "selectedPaths")
-    value53 = (object value55)
+    (object value55)
   obj_put locals "args" value53
   restoreReply = fn (inputs4:Call) -> Value
     callbackScope4 = childScope locals
@@ -252,9 +238,7 @@ pub def doRestore context:i64 scopeObject:i64 arguments:Array[Value] -> Value
 
 pub def Rectangle_border_width context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value69 = (get (lookup context scopeObject locals "rowItem") "isSel")
-  if not (truthy value69)
-    value69 = (get (lookup context scopeObject locals "rowItem") "isPart")
+  value69 = orElse (get (lookup context scopeObject locals "rowItem") "isSel") (fn () -> Value = (get (lookup context scopeObject locals "rowItem") "isPart"))
   if truthy value69
     (num 0.0)
   else
@@ -291,18 +275,14 @@ def view1 -> ui.Entry
       else
         value
     isSel:
-      mut value59 = (ui.lookup s "isNode")
-      if truthy value59
-        value59 = (ge (get (get (ui.lookup s "sh") "selectedPaths") "length") (num 0.0))
+      value59 = andThen (ui.lookup s "isNode") (fn () -> Value = (ge (get (get (ui.lookup s "sh") "selectedPaths") "length") (num 0.0)))
       value = value59
       if truthy value
         (call_method (ui.lookup s "sh") "isEffectivelySelected" [(get (ui.lookup s "modelData") "path")])
       else
         value
     isPart:
-      mut value61 = (ui.lookup s "isNode")
-      if truthy value61
-        value61 = (ge (get (get (ui.lookup s "sh") "selectedPaths") "length") (num 0.0))
+      value61 = andThen (ui.lookup s "isNode") (fn () -> Value = (ge (get (get (ui.lookup s "sh") "selectedPaths") "length") (num 0.0)))
       value = value61
       if truthy value
         (call_method (ui.lookup s "sh") "isPartialSelected" [(get (ui.lookup s "modelData") "path")])
@@ -319,13 +299,11 @@ def view1 -> ui.Entry
       anchors.fill: ui.lookup s "parent"
       radius: get (ui.lookup s "Theme") "radius"
       color:
-        mut value63 = undefined
         if truthy (ui.lookup s "isSel")
-          value63 = (call_method (ui.lookup s "Qt") "rgba" [(get (get (ui.lookup s "Theme") "accent") "r"), (get (get (ui.lookup s "Theme") "accent") "g"), (get (get (ui.lookup s "Theme") "accent") "b"), (num 0.16)])
+          (call_method (ui.lookup s "Qt") "rgba" [(get (get (ui.lookup s "Theme") "accent") "r"), (get (get (ui.lookup s "Theme") "accent") "g"), (get (get (ui.lookup s "Theme") "accent") "b"), (num 0.16)])
         else
           value64 = if truthy (get (ui.lookup s "nma") "containsMouse") then (get (ui.lookup s "Theme") "hover") else (str "transparent")
-          value63 = value64
-        value63
+          value64
     Row
       visible: lnot (ui.lookup s "isNode")
       anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
@@ -361,9 +339,7 @@ def view1 -> ui.Entry
           height: 16.0
           radius: 4.0
           color:
-            mut value67 = (get (ui.lookup s "rowItem") "isSel")
-            if not (truthy value67)
-              value67 = (get (ui.lookup s "rowItem") "isPart")
+            value67 = orElse (get (ui.lookup s "rowItem") "isSel") (fn () -> Value = (get (ui.lookup s "rowItem") "isPart"))
             if truthy value67
               (get (ui.lookup s "Theme") "accent")
             else
@@ -373,13 +349,11 @@ def view1 -> ui.Entry
           GLabel
             anchors.centerIn: ui.lookup s "parent"
             text:
-              mut value71 = undefined
               if truthy (get (ui.lookup s "rowItem") "isSel")
-                value71 = (str "✓")
+                (str "✓")
               else
                 value72 = if truthy (get (ui.lookup s "rowItem") "isPart") then (str "−") else (str "")
-                value71 = value72
-              value71
+                value72
             color: "white"
             ui.value "pixelSize" (num 12.0) "font"
             ui.value "bold" (bool true) "font"
@@ -425,13 +399,11 @@ def view1 -> ui.Entry
           font.pixelSize: get (ui.lookup s "Theme") "body"
           color: get (ui.lookup s "Theme") "fgSecondary"
           text:
-            mut value76 = undefined
             if truthy (get (ui.lookup s "modelData") "loading")
-              value76 = (str "…")
+              (str "…")
             else
               value77 = if truthy (get (ui.lookup s "modelData") "expanded") then (str "▾") else (str "▸")
-              value76 = value77
-            value76
+              value77
         MouseArea
           @id chevMa
           visible: get (ui.lookup s "rowItem") "isDir"
@@ -473,16 +445,12 @@ def view1 -> ui.Entry
             @attached Layout
               fillWidth: true
             text:
-              mut value84 = undefined
               if truthy (ui.lookup s "isNode")
-                mut value85 = (get (ui.lookup s "rowItem") "isDir")
-                if truthy value85
-                  value85 = (gt (get (ui.lookup s "modelData") "depth") (num 0.0))
+                value85 = andThen (get (ui.lookup s "rowItem") "isDir") (fn () -> Value = (gt (get (ui.lookup s "modelData") "depth") (num 0.0)))
                 value86 = if truthy value85 then (str "/") else (str "")
-                value84 = (add (get (ui.lookup s "modelData") "name") value86)
+                (add (get (ui.lookup s "modelData") "name") value86)
               else
-                value84 = (str "")
-              value84
+                (str "")
             ui.bind "weight" nodeNameLbl_font_weight "font"
             GTip
               text: get (ui.lookup s "nodeNameLbl") "text"
@@ -496,9 +464,7 @@ def view1 -> ui.Entry
             font.pixelSize: get (ui.lookup s "Theme") "small"
             color: get (ui.lookup s "Theme") "fgSecondary"
             text:
-              mut value91 = (ui.lookup s "isNode")
-              if truthy value91
-                value91 = (lnot (get (ui.lookup s "rowItem") "isDir"))
+              value91 = andThen (ui.lookup s "isNode") (fn () -> Value = (lnot (get (ui.lookup s "rowItem") "isDir")))
               if truthy value91
                 (call_method (ui.lookup s "Theme") "fmtBytes" [(get (ui.lookup s "modelData") "size")])
               else
@@ -625,28 +591,25 @@ def view2 -> ui.Entry
       invoke context scopeObject locals "setLoading" [(lookup context scopeObject locals "path"), (bool true)]
       value15 = if truthy (seq (lookup context scopeObject locals "mode") (str "restic")) then (str "ls_snapshot") else (str "btrfs_ls")
       obj_put locals "cmd" value15
-      mut value16 = undefined
-      if truthy (seq (lookup context scopeObject locals "mode") (str "restic"))
+      value16 = if truthy (seq (lookup context scopeObject locals "mode") (str "restic"))
         value17 = new_obj
         obj_put value17 "repo_id" (lookup context scopeObject locals "repoId")
         obj_put value17 "snapshot_id" (lookup context scopeObject locals "snapshotId")
         obj_put value17 "path" (lookup context scopeObject locals "path")
-        value16 = (object value17)
+        (object value17)
       else
         value18 = new_obj
         obj_put value18 "plan_id" (lookup context scopeObject locals "btrfsPlanId")
         obj_put value18 "snapshot" (lookup context scopeObject locals "snapshotId")
         obj_put value18 "path" (lookup context scopeObject locals "path")
-        value16 = (object value18)
+        (object value18)
       obj_put locals "args" value16
       loadChildrenRequest = fn (inputs5:Call) -> Value
         callbackScope5 = childScope locals
         obj_put callbackScope5 "r" (arg inputs5.args 0)
         value19 = new_obj
         obj_put callbackScope5 "cm" (call_method (lookup context scopeObject callbackScope5 "Object") "assign" [(object value19), (get (lookup context scopeObject callbackScope5 "sh") "childrenMap")])
-        mut value20 = (lookup context scopeObject callbackScope5 "r")
-        if truthy value20
-          value20 = (get (lookup context scopeObject callbackScope5 "r") "nodes")
+        value20 = andThen (lookup context scopeObject callbackScope5 "r") (fn () -> Value = (get (lookup context scopeObject callbackScope5 "r") "nodes"))
         value21 = if truthy value20 then (get (lookup context scopeObject callbackScope5 "r") "nodes") else (arr [])
         set_idx (lookup context scopeObject callbackScope5 "cm") (lookup context scopeObject callbackScope5 "path") value21
         set (lookup context scopeObject callbackScope5 "sh") "childrenMap" (lookup context scopeObject callbackScope5 "cm")
@@ -675,19 +638,10 @@ def view2 -> ui.Entry
           obj_put callbackScope7 "isDir" (seq (get (lookup context scopeObject callbackScope7 "n") "kind") (str "dir"))
           obj_put callbackScope7 "isExp" (lnot (lnot (get_idx (lookup context scopeObject callbackScope7 "expandedMap") (get (lookup context scopeObject callbackScope7 "n") "path"))))
           obj_put callbackScope7 "isLoad" (lnot (lnot (get_idx (lookup context scopeObject callbackScope7 "loadingMap") (get (lookup context scopeObject callbackScope7 "n") "path"))))
-          mut value24 = (lnot (lookup context scopeObject callbackScope7 "q"))
-          if not (truthy value24)
-            value24 = (ge (call_method (call_method (get (lookup context scopeObject callbackScope7 "n") "name") "toLowerCase" []) "indexOf" [(lookup context scopeObject callbackScope7 "q")]) (num 0.0))
-          mut value23 = value24
-          if not (truthy value23)
-            value23 = (ge (call_method (call_method (get (lookup context scopeObject callbackScope7 "n") "path") "toLowerCase" []) "indexOf" [(lookup context scopeObject callbackScope7 "q")]) (num 0.0))
+          value24 = orElse (lnot (lookup context scopeObject callbackScope7 "q")) (fn () -> Value = (ge (call_method (call_method (get (lookup context scopeObject callbackScope7 "n") "name") "toLowerCase" []) "indexOf" [(lookup context scopeObject callbackScope7 "q")]) (num 0.0)))
+          value23 = orElse (value24) (fn () -> Value = (ge (call_method (call_method (get (lookup context scopeObject callbackScope7 "n") "path") "toLowerCase" []) "indexOf" [(lookup context scopeObject callbackScope7 "q")]) (num 0.0)))
           obj_put callbackScope7 "match" value23
-          mut value25 = (lookup context scopeObject callbackScope7 "match")
-          if not (truthy value25)
-            mut value26 = (lookup context scopeObject callbackScope7 "isDir")
-            if truthy value26
-              value26 = (lookup context scopeObject callbackScope7 "isExp")
-            value25 = value26
+          value25 = orElse (lookup context scopeObject callbackScope7 "match") (fn () -> Value = andThen (lookup context scopeObject callbackScope7 "isDir") (fn () -> Value = (lookup context scopeObject callbackScope7 "isExp")))
           if truthy value25
             value27 = new_obj
             obj_put value27 "rowType" (str "node")
@@ -702,9 +656,7 @@ def view2 -> ui.Entry
             obj_put value27 "expanded" (lookup context scopeObject callbackScope7 "isExp")
             obj_put value27 "loading" (lookup context scopeObject callbackScope7 "isLoad")
             call_method (lookup context scopeObject callbackScope7 "out") "push" [(object value27)]
-          mut value30 = (lookup context scopeObject callbackScope7 "isDir")
-          if truthy value30
-            value30 = (lookup context scopeObject callbackScope7 "isExp")
+          value30 = andThen (lookup context scopeObject callbackScope7 "isDir") (fn () -> Value = (lookup context scopeObject callbackScope7 "isExp"))
           if truthy value30
             if truthy (lookup context scopeObject callbackScope7 "isLoad")
               value31 = new_obj
@@ -713,13 +665,9 @@ def view2 -> ui.Entry
               obj_put value31 "depth" (add (lookup context scopeObject callbackScope7 "depth") (num 1.0))
               call_method (lookup context scopeObject callbackScope7 "out") "push" [(object value31)]
             else
-              mut value32 = (get_idx (lookup context scopeObject callbackScope7 "childrenMap") (get (lookup context scopeObject callbackScope7 "n") "path"))
-              if not (truthy value32)
-                value32 = (arr [])
+              value32 = orElse (get_idx (lookup context scopeObject callbackScope7 "childrenMap") (get (lookup context scopeObject callbackScope7 "n") "path")) (fn () -> Value = (arr []))
               obj_put callbackScope7 "kids" value32
-              mut value33 = (seq (get (lookup context scopeObject callbackScope7 "kids") "length") (num 0.0))
-              if truthy value33
-                value33 = (lnot (lookup context scopeObject callbackScope7 "q"))
+              value33 = andThen (seq (get (lookup context scopeObject callbackScope7 "kids") "length") (num 0.0)) (fn () -> Value = (lnot (lookup context scopeObject callbackScope7 "q")))
               if truthy value33
                 value34 = new_obj
                 obj_put value34 "rowType" (str "empty")
@@ -881,9 +829,7 @@ def view2 -> ui.Entry
             applyPushButton_clickedCallback3Local10 = fn (inputs10:Call) -> Value
               callbackScope10 = childScope locals
               obj_put callbackScope10 "r" (arg inputs10.args 0)
-              mut value108 = (lookup context scopeObject callbackScope10 "r")
-              if truthy value108
-                value108 = (get (lookup context scopeObject callbackScope10 "r") "folder")
+              value108 = andThen (lookup context scopeObject callbackScope10 "r") (fn () -> Value = (get (lookup context scopeObject callbackScope10 "r") "folder"))
               if truthy value108
                 set (lookup context scopeObject callbackScope10 "targetField") "text" (get (lookup context scopeObject callbackScope10 "r") "folder")
               undefined
@@ -909,25 +855,21 @@ def view2 -> ui.Entry
           font.pixelSize: get (ui.lookup s "Theme") "small"
           color: get (ui.lookup s "Theme") "fgSecondary"
           text:
-            mut value112 = undefined
             if truthy (gt (get (get (ui.lookup s "sh") "selectedPaths") "length") (num 0.0))
               value113 = if truthy (seq (get (ui.lookup s "sh") "mode") (str "btrfs")) then (str " (instant CoW reflink)") else (str "")
-              value112 = (add (add (add (str "Will restore ") (get (get (ui.lookup s "sh") "selectedPaths") "length")) (str " selected item(s) including any selected folder contents")) value113)
+              (add (add (add (str "Will restore ") (get (get (ui.lookup s "sh") "selectedPaths") "length")) (str " selected item(s) including any selected folder contents")) value113)
             else
-              value112 = (str "Click files/folders to select (Shift+click for ranges, ▸ to expand) — or restore all")
-            value112
+              (str "Click files/folders to select (Shift+click for ranges, ▸ to expand) — or restore all")
         PushButton
           text: "Close"
           ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "sh") "close" []))
         PushButton
           text:
-            mut value114 = undefined
             if truthy (get (ui.lookup s "sh") "restoring")
-              value114 = (str "Restoring…")
+              (str "Restoring…")
             else
               value115 = if truthy (gt (get (get (ui.lookup s "sh") "selectedPaths") "length") (num 0.0)) then (str "Restore Selected") else (str "Restore All")
-              value114 = value115
-            value114
+              value115
           primary: true
           enabled: lnot (get (ui.lookup s "sh") "restoring")
           ui.action "clicked" (fn (s:ui.Scope) -> ui.Value = (call_method (ui.lookup s "sh") "doRestore" []))

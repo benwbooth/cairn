@@ -1,3 +1,4 @@
+from ui_values import orElse
 import ui_component as ui
 import ui_core
 import ui_items
@@ -26,9 +27,7 @@ pub def blocks context:i64 scopeObject:i64 arguments:Array[Value] -> Value
     obj_put locals "m" undefined
     if truthy (call_method (lookup context scopeObject locals "line") "startsWith" [(str "  ")])
       obj_put locals "p" (call_method (call_method (lookup context scopeObject locals "line") "trim" []) "split" [(new_regexp "\\s{2,}" "")])
-      mut value2 = (lnot (invoke context scopeObject locals "last" []))
-      if not (truthy value2)
-        value2 = (sne (get (invoke context scopeObject locals "last" []) "kind") (str "code"))
+      value2 = orElse (lnot (invoke context scopeObject locals "last" [])) (fn () -> Value = (sne (get (invoke context scopeObject locals "last" []) "kind") (str "code")))
       if truthy value2
         value3 = new_obj
         obj_put value3 "kind" (str "code")
@@ -39,25 +38,20 @@ pub def blocks context:i64 scopeObject:i64 arguments:Array[Value] -> Value
       obj_put value4 "desc" (call_method (call_method (lookup context scopeObject locals "p") "slice" [(num 1.0)]) "join" [(str " ")])
       call_method (get (invoke context scopeObject locals "last" []) "rows") "push" [(object value4)]
     else
-      mut value5 = (assign context scopeObject locals "m" (call_method (lookup context scopeObject locals "line") "match" [(new_regexp "^•\\s*(.*)\$" "")]))
-      if not (truthy value5)
-        value5 = (assign context scopeObject locals "m" (call_method (lookup context scopeObject locals "line") "match" [(new_regexp "^(\\d+\\.)\\s+(.*)\$" "")]))
+      value5 = orElse (assign context scopeObject locals "m" (call_method (lookup context scopeObject locals "line") "match" [(new_regexp "^•\\s*(.*)\$" "")])) (fn () -> Value = (assign context scopeObject locals "m" (call_method (lookup context scopeObject locals "line") "match" [(new_regexp "^(\\d+\\.)\\s+(.*)\$" "")])))
       if truthy value5
-        mut value6 = undefined
-        if truthy (gt (get (lookup context scopeObject locals "m") "length") (num 2.0))
+        value6 = if truthy (gt (get (lookup context scopeObject locals "m") "length") (num 2.0))
           value7 = new_obj
           obj_put value7 "mark" (get_idx (lookup context scopeObject locals "m") (num 1.0))
           obj_put value7 "text" (get_idx (lookup context scopeObject locals "m") (num 2.0))
-          value6 = (object value7)
+          (object value7)
         else
           value8 = new_obj
           obj_put value8 "mark" (str "•")
           obj_put value8 "text" (get_idx (lookup context scopeObject locals "m") (num 1.0))
-          value6 = (object value8)
+          (object value8)
         obj_put locals "item" value6
-        mut value9 = (lnot (invoke context scopeObject locals "last" []))
-        if not (truthy value9)
-          value9 = (sne (get (invoke context scopeObject locals "last" []) "kind") (str "list"))
+        value9 = orElse (lnot (invoke context scopeObject locals "last" [])) (fn () -> Value = (sne (get (invoke context scopeObject locals "last" []) "kind") (str "list")))
         if truthy value9
           value10 = new_obj
           obj_put value10 "kind" (str "list")
@@ -90,13 +84,11 @@ def view1 -> ui.Entry
     Rectangle
       radius: get (ui.lookup s "Theme") "radius"
       color:
-        mut value12 = undefined
         if truthy (seq (get (ui.lookup s "tb") "index") (get (ui.lookup s "hw") "current"))
-          value12 = (get (ui.lookup s "Theme") "accent")
+          (get (ui.lookup s "Theme") "accent")
         else
           value13 = if truthy (get (ui.lookup s "tb") "hovered") then (get (ui.lookup s "Theme") "hover") else (str "transparent")
-          value12 = value13
-        value12
+          value13
     GLabel
       @id tl
       leftPadding: 8.0
@@ -120,13 +112,11 @@ def view2 -> ui.Entry
     b: ui.lookup s "modelData"
     width: get (ui.lookup s "topicCol") "width"
     sourceComponent:
-      mut value15 = undefined
       if truthy (seq (get (ui.lookup s "modelData") "kind") (str "list"))
-        value15 = (ui.lookup s "listC")
+        (ui.lookup s "listC")
       else
         value16 = if truthy (seq (get (ui.lookup s "modelData") "kind") (str "code")) then (ui.lookup s "codeC") else (ui.lookup s "paraC")
-        value15 = value16
-      value15
+        value16
 
 pub def buildRectangle_delegate buildRequest:ui_core.BuildReq -> i64
   ui.mount "" buildRequest view3
@@ -410,9 +400,7 @@ def view12 -> ui.Entry
       obj_put locals "out" (arr [])
       for value25 in for_of_values (lookup s.ctx s.item locals "keys")
         obj_put locals "s" value25
-        mut value26 = (lnot (get (lookup s.ctx s.item locals "out") "length"))
-        if not (truthy value26)
-          value26 = (sne (get (get_idx (lookup s.ctx s.item locals "out") (sub (get (lookup s.ctx s.item locals "out") "length") (num 1.0))) "group") (get (lookup s.ctx s.item locals "s") "group"))
+        value26 = orElse (lnot (get (lookup s.ctx s.item locals "out") "length")) (fn () -> Value = (sne (get (get_idx (lookup s.ctx s.item locals "out") (sub (get (lookup s.ctx s.item locals "out") "length") (num 1.0))) "group") (get (lookup s.ctx s.item locals "s") "group")))
         if truthy value26
           value27 = new_obj
           obj_put value27 "group" (get (lookup s.ctx s.item locals "s") "group")

@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import objectOrEmpty
 from ui_values import orDefault
 import ui_component as ui
@@ -45,9 +46,7 @@ def view1 -> ui.Entry
           font.weight: get (ui.lookup s "Font") "DemiBold"
           text:
             value3 = orDefault (get (ui.lookup s "modelData") "kind") (str "backup")
-            mut value4 = (get (ui.lookup s "modelData") "plan_id")
-            if not (truthy value4)
-              value4 = (get (ui.lookup s "modelData") "repo_id")
+            value4 = orElse (get (ui.lookup s "modelData") "plan_id") (fn () -> Value = (get (ui.lookup s "modelData") "repo_id"))
             value5 = if truthy (seq (get (ui.lookup s "modelData") "trigger") (str "scheduled")) then (str " (scheduled)") else (str "")
             (add (add (add (call_method value3 "toUpperCase" []) (str "  ·  ")) value4) value5)
         GLabel
@@ -92,9 +91,7 @@ def view1 -> ui.Entry
           font.pixelSize: get (ui.lookup s "Theme") "small"
           color: get (ui.lookup s "Theme") "fgSecondary"
           text:
-            mut value12 = (get (ui.lookup s "modelData") "current_file")
-            if not (truthy value12)
-              value12 = (get (ui.lookup s "modelData") "phase")
+            value12 = orElse (get (ui.lookup s "modelData") "current_file") (fn () -> Value = (get (ui.lookup s "modelData") "phase"))
             value = value12
             if truthy value
               value
@@ -149,13 +146,11 @@ def view2 -> ui.Entry
         font.pixelSize: add (get (ui.lookup s "Theme") "title") (num 2.0)
         font.weight: get (ui.lookup s "Font") "DemiBold"
         color:
-          mut value21 = undefined
           if truthy (seq (get (ui.lookup s "modelData") "good") (bool true))
-            value21 = (get (ui.lookup s "Theme") "good")
+            (get (ui.lookup s "Theme") "good")
           else
             value22 = if truthy (seq (get (ui.lookup s "modelData") "good") (bool false)) then (get (ui.lookup s "Theme") "danger") else (get (ui.lookup s "Theme") "fg")
-            value21 = value22
-          value21
+            value22
       GLabel
         @attached Layout
           fillWidth: true
@@ -209,13 +204,11 @@ def view3 -> ui.Entry
         height: 10.0
         radius: 5.0
         color:
-          mut value26 = undefined
           if truthy (get (ui.lookup s "card") "liveOp")
-            value26 = (get (ui.lookup s "Theme") "accent")
+            (get (ui.lookup s "Theme") "accent")
           else
             value27 = if truthy (get (ui.lookup s "card") "last") then (call_method (ui.lookup s "Theme") "statusColor" [(get (get (ui.lookup s "card") "last") "status")]) else (get (ui.lookup s "Theme") "fgTertiary")
-            value26 = value27
-          value26
+            value27
       ColumnLayout
         @attached Layout
           fillWidth: true
@@ -252,9 +245,7 @@ def view3 -> ui.Entry
               call_method (lookup s.ctx s.item locals "parts") "push" [(add (add (add (add (str "Last: ") (call_method (lookup s.ctx s.item locals "Theme") "fmtRelTime" [(get (get (lookup s.ctx s.item locals "card") "last") "started_at")])) (str " (")) (get (get (lookup s.ctx s.item locals "card") "last") "status")) (str ")"))]
             else
               call_method (lookup s.ctx s.item locals "parts") "push" [(str "Never backed up")]
-            mut value33 = (get (lookup s.ctx s.item locals "card") "tmr")
-            if truthy value33
-              value33 = (get (get (lookup s.ctx s.item locals "card") "tmr") "next_run")
+            value33 = andThen (get (lookup s.ctx s.item locals "card") "tmr") (fn () -> Value = (get (get (lookup s.ctx s.item locals "card") "tmr") "next_run"))
             if truthy value33
               call_method (lookup s.ctx s.item locals "parts") "push" [(add (str "Next: ") (get (get (lookup s.ctx s.item locals "card") "tmr") "next_run"))]
             return (call_method (lookup s.ctx s.item locals "parts") "join" [(str "  ·  ")])
@@ -328,12 +319,11 @@ def view4 -> ui.Entry
         elide: get (ui.lookup s "Text") "ElideNone"
         text:
           value37 = if truthy (get (ui.lookup s "modelData") "plan_id") then (call_method (get (ui.lookup s "ov") "win") "planName" [(get (ui.lookup s "modelData") "plan_id")]) else (call_method (get (ui.lookup s "ov") "win") "repoName" [(get (ui.lookup s "modelData") "repo_id")])
-          mut value38 = undefined
-          if truthy (get (ui.lookup s "modelData") "error_message")
-            value38 = (add (str "  —  ") (get (ui.lookup s "modelData") "error_message"))
+          value38 = if truthy (get (ui.lookup s "modelData") "error_message")
+            (add (str "  —  ") (get (ui.lookup s "modelData") "error_message"))
           else
             value39 = if truthy (gt (get (ui.lookup s "modelData") "bytes_added") (num 0.0)) then (add (str "  ·  +") (call_method (ui.lookup s "Theme") "fmtBytes" [(get (ui.lookup s "modelData") "bytes_added")])) else (str "")
-            value38 = value39
+            value39
           (add value37 value38)
         color:
           if truthy (seq (get (ui.lookup s "modelData") "status") (str "error"))
@@ -363,22 +353,17 @@ pub def Repeater_value_model context:i64 scopeObject:i64 -> Value
   obj_put value54 "label" (str "Repositories")
   obj_put value54 "value" (invoke context scopeObject locals "String" [(get (get (get (lookup context scopeObject locals "ov") "win") "repos") "length")])
   value56 = objectOrEmpty (get (get (get (lookup context scopeObject locals "ov") "win") "status") "hearth_accounts")
-  mut value55 = (get value56 "google_accounts")
-  if not (truthy value55)
-    value55 = (arr [])
+  value55 = orElse (get value56 "google_accounts") (fn () -> Value = (arr []))
   value59 = objectOrEmpty (get (get (get (lookup context scopeObject locals "ov") "win") "status") "rclone")
-  mut value58 = (get value59 "remotes")
-  if not (truthy value58)
-    value58 = (arr [])
+  value58 = orElse (get value59 "remotes") (fn () -> Value = (arr []))
   obj_put value54 "sub" (add (add (get value55 "length") (get value58 "length")) (str " cloud drives"))
   value61 = new_obj
   obj_put value61 "label" (str "Status")
-  mut value62 = undefined
-  if truthy (seq (get (get (lookup context scopeObject locals "ov") "win") "recentErrorCount") (num 0.0))
-    value62 = (str "Healthy")
+  value62 = if truthy (seq (get (get (lookup context scopeObject locals "ov") "win") "recentErrorCount") (num 0.0))
+    (str "Healthy")
   else
     value63 = if truthy (seq (get (get (lookup context scopeObject locals "ov") "win") "recentErrorCount") (num 1.0)) then (str "") else (str "s")
-    value62 = (add (add (get (get (lookup context scopeObject locals "ov") "win") "recentErrorCount") (str " Issue")) value63)
+    (add (add (get (get (lookup context scopeObject locals "ov") "win") "recentErrorCount") (str " Issue")) value63)
   obj_put value61 "value" value62
   value64 = if truthy (seq (get (get (lookup context scopeObject locals "ov") "win") "recentErrorCount") (num 0.0)) then (str "All recent backups OK") else (str "Check Activity log")
   obj_put value61 "sub" value64

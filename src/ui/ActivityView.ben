@@ -91,9 +91,8 @@ def view1 -> ui.Entry
             else
               (get (ui.lookup s "Theme") "fgSecondary")
           text:
-            mut value7 = undefined
             if truthy (get (ui.lookup s "modelData") "error_message")
-              value7 = (get (ui.lookup s "modelData") "error_message")
+              (get (ui.lookup s "modelData") "error_message")
             else
               mut value8 = undefined
               if truthy (seq (get (ui.lookup s "modelData") "kind") (str "backup"))
@@ -102,8 +101,7 @@ def view1 -> ui.Entry
               else
                 value10 = if truthy (get (ui.lookup s "modelData") "snapshot_id") then (add (str "Snapshot ") (call_method (get (ui.lookup s "modelData") "snapshot_id") "slice" [(num 0.0), (num 8.0)])) else (add (add (str "Completed (") (get (ui.lookup s "modelData") "status")) (str ")"))
                 value8 = value10
-              value7 = value8
-            value7
+              value8
       GLabel
         font.pixelSize: get (ui.lookup s "Theme") "small"
         color: get (ui.lookup s "Theme") "fgSecondary"

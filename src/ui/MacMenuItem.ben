@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 import ui_component as ui
 import ui_core
 import ui_items
@@ -26,28 +27,20 @@ def view1 -> ui.Entry
     x: sub (div (sub (get (ui.lookup s "parent") "width") (ui.lookup s "width")) (num 2.0)) (num 2.0)
     y: div (sub (get (ui.lookup s "parent") "height") (ui.lookup s "height")) (num 2.0)
     name:
-      mut value1 = (get (ui.lookup s "mi") "menu")
-      if truthy value1
-        value1 = (get (get (ui.lookup s "mi") "menu") "iconUrl")
+      value1 = andThen (get (ui.lookup s "mi") "menu") (fn () -> Value = (get (get (ui.lookup s "mi") "menu") "iconUrl"))
       if truthy value1
         (get (ui.lookup s "mi") "iconName")
       else
         (get_idx (call_method (get (ui.lookup s "mi") "iconName") "split" [(str "|")]) (num 0.0))
     iconUrl:
-      mut value3 = (get (ui.lookup s "mi") "menu")
-      if truthy value3
-        value3 = (get (get (ui.lookup s "mi") "menu") "iconUrl")
+      value3 = andThen (get (ui.lookup s "mi") "menu") (fn () -> Value = (get (get (ui.lookup s "mi") "menu") "iconUrl"))
       if truthy value3
         (get (get (ui.lookup s "mi") "menu") "iconUrl")
       else
         nullValue
     color:
-      mut value6 = (get (ui.lookup s "mi") "menu")
-      if truthy value6
-        value6 = (get (get (ui.lookup s "mi") "menu") "monoIcon")
-      mut value5 = value6
-      if truthy value5
-        value5 = (call_method (get (ui.lookup s "mi") "menu") "monoIcon" [(get (ui.lookup s "mi") "iconName")])
+      value6 = andThen (get (ui.lookup s "mi") "menu") (fn () -> Value = (get (get (ui.lookup s "mi") "menu") "monoIcon"))
+      value5 = andThen (value6) (fn () -> Value = (call_method (get (ui.lookup s "mi") "menu") "monoIcon" [(get (ui.lookup s "mi") "iconName")]))
       if truthy value5
         (get (ui.lookup s "mi") "textColor")
       else
@@ -123,9 +116,7 @@ pub def Text_font_pixelSize context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_border_width context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value49 = (get (lookup context scopeObject locals "mi") "checkable")
-  if truthy value49
-    value49 = (get (lookup context scopeObject locals "mi") "checked")
+  value49 = andThen (get (lookup context scopeObject locals "mi") "checkable") (fn () -> Value = (get (lookup context scopeObject locals "mi") "checked"))
   if truthy value49
     (num 2.0)
   else
@@ -133,9 +124,7 @@ pub def Rectangle_border_width context:i64 scopeObject:i64 -> Value
 
 pub def Rectangle_border_color context:i64 scopeObject:i64 -> Value
   locals = rootScope
-  mut value51 = (get (lookup context scopeObject locals "mi") "checkable")
-  if truthy value51
-    value51 = (get (lookup context scopeObject locals "mi") "checked")
+  value51 = andThen (get (lookup context scopeObject locals "mi") "checkable") (fn () -> Value = (get (lookup context scopeObject locals "mi") "checked"))
   if truthy value51
     (get (lookup context scopeObject locals "mi") "textColor")
   else
@@ -180,23 +169,17 @@ def view5 -> ui.Entry
     ui.value "styleHint" (nullValue)
     ui.bind "st" fn (context:i64, scopeObject:i64) -> ui.Value
       locals = rootScope
-      mut value11 = undefined
       if truthy (lookup context scopeObject locals "styleHint")
-        value11 = (lookup context scopeObject locals "styleHint")
+        (lookup context scopeObject locals "styleHint")
       else
-        mut value12 = (lookup context scopeObject locals "menu")
-        if truthy value12
-          value12 = (get (lookup context scopeObject locals "menu") "macStyle")
+        value12 = andThen (lookup context scopeObject locals "menu") (fn () -> Value = (get (lookup context scopeObject locals "menu") "macStyle"))
         value13 = if truthy value12 then (get (lookup context scopeObject locals "menu") "macStyle") else (invoke context scopeObject locals "ownStyle" [])
-        value11 = value13
-      value11
+        value13
     _own:
       value14 = new_obj
       (object value14)
     gutter:
-      mut value15 = (ui.lookup s "menu")
-      if truthy value15
-        value15 = (sne (get (ui.lookup s "menu") "gutter") undefined)
+      value15 = andThen (ui.lookup s "menu") (fn () -> Value = (sne (get (ui.lookup s "menu") "gutter") undefined))
       if truthy value15
         (get (ui.lookup s "menu") "gutter")
       else
@@ -208,9 +191,8 @@ def view5 -> ui.Entry
       else
         (str "")
     keyText:
-      mut value18 = undefined
       if truthy (ui.lookup s "subMenu")
-        value18 = (str "")
+        (str "")
       else
         mut value19 = undefined
         if truthy (sne (ui.lookup s "shortcutText") (str ""))
@@ -223,52 +205,30 @@ def view5 -> ui.Entry
             value21 = if truthy (get (ui.lookup s "keyReader") "item") then (get (get (ui.lookup s "keyReader") "item") "nativeText") else (str "")
             value20 = value21
           value19 = value20
-        value18 = (call_method (ui.lookup s "st") "pcShortcut" [value19])
-      value18
+        (call_method (ui.lookup s "st") "pcShortcut" [value19])
     _key:
-      mut value23 = (sne (ui.lookup s "shortcut") undefined)
-      if truthy value23
-        value23 = (sne (ui.lookup s "shortcut") nullValue)
-      mut value22 = value23
+      value23 = andThen (sne (ui.lookup s "shortcut") undefined) (fn () -> Value = (sne (ui.lookup s "shortcut") nullValue))
+      value22 = andThen (value23) (fn () -> Value = (sne (ui.lookup s "shortcut") (str "")))
       if truthy value22
-        value22 = (sne (ui.lookup s "shortcut") (str ""))
-      mut value24 = undefined
-      if truthy value22
-        value24 = (ui.lookup s "shortcut")
+        (ui.lookup s "shortcut")
       else
-        mut value27 = (ui.lookup s "action")
-        if truthy value27
-          value27 = (sne (get (ui.lookup s "action") "shortcut") undefined)
-        mut value26 = value27
-        if truthy value26
-          value26 = (sne (get (ui.lookup s "action") "shortcut") nullValue)
-        mut value25 = value26
-        if truthy value25
-          value25 = (sne (get (ui.lookup s "action") "shortcut") (str ""))
+        value27 = andThen (ui.lookup s "action") (fn () -> Value = (sne (get (ui.lookup s "action") "shortcut") undefined))
+        value26 = andThen (value27) (fn () -> Value = (sne (get (ui.lookup s "action") "shortcut") nullValue))
+        value25 = andThen (value26) (fn () -> Value = (sne (get (ui.lookup s "action") "shortcut") (str "")))
         value28 = if truthy value25 then (get (ui.lookup s "action") "shortcut") else undefined
-        value24 = value28
-      value24
+        value28
     chosen: false
     blinkOff: false
     lit:
-      mut value30 = (ui.lookup s "enabled")
-      if truthy value30
-        value30 = (lnot (ui.lookup s "blinkOff"))
-      mut value29 = value30
-      if truthy value29
-        mut value31 = (ui.lookup s "highlighted")
-        if not (truthy value31)
-          value31 = (ui.lookup s "chosen")
-        value29 = value31
-      value29
+      value30 = andThen (ui.lookup s "enabled") (fn () -> Value = (lnot (ui.lookup s "blinkOff")))
+      value29 = andThen (value30) (fn () -> Value = orElse (ui.lookup s "highlighted") (fn () -> Value = (ui.lookup s "chosen")))
+      andThen (value30) (fn () -> Value = orElse (ui.lookup s "highlighted") (fn () -> Value = (ui.lookup s "chosen")))
     textColor:
-      mut value32 = undefined
       if truthy (lnot (ui.lookup s "enabled"))
-        value32 = (get (ui.lookup s "st") "fgDisabled")
+        (get (ui.lookup s "st") "fgDisabled")
       else
         value33 = if truthy (ui.lookup s "lit") then (get (ui.lookup s "st") "accentText") else (get (ui.lookup s "st") "fg")
-        value32 = value33
-      value32
+        value33
     implicitHeight:
       if truthy (ui.lookup s "visible")
         (get (ui.lookup s "st") "rowHeight")
@@ -299,12 +259,8 @@ def view5 -> ui.Entry
     ui.reference "contentItem" 6
     ui.on "triggered" fn (context:i64, scopeObject:i64, arguments:Array[ui.Value]) -> ui.Value
       locals = rootScope
-      mut value60 = (lnot (lookup context scopeObject locals "subMenu"))
-      if truthy value60
-        value60 = (lookup context scopeObject locals "menu")
-      mut value59 = value60
-      if truthy value59
-        value59 = (get (lookup context scopeObject locals "menu") "macStyle")
+      value60 = andThen (lnot (lookup context scopeObject locals "subMenu")) (fn () -> Value = (lookup context scopeObject locals "menu"))
+      value59 = andThen (value60) (fn () -> Value = (get (lookup context scopeObject locals "menu") "macStyle"))
       if truthy value59
         assign context scopeObject locals "chosen" (bool true)
         call_method (lookup context scopeObject locals "blink") "restart" []
@@ -352,9 +308,7 @@ def view5 -> ui.Entry
             else
               (get (get (ui.lookup s "mi") "st") "accentDim")
           visible:
-            mut value43 = (get (ui.lookup s "mi") "checkable")
-            if truthy value43
-              value43 = (get (ui.lookup s "mi") "checked")
+            value43 = andThen (get (ui.lookup s "mi") "checkable") (fn () -> Value = (get (ui.lookup s "mi") "checked"))
             value = value43
             if truthy value
               (sne (get (ui.lookup s "mi") "iconName") (str ""))
@@ -365,12 +319,8 @@ def view5 -> ui.Entry
           anchors.verticalCenter: get (ui.lookup s "parent") "verticalCenter"
           ui.value "verticalCenterOffset" (num 0.001) "anchors"
           visible:
-            mut value46 = (get (ui.lookup s "mi") "checkable")
-            if truthy value46
-              value46 = (get (ui.lookup s "mi") "checked")
-            mut value45 = value46
-            if truthy value45
-              value45 = (seq (get (ui.lookup s "mi") "iconName") (str ""))
+            value46 = andThen (get (ui.lookup s "mi") "checkable") (fn () -> Value = (get (ui.lookup s "mi") "checked"))
+            value45 = andThen (value46) (fn () -> Value = (seq (get (ui.lookup s "mi") "iconName") (str "")))
             value = value45
             if truthy value
               (seq (get (get (ui.lookup s "mi") "swatch") "a") (num 0.0))
@@ -437,13 +387,11 @@ def view5 -> ui.Entry
         visible: sne (get (ui.lookup s "mi") "keyText") (str "")
         text: get (ui.lookup s "mi") "keyText"
         color:
-          mut value57 = undefined
           if truthy (lnot (get (ui.lookup s "mi") "enabled"))
-            value57 = (get (get (ui.lookup s "mi") "st") "fgDisabled")
+            (get (get (ui.lookup s "mi") "st") "fgDisabled")
           else
             value58 = if truthy (get (ui.lookup s "mi") "lit") then (get (get (ui.lookup s "mi") "st") "accentText") else (get (get (ui.lookup s "mi") "st") "fgSecondary")
-            value57 = value58
-          value57
+            value58
         font.family: get (get (ui.lookup s "mi") "st") "family"
         font.pixelSize: get (get (ui.lookup s "mi") "st") "fontSize"
         font.letterSpacing: get (get (ui.lookup s "mi") "st") "keySpacing"
@@ -458,9 +406,7 @@ def view5 -> ui.Entry
     Loader
       @id keyReader
       active:
-        mut value62 = (sne (get (ui.lookup s "mi") "_key") undefined)
-        if truthy value62
-          value62 = (seq (get (ui.lookup s "mi") "shortcutText") (str ""))
+        value62 = andThen (sne (get (ui.lookup s "mi") "_key") undefined) (fn () -> Value = (seq (get (ui.lookup s "mi") "shortcutText") (str "")))
         value = value62
         if truthy value
           (seq (get (ui.lookup s "mi") "tabKey") (str ""))

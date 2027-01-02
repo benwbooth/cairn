@@ -1,3 +1,4 @@
+from ui_values import andThen, orElse
 from ui_values import orDefault
 import ui_component as ui
 import ui_core
@@ -217,9 +218,7 @@ def view4 -> ui.Entry
       if truthy (lnot (lookup s.ctx s.item locals "plan"))
         return (arr [])
       obj_put locals "r" (call_method (lookup s.ctx s.item locals "win") "repoEntry" [(get (lookup s.ctx s.item locals "plan") "repo_id")])
-      mut value13 = (lnot (lookup s.ctx s.item locals "r"))
-      if not (truthy value13)
-        value13 = (lnot (get (lookup s.ctx s.item locals "r") "snapshots"))
+      value13 = orElse (lnot (lookup s.ctx s.item locals "r")) (fn () -> Value = (lnot (get (lookup s.ctx s.item locals "r") "snapshots")))
       if truthy value13
         return (arr [])
       applyGLabel_textCallbackLocal2 = fn (inputs2:Call) -> Value
@@ -227,9 +226,7 @@ def view4 -> ui.Entry
         obj_put callbackScope2 "s" (arg inputs2.args 0)
         mut value14 = (seq (get (lookup context scopeObject callbackScope2 "s") "plan_id") (get (lookup context scopeObject callbackScope2 "plan") "id"))
         if not (truthy value14)
-          mut value15 = (get (lookup context scopeObject callbackScope2 "s") "tags")
-          if not (truthy value15)
-            value15 = (arr [])
+          value15 = orElse (get (lookup context scopeObject callbackScope2 "s") "tags") (fn () -> Value = (arr []))
           value14 = (ge (call_method value15 "indexOf" [(add (str "cairn:plan:") (get (lookup context scopeObject callbackScope2 "plan") "id"))]) (num 0.0))
         value14
       return (call_method (get (lookup s.ctx s.item locals "r") "snapshots") "filter" [(fun "" applyGLabel_textCallbackLocal2)])
@@ -292,13 +289,11 @@ def view4 -> ui.Entry
               color: get (ui.lookup s "Theme") "fgSecondary"
               font.pixelSize: get (ui.lookup s "Theme") "small"
               text:
-                mut value24 = undefined
                 if truthy (get (ui.lookup s "pv") "plan")
                   value25 = orDefault (get (get (ui.lookup s "pv") "entry") "schedule_summary") (str "Manual")
-                  value24 = (add (add (add (str "Destination: ") (call_method (get (ui.lookup s "pv") "win") "repoName" [(get (get (ui.lookup s "pv") "plan") "repo_id")])) (str "  ·  ")) value25)
+                  (add (add (add (str "Destination: ") (call_method (get (ui.lookup s "pv") "win") "repoName" [(get (get (ui.lookup s "pv") "plan") "repo_id")])) (str "  ·  ")) value25)
                 else
-                  value24 = (str "")
-                value24
+                  (str "")
           RowLayout
             @attached Layout
               fillWidth: false
@@ -374,13 +369,11 @@ def view4 -> ui.Entry
                 elide: get (ui.lookup s "Text") "ElideNone"
                 font.weight: get (ui.lookup s "Font") "DemiBold"
                 text:
-                  mut value32 = undefined
                   if truthy (get (ui.lookup s "pv") "liveOp")
                     value33 = orDefault (get (get (ui.lookup s "pv") "liveOp") "percent_done") (num 0.0)
-                    value32 = (add (add (add (get (get (ui.lookup s "pv") "liveOp") "phase") (str "  ")) (call_method (ui.lookup s "Math") "round" [(mul value33 (num 100.0))])) (str "%"))
+                    (add (add (add (get (get (ui.lookup s "pv") "liveOp") "phase") (str "  ")) (call_method (ui.lookup s "Math") "round" [(mul value33 (num 100.0))])) (str "%"))
                   else
-                    value32 = (str "")
-                  value32
+                    (str "")
               GLabel
                 font.pixelSize: get (ui.lookup s "Theme") "small"
                 color: get (ui.lookup s "Theme") "fgSecondary"
@@ -400,12 +393,11 @@ def view4 -> ui.Entry
                 radius: 3.0
                 color: get (ui.lookup s "Theme") "accent"
                 width:
-                  mut value36 = undefined
-                  if truthy (get (ui.lookup s "pv") "liveOp")
+                  value36 = if truthy (get (ui.lookup s "pv") "liveOp")
                     value37 = orDefault (get (get (ui.lookup s "pv") "liveOp") "percent_done") (num 0.0)
-                    value36 = value37
+                    value37
                   else
-                    value36 = (num 0.0)
+                    (num 0.0)
                   (call_method (ui.lookup s "Math") "max" [(num 6.0), (mul (get (ui.lookup s "parent") "width") (call_method (ui.lookup s "Math") "min" [(num 1.0), (call_method (ui.lookup s "Math") "max" [(num 0.0), value36])]))])
             GLabel
               @attached Layout
@@ -470,12 +462,8 @@ def view4 -> ui.Entry
                 font.pixelSize: get (ui.lookup s "Theme") "small"
                 color: get (ui.lookup s "Theme") "fgSecondary"
                 text:
-                  mut value50 = (get (ui.lookup s "pv") "entry")
-                  if truthy value50
-                    value50 = (get (get (ui.lookup s "pv") "entry") "timer")
-                  mut value49 = value50
-                  if truthy value49
-                    value49 = (get (get (get (ui.lookup s "pv") "entry") "timer") "next_run")
+                  value50 = andThen (get (ui.lookup s "pv") "entry") (fn () -> Value = (get (get (ui.lookup s "pv") "entry") "timer"))
+                  value49 = andThen (value50) (fn () -> Value = (get (get (get (ui.lookup s "pv") "entry") "timer") "next_run"))
                   if truthy value49
                     (add (str "Next run: ") (get (get (get (ui.lookup s "pv") "entry") "timer") "next_run"))
                   else
@@ -535,9 +523,7 @@ def view4 -> ui.Entry
                 font.pixelSize: get (ui.lookup s "Theme") "small"
                 color: get (ui.lookup s "Theme") "fgSecondary"
                 text:
-                  mut value60 = (get (ui.lookup s "pv") "plan")
-                  if truthy value60
-                    value60 = (get (get (get (ui.lookup s "pv") "plan") "retention") "prune_after_forget")
+                  value60 = andThen (get (ui.lookup s "pv") "plan") (fn () -> Value = (get (get (get (ui.lookup s "pv") "plan") "retention") "prune_after_forget"))
                   if truthy value60
                     (str "Prunes unused data after forget")
                   else
@@ -591,9 +577,7 @@ def view4 -> ui.Entry
               elide: get (ui.lookup s "Text") "ElideNone"
               text:
                 value69 = if truthy (get (ui.lookup s "pv") "plan") then (get (get (get (ui.lookup s "pv") "plan") "excludes") "length") else (num 0.0)
-                mut value70 = (get (ui.lookup s "pv") "plan")
-                if truthy value70
-                  value70 = (get (get (ui.lookup s "pv") "plan") "exclude_caches")
+                value70 = andThen (get (ui.lookup s "pv") "plan") (fn () -> Value = (get (get (ui.lookup s "pv") "plan") "exclude_caches"))
                 value71 = if truthy value70 then (str "  ·  skipping CACHEDIR.TAG folders") else (str "")
                 (add (add (add (str "Exclusions (") value69) (str ")")) value71)
               font.pixelSize: get (ui.lookup s "Theme") "small"
